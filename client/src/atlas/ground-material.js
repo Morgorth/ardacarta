@@ -4,8 +4,9 @@
 import * as THREE from "three/webgpu";
 import {
   texture, vec2, vec3, float, color, uniform, positionWorld, mix, smoothstep, clamp, abs, normalize, max,
-  mx_noise_float, mx_fractal_noise_float, transformNormalToView, dot, pow, fwidth,
+  mx_noise_float, mx_fractal_noise_float, transformNormalToView, dot, pow, fwidth, If, Fn,
 } from "three/tsl";
+import { cloudUniforms } from "./clouds.js";
 import { paperColorNode } from "./map-material.js";
 
 const FALLBACK = {
@@ -32,18 +33,29 @@ function layer(arrays, set, id, p) {
   const mixN = mx_noise_float(p.mul(0.35 / t)).mul(0.5).add(0.5);   // break up tiling
   const a1 = texture(arrays.albedo, uv1).depth(li);
   const a2 = texture(arrays.albedo, uv2).depth(li);
-  // Detail near the camera, the macro scale further out (where the fine tile has blurred to tone).
-  const near = smoothstep(fwidth(p.x).mul(1024 / t), float(0.5), float(1.6));
-  const albedo = mix(a2.rgb, mix(a1.rgb, a2.rgb, smoothstep(0.3, 0.7, mixN).mul(0.45)), near.oneMinus().mul(0.75).add(0.25));
+  const avg = texture(arrays.albedo, uv1).depth(li).level(12);       // the set's average colour
+  // Texels per screen pixel decides which scales can still be resolved, so nothing
+  // repeats visibly from afar: fine tile -> macro tile -> plain average.
+  const tpp = fwidth(p.x).mul(1024 / t);
+  const fineW = float(1).sub(smoothstep(0.7, 2.6, tpp));
+  const macroW = float(1).sub(smoothstep(0.7, 2.6, tpp.div(7.0)));
+  const detail = mix(a1.rgb, a2.rgb, smoothstep(0.3, 0.7, mixN).mul(0.45));
+  const albedo = mix(avg.rgb, mix(a2.rgb, detail, fineW), macroW);
   const nrm = texture(arrays.normal, uv1).depth(li);
-  return { albedo, normal: vec3(nrm.r.mul(2).sub(1), nrm.g.mul(2).sub(1), 1), rough: a1.a };
+  return { albedo, normal: vec3(nrm.r.mul(2).sub(1).mul(fineW), nrm.g.mul(2).sub(1).mul(fineW), 1), rough: mix(avg.a, a1.a, fineW) };
 }
 
 export function groundMaterial(atlas, sampler, sets, clouds) {
   const m = new THREE.MeshStandardNodeMaterial();
   const p = positionWorld.xz;
-  const uvA = p.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
-  const n = sampler.normalAt(p);
+  // Domain warp (a few km) so land-type borders from the 1.2 km rasters read as organic edges.
+  const warp = vec2(mx_fractal_noise_float(p.mul(0.07), 2, 2, 0.5), mx_fractal_noise_float(p.mul(0.07).add(31.7), 2, 2, 0.5)).mul(3.5);
+  const uvA = p.add(warp).div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
+  const T = atlas.terrain;
+  const uvT = p.sub(vec2(T.offset_km[0], T.offset_km[1])).div(vec2(T.sizeX, T.sizeZ)).add(0.5);
+  const nc = texture(atlas.normalCurvTex, uvT);
+  const nxz = nc.rg.mul(2).sub(1);
+  const n = normalize(vec3(nxz.x, float(1).sub(nxz.dot(nxz)).max(0.0001).sqrt(), nxz.y));
   const hM = sampler.heightM(p);
   const slope = float(1).sub(n.y);
   const masks = texture(atlas.masksTex, uvA), masks2 = texture(atlas.masks2Tex, uvA);
@@ -69,7 +81,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const farmW = clamp(masks.g.mul(1.1), 0, 1);
   const wetW = smoothstep(0.45, 0.85, masks.a);
   const builtW = masks2.r, burntW = masks2.g, barrenW = masks2.b, dryW = masks2.a;
-  const steppeW = clamp(smoothstep(0.06, 0.16, paint.r.sub(paint.g.mul(0.9))).add(dryW.mul(0.5)), 0, 1);
+  const steppeW = clamp(smoothstep(0.1, 0.22, paint.r.sub(paint.g.mul(0.9))).mul(0.8).add(dryW.mul(0.5)), 0, 1);
   const rockW = smoothstep(0.10, 0.26, slope.add(nF.sub(0.5).mul(0.08)));
   const cliffW = smoothstep(0.32, 0.5, slope);
   const screeW = smoothstep(0.06, 0.14, slope).mul(smoothstep(900, 1500, hM)).mul(float(1).sub(rockW));
@@ -77,14 +89,8 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const snowW = smoothstep(3100, 3700, hM.add(nM.sub(0.5).mul(500)).add(masks.b.mul(150)))
     .mul(float(1).sub(smoothstep(0.32, 0.55, slope)));
 
-  // Terrain curvature from the eroded relief: valleys (concave) and ridges (convex), at two scales.
-  const curv = (e) => {
-    const h = sampler.height(p);
-    return sampler.height(p.add(vec2(e, 0))).add(sampler.height(p.sub(vec2(e, 0))))
-      .add(sampler.height(p.add(vec2(0, e)))).add(sampler.height(p.sub(vec2(0, e)))).sub(h.mul(4)).div(e);
-  };
-  const res = atlas.terrain.res_km;
-  const c1 = curv(res), c2 = curv(res * 4);
+  // Terrain curvature (precomputed): valleys concave, ridges convex, at two scales.
+  const c1 = nc.b.sub(128 / 255).mul(255 / 60), c2 = nc.a.sub(128 / 255).mul(255 / 60);
   const valley = clamp(c1.mul(1.6).add(c2.mul(0.9)), 0, 1);
   const ridge = clamp(c1.mul(-1.6).add(c2.mul(-0.9)), 0, 1);
 
@@ -109,6 +115,9 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const tintAmt = float(0.55).mul(float(1).sub(rockW.mul(0.6))).mul(float(1).sub(snowW));
   let albedo = mix(g.albedo, g.albedo.mul(paint).mul(1.65), tintAmt);
   albedo = albedo.mul(mix(float(0.82), float(1.14), nL));
+  // Continent-scale hue drift: no two regions share exactly the same green.
+  const nH = mx_fractal_noise_float(p.mul(0.0035), 3, 2, 0.5).mul(0.5).add(0.5);
+  albedo = albedo.mul(mix(vec3(0.93, 1.02, 0.9), vec3(1.07, 0.98, 0.9), nH));
   // Valleys darker and lusher, ridges lighter and barer: reads the erosion at any zoom.
   albedo = mix(albedo, albedo.mul(vec3(0.78, 0.86, 0.74)), valley.mul(0.8));
   albedo = mix(albedo, albedo.mul(1.18).add(0.02), ridge.mul(0.7).mul(float(1).sub(snowW)));
@@ -122,7 +131,14 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   albedo = mix(albedo, mix(color(0x173c4a), color(0x22505c), nF), waterW);
 
   // Cloud shadows drifting over the land.
-  if (clouds) albedo = albedo.mul(float(1).sub(clouds.shadowAt(positionWorld).mul(groundUniforms.cloudShadow)));
+  if (clouds) {
+    const cs = Fn(() => {
+      const v = float(0).toVar();
+      If(cloudUniforms.fade.greaterThan(0.01), () => { v.assign(clouds.shadowAt(positionWorld)); });
+      return v;
+    })();
+    albedo = albedo.mul(float(1).sub(cs.mul(groundUniforms.cloudShadow)));
+  }
 
   // Detail normal (aerial texture relief) on top of the eroded terrain normal.
   const tn = g.normal;
@@ -132,7 +148,12 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // ---- the parchment map takes over when zoomed far out
   const far = groundUniforms.far;
   m.colorNode = albedo.mul(float(1).sub(far));
-  m.emissiveNode = paperColorNode(atlas, n, p).mul(far);
+  const paper = Fn(() => {
+    const v = vec3(0).toVar();
+    If(far.greaterThan(0.001), () => { v.assign(paperColorNode(atlas, n, p)); });
+    return v;
+  })();
+  m.emissiveNode = paper.mul(far);
   m.roughnessNode = mix(mix(g.rough.mul(0.25).add(0.72), float(0.12), waterW), float(1), far);
   m.metalnessNode = float(0);
   m.normalNode = transformNormalToView(nW);

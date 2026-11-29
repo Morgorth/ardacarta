@@ -20,6 +20,30 @@ export async function loadAtlas(atlasId, slug) {
   heightTex.generateMipmaps = false;
   heightTex.needsUpdate = true;
 
+  // Normals and curvature of the exaggerated relief, computed once on the CPU so the
+  // ground shader needs a single texture read instead of ~50 height fetches.
+  const normalCurvTex = (() => {
+    const W = T.width, H = T.height, e = T.res_km, ex = meta.exaggeration / 1000;
+    const out = new Uint8Array(W * H * 4);
+    const hAt = (c, r) => Math.max(heightsM[Math.min(Math.max(r, 0), H - 1) * W + Math.min(Math.max(c, 0), W - 1)], 0) * ex;
+    for (let r = 0; r < H; r++) {
+      for (let c = 0; c < W; c++) {
+        const h = hAt(c, r), hl = hAt(c - 1, r), hr = hAt(c + 1, r), hu = hAt(c, r - 1), hd = hAt(c, r + 1);
+        let nx = hl - hr, ny = 2 * e, nz = hu - hd;
+        const L = Math.hypot(nx, ny, nz); nx /= L; nz /= L;
+        const c1 = (hl + hr + hu + hd - 4 * h) / e;
+        const c2 = (hAt(c - 4, r) + hAt(c + 4, r) + hAt(c, r - 4) + hAt(c, r + 4) - 4 * h) / (4 * e);
+        const k = (r * W + c) * 4;
+        out[k] = (nx * 0.5 + 0.5) * 255; out[k + 1] = (nz * 0.5 + 0.5) * 255;
+        out[k + 2] = Math.min(Math.max(c1 * 60 + 128, 0), 255); out[k + 3] = Math.min(Math.max(c2 * 60 + 128, 0), 255);
+      }
+    }
+    const t = new THREE.DataTexture(out, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
+    t.colorSpace = THREE.NoColorSpace;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+    t.generateMipmaps = true; t.needsUpdate = true;
+    return t;
+  })();
   const [sizeX, sizeZ] = meta.size_km;
   const tW = T.width * T.res_km, tH = T.height * T.res_km;
   const EX = meta.exaggeration;
@@ -41,7 +65,7 @@ export async function loadAtlas(atlasId, slug) {
     return biomePx.data[(r * biomePx.width + c) * 4];
   }
   return {
-    meta, base, heightTex, heightsM, heightAt, biomeAt, biomeNames, sizeX, sizeZ, EX,
+    meta, base, heightTex, normalCurvTex, heightsM, heightAt, biomeAt, biomeNames, sizeX, sizeZ, EX,
     terrain: { ...T, sizeX: tW, sizeZ: tH },
     paintTex, sdfTex, masksTex, masks2Tex, trees: new Float32Array(treesBuf),
   };

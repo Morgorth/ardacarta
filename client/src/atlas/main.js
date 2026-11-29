@@ -94,7 +94,7 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0003;
 sun.shadow.normalBias = 0.02;
-const csm = new CSMShadowNode(sun, { cascades: 4, maxFar: 1800, mode: "practical", lightMargin: 120 });
+const csm = new CSMShadowNode(sun, { cascades: 3, maxFar: 1600, mode: "practical", lightMargin: 120 });
 csm.fade = true;
 sun.shadow.shadowNode = csm;
 scene.add(sun, sun.target);

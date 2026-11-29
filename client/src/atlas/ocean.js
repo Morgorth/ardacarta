@@ -4,7 +4,7 @@
 import * as THREE from "three/webgpu";
 import {
   texture, vec2, vec3, float, color, positionWorld, mix, smoothstep, clamp, sin, normalize, time,
-  mx_fractal_noise_float, mx_noise_float, transformNormalToView,
+  mx_fractal_noise_float, mx_noise_float, transformNormalToView, If, Fn,
 } from "three/tsl";
 import { groundUniforms } from "./ground-material.js";
 import { paperColorNode } from "./map-material.js";
@@ -38,7 +38,12 @@ export function buildOcean(atlas, clouds, sampler) {
 
   const far = groundUniforms.far;
   m.colorNode = col.mul(float(1).sub(far));
-  m.emissiveNode = paperColorNode(atlas, vec3(0, 1, 0), p).mul(far);
+  const paper = Fn(() => {
+    const v = vec3(0).toVar();
+    If(far.greaterThan(0.001), () => { v.assign(paperColorNode(atlas, vec3(0, 1, 0), p)); });
+    return v;
+  })();
+  m.emissiveNode = paper.mul(far);
   m.roughnessNode = mix(mix(float(0.2), float(0.6), foam), float(1), far);
   m.metalnessNode = float(0);
   // Only where the map says sea: never through a river valley eroded below sea level.

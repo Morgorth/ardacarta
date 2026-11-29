@@ -46,7 +46,7 @@ export async function buildForest(atlas) {
       const im = new THREE.InstancedMesh(o.geometry, mat, CAPACITY);
       im.count = 0;
       im.frustumCulled = false;
-      im.castShadow = true;
+      im.castShadow = false;           // map-scale trees: receive the terrain's shadows, don't cast
       im.receiveShadow = true;
       im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 3), 3);
       parts.push(im);
