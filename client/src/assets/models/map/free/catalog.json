@@ -160,11 +160,11 @@
   "kind": "hall",
   "hero_for": "place/elvenking-halls",
   "size_m": [
-   477,
-   421
+   480,
+   459
   ],
-  "height_m": 98.1,
-  "tris": 7459,
+  "height_m": 118.1,
+  "tris": 7873,
   "notes": "Hobbit ch. 8-9: a great cave-gate in a wooded hill, a river at its foot and a bridge to the gates. Original design."
  },
  {

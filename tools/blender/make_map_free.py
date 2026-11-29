@@ -1897,48 +1897,65 @@ def pelargir():
 
 
 def elvenking_halls():
-    """Hobbit ch. 8-9: a great cave in a hill at the forest's eastern edge; a river ran out of
-    the forest at its foot and a bridge crossed it to the gates."""
+    """Hobbit ch. 8-9: the Elvenking's halls, a great cave in a hill at the forest's eastern edge, its
+    gates of stone at the hill's foot; the Forest River runs out of the wood past the gates, and a
+    bridge crosses it to them. Beeches crown the hill. The gate faces +Z, across the river."""
     b = B(712)
     rng = b.rng
+    WL, RZ = 3.0, 78.0                                   # the river: water level, centre line
 
     def raw(x, z):
-        r = math.hypot(x, z + 60)
-        y = 78 * (1 - smooth(20, 210, r)) ** 1.1
-        river = 9 * math.exp(-((z - 70) / 14) ** 2)
-        face = 46 * smooth(16, 4, z) * smooth(60, 28, abs(x))        # a steep rock face for the gate
-        return max(y, face) - river - 1 + 4 * fbm(x, z, 40)
-    ground = faded(raw, -240, 240, -260, 170, 50)
+        r = math.hypot(x / 1.15, z + 70)
+        y = 96 * (1 - smooth(30, 230, r)) ** 1.15 + 5 * fbm(x, z, 40, 3, 1.0)
+        face = 58 * smooth(26, 8, z) * smooth(66, 34, abs(x))        # a sheer rock face for the gates
+        bank = 7 + 2 * fbm(x, z, 30, 2, 2.0)
+        y = max(y, face, bank)
+        d = abs(z - RZ - 6 * math.sin(x / 70))
+        return y + (WL - 5 - y) * (1 - smooth(16, 26, d))             # the river channel
+    ground = faded(raw, -240, 240, -260, 200, 60)
 
     def paint(x, z, y, nrm):
-        if abs(z - 70) < 12 and y < 0:
-            return PAINT, (0.32, 0.5, 0.58)
+        v = 0.9 + 0.12 * fbm(x, z, 30, 3, 3.0)
+        if y < WL + 1.5:
+            return PAINT, mul((0.62, 0.6, 0.5), v)                    # stony river bed and shore
         if nrm.y < 0.62:
-            return ROCK, mul((0.85, 0.84, 0.82), 0.7 + 0.3 * nrm.y)
-        return TURF, mul((0.7, 0.8, 0.65), 0.9 + 0.12 * fbm(x, z, 30))
-    field(b, -240, 240, -260, 170, 30, 28, ground, paint)
-    # The gate: a dark arch in a rock face in the hill's southern flank.
-    gy = ground(0, 30)
-    obox(b, Frame(0, gy - 4, 12, 0), -26, 26, 0, 40, -14, 6, ROCK, (0.8, 0.78, 0.74))
+            return ROCK, mul((0.78, 0.77, 0.73), 0.7 + 0.3 * nrm.y)
+        return TURF, mul((0.66, 0.78, 0.6), v)
+    field(b, -240, 240, -260, 200, 34, 32, ground, paint)
+    # the Forest River, running past the gates
+    pts = [(x, RZ + 6 * math.sin(x / 70)) for x in range(-240, 241, 20)]
+    b.face([(x, WL, z - 19) for x, z in pts] + [(x, WL, z + 19) for x, z in pts[::-1]], PAINT, (0.28, 0.48, 0.52), d=(0, 1, 0))
+    # the gates: a great arch in the rock face, two stone doors standing open on darkness
+    gy = ground(0, 34)
+    obox(b, Frame(0, gy - 4, 16, 0), -30, 30, 0, 46, -16, 6, ROCK, (0.82, 0.8, 0.76))
+    arch = [(13 * math.cos(math.pi - math.pi * k / 14), 22 + 13 * math.sin(math.pi - math.pi * k / 14)) for k in range(15)]
+    b.face([(-13, gy, 22.2)] + [(x, gy + y, 22.2) for x, y in arch] + [(13, gy, 22.2)], PAINT, (0.04, 0.035, 0.03), d=(0, 0, 1))
     for s_ in (-1, 1):
-        obox(b, Frame(s_ * 17, gy - 2, 18, 0), -4, 4, 0, 30, -2, 2, ROCK, (0.9, 0.88, 0.84))
-    arch_top = [(11 * math.cos(math.pi - math.pi * k / 12), 18 + 11 * math.sin(math.pi - math.pi * k / 12)) for k in range(13)]
-    b.face([(-11, gy, 18.2)] + [(x, gy + y, 18.2) for x, y in arch_top] + [(11, gy, 18.2)], PAINT, (0.05, 0.04, 0.04),
-           d=(0, 0, 1))
-    # The bridge over the river to the gates.
-    for k in range(9):
-        z = 34 + k * 8
-        obox(b, Frame(0, gy - 2, z, 0), -4, 4, -1, 1.2, -4, 4, ROCK, (0.78, 0.76, 0.72))
-    for _ in range(140):
-        x, z = rng.uniform(-235, 235), rng.uniform(-255, 160)
-        if abs(x) < 34 and -10 < z < 110:
+        obox(b, Frame(s_ * 19, gy - 2, 23, s_ * 0.35), -6, 6, 0, 32, -0.8, 0.8, ROCK, (0.66, 0.64, 0.6))      # the doors
+        obox(b, Frame(s_ * 16, gy - 2, 24, 0), -2.5, 2.5, 0, 38, -2, 2, ROCK, (0.92, 0.9, 0.86))               # pillars
+    # steps down from the gates to the bridge, and the bridge over the river
+    for k in range(5):
+        obox(b, Frame(0, gy - 1 - k * 1.2, 26 + k * 4, 0), -14, 14, -1, 0.6, 0, 4, ROCK, (0.8, 0.78, 0.74))
+    by = WL + 5
+    for k in range(13):
+        z = 46 + k * 5
+        arch_y = by + 3 * math.sin(math.pi * k / 12)
+        obox(b, Frame(0, arch_y, z, 0), -6, 6, -1.6, 0.8, 0, 5.2, ROCK, (0.84, 0.82, 0.78))
+    # beeches on the hill and along the river, golden-green
+    BEECH = [(0.52, 0.62, 0.28), (0.6, 0.66, 0.3), (0.46, 0.58, 0.26), (0.66, 0.62, 0.3)]
+    placed = 0
+    for _ in range(500):
+        if placed >= 120:
+            break
+        x, z = rng.uniform(-235, 235), rng.uniform(-255, 195)
+        if abs(x) < 40 and -10 < z < 120:
             continue
-        if abs(z - 70) < 14:
+        if abs(z - RZ - 6 * math.sin(x / 70)) < 28:
             continue
-        y = ground(x, z)
-        tree(b, x, y, z, rng.uniform(16, 24), rng.uniform(6, 9), rng.choice(GREENS[:4] + CONIFER),
-             kind=rng.choice(["round", "round", "cone"]))
-    return b, (480, 430), 100
+        tree(b, x, ground(x, z), z, rng.uniform(16, 24), rng.uniform(6, 9), rng.choice(BEECH + GREENS[:2]),
+             kind=rng.choice(["round", "round", "tall"]))
+        placed += 1
+    return b, (480, 460), 110
 
 
 def beorns_hall():

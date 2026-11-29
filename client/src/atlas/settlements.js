@@ -3,7 +3,7 @@
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { SCALE, HERO_SCALE } from "./heroes.js";
-import { positionGeometry, abs, pow, smoothstep, step, mix, float } from "three/tsl";
+import { positionGeometry, abs, pow, smoothstep, step, mix, float, select } from "three/tsl";
 
 // Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
 const SCALE_OVERRIDE = { "place/mount-doom": [0.0016, 0.0075, 0.0016] };
@@ -20,14 +20,15 @@ const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras"
   "place/osgiliath-ruins": 90, "place/osgiliath": 90, "place/dunharrow": 0, "place/erech": 180,
   "place/cair-andros": 143, "place/rauros": 180, "place/minas-morgul": 270, "place/morannon": 0,
   "place/bree": 270,   // Bree on the western side of its hill (FR I-9)
-  "place/front-porch": 180 };
+  "place/front-porch": 180,
+  "place/elvenking-halls": 0 };   // the gates look north across the Forest River (Hobbit ch. 9)
 
 /**
  * The model's material, with its ground plate dissolving into the land at the rim (dithered,
  * so no sorting): the square or round plate of every miniature otherwise reads as a tile.
- * Only near ground level (walls and towers at the edge stay whole). `half` in model metres.
+ * Only near ground level (walls and towers at the edge stay whole). `box`: the plate's bounds (model metres).
  */
-function edgeFaded(src, half) {
+function edgeFaded(src, box) {
   const m = new THREE.MeshStandardNodeMaterial();
   for (const k of ["name", "map", "vertexColors", "roughness", "metalness", "roughnessMap", "metalnessMap", "normalMap",
     "normalScale", "emissiveMap", "emissiveIntensity", "aoMap", "side", "alphaTest"]) {
@@ -36,7 +37,10 @@ function edgeFaded(src, half) {
   m.color.copy(src.color);
   if (src.emissive) m.emissive.copy(src.emissive);
   const g = positionGeometry.toVarying();          // instancing rewrites positionLocal: use the raw geometry
-  const e = pow(pow(abs(g.x).div(half[0]), 4).add(pow(abs(g.z).div(half[1]), 4)), 0.25);   // 1 at a square or round rim
+  // Each side has its own extent: plates need not be centred on the model's origin.
+  const hx = select(g.x.greaterThan(0), float(box.max.x), float(-box.min.x));
+  const hz = select(g.z.greaterThan(0), float(box.max.z), float(-box.min.z));
+  const e = pow(pow(abs(g.x).div(hx), 4).add(pow(abs(g.z).div(hz), 4)), 0.25);   // 1 at a square or round rim
   const nearGround = float(1).sub(step(30.0, g.y));   // raised banks and plates too; tall walls stand above
   m.opacityNode = mix(float(1), smoothstep(1.0, 0.9, e), nearGround);
   m.alphaHash = true;
@@ -81,11 +85,15 @@ export async function buildSettlements(atlas, catalog) {
     try { gltf = await loader.loadAsync(new URL(`../assets/models/map/${e.dir}/${e.file}`, import.meta.url).href); }
     catch (err) { console.warn("[ArdaMap] could not load", id, err); return; }
     const hero = !!e.hero_for;
-    const half = [(e.size_m?.[0] || 400) / 2 * 1.04, (e.size_m?.[1] || 400) / 2 * 1.04];
+    // The plate's real extent (plates need not be centred on the origin): the union of the meshes' bounds.
+    const bb = new THREE.Box3();
+    gltf.scene.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox); } });
+    if (bb.isEmpty()) bb.set(new THREE.Vector3(-200, 0, -200), new THREE.Vector3(200, 0, 200));
+    bb.expandByScalar(-0.5);
     const fade = !SCALE_OVERRIDE[list[0].id];          // landforms (Mount Doom) keep their skirts
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
-      const im = new THREE.InstancedMesh(o.geometry, fade ? edgeFaded(o.material, half) : o.material, list.length);
+      const im = new THREE.InstancedMesh(o.geometry, fade ? edgeFaded(o.material, bb) : o.material, list.length);
       list.forEach((pl, k) => {
         const bearing = FACING[pl.id] ?? ((pl.x * 7.3 + pl.z * 3.1) % 360);
         p.set(pl.x, atlas.heightAt(pl.x, pl.z) - 0.02 + (Y_OFFSET[pl.id] || 0), pl.z);
