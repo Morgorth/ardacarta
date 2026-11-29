@@ -1648,7 +1648,7 @@ def bree():
         if abs(z - 120) < 8:
             y = min(y, 1.0)                                          # the Road
         return y - 1
-    hill = faded(raw, -270, 270, -300, 270, 60)
+    hill = faded(raw, -270, 270, -300, 270, 140)    # a long fall: the hill must not end in a wall at the edge
 
     def paint(x, z, y, nrm):
         if abs(z - 120) < 8:
