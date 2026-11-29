@@ -84,6 +84,9 @@ export async function buildForest(atlas) {
       const z = gz * sp + (hash2(gx, gz, 5 + level) - 0.5) * sp * 0.9;
       const hab = habitat(x, z);
       if (!hab || hash2(gx, gz, 9 + level) > hab[1]) continue;
+      // No trees on crags: test the slope of the (exaggerated) relief.
+      const e = 0.6, gxs = atlas.heightAt(x + e, z) - atlas.heightAt(x - e, z), gzs = atlas.heightAt(x, z + e) - atlas.heightAt(x, z - e);
+      if (Math.hypot(gxs, gzs) / (2 * e) > 0.85) continue;
       const id = pick(SETS[hab[0]], hash2(gx, gz, 17));
       if (!models[id]) continue;
       const y = atlas.heightAt(x, z);

@@ -16,7 +16,7 @@ export function buildPost(renderer, scene, camera) {
   const lit = color.add(glow);
   // Tilt-shift: blur grows toward the top and bottom of the frame.
   const blurred = gaussianBlur(lit, null, 5);
-  const band = smoothstep(0.16, 0.48, abs(screenUV.y.sub(0.55))).mul(postUniforms.tilt);
+  const band = smoothstep(0.24, 0.5, abs(screenUV.y.sub(0.55))).mul(postUniforms.tilt);
   let out = mix(lit, blurred, band);
   // Grade: a touch more saturation, warm highlights, soft vignette.
   out = saturation(out, 1.12).mul(vec3(1.035, 1.0, 0.955));

@@ -7,8 +7,15 @@ export async function buildStructures(region) {
   const items = region.meta.structures || [];
   const group = new THREE.Group();
   if (!items.length) return { group };
-  const catalog = await fetch(new URL("./assets/models/arch/catalog.json", import.meta.url)).then((r) => r.json());
-  const byId = Object.fromEntries(catalog.map((e) => [e.id, e]));
+  // Dale's architecture kit plus the real-scale map pieces (Lake-town, gates, towers…).
+  const kits = await Promise.all(["arch", "map/free", "map/shadow"].map(async (dir) => {
+    try {
+      const r = await fetch(new URL(`./assets/models/${dir}/catalog.json`, import.meta.url));
+      return r.ok ? (await r.json()).map((e) => ({ ...e, dir })) : [];
+    } catch { return []; }
+  }));
+  const byId = {};
+  for (const e of kits.flat()) byId[e.id] ||= e;
   const loader = new GLTFLoader();
   const sharedTex = new Map();        // material name -> material (the kit embeds textures per file)
 
@@ -20,7 +27,7 @@ export async function buildStructures(region) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   await Promise.all(Object.entries(want).filter(([id]) => byId[id]).map(async ([id, list]) => {
-    const gltf = await loader.loadAsync(new URL(`./assets/models/arch/${byId[id].file}`, import.meta.url).href);
+    const gltf = await loader.loadAsync(new URL(`./assets/models/${byId[id].dir}/${byId[id].file}`, import.meta.url).href);
     const stretchX = id.startsWith("wall-segment");
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;

@@ -267,7 +267,7 @@ renderer.setAnimationLoop(() => {
   cloudUniforms.fade.value = THREE.MathUtils.smoothstep(dist, 160, 480) * (1 - THREE.MathUtils.smoothstep(dist, 1100, 1900));
   terrainUniforms.forestLift.value = 0.45 * THREE.MathUtils.smoothstep(dist, 220, 700);
   oceanUniforms.roughness.value = THREE.MathUtils.lerp(0.18, 0.5, THREE.MathUtils.smoothstep(dist, 300, 2200));
-  postUniforms.tilt.value = (1 - THREE.MathUtils.smoothstep(dist, 300, 1400)) * 0.5;
+  postUniforms.tilt.value = (1 - THREE.MathUtils.smoothstep(dist, 300, 1400)) * 0.3;
   sky.visible = far < 0.95;
   scene.background = far > 0.5 ? PAPER : null;
   scene.fog.color.copy(skyCol).lerp(PAPER, far);

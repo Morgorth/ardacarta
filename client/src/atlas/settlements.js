@@ -3,8 +3,10 @@
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-const SCALE = 0.009;          // scene units (km) per metre: miniatures ~9x life size
-const HERO_SCALE = 0.011;
+const SCALE = 0.012;          // scene units (km) per metre: miniatures ~12x life size
+const HERO_SCALE = 0.018;    // hero pieces read as landmarks
+// Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
+const SCALE_OVERRIDE = { "place/mount-doom": [0.0016, 0.0075, 0.0016] };
 // Which way a hero's front (+Z) faces, as a compass bearing (180 = south).
 const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 180, "place/isengard": 180,
   "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/argonath": 180 };
@@ -62,7 +64,8 @@ export async function buildSettlements(atlas) {
         const bearing = FACING[pl.id] ?? ((pl.x * 7.3 + pl.z * 3.1) % 360);
         p.set(pl.x, atlas.heightAt(pl.x, pl.z) - 0.02, pl.z);
         q.setFromAxisAngle(up, Math.PI - THREE.MathUtils.degToRad(bearing));
-        s.setScalar(hero ? HERO_SCALE : SCALE);
+        const o = SCALE_OVERRIDE[pl.id];
+        if (o) s.set(o[0], o[1], o[2]); else s.setScalar(hero ? HERO_SCALE : SCALE);
         m4.compose(p, q, s);
         im.setMatrixAt(k, m4);
       });
