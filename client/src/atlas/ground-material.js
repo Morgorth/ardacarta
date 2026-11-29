@@ -4,7 +4,7 @@
 import * as THREE from "three/webgpu";
 import {
   texture, vec2, vec3, float, color, uniform, positionWorld, mix, smoothstep, clamp, abs, normalize, max,
-  mx_noise_float, mx_fractal_noise_float, transformNormalToView, dot, pow, fwidth, If, Fn, cameraPosition,
+  mx_noise_float, mx_fractal_noise_float, transformNormalToView, dot, pow, fwidth, If, Fn, cameraPosition, dFdx, dFdy,
 } from "three/tsl";
 import { cloudUniforms } from "./clouds.js";
 import { detailHeight } from "./terrain-cdlod.js";
@@ -22,37 +22,42 @@ export const groundUniforms = {
 };
 
 /** Sampler nodes for one texture set, read from the packed texture arrays
- * (albedo RGB + roughness A, normal RG) - 2 samplers for all sets. */
-function layer(arrays, set, id, p) {
+ * (albedo RGB + roughness A, normal RG) - 2 samplers for all sets. `gx`, `gy` are the
+ * screen derivatives of `p`: sampling with explicit gradients lets a layer be skipped
+ * (sampled inside a branch) wherever its weight is zero. Nodes are built lazily, so a
+ * caller that reads only .albedo never samples the normal array, and vice versa. */
+function layer(arrays, set, id, p, gx, gy) {
   if (!set) {
     return { albedo: color(FALLBACK[id] ?? 0x808080), normal: vec3(0, 0, 1), rough: float(0.9) };
   }
   const t = set.tile_km, li = set.layer;
+  const rot = (v) => vec2(v.x.mul(0.8).sub(v.y.mul(0.6)), v.x.mul(0.6).add(v.y.mul(0.8)));
   const uv1 = p.div(t);
-  const rp = vec2(p.x.mul(0.8).sub(p.y.mul(0.6)), p.x.mul(0.6).add(p.y.mul(0.8)));
-  const uv2 = rp.div(t * 7.0).add(0.37);                              // a macro scale for mid zoom
+  const uv2 = rot(p).div(t * 7.0).add(0.37);                          // a macro scale for mid zoom
+  const g1x = gx.div(t), g1y = gy.div(t), g2x = rot(gx).div(t * 7.0), g2y = rot(gy).div(t * 7.0);
   const mixN = mx_noise_float(p.mul(0.35 / t)).mul(0.5).add(0.5);   // break up tiling
-  const a1 = texture(arrays.albedo, uv1).depth(li);
-  const a2 = texture(arrays.albedo, uv2).depth(li);
+  const a1 = texture(arrays.albedo, uv1).depth(li).grad(g1x, g1y);
+  const a2 = texture(arrays.albedo, uv2).depth(li).grad(g2x, g2y);
   const avg = texture(arrays.albedo, uv1).depth(li).level(12);       // the set's average colour
   // Texels per screen pixel decides which scales can still be resolved, so nothing
   // repeats visibly from afar: fine tile -> macro tile -> plain average.
-  const tpp = fwidth(p.x).mul(1024 / t);
+  const tpp = abs(gx.x).add(abs(gy.x)).mul(1024 / t);               // = fwidth(p.x) in texels
   const fineW = float(1).sub(smoothstep(0.7, 2.6, tpp));
   const macroW = float(1).sub(smoothstep(0.7, 2.6, tpp.div(7.0)));
   const detail = mix(a1.rgb, a2.rgb, smoothstep(0.3, 0.7, mixN).mul(0.45));
   const albedo = mix(avg.rgb, mix(a2.rgb, detail, fineW), macroW);
-  const nrm = texture(arrays.normal, uv1).depth(li);
+  const nrm = texture(arrays.normal, uv1).depth(li).grad(g1x, g1y);
   return { albedo, normal: vec3(nrm.r.mul(2).sub(1).mul(fineW), nrm.g.mul(2).sub(1).mul(fineW), 1), rough: mix(avg.a, a1.a, fineW) };
 }
 
 /** Triplanar version for steep ground (crags, cliffs): with ~9x vertical exaggeration a
  * top-down projection smears rock into streaks on every mountainside. */
-function triLayer(arrays, set, id, pw, n) {
-  if (!set) return layer(arrays, set, id, pw.xz);
-  const w = pow(abs(n), vec3(4)).toVar();
+function triLayer(arrays, set, id, pw, n, dx, dy) {
+  if (!set) return layer(arrays, set, id, pw.xz, dx.xz, dy.xz);
+  const w = pow(abs(n), vec3(4));
   const ws = w.div(w.x.add(w.y).add(w.z));
-  const X = layer(arrays, set, id, pw.zy), Y = layer(arrays, set, id, pw.xz), Z = layer(arrays, set, id, pw.xy.add(17.3));
+  const X = layer(arrays, set, id, pw.zy, dx.zy, dy.zy), Y = layer(arrays, set, id, pw.xz, dx.xz, dy.xz);
+  const Z = layer(arrays, set, id, pw.xy.add(17.3), dx.xy, dy.xy);
   const mixK = (k) => X[k].mul(ws.x).add(Y[k].mul(ws.y)).add(Z[k].mul(ws.z));
   // Side projections' tangent frames differ from the top one: keep their relief softer.
   const nrm = Y.normal.mul(ws.y).add(X.normal.add(Z.normal).mul(0.5).mul(ws.x.add(ws.z)).mul(0.6));
@@ -100,15 +105,18 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const nM = mx_noise_float(p.mul(0.09)).mul(0.5).add(0.5);
   const nF = mx_noise_float(p.mul(0.8)).mul(0.5).add(0.5);
 
-  const L = {};
-  for (const id of Object.keys(FALLBACK)) {
-    L[id] = id === "rock-crag" || id === "cliff" ? triLayer(sets.arrays, sets.byId?.[id], id, positionWorld, n)
-      : layer(sets.arrays, sets.byId?.[id], id, p);
-  }
+  // Screen derivatives of the world position, taken once in uniform control flow.
+  const dPx = dFdx(positionWorld), dPy = dFdy(positionWorld);
   // Bare rock reads mid-grey-brown under a strong sun, not white.
-  for (const [id, k] of [["rock-crag", 0.72], ["cliff", 0.72], ["scree", 0.7], ["sand", 0.88]]) {
-    L[id] = { ...L[id], albedo: L[id].albedo.mul(k) };
-  }
+  const DIM = { "rock-crag": 0.72, cliff: 0.72, scree: 0.7, sand: 0.88 };
+  /** One land layer, built where it is used (inside the branch that needs it). */
+  const lay = (id) => {
+    const set = sets.byId?.[id];
+    const l = id === "rock-crag" || id === "cliff"
+      ? triLayer(sets.arrays, set, id, positionWorld, n, dPx, dPy)
+      : layer(sets.arrays, set, id, p, dPx.xz, dPy.xz);
+    return DIM[id] ? { ...l, albedo: l.albedo.mul(DIM[id]) } : l;
+  };
 
   // ---- weights
   const forestW = clamp(masks.r.mul(1.25), 0, 1);
@@ -132,22 +140,28 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const valley = clamp(c1.mul(1.6).add(c2.mul(0.9)), 0, 1);
   const ridge = clamp(c1.mul(-1.6).add(c2.mul(-0.9)), 0, 1);
 
-  // ---- albedo, normal, roughness
-  const blend = (a, b, w) => ({
-    albedo: mix(a.albedo, b.albedo, w), normal: mix(a.normal, b.normal, w), rough: mix(a.rough, b.rough, w),
-  });
-  let g = blend(L.grassland, L.steppe, steppeW);
-  g = blend(g, L.sand, smoothstep(0.85, 0.98, dryW));                // dunes only in true deserts
-  g = blend(g, L.heath, barrenW.mul(0.8));
-  g = blend(g, L.farmland, farmW.mul(0.9));
-  g = blend(g, L.marsh, wetW.mul(0.7));
-  g = blend(g, blend(L["canopy-broadleaf"], L["canopy-conifer"], coniferW), forestW);
-  g = blend(g, L.ash, burntW);
-  g = blend(g, L.farmland, builtW.mul(0.6));
-  g = blend(g, L.scree, screeW);
-  g = blend(g, L["rock-crag"], rockW);
-  g = blend(g, L.cliff, cliffW);
-  g = blend(g, L.snow, snowW);
+  // ---- albedo, normal, roughness: layered from grass up, each layer sampled only where
+  // its weight is above zero (most pixels need two or three of the thirteen sets).
+  const canopy = (k) => mix(lay("canopy-broadleaf")[k], lay("canopy-conifer")[k], coniferW);
+  const STACK = [
+    ["steppe", steppeW], ["sand", smoothstep(0.85, 0.98, dryW)], ["heath", barrenW.mul(0.8)],
+    ["farmland", farmW.mul(0.9)], ["marsh", wetW.mul(0.7)], [canopy, forestW], ["ash", burntW],
+    ["farmland", builtW.mul(0.6)], ["scree", screeW], ["rock-crag", rockW], ["cliff", cliffW], ["snow", snowW],
+  ];
+  /** Run the stack for one property ("albedo", "rough" or "normal"). */
+  const stacked = (k, type) => Fn(() => {
+    const ws = STACK.map(([, w]) => w.toVar());          // weights first, outside the branches
+    const acc = (type === "float" ? float(0) : vec3(0)).toVar();
+    acc.assign(lay("grassland")[k]);
+    STACK.forEach(([what], i) => {
+      If(ws[i].greaterThan(0.003), () => {
+        const v = typeof what === "function" ? what(k) : lay(what)[k];
+        acc.assign(mix(acc, v, ws[i]));
+      });
+    });
+    return acc;
+  })();
+  const g = { albedo: stacked("albedo", "vec3"), rough: stacked("rough", "float"), normal: stacked("normal", "vec3") };
 
   // Tint by the painted colour map so regions keep their identity (rock and snow less so).
   const tintAmt = float(0.55).mul(float(1).sub(rockW.mul(0.6))).mul(float(1).sub(snowW));
