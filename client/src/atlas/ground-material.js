@@ -7,6 +7,7 @@ import {
   mx_noise_float, mx_fractal_noise_float, transformNormalToView, dot, pow, fwidth, If, Fn,
 } from "three/tsl";
 import { cloudUniforms } from "./clouds.js";
+import { detailHeight } from "./terrain-cdlod.js";
 import { paperColorNode } from "./map-material.js";
 
 const FALLBACK = {
@@ -55,7 +56,13 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const uvT = p.sub(vec2(T.offset_km[0], T.offset_km[1])).div(vec2(T.sizeX, T.sizeZ)).add(0.5);
   const nc = texture(atlas.normalCurvTex, uvT);
   const nxz = nc.rg.mul(2).sub(1);
-  const n = normalize(vec3(nxz.x, float(1).sub(nxz.dot(nxz)).max(0.0001).sqrt(), nxz.y));
+  const n0 = normalize(vec3(nxz.x, float(1).sub(nxz.dot(nxz)).max(0.0001).sqrt(), nxz.y));
+  // Add the slope of the procedural detail relief (same function as the vertex shader).
+  const rocky = smoothstep(0.12, 0.45, nxz.length());
+  const de = 0.12;
+  const d0 = detailHeight(p, rocky, nxz);
+  const ddx = detailHeight(p.add(vec2(de, 0)), rocky, nxz).sub(d0), ddz = detailHeight(p.add(vec2(0, de)), rocky, nxz).sub(d0);
+  const n = normalize(n0.add(vec3(ddx.negate().div(de), 0, ddz.negate().div(de)).mul(0.6)));
   const hM = sampler.heightM(p);
   const slope = float(1).sub(n.y);
   const masks = texture(atlas.masksTex, uvA), masks2 = texture(atlas.masks2Tex, uvA);

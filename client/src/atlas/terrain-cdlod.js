@@ -5,11 +5,22 @@
 import * as THREE from "three/webgpu";
 import {
   Fn, textureLoad, ivec2, vec2, vec3, float, floor, clamp, mix, uniform, attribute, positionLocal, fract,
-  length, cameraPosition, normalize, texture, smoothstep, mx_noise_float,
+  length, cameraPosition, normalize, texture, smoothstep, mx_noise_float, mx_fractal_noise_float,
 } from "three/tsl";
 
 /** How much dense forest is raised as a canopy mass (0 near, where real trees take over). */
 export const terrainUniforms = { forestLift: uniform(0) };
+
+/** Procedural relief finer than the 611 m data: gullies and spurs running downhill on rocky
+ * ground (noise stretched along the slope direction), plus faint undulation everywhere. */
+export const detailHeight = Fn(([w, rocky, nxz]) => {
+  const dir = normalize(nxz.add(vec2(0.0001, 0.0001)));
+  const perp = vec2(dir.y.negate(), dir.x);
+  const q = vec2(w.dot(perp).mul(2.4), w.dot(dir).mul(0.55));
+  const gully = float(1).sub(mx_noise_float(q).abs()).pow(2.2);
+  const fine = mx_fractal_noise_float(q.mul(2.2), 2, 2.0, 0.5);
+  return gully.mul(0.13).add(fine.mul(0.035)).mul(rocky).add(mx_noise_float(w.mul(2.0)).mul(0.01));
+});
 
 const N = 64;               // quads per patch side
 const RANGE_K = 2.3;        // LOD range = node size * RANGE_K
@@ -74,7 +85,13 @@ export function buildTerrain(atlas, material, sampler) {
   const forest = smoothstep(0.35, 0.85, texture(atlas.masksTex, uvA).level(0).r);
   const lumps = mx_noise_float(w.mul(0.6)).mul(0.5).add(0.75);
   const lift = forest.mul(lumps).mul(terrainUniforms.forestLift);
-  material.positionNode = vec3(w.x, sampler.height(w).add(lift), w.y);
+  // Rocky = steep in the precomputed normals; detail fades out beyond ~400 km where it can't be seen.
+  const TR = atlas.terrain;
+  const uvT = w.sub(vec2(TR.offset_km[0], TR.offset_km[1])).div(vec2(TR.sizeX, TR.sizeZ)).add(0.5);
+  const nxz = texture(atlas.normalCurvTex, uvT).level(0).rg.mul(2).sub(1);
+  const rocky = smoothstep(0.12, 0.45, length(nxz));
+  const near = float(1).sub(smoothstep(250, 600, d));
+  material.positionNode = vec3(w.x, sampler.height(w).add(lift).add(detailHeight(w, rocky, nxz).mul(near)), w.y);
 
   const mesh = new THREE.Mesh(geo, material);
   mesh.frustumCulled = false;

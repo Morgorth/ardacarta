@@ -6,11 +6,11 @@
   "kind": "city",
   "hero_for": "place/minas-tirith",
   "size_m": [
-   1337,
-   1353
+   1317,
+   1359
   ],
-  "height_m": 631.5,
-  "tris": 28205,
+  "height_m": 641.9,
+  "tris": 29377,
   "notes": "RotK V-1: seven circles on the knee of Mindolluin, each with a wall and a gate set to and fro; the rock pier dividing all circles but the first; the Citadel with the Court of the Fountain, the withered White Tree and the white Tower of Ecthelion (fifty fathoms). Outer wall in darker stone. Original layout."
  },
  {
@@ -20,11 +20,11 @@
   "kind": "city",
   "hero_for": "place/edoras",
   "size_m": [
-   479,
-   483
+   524,
+   532
   ],
-  "height_m": 117.9,
-  "tris": 7468,
+  "height_m": 142.2,
+  "tris": 10562,
   "notes": "TT III-6: green hill, dike, high wall and thorny fence, houses, and on a green terrace the hall Meduseld, its roof seemingly thatched with gold; golden door-posts, porch and stone stair. Original design."
  },
  {
