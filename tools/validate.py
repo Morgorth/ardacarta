@@ -26,6 +26,7 @@ RULES = {  # layer -> kind -> (geometry types, required properties)
         "plateau": ({"Polygon", "MultiPolygon"}, ["base_m"]),
     },
     "hydro": {"river": ({"LineString", "MultiLineString"}, []), "lake": ({"Polygon", "MultiPolygon"}, [])},
+    "routes": {"road": ({"LineString", "MultiLineString"}, [])},
     "cover": {"cover": ({"Polygon", "MultiPolygon"}, ["biome"])},
     "structures": {
         "settlement": ({"Polygon", "MultiPolygon"}, ["style"]),
@@ -60,7 +61,7 @@ def main() -> int:
             p, g = f.get("properties", {}), f.get("geometry") or {}
             fid = p.get("id")
             where = f"{rel} [{fid or f'#{i}'}]"
-            prefix = {"places": "place", "structures": "structure"}.get(layer, layer) + "/"
+            prefix = {"places": "place", "structures": "structure", "routes": "route"}.get(layer, layer) + "/"
             if not fid or not fid.startswith(prefix):
                 errors.append(f"{where}: id must start with '{prefix}'")
             if fid in seen:

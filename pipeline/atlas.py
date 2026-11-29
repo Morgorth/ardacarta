@@ -198,8 +198,14 @@ def build_atlas(aid: str, only: str | None = None) -> None:
         for f in of_kind(at(load_layer("hydro"), when), "river"):
             pts = [local(*c[:2]) for c in f["geometry"]["coordinates"]]
             rivers_out.append({"id": f["properties"]["id"], "name": f["properties"].get("name"), "points": pts})
+        roads_out = []
+        for f in of_kind(at(load_layer("routes"), when), "road"):
+            g = f["geometry"]
+            for coords in ([g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]):
+                roads_out.append({"id": f["properties"]["id"], "name": f["properties"].get("name"),
+                                  "points": [local(*c[:2]) for c in coords]})
         meta = {"id": aid, "label": spec["label"], "when": when, "era": spec["eras"].get(when, ""),
-                "rivers": rivers_out,
+                "rivers": rivers_out, "roads": roads_out,
                 "width": W, "height": H, "res_km": km, "size_km": [W * km, H * km], "hmax": hmax,
                 "exaggeration": ex, "places": places, "portals": portals,
                 "biomes": [b["id"] for b in BIOMES],

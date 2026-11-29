@@ -4,7 +4,7 @@
 import * as THREE from "three/webgpu";
 import {
   texture, vec2, vec3, float, color, uniform, positionWorld, mix, smoothstep, clamp, abs, normalize, max,
-  mx_noise_float, mx_fractal_noise_float, transformNormalToView, dot, pow, fwidth, If, Fn,
+  mx_noise_float, mx_fractal_noise_float, transformNormalToView, dot, pow, fwidth, If, Fn, cameraPosition,
 } from "three/tsl";
 import { cloudUniforms } from "./clouds.js";
 import { detailHeight } from "./terrain-cdlod.js";
@@ -73,9 +73,17 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // Add the slope of the procedural detail relief (same function as the vertex shader).
   const rocky = smoothstep(0.12, 0.45, nxz.length());
   const de = 0.12;
-  const d0 = detailHeight(p, rocky, nxz);
-  const ddx = detailHeight(p.add(vec2(de, 0)), rocky, nxz).sub(d0), ddz = detailHeight(p.add(vec2(0, de)), rocky, nxz).sub(d0);
-  const n = normalize(n0.add(vec3(ddx.negate().div(de), 0, ddz.negate().div(de)).mul(0.6)));
+  // Only near the camera, where the vertex shader adds the same relief (it fades by 600).
+  const camD = positionWorld.distance(cameraPosition);
+  const dd = Fn(() => {
+    const v = vec2(0).toVar();
+    If(camD.lessThan(620), () => {
+      const d0 = detailHeight(p, rocky, nxz);
+      v.assign(vec2(detailHeight(p.add(vec2(de, 0)), rocky, nxz).sub(d0), detailHeight(p.add(vec2(0, de)), rocky, nxz).sub(d0)));
+    });
+    return v;
+  })().mul(float(1).sub(smoothstep(250, 600, camD)));
+  const n = normalize(n0.add(vec3(dd.x.negate().div(de), 0, dd.y.negate().div(de)).mul(0.6)));
   const hM = sampler.heightM(p);
   const slope = float(1).sub(n.y);
   const masks = texture(atlas.masksTex, uvA), masks2 = texture(atlas.masks2Tex, uvA);

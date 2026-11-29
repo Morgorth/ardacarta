@@ -48,7 +48,7 @@ export function clearings(places, catalog) {
     const id = catalog.heroFor[pl.id];
     if (id) {
       const size = catalog.byId[id].size_m || [400, 400];
-      out.push({ x: pl.x, z: pl.z, r: Math.max(size[0], size[1]) / 2 * HERO_SCALE * 0.85 });
+      out.push({ x: pl.x, z: pl.z, r: Math.max(size[0], size[1]) / 2 * HERO_SCALE * 1.15 });   // square plates: reach the corners
     } else if (SETTLED.has(pl.type)) out.push({ x: pl.x, z: pl.z, r: 2.2 });
   }
   return out;

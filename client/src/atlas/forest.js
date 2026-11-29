@@ -6,7 +6,10 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const SCALE = 0.18;                 // scene units (km) per metre of tree
 const CHUNK = 24;                   // km
-const LEVELS = [{ range: 110, spacing: 1.05 }, { range: 260, spacing: 2.1 }];
+const FAR_LEVELS = [{ range: 110, spacing: 1.05, k: 1 }, { range: 260, spacing: 2.1, k: 1.35 }];
+// Zoomed in on a town, trees at 180x life size would tower over the 18x models: near the
+// camera they shrink to 40% and stand 2.5x closer, so woods keep the same cover.
+const CLOSE_LEVELS = [{ range: 45, spacing: 0.42, k: 0.4 }, ...FAR_LEVELS];
 const CAPACITY = 26000;
 
 const SETS = {
@@ -74,8 +77,8 @@ export async function buildForest(atlas, clear = []) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   const cache = new Map();
-  function chunk(level, ci, cj) {
-    const L = LEVELS[level], sp = L.spacing, n = Math.round(CHUNK / sp);
+  function chunk(L, ci, cj) {
+    const sp = L.spacing, n = Math.round(CHUNK / sp), level = Math.round(sp * 100);
     const x0 = ci * CHUNK, z0 = cj * CHUNK;
     const per = {};
     let ymin = Infinity, ymax = -Infinity;
@@ -94,7 +97,7 @@ export async function buildForest(atlas, clear = []) {
       if (!models[id]) continue;
       const y = atlas.heightAt(x, z);
       ymin = Math.min(ymin, y); ymax = Math.max(ymax, y);
-      const sc = SCALE * (0.8 + hash2(gx, gz, 23) * 0.45) * (level ? 1.35 : 1);
+      const sc = SCALE * (0.8 + hash2(gx, gz, 23) * 0.45) * L.k;
       p.set(x, y - 0.05, z);
       q.setFromAxisAngle(up, hash2(gx, gz, 29) * 6.283);
       s.setScalar(sc);
@@ -109,11 +112,15 @@ export async function buildForest(atlas, clear = []) {
 
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
   const last = new THREE.Vector3(1e9, 0, 0), lastDir = new THREE.Vector3(), dir = new THREE.Vector3();
-  function update(camera, visible) {
+  let close = false;
+  function update(camera, visible, viewDist = 1e9) {
     group.visible = visible;
     if (!visible) return;
+    const wantClose = close ? viewDist < 75 : viewDist < 55;       // hysteresis
+    if (wantClose !== close) { close = wantClose; last.set(1e9, 0, 0); }
+    const LEVELS = close ? CLOSE_LEVELS : FAR_LEVELS;
     camera.getWorldDirection(dir);
-    if (camera.position.distanceTo(last) < 2 && dir.dot(lastDir) > 0.9995) return;
+    if (camera.position.distanceTo(last) < (close ? 0.8 : 2) && dir.dot(lastDir) > 0.9995) return;
     last.copy(camera.position); lastDir.copy(dir);
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(pv);
@@ -124,16 +131,16 @@ export async function buildForest(atlas, clear = []) {
     for (let i = Math.floor((cx - R) / CHUNK); i <= Math.floor((cx + R) / CHUNK); i++) {
       for (let j = Math.floor((cz - R) / CHUNK); j <= Math.floor((cz + R) / CHUNK); j++) {
         const d = Math.hypot(i * CHUNK + CHUNK / 2 - cx, j * CHUNK + CHUNK / 2 - cz, cy);
-        const level = LEVELS.findIndex((L) => d < L.range);
-        if (level >= 0) list.push([d, level, i, j]);
+        const L = LEVELS.find((l) => d < l.range);
+        if (L) list.push([d, L, i, j]);
       }
     }
     list.sort((a, b) => a[0] - b[0]);
     let built = 0;
-    for (const [, level, i, j] of list) {
-      const key = `${level}|${i}|${j}`;
+    for (const [, L, i, j] of list) {
+      const key = `${L.spacing}|${i}|${j}`;
       let ch = cache.get(key);
-      if (!ch) { if (built++ > 24) continue; ch = chunk(level, i, j); cache.set(key, ch); }
+      if (!ch) { if (built++ > 24) continue; ch = chunk(L, i, j); cache.set(key, ch); }
       if (!frustum.intersectsBox(ch.box)) continue;
       for (const id in ch.per) {
         const mdl = models[id], src = ch.per[id], cnt = src.length / 19;

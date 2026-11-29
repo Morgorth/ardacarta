@@ -17,6 +17,7 @@ import { buildOcean, oceanUniforms } from "./ocean.js";
 import { buildClouds, cloudUniforms } from "./clouds.js";
 import { buildForest } from "./forest.js";
 import { buildSettlements } from "./settlements.js";
+import { buildRoads } from "./roads.js";
 import { loadHeroCatalog, heroPads, clearings } from "./heroes.js";
 import { buildRivers } from "./rivers.js";
 import { buildPost, postUniforms } from "./post.js";
@@ -110,7 +111,7 @@ const sets = await loadTextureSets();
 const sampler = terrainSampler(atlas);
 const clouds = buildClouds();
 const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds), sampler);
-scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler), clouds.group, buildRivers(atlas));
+scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler), clouds.group, buildRivers(atlas), buildRoads(atlas));
 const [forest, settlements] = await Promise.all([buildForest(atlas, clearings(atlas.meta.places, heroCatalog)), buildSettlements(atlas, heroCatalog)]);
 scene.add(forest.group, settlements.group);
 
@@ -131,9 +132,9 @@ for (const pt of meta.portals) {
 const controls = new MapControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.09;
-controls.minDistance = 18;
+controls.minDistance = 7;      // close enough to see Bag End's door
 controls.maxDistance = 4200;
-controls.maxPolarAngle = THREE.MathUtils.degToRad(72);
+controls.maxPolarAngle = THREE.MathUtils.degToRad(78);
 controls.zoomSpeed = 1.25;
 const start = meta.places.find((p) => p.id === "place/mirkwood") || { x: 0, z: 0 };
 controls.target.set(start.x - 330, 0, start.z + 330);
@@ -178,13 +179,26 @@ const labels = meta.places.map((pl) => {
 }).sort((a, b) => a.rank - b.rank);
 
 const v = new THREE.Vector3();
+/** Is the label hidden behind the land? March the sight line against the heightmap. */
+function behindLand(pos) {
+  const c = camera.position, n = 14;
+  for (let i = 1; i < n; i++) {
+    const t = i / n, x = c.x + (pos.x - c.x) * t, y = c.y + (pos.y - c.y) * t, z = c.z + (pos.z - c.z) * t;
+    if (atlas.heightAt(x, z) > y + 0.3) return true;
+  }
+  return false;
+}
 function updateLabels(dist) {
   const placed = [];
   for (const L of labels) {
     v.copy(L.pos).project(camera);
     const sx = (v.x * 0.5 + 0.5) * innerWidth, sy = (-v.y * 0.5 + 0.5) * innerHeight;
-    const show = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && (
+    let show = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && (
       L.rank <= 1 ? dist > 100 : L.rank === 2 ? dist < 3200 : L.rank === 3 ? dist < 2600 : dist < 1100);
+    // Close in, name what is near the view, not places far off behind the mountains.
+    if (show && !L.area && L.rank > 0 && dist < 400) {
+      show = camera.position.distanceTo(L.pos) < dist * 5 + 60 && !behindLand(L.pos);
+    }
     if (!show) { L.el.style.display = "none"; continue; }
     const size = L.pl.type === "realm" ? THREE.MathUtils.clamp(28000 / dist, 14, 30)
       : L.area ? THREE.MathUtils.clamp(16000 / dist, 12, 20) : null;
@@ -262,6 +276,9 @@ renderer.setAnimationLoop(() => {
     if (k >= 1) { const then = flight.then; flight = null; then?.(); }
   }
   controls.update();
+  // Never inside the land: stay a little above the ground under the camera.
+  const floorY = atlas.heightAt(camera.position.x, camera.position.z) + 1.2;
+  if (camera.position.y < floorY) camera.position.y = floorY;
   const dist = camera.position.distanceTo(controls.target);
   // Far out: the parchment map. Close in: the living world.
   const far = THREE.MathUtils.smoothstep(dist, 2400, 3400);
@@ -275,7 +292,7 @@ renderer.setAnimationLoop(() => {
   scene.fog.color.copy(skyCol).lerp(PAPER, far);
   scene.fog.density = 0.00016 * (1 - far);
   terrain.update(camera);
-  forest.update(camera, far < 0.5);
+  forest.update(camera, far < 0.5, dist);
   settlements.group.visible = far < 0.6;
   updateLabels(dist);
   updateHud(dist);

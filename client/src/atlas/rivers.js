@@ -1,18 +1,31 @@
-// Rivers as water ribbons following the terrain, widening downstream.
+// Rivers as water ribbons following the terrain: deep in the middle, shallow and soft at
+// the edges, whitewater where they drop steeply, and wider the longer the river.
 import * as THREE from "three/webgpu";
-import { color, float, vec2, vec3, positionWorld, time, normalize, mx_noise_float, transformNormalToView, mix } from "three/tsl";
+import {
+  color, float, vec2, vec3, positionWorld, time, normalize, mx_noise_float, transformNormalToView, mix,
+  attribute, smoothstep, abs, clamp,
+} from "three/tsl";
 import { groundUniforms } from "./ground-material.js";
 
 export function buildRivers(atlas) {
   const m = new THREE.MeshStandardNodeMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const p = positionWorld.xz;
+  const across = attribute("rAcross", "float"), steep = attribute("rSteep", "float"), along = attribute("rAlong", "float");
   const flow = mx_noise_float(p.mul(2.2).add(vec2(time.mul(0.25), time.mul(0.18))));
-  m.colorNode = mix(color(0x24505a), color(0x335f66), flow.mul(0.5).add(0.5)).mul(float(1).sub(groundUniforms.far));
-  m.roughnessNode = float(0.16);
+  const edge = abs(across);
+  let col = mix(color(0x1d4f5f), color(0x2f6a72), flow.mul(0.5).add(0.5));
+  col = mix(col, color(0x5b8f86), smoothstep(0.45, 1.0, edge));                // shallows
+  // Whitewater: streaks that run downstream where the river falls fast.
+  const streak = mx_noise_float(vec2(across.mul(3.0), along.mul(1.6).sub(time.mul(1.4)))).mul(0.5).add(0.5);
+  const foam = smoothstep(0.08, 0.2, steep).mul(smoothstep(0.45, 0.8, streak));
+  col = mix(col, color(0xe8f0ee), clamp(foam, 0, 0.9));
+  m.colorNode = col.mul(float(1).sub(groundUniforms.far));
+  m.roughnessNode = mix(float(0.14), float(0.6), foam);
   m.metalnessNode = float(0);
   m.normalNode = transformNormalToView(normalize(vec3(flow.mul(0.12), 1, flow.mul(0.08))));
-  m.opacityNode = float(1).sub(groundUniforms.far);
+  m.opacityNode = float(1).sub(smoothstep(0.7, 1.0, edge)).mul(float(1).sub(groundUniforms.far));
   m.transparent = true;
+  m.depthWrite = false;
 
   const group = new THREE.Group();
   for (const r of atlas.meta.rivers || []) {
@@ -31,20 +44,32 @@ export function buildRivers(atlas) {
     }
     const inside = pts.filter(([x, z]) => Math.abs(x) < atlas.sizeX / 2 - 5 && Math.abs(z) < atlas.sizeZ / 2 - 5);
     if (inside.length < 2) continue;
-    const pos = [], idx = [];
+    // Width grows downstream to a maximum set by the river's length (the Anduin is broad).
+    let lenKm = 0;
+    for (let i = 1; i < pts.length; i++) lenKm += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    const wMax = Math.min(2.2, Math.max(0.45, lenKm / 650));
+    const pos = [], idx = [], acr = [], stp = [], alg = [];
+    let s = 0;
     for (let i = 0; i < inside.length; i++) {
       const [x, z] = inside[i];
       const [nx, nz] = inside[Math.min(i + 1, inside.length - 1)], [px, pz] = inside[Math.max(i - 1, 0)];
       let tx = nx - px, tz = nz - pz;
       const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
-      const w = 0.3 + Math.min(1.0, i / 1100);            // km: a stream at the source, broad downstream
+      if (i > 0) s += Math.hypot(x - inside[i - 1][0], z - inside[i - 1][1]);
+      const w = Math.min(wMax, 0.28 + s / 260);           // km: a stream at the source, broad downstream
       const ox = -tz * w / 2, oz = tx * w / 2;
       const y = Math.min(atlas.heightAt(x, z), atlas.heightAt(x + ox, z + oz), atlas.heightAt(x - ox, z - oz)) + 0.12;
+      // Drop per km of river (exaggerated scene units): high where it runs through mountains.
+      const drop = Math.abs(atlas.heightAt(px, pz) - atlas.heightAt(nx, nz)) / Math.max(L, 0.01);
       pos.push(x + ox, y, z + oz, x - ox, y, z - oz);
+      acr.push(-1, 1); stp.push(drop, drop); alg.push(s, s);
       if (i > 0) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("rAcross", new THREE.Float32BufferAttribute(acr, 1));
+    geo.setAttribute("rSteep", new THREE.Float32BufferAttribute(stp, 1));
+    geo.setAttribute("rAlong", new THREE.Float32BufferAttribute(alg, 1));
     geo.setIndex(idx);
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, m);
