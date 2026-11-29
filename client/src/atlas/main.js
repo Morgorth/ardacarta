@@ -181,12 +181,10 @@ const labels = meta.places.map((pl) => {
   const el = document.createElement("div");
   const area = ["realm", "range", "forest", "water"].includes(pl.type);
   el.className = `al ${area ? pl.type : "place"}${pl.featured ? " featured" : ""}`;
-  if (portalAt[pl.id]) {
-    el.classList.add("portal");
-    el.innerHTML = `<span class="al place featured" style="position:static;transform:none">${svg(pl.type)}${esc(pl.label)}</span><span class="go">Explore in 3D ▸</span>`;
-  } else {
-    el.innerHTML = area ? esc(pl.label) : `${svg(pl.type)}<span>${esc(pl.label)}</span>`;
-  }
+  // (Places with a real-scale region keep their "Explore in 3D" button in the place panel;
+  // on the map they read like any other place: a click flies in to the miniature.)
+  el.innerHTML = area ? esc(pl.label) : `${svg(pl.type)}<span>${esc(pl.label)}</span>`;
+  if (portalAt[pl.id]) el.classList.add("featured");
   el.onclick = () => openPlace(pl);
   labelRoot.append(el);
   const rank = portalAt[pl.id] ? 0 : pl.type === "realm" ? 1 : pl.featured ? 2 : area ? 3 : 4;
