@@ -1,0 +1,23 @@
+{
+  "$comment": "Controlled vocabulary for gazetteer features (data/sources/places). 'min_zoom' is the default zoom level at which the label appears in the viewer.",
+  "place_types": [
+    { "id": "realm",      "label": "Realm / region",       "geometry": ["Polygon", "MultiPolygon", "Point"], "min_zoom": 4 },
+    { "id": "city",       "label": "City",                 "geometry": ["Point"], "min_zoom": 5 },
+    { "id": "town",       "label": "Town",                 "geometry": ["Point"], "min_zoom": 6 },
+    { "id": "village",    "label": "Village",              "geometry": ["Point"], "min_zoom": 7 },
+    { "id": "dwelling",   "label": "House / hall",         "geometry": ["Point"], "min_zoom": 9 },
+    { "id": "fortress",   "label": "Fortress / tower",     "geometry": ["Point"], "min_zoom": 6 },
+    { "id": "delving",    "label": "Dwarf delving / mine", "geometry": ["Point"], "min_zoom": 6 },
+    { "id": "haven",      "label": "Harbour / haven",      "geometry": ["Point"], "min_zoom": 6 },
+    { "id": "ruin",       "label": "Ruin",                 "geometry": ["Point"], "min_zoom": 7 },
+    { "id": "peak",       "label": "Mountain / peak",      "geometry": ["Point"], "min_zoom": 6 },
+    { "id": "pass",       "label": "Pass",                 "geometry": ["Point"], "min_zoom": 7 },
+    { "id": "crossing",   "label": "Bridge / ford",        "geometry": ["Point"], "min_zoom": 7 },
+    { "id": "forest",     "label": "Named forest",         "geometry": ["Polygon", "MultiPolygon", "Point"], "min_zoom": 5 },
+    { "id": "range",      "label": "Mountain range / hills","geometry": ["LineString", "MultiLineString", "Polygon", "Point"], "min_zoom": 4 },
+    { "id": "water",      "label": "Lake / sea / bay",     "geometry": ["Polygon", "Point"], "min_zoom": 5 },
+    { "id": "river",      "label": "River",                "geometry": ["LineString", "MultiLineString"], "min_zoom": 5 },
+    { "id": "landmark",   "label": "Landmark",             "geometry": ["Point"], "min_zoom": 8 },
+    { "id": "battlefield","label": "Battlefield",          "geometry": ["Point", "Polygon"], "min_zoom": 7 }
+  ]
+}

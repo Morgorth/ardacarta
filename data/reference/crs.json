@@ -1,0 +1,23 @@
+{
+  "$comment": "The Arda Grid. See pipeline/arda/grid.py and docs/DATA-MODEL.md. Canonical coordinates are planar metres numerically equal to EPSG:3857; source GeoJSON stores their inverse-Mercator 'display lon/lat'. These are not Earth coordinates.",
+  "name": "Arda Grid",
+  "units": "metre",
+  "storage": "GeoJSON display lon/lat = inverse Web Mercator of planar metres",
+  "domain": {
+    "$comment": "Block of Web Mercator tiles at this zoom covering every age's mapped lands (Beleriand, Númenor, Middle-earth). Extend by adding tiles; existing coordinates never move.",
+    "zoom": 4,
+    "tiles_x": [6, 8],
+    "tiles_y": [7, 8]
+  },
+  "base_zoom": 7,
+  "tile_px": 256,
+  "latitude_anchor": {
+    "$comment": "Letter 294: Hobbiton and Rivendell 'at about the latitude of Oxford'; Minas Tirith, 600 miles south, at that of Florence; Pelargir at that of ancient Troy. Used for climate and sun angle, not for display.",
+    "place": "place/hobbiton",
+    "y_m": 1000000,
+    "latitude": 51.75,
+    "sources": ["Letters: 294"]
+  },
+  "chunk_zoom": 8,
+  "chunk_note": "A z8 tile is ~156 km (~97 miles), close to the 100-mile squares on Christopher Tolkien's maps. Chunks are the unit for review and incremental rebuilds."
+}

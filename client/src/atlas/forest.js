@@ -1,0 +1,155 @@
+// Campaign-map forests: the Blender tree kit at map scale (trees ~180x life size,
+// as on strategy-game maps), scattered in chunks around the camera from the
+// land-type map. Far away, the canopy texture on the ground stands in for them.
+import * as THREE from "three/webgpu";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const SCALE = 0.18;                 // scene units (km) per metre of tree
+const CHUNK = 24;                   // km
+const LEVELS = [{ range: 110, spacing: 1.05 }, { range: 260, spacing: 2.1 }];
+const CAPACITY = 26000;
+
+const SETS = {
+  mirkwood: { "spruce-a": 3, "spruce-b": 3, fir: 2, "oak-a": 1.2, "beech-b": 0.6 },
+  mallorn: { "beech-a": 3, "beech-b": 2 },
+  conifer: { "spruce-a": 3, "spruce-b": 2, fir: 2, "pine-a": 2, "pine-b": 1.5 },
+  broadleaf: { "oak-a": 2.5, "oak-b": 2, "beech-a": 2, "beech-b": 1.8, "birch-a": 1.2, "birch-b": 1 },
+  woodland: { "birch-a": 2.5, "birch-b": 2, "oak-a": 1.5, "pine-a": 1 },
+  open: { "oak-a": 2, "oak-b": 1, "birch-a": 1 },
+};
+const TINT = { mirkwood: [0.62, 0.74, 0.66], mallorn: [1.25, 1.0, 0.42] };
+
+function hash2(x, z, salt) {
+  let h = (x * 374761393 + z * 668265263 + salt * 1442695041) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function pick(set, u) {
+  let total = 0; for (const k in set) total += set[k];
+  let acc = 0; for (const k in set) { acc += set[k] / total; if (u <= acc) return k; }
+  return Object.keys(set)[0];
+}
+
+export async function buildForest(atlas) {
+  const catalog = await fetch(new URL("../assets/models/veg/catalog.json", import.meta.url)).then((r) => r.json());
+  const want = new Set(Object.values(SETS).flatMap((s) => Object.keys(s)));
+  const loader = new GLTFLoader();
+  const models = {};
+  const group = new THREE.Group();
+  await Promise.all(catalog.filter((e) => want.has(e.id)).map(async (e) => {
+    const gltf = await loader.loadAsync(new URL(`../assets/models/veg/${e.file}`, import.meta.url).href);
+    const parts = [];
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const mat = o.material.clone();
+      if (mat.alphaTest > 0) mat.alphaToCoverage = true;
+      const im = new THREE.InstancedMesh(o.geometry, mat, CAPACITY);
+      im.count = 0;
+      im.frustumCulled = false;
+      im.castShadow = true;
+      im.receiveShadow = true;
+      im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 3), 3);
+      parts.push(im);
+      group.add(im);
+    });
+    models[e.id] = { parts, buf: new Float32Array(CAPACITY * 16), col: new Float32Array(CAPACITY * 3), n: 0 };
+  }));
+
+  const names = atlas.biomeNames;
+  const lorien = atlas.meta.places.find((p) => p.id === "place/lothlorien");
+  const habitat = (x, z) => {
+    const b = names[atlas.biomeAt(x, z)];
+    if (b === "ancient-forest") {
+      if (lorien && Math.hypot(x - lorien.x, z - lorien.z) < 55) return ["mallorn", 0.95];
+      return ["mirkwood", 0.95];
+    }
+    if (b === "conifer-forest" || b === "taiga") return ["conifer", 0.9];
+    if (b === "broadleaf-forest") return ["broadleaf", 0.9];
+    if (b === "woodland") return ["woodland", 0.5];
+    if (b === "grassland" || b === "farmland" || b === "heath") return ["open", 0.012];
+    return null;
+  };
+
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const cache = new Map();
+  function chunk(level, ci, cj) {
+    const L = LEVELS[level], sp = L.spacing, n = Math.round(CHUNK / sp);
+    const x0 = ci * CHUNK, z0 = cj * CHUNK;
+    const per = {};
+    let ymin = Infinity, ymax = -Infinity;
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
+      const gx = Math.round((x0 + (a + 0.5) * sp) / sp), gz = Math.round((z0 + (b + 0.5) * sp) / sp);
+      const x = gx * sp + (hash2(gx, gz, 1 + level) - 0.5) * sp * 0.9;
+      const z = gz * sp + (hash2(gx, gz, 5 + level) - 0.5) * sp * 0.9;
+      const hab = habitat(x, z);
+      if (!hab || hash2(gx, gz, 9 + level) > hab[1]) continue;
+      const id = pick(SETS[hab[0]], hash2(gx, gz, 17));
+      if (!models[id]) continue;
+      const y = atlas.heightAt(x, z);
+      ymin = Math.min(ymin, y); ymax = Math.max(ymax, y);
+      const sc = SCALE * (0.8 + hash2(gx, gz, 23) * 0.45) * (level ? 1.35 : 1);
+      p.set(x, y - 0.05, z);
+      q.setFromAxisAngle(up, hash2(gx, gz, 29) * 6.283);
+      s.setScalar(sc);
+      m4.compose(p, q, s);
+      const t = TINT[hab[0]] || [1, 1, 1], v = 0.85 + hash2(gx, gz, 31) * 0.3;
+      (per[id] ||= []).push(...m4.elements, t[0] * v, t[1] * v, t[2] * v);
+    }
+    const out = {};
+    for (const id in per) out[id] = new Float32Array(per[id]);
+    return { per: out, box: new THREE.Box3(new THREE.Vector3(x0, ymin - 1, z0), new THREE.Vector3(x0 + CHUNK, ymax + 6, z0 + CHUNK)) };
+  }
+
+  const frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
+  const last = new THREE.Vector3(1e9, 0, 0), lastDir = new THREE.Vector3(), dir = new THREE.Vector3();
+  function update(camera, visible) {
+    group.visible = visible;
+    if (!visible) return;
+    camera.getWorldDirection(dir);
+    if (camera.position.distanceTo(last) < 2 && dir.dot(lastDir) > 0.9995) return;
+    last.copy(camera.position); lastDir.copy(dir);
+    pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(pv);
+    for (const k in models) models[k].n = 0;
+    const cx = camera.position.x, cz = camera.position.z, cy = camera.position.y;
+    const R = LEVELS[LEVELS.length - 1].range;
+    const list = [];
+    for (let i = Math.floor((cx - R) / CHUNK); i <= Math.floor((cx + R) / CHUNK); i++) {
+      for (let j = Math.floor((cz - R) / CHUNK); j <= Math.floor((cz + R) / CHUNK); j++) {
+        const d = Math.hypot(i * CHUNK + CHUNK / 2 - cx, j * CHUNK + CHUNK / 2 - cz, cy);
+        const level = LEVELS.findIndex((L) => d < L.range);
+        if (level >= 0) list.push([d, level, i, j]);
+      }
+    }
+    list.sort((a, b) => a[0] - b[0]);
+    let built = 0;
+    for (const [, level, i, j] of list) {
+      const key = `${level}|${i}|${j}`;
+      let ch = cache.get(key);
+      if (!ch) { if (built++ > 24) continue; ch = chunk(level, i, j); cache.set(key, ch); }
+      if (!frustum.intersectsBox(ch.box)) continue;
+      for (const id in ch.per) {
+        const mdl = models[id], src = ch.per[id], cnt = src.length / 19;
+        for (let k = 0; k < cnt && mdl.n < CAPACITY; k++) {
+          mdl.buf.set(src.subarray(k * 19, k * 19 + 16), mdl.n * 16);
+          mdl.col.set(src.subarray(k * 19 + 16, k * 19 + 19), mdl.n * 3);
+          mdl.n++;
+        }
+      }
+    }
+    if (built > 24) last.set(1e9, 0, 0);
+    if (cache.size > 5000) for (const [k] of cache) { cache.delete(k); if (cache.size < 3000) break; }
+    for (const id in models) {
+      const mdl = models[id];
+      for (const im of mdl.parts) {
+        im.instanceMatrix.array.set(mdl.buf.subarray(0, mdl.n * 16));
+        im.instanceMatrix.needsUpdate = true;
+        im.instanceColor.array.set(mdl.col.subarray(0, mdl.n * 3));
+        im.instanceColor.needsUpdate = true;
+        im.count = mdl.n;
+      }
+    }
+  }
+  return { group, update, count: () => Object.values(models).reduce((a, m) => a + m.n, 0) };
+}

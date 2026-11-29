@@ -1,0 +1,283 @@
+[
+ {
+  "id": "spruce-a",
+  "file": "spruce-a.glb",
+  "kind": "tree",
+  "height_m": 22.2,
+  "radius_m": 3.6,
+  "habitats": [
+   "mirkwood",
+   "conifer",
+   "slope"
+  ],
+  "notes": "Norway spruce, narrow and drooping"
+ },
+ {
+  "id": "spruce-b",
+  "file": "spruce-b.glb",
+  "kind": "tree",
+  "height_m": 19.7,
+  "radius_m": 3.19,
+  "habitats": [
+   "mirkwood",
+   "conifer",
+   "slope"
+  ],
+  "notes": "Older spruce, more droop"
+ },
+ {
+  "id": "fir",
+  "file": "fir.glb",
+  "kind": "tree",
+  "height_m": 12.2,
+  "radius_m": 3.05,
+  "habitats": [
+   "conifer",
+   "slope",
+   "mirkwood"
+  ],
+  "notes": "Young fir, dense and regular"
+ },
+ {
+  "id": "pine-a",
+  "file": "pine-a.glb",
+  "kind": "tree",
+  "height_m": 19.45,
+  "radius_m": 6.4,
+  "habitats": [
+   "conifer",
+   "hills",
+   "slope"
+  ],
+  "notes": "Scots pine: bare orange upper trunk, flat crown"
+ },
+ {
+  "id": "pine-b",
+  "file": "pine-b.glb",
+  "kind": "tree",
+  "height_m": 17.12,
+  "radius_m": 5.92,
+  "habitats": [
+   "conifer",
+   "hills",
+   "slope"
+  ],
+  "notes": "Scots pine, shorter and leaning"
+ },
+ {
+  "id": "oak-a",
+  "file": "oak-a.glb",
+  "kind": "tree",
+  "height_m": 16.52,
+  "radius_m": 10.02,
+  "habitats": [
+   "broadleaf",
+   "mirkwood",
+   "grassland"
+  ],
+  "notes": "Broad, gnarled oak"
+ },
+ {
+  "id": "oak-b",
+  "file": "oak-b.glb",
+  "kind": "tree",
+  "height_m": 14.43,
+  "radius_m": 8.48,
+  "habitats": [
+   "broadleaf",
+   "mirkwood",
+   "grassland"
+  ],
+  "notes": "Lower, leaning oak"
+ },
+ {
+  "id": "beech-a",
+  "file": "beech-a.glb",
+  "kind": "tree",
+  "height_m": 18.78,
+  "radius_m": 7.96,
+  "habitats": [
+   "broadleaf",
+   "mirkwood"
+  ],
+  "notes": "Smooth grey beech, dome crown"
+ },
+ {
+  "id": "beech-b",
+  "file": "beech-b.glb",
+  "kind": "tree",
+  "height_m": 16.96,
+  "radius_m": 6.95,
+  "habitats": [
+   "broadleaf",
+   "mirkwood"
+  ],
+  "notes": "Beech, slimmer"
+ },
+ {
+  "id": "birch-a",
+  "file": "birch-a.glb",
+  "kind": "tree",
+  "height_m": 13.9,
+  "radius_m": 4.87,
+  "habitats": [
+   "broadleaf",
+   "hills",
+   "grassland",
+   "riverside"
+  ],
+  "notes": "Silver birch, airy, drooping twigs"
+ },
+ {
+  "id": "birch-b",
+  "file": "birch-b.glb",
+  "kind": "tree",
+  "height_m": 12.44,
+  "radius_m": 4.12,
+  "habitats": [
+   "broadleaf",
+   "hills",
+   "grassland",
+   "riverside"
+  ],
+  "notes": "Young birch, leaning"
+ },
+ {
+  "id": "willow",
+  "file": "willow.glb",
+  "kind": "tree",
+  "height_m": 10.54,
+  "radius_m": 8.06,
+  "habitats": [
+   "riverside"
+  ],
+  "notes": "Weeping willow: arching limbs, hanging leaf strands"
+ },
+ {
+  "id": "alder",
+  "file": "alder.glb",
+  "kind": "tree",
+  "height_m": 13.01,
+  "radius_m": 6.18,
+  "habitats": [
+   "riverside",
+   "broadleaf"
+  ],
+  "notes": "Alder, ovoid crown, dark round leaves"
+ },
+ {
+  "id": "hazel",
+  "file": "hazel.glb",
+  "kind": "bush",
+  "height_m": 4.11,
+  "radius_m": 2.38,
+  "habitats": [
+   "broadleaf",
+   "grassland",
+   "riverside"
+  ],
+  "notes": "Multi-stemmed hazel"
+ },
+ {
+  "id": "juniper",
+  "file": "juniper.glb",
+  "kind": "bush",
+  "height_m": 2.38,
+  "radius_m": 1.45,
+  "habitats": [
+   "hills",
+   "slope",
+   "grassland"
+  ],
+  "notes": "Common juniper"
+ },
+ {
+  "id": "dead-snag",
+  "file": "dead-snag.glb",
+  "kind": "dead",
+  "height_m": 12.81,
+  "radius_m": 1.84,
+  "habitats": [
+   "desolation",
+   "mirkwood"
+  ],
+  "notes": "Bare, weathered dead tree"
+ },
+ {
+  "id": "burnt-stump",
+  "file": "burnt-stump.glb",
+  "kind": "dead",
+  "height_m": 4.01,
+  "radius_m": 1.12,
+  "habitats": [
+   "desolation"
+  ],
+  "notes": "Charred, splintered stump (Desolation of Smaug)"
+ },
+ {
+  "id": "boulder-a",
+  "file": "boulder-a.glb",
+  "kind": "rock",
+  "height_m": 1.71,
+  "radius_m": 1.49,
+  "habitats": [
+   "slope",
+   "scree",
+   "hills",
+   "grassland"
+  ],
+  "notes": "Boulder ~3 m"
+ },
+ {
+  "id": "boulder-b",
+  "file": "boulder-b.glb",
+  "kind": "rock",
+  "height_m": 2.81,
+  "radius_m": 2.83,
+  "habitats": [
+   "slope",
+   "scree",
+   "hills"
+  ],
+  "notes": "Large boulder ~6 m"
+ },
+ {
+  "id": "boulder-c",
+  "file": "boulder-c.glb",
+  "kind": "rock",
+  "height_m": 0.94,
+  "radius_m": 0.85,
+  "habitats": [
+   "slope",
+   "scree",
+   "hills",
+   "grassland"
+  ],
+  "notes": "Small boulder ~1.5 m"
+ },
+ {
+  "id": "rock-slab",
+  "file": "rock-slab.glb",
+  "kind": "rock",
+  "height_m": 1.13,
+  "radius_m": 3.65,
+  "habitats": [
+   "hills",
+   "slope",
+   "grassland"
+  ],
+  "notes": "Low flat outcrop ~8 m"
+ },
+ {
+  "id": "scree",
+  "file": "scree.glb",
+  "kind": "rock",
+  "height_m": 0.46,
+  "radius_m": 3.3,
+  "habitats": [
+   "scree",
+   "slope"
+  ],
+  "notes": "Cluster of small stones ~4 m"
+ }
+]

@@ -1,0 +1,106 @@
+[
+ {
+  "id": "canopy-broadleaf",
+  "albedo": "canopy-broadleaf_albedo.webp",
+  "normal": "canopy-broadleaf_normal.webp",
+  "rough": "canopy-broadleaf_rough.webp",
+  "tile_km": 1.5,
+  "notes": "Deciduous crowns from above with grassy clearings. Tint lightly: already green."
+ },
+ {
+  "id": "canopy-conifer",
+  "albedo": "canopy-conifer_albedo.webp",
+  "normal": "canopy-conifer_normal.webp",
+  "rough": "canopy-conifer_rough.webp",
+  "tile_km": 1.2,
+  "notes": "Pointed, star-shadowed conifer crowns, dense and dark. For Mirkwood and mountain forests."
+ },
+ {
+  "id": "grassland",
+  "albedo": "grassland_albedo.webp",
+  "normal": "grassland_normal.webp",
+  "rough": "grassland_rough.webp",
+  "tile_km": 3.0,
+  "notes": "Aerial meadow with drainage lines and bushes. The main land layer; takes regional tint well."
+ },
+ {
+  "id": "steppe",
+  "albedo": "steppe_albedo.webp",
+  "normal": "steppe_normal.webp",
+  "rough": "steppe_rough.webp",
+  "tile_km": 4.0,
+  "notes": "Dry streaked grassland with bare patches (Rohan, Rh\u00fbn, the Brown Lands)."
+ },
+ {
+  "id": "farmland",
+  "albedo": "farmland_albedo.webp",
+  "normal": "farmland_normal.webp",
+  "rough": "farmland_rough.webp",
+  "tile_km": 2.5,
+  "notes": "Patchwork of irregular fields, hedgerows and tracks (the Shire, Pelennor, Dale)."
+ },
+ {
+  "id": "rock-crag",
+  "albedo": "rock-crag_albedo.webp",
+  "normal": "rock-crag_normal.webp",
+  "rough": "rock-crag_rough.webp",
+  "tile_km": 2.0,
+  "notes": "Mountain rock from above: bare faces, debris slopes, dark gullies. Neutral grey-buff; tint for local rock colour."
+ },
+ {
+  "id": "cliff",
+  "albedo": "cliff_albedo.webp",
+  "normal": "cliff_normal.webp",
+  "rough": "cliff_rough.webp",
+  "tile_km": 0.8,
+  "notes": "Stratified wall for steep faces. Side view: project on XY/ZY planes (triplanar), strata run along image X."
+ },
+ {
+  "id": "scree",
+  "albedo": "scree_albedo.webp",
+  "normal": "scree_normal.webp",
+  "rough": "scree_rough.webp",
+  "tile_km": 1.5,
+  "notes": "Gravel and boulder fans below cliffs."
+ },
+ {
+  "id": "snow",
+  "albedo": "snow_albedo.webp",
+  "normal": "snow_normal.webp",
+  "rough": "snow_rough.webp",
+  "tile_km": 2.0,
+  "notes": "Snowfield with wind ridges and blue hollows. Do not tint (or barely)."
+ },
+ {
+  "id": "sand",
+  "albedo": "sand_albedo.webp",
+  "normal": "sand_normal.webp",
+  "rough": "sand_rough.webp",
+  "tile_km": 4.0,
+  "notes": "Desert dunes (Harad) with ripples."
+ },
+ {
+  "id": "marsh",
+  "albedo": "marsh_albedo.webp",
+  "normal": "marsh_normal.webp",
+  "rough": "marsh_rough.webp",
+  "tile_km": 2.0,
+  "notes": "Pools, channels, reed beds and mud. Low roughness where there is water."
+ },
+ {
+  "id": "ash",
+  "albedo": "ash_albedo.webp",
+  "normal": "ash_normal.webp",
+  "rough": "ash_rough.webp",
+  "tile_km": 2.5,
+  "notes": "Volcanic ash and cracked lava plates with rust (Gorgoroth, the Desolation's heart)."
+ },
+ {
+  "id": "heath",
+  "albedo": "heath_albedo.webp",
+  "normal": "heath_normal.webp",
+  "rough": "heath_rough.webp",
+  "tile_km": 3.0,
+  "notes": "Moorland: heather, dry grass, peat and rocky outcrops."
+ }
+]

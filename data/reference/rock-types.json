@@ -1,0 +1,14 @@
+{
+  "$comment": "Controlled vocabulary for the surface-geology layer, which drives the colour of exposed stone (cliffs, peaks, scree) in 3D. Tolkien rarely names rock types; most assignments are interpretation and must say so in their 'confidence' field.",
+  "rock_types": [
+    { "id": "granite",   "label": "Granite",                "rock_color": "#8f8a86" },
+    { "id": "gneiss",    "label": "Gneiss / schist",        "rock_color": "#7c7874" },
+    { "id": "basalt",    "label": "Basalt / dark volcanic", "rock_color": "#3e3b3a", "notes": "Mordor, Ered Lithui (the Ash Mountains), Orodruin." },
+    { "id": "red-stone", "label": "Red sandstone / porphyry","rock_color": "#8a4f3f", "notes": "Caradhras the Redhorn: 'its red stone'." },
+    { "id": "limestone", "label": "Limestone",              "rock_color": "#bdb6a6" },
+    { "id": "chalk",     "label": "Chalk downs",            "rock_color": "#d9d4c4", "notes": "Rolling downs such as the Barrow-downs and White Downs." },
+    { "id": "slate",     "label": "Slate / shale",          "rock_color": "#5d6166" },
+    { "id": "black-rock","label": "Black stone",            "rock_color": "#26282b", "notes": "Orthanc is of black stone; Erebor's halls; used for named works rather than whole regions." },
+    { "id": "sediment",  "label": "Alluvium and soils",     "rock_color": "#7a6a55", "notes": "Default for lowlands; normally hidden under vegetation." }
+  ]
+}

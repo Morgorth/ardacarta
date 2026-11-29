@@ -1,0 +1,266 @@
+"""Compile an elevation model from vector sources.
+
+Inputs (all filtered to the snapshot date):
+  land/    kind=land      Polygon   the dry land of the epoch
+  relief/  kind=ridge     LineString crest_m, width_km, [style]
+           kind=peak      Point      elevation_m, radius_km
+           kind=hills     Polygon    relief_m
+           kind=plateau   Polygon    base_m, [edge_km]
+  hydro/   kind=river     LineString drawn from source to mouth; [valley_km]
+           kind=lake      Polygon    [surface_m]
+
+Output: float32 elevation in metres (sea floor negative) plus masks.
+The algorithm is deliberately simple and fully deterministic: improving it
+(erosion, ML detail synthesis) never requires changing the sources.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+from scipy import ndimage
+
+from . import noise
+from .grid import Grid, geom_to_px
+from .raster import line_mask, line_values, polygon_mask
+from .sources import at, load_layer, of_kind
+
+# Scales noise to ~unit standard deviation (measured once; fixed so every grid agrees).
+WOBBLE_GAIN = 6.1
+
+STYLE = {
+    # crest noise mix: (floor, amplitude) applied to ridged noise in [0,1]
+    "alpine":   (0.40, 0.85),
+    "worn":     (0.55, 0.45),   # old, rounded ranges such as the Blue Mountains
+    "volcanic": (0.50, 0.60),
+    "hills":    (0.50, 0.50),
+}
+
+
+@dataclass
+class TerrainResult:
+    elevation: np.ndarray   # metres, sea floor negative, lakes at surface level
+    land: np.ndarray        # bool
+    water: np.ndarray       # bool: sea, lakes and river channels
+    river: np.ndarray       # bool: river channel pixels
+    stats: dict
+
+
+def _crop(bounds, shape, margin):
+    (c0, r0, c1, r1), (h, w) = bounds, shape
+    return (max(0, int(math.floor(r0 - margin))), min(h, int(math.ceil(r1 + margin)) + 1),
+            max(0, int(math.floor(c0 - margin))), min(w, int(math.ceil(c1 + margin)) + 1))
+
+
+def _px_bounds(geom_px):
+    pts = np.array(list(_iter_pts(geom_px["coordinates"])))
+    return pts[:, 0].min(), pts[:, 1].min(), pts[:, 0].max(), pts[:, 1].max()
+
+
+def _iter_pts(c):
+    if isinstance(c[0], (int, float)):
+        yield c
+    else:
+        for x in c:
+            yield from _iter_pts(x)
+
+
+def _densify(coords, step=1.0):
+    out = [coords[0]]
+    for (x0, y0), (x1, y1) in zip(coords[:-1], coords[1:]):
+        n = max(1, int(math.hypot(x1 - x0, y1 - y0) / step))
+        for i in range(1, n + 1):
+            out.append([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n])
+    return out
+
+
+def build(grid: Grid, when: str, seed: int = 1) -> TerrainResult:
+    shape = grid.shape
+    km = grid.res / 1000.0
+    land_f = at(load_layer("land"), when)
+    relief = at(load_layer("relief"), when)
+    hydro = at(load_layer("hydro"), when)
+
+    # 1. Land and sea, with a gentle rise inland and a continental shelf offshore.
+    # Distance to the coast comes from a continental context grid, so a small
+    # regional build knows how far away the sea really is.
+    signed = _signed_coast_km(grid, when, land_f)
+    # Roughen sketched coastlines: perturb the signed distance to the drawn
+    # coast with noise, so straight segments become bays and headlands
+    # without moving the coast more than ~COAST_KM.
+    COAST_KM = 9.0
+    wobble = noise.fbm(grid, 45.0, 5, 0.55, seed + 7) * WOBBLE_GAIN
+    s2 = signed + COAST_KM * wobble
+    land = (s2 > 0) | (signed > COAST_KM * 1.6)
+    d_land = np.where(land, np.maximum(s2, 0.0), 0.0)
+    d_sea = np.where(land, 0.0, np.maximum(-s2, 0.0))
+    base = np.where(land,
+                    8.0 + 260.0 * (1 - np.exp(-d_land / 220.0)),
+                    -(20.0 + 3800.0 * (1 - np.exp(-d_sea / 140.0)))).astype(np.float32)
+    coast_fade = np.clip(d_land / 25.0, 0, 1)
+    base += land * coast_fade * 90.0 * noise.fbm(grid, 250.0, 6, 0.55, seed)
+    base += land * coast_fade * 40.0 * noise.fbm(grid, 18.0, None, 0.55, seed + 3)   # rolling micro-relief
+    # Landscape-scale detail (1-5 km knolls and swales). Invisible on the continental
+    # grid, it gives regional builds something for erosion to work on.
+    base += land * coast_fade * 22.0 * 6.0 * noise.fbm(grid, 4.0, None, 0.6, seed + 21)
+    base = np.where(land, np.maximum(base, 2.0), base)
+
+    # 2. Plateaus and basins replace the base level, blended across their edge.
+    for f in of_kind(relief, "plateau"):
+        p = f["properties"]
+        m = polygon_mask([geom_to_px(f["geometry"], grid)], shape).astype(np.float32)
+        m = ndimage.gaussian_filter(m, sigma=max(1.0, p.get("edge_km", 30) / km / 2))
+        base = np.where(land, base * (1 - m) + float(p["base_m"]) * m, base)
+
+    # 3. Mountain ranges along ridge lines; the highest range wins where they meet.
+    rn = noise.ridged(grid, 60.0, None, seed + 1)
+    mountains = np.zeros(shape, dtype=np.float32)
+    for f in of_kind(relief, "ridge"):
+        p = f["properties"]
+        g = geom_to_px(f["geometry"], grid)
+        width_px = float(p["width_km"]) / km
+        r0, r1, c0, c1 = _crop(_px_bounds(g), shape, width_px + 2)
+        if r1 <= r0 or c1 <= c0:
+            continue
+        parts = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
+        d = np.min([_dist_to_polyline(pp, r0, r1, c0, c1) for pp in parts], axis=0)
+        t = np.clip(d / width_px, 0, 1)
+        profile = 0.5 * (1 + np.cos(np.pi * t))
+        floor, amp = STYLE.get(p.get("style", "alpine"), STYLE["alpine"])
+        crag = rn[r0:r1, c0:c1]
+        wk = float(p["width_km"])
+        if wk < 20:
+            # Narrow ridges and spurs need crags at their own scale, not the 60 km one.
+            local = noise.ridged(grid.window(r0, r1, c0, c1), max(3.0, wk * 1.3), None, seed + 17)
+            crag = 0.35 * crag + 0.65 * local
+            profile = profile ** 0.8
+        h = float(p["crest_m"]) * profile * (floor + amp * crag * 1.6)
+        mountains[r0:r1, c0:c1] = np.maximum(mountains[r0:r1, c0:c1], h)
+
+    # 4. Hills: rolling relief inside polygons.
+    hills = np.zeros(shape, dtype=np.float32)
+    hn = (noise.fbm(grid, 25.0, None, 0.6, seed + 2) + 1) / 2
+    for f in of_kind(relief, "hills"):
+        p = f["properties"]
+        m = polygon_mask([geom_to_px(f["geometry"], grid)], shape).astype(np.float32)
+        m = ndimage.gaussian_filter(m, sigma=max(1.0, 8.0 / km))
+        hills = np.maximum(hills, float(p["relief_m"]) * m * (0.25 + 0.75 * hn))
+
+    elev = base + land * (mountains + hills)
+
+    # 5. Named peaks reach their stated height, with a cone-shaped shoulder.
+    for f in of_kind(relief, "peak"):
+        p = f["properties"]
+        cx, cy = grid.lonlat_to_px(*f["geometry"]["coordinates"][:2])
+        if not (0 <= cx < shape[1] and 0 <= cy < shape[0]):
+            continue   # summit outside this grid (regional builds): its height can't be anchored here
+        rad = float(p.get("radius_km", 12)) / km
+        r0, r1, c0, c1 = _crop((cx, cy, cx, cy), shape, rad * 3)
+        yy, xx = np.mgrid[r0:r1, c0:c1]
+        dd = np.hypot(xx + 0.5 - cx, yy + 0.5 - cy) / rad
+        prof = np.exp(-dd ** 1.5)                    # steeper than a Gaussian: a peak, not a dome
+        local = elev[r0:r1, c0:c1]
+        top = float(p["elevation_m"])
+        lift = max(0.0, top - float(local[int(np.clip(cy - r0, 0, r1 - r0 - 1)), int(np.clip(cx - c0, 0, c1 - c0 - 1))]))
+        # Crags and buttresses on the flanks, fading out at the summit so it keeps its stated height.
+        crag = noise.ridged(grid.window(r0, r1, c0, c1), max(2.0, float(p.get("radius_km", 12)) * 0.7), None, seed + 23)
+        flank = np.clip(dd / 0.35, 0, 1) * prof
+        elev[r0:r1, c0:c1] = local + lift * prof + 0.55 * lift * flank * (crag - 0.45)
+
+    # 6. Rivers: burn a monotonic profile from source to mouth, then carve valleys.
+    river_lines = []
+    for f in of_kind(hydro, "river"):
+        g = geom_to_px(f["geometry"], grid)
+        parts = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
+        for coords in parts:
+            pts = np.array(_densify(coords, 1.0))
+            inside = (pts[:, 0] >= 0) & (pts[:, 0] < shape[1]) & (pts[:, 1] >= 0) & (pts[:, 1] < shape[0])
+            if inside.sum() < 2:
+                continue
+            pts = pts[inside]
+            cols, rows = pts[:, 0].astype(int), pts[:, 1].astype(int)
+            z = np.minimum.accumulate(ndimage.gaussian_filter1d(elev[rows, cols], 3)) - 4.0
+            z = np.maximum(z, 0.5)
+            river_lines.append((pts.tolist(), list(z), float(f["properties"].get("valley_km", 10))))
+    river = np.zeros(shape, dtype=bool)
+    if river_lines:
+        zr, river = line_values([(p, z) for p, z, _ in river_lines], shape)
+        vr, _ = line_values([(p, [v] * len(p)) for p, _, v in river_lines], shape)
+        d, (ir, ic) = ndimage.distance_transform_edt(~river, return_indices=True)
+        d_km = d * km
+        z_near, v_near = zr[ir, ic], vr[ir, ic]
+        allowed = z_near + 8.0 * d_km + 1.5 * d_km ** 1.6   # floodplain widening into slopes
+        w = np.clip(1 - d_km / v_near, 0, 1) ** 2
+        carved = np.minimum(elev, allowed)
+        elev = np.where(land, elev * (1 - w) + carved * w, elev)
+        elev[river] = np.minimum(elev[river], zr[river])
+
+    # 7. Lakes are flat water at their surface level.
+    water = ~land | river
+    for f in of_kind(hydro, "lake"):
+        m = polygon_mask([geom_to_px(f["geometry"], grid)], shape)
+        if not m.any():
+            continue
+        rim = ndimage.binary_dilation(m, iterations=2) & ~m & land
+        surface = f["properties"].get("surface_m")
+        if surface is None:
+            surface = float(np.percentile(elev[rim], 10)) if rim.any() else float(elev[m].min())
+        elev[m] = float(surface)
+        water |= m
+
+    stats = {
+        "when": when,
+        "resolution_m": round(grid.res, 1),
+        "shape": list(shape),
+        "land_fraction": round(float(land.mean()), 3),
+        "max_elevation_m": round(float(elev.max()), 1),
+        "features": {"land": len(land_f), "relief": len(relief), "hydro": len(hydro)},
+    }
+    return TerrainResult(elev.astype(np.float32), land, water, river, stats)
+
+
+def _dist_to_polyline(coords, r0, r1, c0, c1) -> np.ndarray:
+    """Exact distance (px) from each pixel centre in the window to a polyline,
+    even when the line itself lies outside the grid."""
+    xs = np.arange(c0, c1, dtype=np.float32) + 0.5
+    ys = np.arange(r0, r1, dtype=np.float32) + 0.5
+    X, Y = np.meshgrid(xs, ys)
+    d = np.full(X.shape, np.inf, dtype=np.float32)
+    pts = [(float(a), float(b)) for a, b in coords]
+    if len(pts) == 1:
+        pts = pts * 2
+    for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+        vx, vy = bx - ax, by - ay
+        l2 = max(vx * vx + vy * vy, 1e-9)
+        t = np.clip(((X - ax) * vx + (Y - ay) * vy) / l2, 0.0, 1.0)
+        d = np.minimum(d, np.hypot(X - (ax + t * vx), Y - (ay + t * vy)))
+    return d
+
+
+_COAST_CTX: dict = {}
+CONTEXT_ZOOM = 6
+
+
+def _signed_coast_km(grid: Grid, when: str, land_f) -> np.ndarray:
+    """Signed distance (km) to the drawn coast: + on land, - at sea. Computed
+    once per date on a continental grid, then sampled onto any grid."""
+    from .grid import domain_grid
+    key = (when, CONTEXT_ZOOM)
+    if key not in _COAST_CTX:
+        cg = domain_grid(CONTEXT_ZOOM)
+        drawn = polygon_mask([geom_to_px(f["geometry"], cg) for f in of_kind(land_f, "land")], cg.shape)
+        signed = (ndimage.distance_transform_edt(drawn) - ndimage.distance_transform_edt(~drawn)) * cg.res / 1000.0
+        _COAST_CTX[key] = (cg, signed.astype(np.float32))
+    cg, signed = _COAST_CTX[key]
+    xs, ys = grid.px_centres_xy()
+    cols = (xs - cg.x0) / cg.res - 0.5
+    rows = (cg.y1 - ys) / cg.res - 0.5
+    R, C = np.meshgrid(rows, cols, indexing="ij")
+    return ndimage.map_coordinates(signed, [R, C], order=1, mode="nearest").astype(np.float32)
+
+
+def _shift(coords, dc, dr):
+    if isinstance(coords[0], (int, float)):
+        return [coords[0] - dc, coords[1] - dr]
+    return [_shift(c, dc, dr) for c in coords]

@@ -1,0 +1,74 @@
+:root {
+  --glass: rgba(14, 18, 22, 0.42);
+  --glass-strong: rgba(14, 18, 22, 0.72);
+  --ink: #f3ede0;
+  --muted: #c9c1b0;
+  --gold: #e6c27a;
+  font-family: "Cormorant Garamond", "Palatino Linotype", Palatino, Georgia, serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f13; color: var(--ink); }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+.hud { position: fixed; top: 22px; left: 26px; pointer-events: none; }
+.hud h1 {
+  margin: 0; font-size: 40px; font-weight: 600; letter-spacing: 1.5px;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .55);
+}
+.hud p { margin: 2px 0 0; font-size: 17px; color: var(--muted); font-style: italic; text-shadow: 0 1px 10px rgba(0, 0, 0, .6); }
+
+.sunbar {
+  position: fixed; left: 26px; bottom: 40px; display: flex; align-items: center; gap: 12px;
+  background: var(--glass); backdrop-filter: blur(10px); padding: 10px 16px; border-radius: 999px;
+  font-size: 15px; color: var(--muted);
+}
+.sunbar input { width: 220px; accent-color: var(--gold); }
+#sun-time { min-width: 44px; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+#labels { position: fixed; inset: 0; pointer-events: none; }
+.label {
+  position: absolute; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; user-select: none;
+  transition: opacity .25s;
+}
+.label span {
+  font-size: 17px; font-weight: 600; letter-spacing: .6px; white-space: nowrap;
+  color: #fff8ea; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 14px rgba(0,0,0,.55);
+}
+.label i { width: 1px; height: 26px; background: linear-gradient(rgba(255,248,234,.9), rgba(255,248,234,0)); }
+.label:hover span { color: var(--gold); }
+
+.panel {
+  position: fixed; top: 22px; right: 22px; bottom: 40px; width: min(420px, calc(100vw - 44px));
+  background: var(--glass-strong); backdrop-filter: blur(14px); border-radius: 16px; padding: 22px 24px;
+  overflow-y: auto; border: 1px solid rgba(230, 194, 122, .25);
+}
+.panel-close { position: sticky; top: 0; float: right; border: 0; border-radius: 50%; width: 34px; height: 34px;
+  background: rgba(255,255,255,.1); color: var(--ink); font-size: 22px; cursor: pointer; }
+.panel h2 { margin: 0; font-size: 34px; font-weight: 600; color: var(--gold); }
+.panel .aka { margin: 2px 0 12px; color: var(--muted); font-style: italic; }
+.panel .wiki { font-size: 18px; line-height: 1.55; }
+.panel .more { color: var(--gold); font-weight: 600; }
+.panel .small { font-size: 13px; color: var(--muted); }
+
+.loading {
+  position: fixed; inset: 0; display: grid; place-items: center; font-size: 26px; letter-spacing: 1px;
+  background: #0b0f13; color: var(--muted); font-style: italic; transition: opacity .8s;
+}
+.loading.done { opacity: 0; pointer-events: none; }
+.foot { position: fixed; left: 0; right: 0; bottom: 0; padding: 6px 14px; font-size: 12px; color: rgba(243,237,224,.7);
+  font-family: system-ui, sans-serif; background: linear-gradient(transparent, rgba(0,0,0,.45)); }
+
+.eras { position: fixed; top: 22px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px;
+  background: var(--glass); backdrop-filter: blur(10px); padding: 6px; border-radius: 999px; }
+.era { border: 0; border-radius: 999px; padding: 8px 18px; cursor: pointer; font: inherit; color: var(--muted);
+  background: transparent; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.era b { font-size: 17px; color: var(--ink); }
+.era small { font-size: 12.5px; font-style: italic; }
+.era[aria-pressed="true"] { background: rgba(230, 194, 122, .9); }
+.era[aria-pressed="true"] b, .era[aria-pressed="true"] small { color: #1d1a14; }
+
+.to-atlas { position: fixed; top: 112px; left: 26px; padding: 8px 16px; border-radius: 999px; text-decoration: none;
+  background: var(--glass); backdrop-filter: blur(10px); color: var(--ink); font-size: 16px; letter-spacing: .5px; }
+.to-atlas:hover { color: var(--gold); }

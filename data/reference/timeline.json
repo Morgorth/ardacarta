@@ -1,0 +1,144 @@
+{
+  "$comment": "Canonical time reference for every time-aware feature in ArdaMap. Dates in source data are written as '<AGE> <year>' (e.g. 'TA 3019'); the pipeline converts them to an absolute 'YS' (Years of the Sun) integer so features from different ages can be compared and filtered on one slider. FA 1 = YS 1.",
+  "reckoning": {
+    "id": "YS",
+    "name": "Years of the Sun (absolute)",
+    "definition": "YS = age.start_ys + year - 1",
+    "notes": [
+      "Before the first rising of the Sun (Years of the Lamps, Years of the Trees) dates are not mapped to YS; such features use the age id only.",
+      "Tolkien's chronologies disagree in places (published Silmarillion vs. History of Middle-earth annals). Each feature records the text it follows in its 'sources' field; this table fixes the conversion only."
+    ]
+  },
+  "ages": [
+    {
+      "id": "YL",
+      "name": "Years of the Lamps",
+      "start_ys": null,
+      "length": null,
+      "sources": ["Silm: Of the Beginning of Days"]
+    },
+    {
+      "id": "YT",
+      "name": "Years of the Trees",
+      "start_ys": null,
+      "length": null,
+      "sources": ["Silm: Of the Beginning of Days"]
+    },
+    {
+      "id": "FA",
+      "name": "First Age",
+      "start_ys": 1,
+      "length": 590,
+      "notes": "Counted here from the first rising of the Sun. End year varies between texts (c. 583-590); 590 is used for conversion.",
+      "sources": ["Silm: Of the Sun and Moon", "HoMe XI: The Grey Annals"]
+    },
+    {
+      "id": "SA",
+      "name": "Second Age",
+      "start_ys": 591,
+      "length": 3441,
+      "sources": ["LotR: Appendix B"]
+    },
+    {
+      "id": "TA",
+      "name": "Third Age",
+      "start_ys": 4032,
+      "length": 3021,
+      "sources": ["LotR: Appendix B"]
+    },
+    {
+      "id": "FoA",
+      "name": "Fourth Age",
+      "start_ys": 7053,
+      "length": null,
+      "notes": "FoA 1 = TA 3022 = S.R. 1422 (Shire reckoning). Gondor began the year on 25 March 3021, so Gondorian records can differ by one year.",
+      "sources": ["LotR: Appendix B", "LotR: Appendix D"]
+    }
+  ],
+  "shire_reckoning": {
+    "definition": "S.R. 1 = TA 1601",
+    "sources": ["LotR: Prologue", "LotR: Appendix B"]
+  },
+  "epochs": {
+    "$comment": "Map snapshots for the time slider. Terrain epochs change the land itself (coastlines, elevation); landscape epochs change only biomes, vegetation, settlements. A snapshot is built for each 'snapshot' date.",
+    "terrain": [
+      {
+        "id": "beleriand",
+        "label": "First Age: Beleriand",
+        "from": "FA 1",
+        "to": "FA 590",
+        "snapshot": "FA 450",
+        "summary": "Beleriand lies west of the Blue Mountains; Thangorodrim stands in the north.",
+        "sources": ["Silm: Of Beleriand and its Realms"]
+      },
+      {
+        "id": "numenor",
+        "label": "Second Age: Númenor",
+        "from": "SA 1",
+        "to": "SA 3319",
+        "snapshot": "SA 1600",
+        "summary": "Beleriand has sunk under the sea. The island of Númenor (Elenna) rises in the western ocean.",
+        "sources": ["Silm: Of the Voyage of Eärendil and the War of Wrath", "UT: A Description of Númenor", "LotR: Appendix B"]
+      },
+      {
+        "id": "middle-earth",
+        "label": "Third Age: Middle-earth",
+        "from": "SA 3320",
+        "to": null,
+        "snapshot": "TA 3018",
+        "summary": "Númenor is drowned and the world made round. The lands of The Lord of the Rings.",
+        "sources": ["Silm: Akallabêth", "LotR: Appendix B"]
+      }
+    ],
+    "landscape_changes": [
+      {
+        "date": "FA 455",
+        "what": "Dagor Bragollach: the green plain of Ard-galen is burned and becomes the dusty desert Anfauglith.",
+        "layers": ["biome"],
+        "sources": ["Silm: Of the Ruin of Beleriand"]
+      },
+      {
+        "date": "SA 1697",
+        "what": "Eregion laid waste; Elrond founds Imladris (Rivendell).",
+        "layers": ["places"],
+        "sources": ["LotR: Appendix B"]
+      },
+      {
+        "date": "SA 3434",
+        "what": "Battle of Dagorlad. The marshes later spread over the graves of the fallen (the Dead Marshes).",
+        "layers": ["biome", "places"],
+        "sources": ["LotR: Appendix B", "LotR: TT IV-2"]
+      },
+      {
+        "date": "TA 1050",
+        "what": "A shadow falls on Greenwood the Great, and men begin to call it Mirkwood.",
+        "layers": ["biome"],
+        "sources": ["LotR: Appendix B"]
+      },
+      {
+        "date": "TA 1601",
+        "what": "Marcho and Blanco cross the Brandywine; the Shire is settled (S.R. 1).",
+        "layers": ["places", "biome"],
+        "sources": ["LotR: Prologue", "LotR: Appendix B"]
+      },
+      {
+        "date": "TA 2475",
+        "what": "Osgiliath is finally ruined and its stone bridge broken.",
+        "layers": ["places"],
+        "sources": ["LotR: Appendix B"]
+      },
+      {
+        "date": "TA 2770",
+        "what": "Smaug descends on Erebor; Dale is destroyed.",
+        "layers": ["places", "biome"],
+        "sources": ["LotR: Appendix A III", "LotR: Appendix B"]
+      },
+      {
+        "date": "TA 3019",
+        "what": "Isengard is flooded by the Ents; Barad-dûr falls and Mount Doom erupts.",
+        "layers": ["places", "biome", "elevation"],
+        "sources": ["LotR: TT III-9", "LotR: RotK VI-3", "LotR: Appendix B"]
+      }
+    ]
+  }
+}

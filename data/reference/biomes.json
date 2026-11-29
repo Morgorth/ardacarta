@@ -1,0 +1,25 @@
+{
+  "$comment": "Controlled vocabulary for the land-cover layer. 'map_color' is for the 2D thematic map; 'ground_color' is the natural colour used to texture 3D terrain (before lighting). 'derive' gives the climate envelope the pipeline uses to guess a biome where no contributor polygon exists (temperature in °C mean annual, precipitation in mm/year). Polygons in data/sources always override derived values.",
+  "biomes": [
+    { "id": "ocean",             "label": "Sea",                     "kid_label": "Sea",              "map_color": "#3b6e8f", "ground_color": "#2d4f63" },
+    { "id": "lake",              "label": "Lake",                    "kid_label": "Lake",             "map_color": "#4f87a8", "ground_color": "#35596b" },
+    { "id": "ice",               "label": "Ice cap / glacier",       "kid_label": "Ice",              "map_color": "#eef3f7", "ground_color": "#e9eef2", "derive": { "t_max": -8 } },
+    { "id": "tundra",            "label": "Tundra",                  "kid_label": "Frozen plains",    "map_color": "#b7b8a2", "ground_color": "#8d8b74", "derive": { "t_max": -2 } },
+    { "id": "taiga",             "label": "Boreal conifer forest",   "kid_label": "Pine forest",      "map_color": "#4e6b4f", "ground_color": "#34472f", "derive": { "t_max": 3, "p_min": 350 } },
+    { "id": "conifer-forest",    "label": "Temperate conifer forest","kid_label": "Pine forest",      "map_color": "#46684a", "ground_color": "#2f4a2c" },
+    { "id": "broadleaf-forest",  "label": "Temperate broadleaf forest","kid_label": "Forest",         "map_color": "#5d8a4e", "ground_color": "#3f5f2e", "derive": { "t_min": 3, "t_max": 18, "p_min": 750 } },
+    { "id": "ancient-forest",    "label": "Ancient forest",          "kid_label": "Very old forest",  "map_color": "#3f6b3a", "ground_color": "#2a4a24", "notes": "Old-growth forest with a character of its own (Old Forest, Fangorn, Mirkwood). Use the feature's 'character' property for the specific kind." },
+    { "id": "woodland",          "label": "Open woodland",           "kid_label": "Woods",            "map_color": "#7d9c5e", "ground_color": "#5a7240", "derive": { "t_min": 3, "t_max": 20, "p_min": 500, "p_max": 750 } },
+    { "id": "grassland",         "label": "Grassland / steppe",      "kid_label": "Grassy plains",    "map_color": "#b5c27a", "ground_color": "#8f9a56", "derive": { "t_min": 3, "t_max": 22, "p_min": 250, "p_max": 500 } },
+    { "id": "heath",             "label": "Heath / moorland",        "kid_label": "Moor",             "map_color": "#9e8f6f", "ground_color": "#6f6248" },
+    { "id": "farmland",          "label": "Farmland",                "kid_label": "Farms and fields", "map_color": "#c9c77f", "ground_color": "#9a9a5b" },
+    { "id": "wetland",           "label": "Marsh / fen",             "kid_label": "Marsh",            "map_color": "#7f9a87", "ground_color": "#56685a" },
+    { "id": "mediterranean",     "label": "Warm scrub and woodland", "kid_label": "Sunny hills",      "map_color": "#a8a865", "ground_color": "#7e7c48", "derive": { "t_min": 14, "t_max": 22, "p_min": 300, "p_max": 900 } },
+    { "id": "semi-desert",       "label": "Semi-desert",             "kid_label": "Dry lands",        "map_color": "#d6c28e", "ground_color": "#b09a68", "derive": { "t_min": 12, "p_max": 300 } },
+    { "id": "desert",            "label": "Desert",                  "kid_label": "Desert",           "map_color": "#e6d3a3", "ground_color": "#cdb680", "derive": { "t_min": 18, "p_max": 150 } },
+    { "id": "alpine",            "label": "Alpine meadow and scree", "kid_label": "High mountains",   "map_color": "#a7a89a", "ground_color": "#7b7a70" },
+    { "id": "bare-rock",         "label": "Bare rock",               "kid_label": "Rocks",            "map_color": "#8e8a84", "ground_color": "#6e6a64" },
+    { "id": "barren",            "label": "Barren land",             "kid_label": "Bare brown land",  "map_color": "#9c8565", "ground_color": "#7a6750", "notes": "Withered, treeless land: the Brown Lands, Dagorlad." },
+    { "id": "blasted",           "label": "Blasted / volcanic waste","kid_label": "Burnt land",       "map_color": "#5b4f4a", "ground_color": "#4a403a", "notes": "Land ruined by fire, ash or evil: Gorgoroth, Anfauglith, the Desolation of Smaug." }
+  ]
+}

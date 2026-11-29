@@ -1,0 +1,338 @@
+[
+ {
+  "id": "minas-tirith",
+  "file": "minas-tirith.glb",
+  "culture": "gondor",
+  "kind": "city",
+  "hero_for": "place/minas-tirith",
+  "size_m": [
+   1326,
+   1324
+  ],
+  "height_m": 587.7,
+  "tris": 14951,
+  "notes": "RotK V-1: seven circles on the knee of Mindolluin, each with a wall and a gate set to and fro; the rock pier dividing all circles but the first; the Citadel with the Court of the Fountain, the withered White Tree and the white Tower of Ecthelion (fifty fathoms). Outer wall in darker stone. Original layout."
+ },
+ {
+  "id": "edoras",
+  "file": "edoras.glb",
+  "culture": "rohan",
+  "kind": "city",
+  "hero_for": "place/edoras",
+  "size_m": [
+   462,
+   466
+  ],
+  "height_m": 112.4,
+  "tris": 4032,
+  "notes": "TT III-6: green hill, dike, high wall and thorny fence, houses, and on a green terrace the hall Meduseld, its roof seemingly thatched with gold; golden door-posts, porch and stone stair. Original design."
+ },
+ {
+  "id": "helms-deep",
+  "file": "helms-deep.glb",
+  "culture": "rohan",
+  "kind": "fortress",
+  "hero_for": "place/helms-deep",
+  "size_m": [
+   571,
+   670
+  ],
+  "height_m": 156.9,
+  "tris": 6100,
+  "notes": "TT III-7: the Hornburg on a spur at the mouth of the gorge with a lofty tower, the Deeping Wall across the coomb with the Deeping-stream culvert, Helm's Dike further out. Original design."
+ },
+ {
+  "id": "rivendell",
+  "file": "rivendell.glb",
+  "culture": "elf",
+  "kind": "town",
+  "hero_for": "place/rivendell",
+  "size_m": [
+   608,
+   608
+  ],
+  "height_m": 195.6,
+  "tris": 9512,
+  "notes": "FR II-1: Elrond's house above the river in a deep valley: halls with many windows, terraces, balconies, slender towers, falls and trees. Original design."
+ },
+ {
+  "id": "caras-galadhon",
+  "file": "caras-galadhon.glb",
+  "culture": "elf",
+  "kind": "city",
+  "hero_for": "place/caras-galadhon",
+  "size_m": [
+   568,
+   568
+  ],
+  "height_m": 173.0,
+  "tris": 10174,
+  "notes": "FR II-7: a hill of mallorn-trees (grey trunks, golden leaves) within a green wall and fosse; white flets; the greatest tree with its hall and a white stair. Original design."
+ },
+ {
+  "id": "grey-havens",
+  "file": "grey-havens.glb",
+  "culture": "elf",
+  "kind": "haven",
+  "hero_for": "place/grey-havens",
+  "size_m": [
+   483,
+   486
+  ],
+  "height_m": 79.0,
+  "tris": 3148,
+  "notes": "RotK VI-9: white quays, halls and a tower at the Havens; white ships with swan prows waiting. Original design."
+ },
+ {
+  "id": "hobbiton",
+  "file": "hobbiton.glb",
+  "culture": "hobbit",
+  "kind": "village",
+  "hero_for": "place/hobbiton",
+  "size_m": [
+   435,
+   430
+  ],
+  "height_m": 54.7,
+  "tris": 4894,
+  "notes": "FR I-1: the Hill with Bag End (round green door, garden terrace), hobbit-holes with round doors and windows, gardens and hedges, the mill by the Pool, the Party Field's great tree. Original design."
+ },
+ {
+  "id": "bree",
+  "file": "bree.glb",
+  "culture": "northmen",
+  "kind": "town",
+  "hero_for": "place/bree",
+  "size_m": [
+   521,
+   529
+  ],
+  "height_m": 67.6,
+  "tris": 6082,
+  "notes": "FR I-9: about a hundred stone houses on the hill's western side, a deep dike with a thick hedge round more than half a circle, gates on the Road, the three-storey Prancing Pony. Original design."
+ },
+ {
+  "id": "lake-town",
+  "file": "lake-town.glb",
+  "culture": "northmen",
+  "kind": "town",
+  "hero_for": "place/lake-town",
+  "size_m": [
+   280,
+   571
+  ],
+  "height_m": 22.3,
+  "tris": 3578,
+  "notes": "Hobbit ch. 10: a town on piles in the lake, a long wooden bridge to the shore, the market-pool in the middle and the Master's great house; boats. Original design."
+ },
+ {
+  "id": "dol-amroth",
+  "file": "dol-amroth.glb",
+  "culture": "gondor",
+  "kind": "fortress",
+  "hero_for": "place/dol-amroth",
+  "size_m": [
+   357,
+   547
+  ],
+  "height_m": 134.5,
+  "tris": 4332,
+  "notes": "RotK V-1, V-9: the Prince's castle on a promontory over the sea, white walls and towers, a haven with swan-prowed ships below. Original design."
+ },
+ {
+  "id": "pelargir",
+  "file": "pelargir.glb",
+  "culture": "gondor",
+  "kind": "haven",
+  "hero_for": "place/pelargir",
+  "size_m": [
+   560,
+   434
+  ],
+  "height_m": 72.8,
+  "tris": 8892,
+  "notes": "RotK V-9: the walled haven of Gondor on the Anduin with quays and ships. Original design."
+ },
+ {
+  "id": "elvenking-halls",
+  "file": "elvenking-halls.glb",
+  "culture": "elf",
+  "kind": "hall",
+  "hero_for": "place/elvenking-halls",
+  "size_m": [
+   477,
+   421
+  ],
+  "height_m": 98.1,
+  "tris": 7459,
+  "notes": "Hobbit ch. 8-9: a great cave-gate in a wooded hill, a river at its foot and a bridge to the gates. Original design."
+ },
+ {
+  "id": "beorns-hall",
+  "file": "beorns-hall.glb",
+  "culture": "beorning",
+  "kind": "hall",
+  "hero_for": "place/beorns-hall",
+  "size_m": [
+   282,
+   284
+  ],
+  "height_m": 22.9,
+  "tris": 2944,
+  "notes": "Hobbit ch. 7: a long low wooden house with thatched barns and sheds, many straw bee-hives, gardens, a thorn hedge and a ring of oaks. Original design."
+ },
+ {
+  "id": "town-gondor",
+  "file": "town-gondor.glb",
+  "culture": "gondor",
+  "kind": "town",
+  "hero_for": null,
+  "size_m": [
+   309,
+   311
+  ],
+  "height_m": 41.7,
+  "tris": 3028,
+  "notes": "Walled white town with round towers, keep and slate roofs."
+ },
+ {
+  "id": "village-gondor",
+  "file": "village-gondor.glb",
+  "culture": "gondor",
+  "kind": "village",
+  "hero_for": null,
+  "size_m": [
+   203,
+   194
+  ],
+  "height_m": 28.0,
+  "tris": 1642,
+  "notes": "White houses, a watch-tower and fields."
+ },
+ {
+  "id": "fort-gondor",
+  "file": "fort-gondor.glb",
+  "culture": "gondor",
+  "kind": "fortress",
+  "hero_for": null,
+  "size_m": [
+   132,
+   132
+  ],
+  "height_m": 47.4,
+  "tris": 2342,
+  "notes": "Square fort with corner towers, gatehouse and keep."
+ },
+ {
+  "id": "town-rohan",
+  "file": "town-rohan.glb",
+  "culture": "rohan",
+  "kind": "town",
+  "hero_for": null,
+  "size_m": [
+   302,
+   301
+  ],
+  "height_m": 29.8,
+  "tris": 1946,
+  "notes": "Palisaded hill town of timber halls with thatch and a chief's hall."
+ },
+ {
+  "id": "village-rohan",
+  "file": "village-rohan.glb",
+  "culture": "rohan",
+  "kind": "village",
+  "hero_for": null,
+  "size_m": [
+   151,
+   151
+  ],
+  "height_m": 9.2,
+  "tris": 1036,
+  "notes": "Timber and thatch steading with a fence and fields."
+ },
+ {
+  "id": "town-northmen",
+  "file": "town-northmen.glb",
+  "culture": "northmen",
+  "kind": "town",
+  "hero_for": null,
+  "size_m": [
+   295,
+   300
+  ],
+  "height_m": 30.0,
+  "tris": 2710,
+  "notes": "Dale-like walled town of stone and timber with towers."
+ },
+ {
+  "id": "village-northmen",
+  "file": "village-northmen.glb",
+  "culture": "northmen",
+  "kind": "village",
+  "hero_for": null,
+  "size_m": [
+   128,
+   116
+  ],
+  "height_m": 10.4,
+  "tris": 884,
+  "notes": "Stone and timber village with fields."
+ },
+ {
+  "id": "village-hobbit",
+  "file": "village-hobbit.glb",
+  "culture": "hobbit",
+  "kind": "village",
+  "hero_for": null,
+  "size_m": [
+   254,
+   267
+  ],
+  "height_m": 33.9,
+  "tris": 1780,
+  "notes": "Hill with round doors, thatched cottages, gardens, hedges."
+ },
+ {
+  "id": "haven-elven",
+  "file": "haven-elven.glb",
+  "culture": "elf",
+  "kind": "haven",
+  "hero_for": null,
+  "size_m": [
+   320,
+   300
+  ],
+  "height_m": 40.5,
+  "tris": 1626,
+  "notes": "White quays, elven halls, a tower and a swan-prowed ship."
+ },
+ {
+  "id": "town-elven",
+  "file": "town-elven.glb",
+  "culture": "elf",
+  "kind": "town",
+  "hero_for": null,
+  "size_m": [
+   304,
+   286
+  ],
+  "height_m": 55.0,
+  "tris": 1834,
+  "notes": "White halls and slender towers among tall trees."
+ },
+ {
+  "id": "haven-gondor",
+  "file": "haven-gondor.glb",
+  "culture": "gondor",
+  "kind": "haven",
+  "hero_for": null,
+  "size_m": [
+   360,
+   298
+  ],
+  "height_m": 49.0,
+  "tris": 1428,
+  "notes": "Harbour of Gondor: quays, ships, tower and houses."
+ }
+]

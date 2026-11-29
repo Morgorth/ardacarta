@@ -1,0 +1,310 @@
+[
+ {
+  "id": "dale-house-a",
+  "file": "dale-house-a.glb",
+  "kind": "house",
+  "footprint_m": [
+   8.6,
+   10.6
+  ],
+  "height_m": 14.2,
+  "state": "intact",
+  "pair": "dale-house-a-ruin",
+  "triangles": 477,
+  "notes": "Stone ground floor with a jettied timber upper storey."
+ },
+ {
+  "id": "dale-house-a-ruin",
+  "file": "dale-house-a-ruin.glb",
+  "kind": "house",
+  "footprint_m": [
+   8.6,
+   10.6
+  ],
+  "height_m": 6.7,
+  "state": "ruined",
+  "pair": "dale-house-a",
+  "triangles": 860,
+  "notes": "Stone ground floor with a jettied timber upper storey. Burnt by Smaug: roofless, scorched, rubble."
+ },
+ {
+  "id": "dale-house-b",
+  "file": "dale-house-b.glb",
+  "kind": "house",
+  "footprint_m": [
+   7.6,
+   9.6
+  ],
+  "height_m": 13.9,
+  "state": "intact",
+  "pair": "dale-house-b-ruin",
+  "triangles": 525,
+  "notes": "Narrow two-storey stone house, steep slate roof."
+ },
+ {
+  "id": "dale-house-b-ruin",
+  "file": "dale-house-b-ruin.glb",
+  "kind": "house",
+  "footprint_m": [
+   7.6,
+   9.6
+  ],
+  "height_m": 9.3,
+  "state": "ruined",
+  "pair": "dale-house-b",
+  "triangles": 822,
+  "notes": "Narrow two-storey stone house, steep slate roof. Burnt by Smaug: roofless, scorched, rubble."
+ },
+ {
+  "id": "dale-house-c",
+  "file": "dale-house-c.glb",
+  "kind": "house",
+  "footprint_m": [
+   11.6,
+   14.6
+  ],
+  "height_m": 19.0,
+  "state": "intact",
+  "pair": "dale-house-c-ruin",
+  "triangles": 789,
+  "notes": "Large merchant's house with a timber gable floor and a stair turret."
+ },
+ {
+  "id": "dale-house-c-ruin",
+  "file": "dale-house-c-ruin.glb",
+  "kind": "house",
+  "footprint_m": [
+   11.6,
+   14.6
+  ],
+  "height_m": 9.3,
+  "state": "ruined",
+  "pair": "dale-house-c",
+  "triangles": 1090,
+  "notes": "Large merchant's house with a timber gable floor and a stair turret. Burnt by Smaug: roofless, scorched, rubble."
+ },
+ {
+  "id": "dale-hall",
+  "file": "dale-hall.glb",
+  "kind": "hall",
+  "footprint_m": [
+   16.8,
+   28.8
+  ],
+  "height_m": 21.7,
+  "state": "intact",
+  "pair": "dale-hall-ruin",
+  "triangles": 829,
+  "notes": "Buttressed hall of the Lord of Dale, arched windows, ridge lantern."
+ },
+ {
+  "id": "dale-hall-ruin",
+  "file": "dale-hall-ruin.glb",
+  "kind": "hall",
+  "footprint_m": [
+   16.8,
+   28.8
+  ],
+  "height_m": 16.1,
+  "state": "ruined",
+  "pair": "dale-hall",
+  "triangles": 1628,
+  "notes": "Buttressed hall of the Lord of Dale, arched windows, ridge lantern. Burnt by Smaug: roofless, scorched, rubble."
+ },
+ {
+  "id": "tower-round",
+  "file": "tower-round.glb",
+  "kind": "tower",
+  "footprint_m": [
+   8.7,
+   8.7
+  ],
+  "height_m": 25.6,
+  "state": "intact",
+  "pair": "tower-round-ruin",
+  "triangles": 351,
+  "notes": "Round town tower with a conical slate roof."
+ },
+ {
+  "id": "tower-round-ruin",
+  "file": "tower-round-ruin.glb",
+  "kind": "tower",
+  "footprint_m": [
+   8.7,
+   8.7
+  ],
+  "height_m": 15.0,
+  "state": "ruined",
+  "pair": "tower-round",
+  "triangles": 744,
+  "notes": "Round town tower with a conical slate roof. Burnt by Smaug: roofless, scorched, rubble."
+ },
+ {
+  "id": "tower-watch",
+  "file": "tower-watch.glb",
+  "kind": "tower",
+  "footprint_m": [
+   6.8,
+   6.8
+  ],
+  "height_m": 16.1,
+  "state": "intact",
+  "pair": "tower-watch-ruin",
+  "triangles": 349,
+  "notes": "Square crenellated watchtower (spurs of Erebor, Ravenhill)."
+ },
+ {
+  "id": "tower-watch-ruin",
+  "file": "tower-watch-ruin.glb",
+  "kind": "tower",
+  "footprint_m": [
+   6.8,
+   6.8
+  ],
+  "height_m": 12.5,
+  "state": "ruined",
+  "pair": "tower-watch",
+  "triangles": 648,
+  "notes": "Square crenellated watchtower (spurs of Erebor, Ravenhill). Burnt by Smaug: roofless, scorched, rubble."
+ },
+ {
+  "id": "wall-segment",
+  "file": "wall-segment.glb",
+  "kind": "wall",
+  "footprint_m": [
+   20.0,
+   3.6
+  ],
+  "height_m": 9.1,
+  "state": "intact",
+  "pair": "wall-segment-ruin",
+  "triangles": 162,
+  "notes": "20 m of town wall along X; ends tile seamlessly."
+ },
+ {
+  "id": "wall-segment-ruin",
+  "file": "wall-segment-ruin.glb",
+  "kind": "wall",
+  "footprint_m": [
+   20.0,
+   3.6
+  ],
+  "height_m": 9.1,
+  "state": "ruined",
+  "pair": "wall-segment",
+  "triangles": 858,
+  "notes": "20 m of town wall along X; ends tile seamlessly. Burnt by Smaug: roofless, scorched, rubble."
+ },
+ {
+  "id": "wall-gate",
+  "file": "wall-gate.glb",
+  "kind": "gate",
+  "footprint_m": [
+   14.6,
+   8.6
+  ],
+  "height_m": 13.2,
+  "state": "intact",
+  "pair": "wall-gate-ruin",
+  "triangles": 366,
+  "notes": "Gatehouse; its X ends meet wall segments (passage along Z)."
+ },
+ {
+  "id": "wall-gate-ruin",
+  "file": "wall-gate-ruin.glb",
+  "kind": "gate",
+  "footprint_m": [
+   14.6,
+   8.6
+  ],
+  "height_m": 11.0,
+  "state": "ruined",
+  "pair": "wall-gate",
+  "triangles": 582,
+  "notes": "Gatehouse; its X ends meet wall segments (passage along Z). Burnt by Smaug: roofless, scorched, rubble."
+ },
+ {
+  "id": "bridge",
+  "file": "bridge.glb",
+  "kind": "bridge",
+  "footprint_m": [
+   45.0,
+   7.0
+  ],
+  "height_m": 8.2,
+  "state": "intact",
+  "pair": "bridge-ruin",
+  "triangles": 282,
+  "notes": "Three-arch stone bridge along X, deck at 7.2 m."
+ },
+ {
+  "id": "bridge-ruin",
+  "file": "bridge-ruin.glb",
+  "kind": "bridge",
+  "footprint_m": [
+   45.0,
+   7.0
+  ],
+  "height_m": 8.2,
+  "state": "ruined",
+  "pair": "bridge",
+  "triangles": 728,
+  "notes": "Three-arch stone bridge along X, deck at 7.2 m. Burnt by Smaug: roofless, scorched, rubble."
+ },
+ {
+  "id": "front-gate",
+  "file": "front-gate.glb",
+  "kind": "landmark",
+  "footprint_m": [
+   80.0,
+   46.0
+  ],
+  "height_m": 54.0,
+  "state": "intact",
+  "pair": "front-gate-ruin",
+  "triangles": 2658,
+  "notes": "The Front Gate of Erebor: arch, pillars, terrace and the River Running's channel (x 1.0..4.2, bed -1.3 m)."
+ },
+ {
+  "id": "front-gate-ruin",
+  "file": "front-gate-ruin.glb",
+  "kind": "landmark",
+  "footprint_m": [
+   80.0,
+   46.0
+  ],
+  "height_m": 54.0,
+  "state": "ruined",
+  "pair": "front-gate",
+  "triangles": 3924,
+  "notes": "The Front Gate of Erebor: arch, pillars, terrace and the River Running's channel (x 1.0..4.2, bed -1.3 m). Burnt by Smaug: roofless, scorched, rubble."
+ },
+ {
+  "id": "rubble-a",
+  "file": "rubble-a.glb",
+  "kind": "rubble",
+  "footprint_m": [
+   5.5,
+   5.5
+  ],
+  "height_m": 1.6,
+  "state": "ruined",
+  "pair": null,
+  "triangles": 508,
+  "notes": "Pile of fallen dressed stone."
+ },
+ {
+  "id": "rubble-b",
+  "file": "rubble-b.glb",
+  "kind": "rubble",
+  "footprint_m": [
+   5.5,
+   5.5
+  ],
+  "height_m": 1.6,
+  "state": "ruined",
+  "pair": null,
+  "triangles": 508,
+  "notes": "Pile of fallen dressed stone."
+ }
+]

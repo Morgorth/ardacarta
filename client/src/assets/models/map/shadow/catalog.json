@@ -1,0 +1,355 @@
+[
+ {
+  "id": "orthanc-isengard",
+  "file": "orthanc-isengard.glb",
+  "culture": "isengard",
+  "kind": "fortress",
+  "hero_for": "place/isengard",
+  "size_m": [
+   1780,
+   1780
+  ],
+  "height_m": 302,
+  "tris": 8456,
+  "notes": "TT III-8 'The Road to Isengard': a great ring-wall of rock about a mile across round a level plain paved with flags, roads lined with pillars joined by chains; at the centre Orthanc, black and hard, four many-sided piers welded into one that open near the summit into horns sharp as spear-points, with a platform between."
+ },
+ {
+  "id": "barad-dur",
+  "file": "barad-dur.glb",
+  "culture": "dark",
+  "kind": "fortress",
+  "hero_for": "place/barad-dur",
+  "size_m": [
+   1760,
+   1760
+  ],
+  "height_m": 1256,
+  "tris": 8930,
+  "notes": "RotK VI-3 'Mount Doom' and VI-2: the Dark Tower, fortress of iron and black stone on a spur of the Ash Mountains. Original layered design: curtain with spiked towers, three stepped tiers with buttresses, a ribbed spire crowned with iron spikes and a faintly glowing high window."
+ },
+ {
+  "id": "minas-morgul",
+  "file": "minas-morgul.glb",
+  "culture": "dark",
+  "kind": "city",
+  "hero_for": "place/minas-morgul",
+  "size_m": [
+   1000,
+   1000
+  ],
+  "height_m": 330,
+  "tris": 5372,
+  "notes": "TT IV-8 'The Stairs of Cirith Ungol': walled city on a shelf in the vale, pale light in walls and windows, a tower whose top revolved slowly, the white bridge over the stream to the gate."
+ },
+ {
+  "id": "cirith-ungol",
+  "file": "cirith-ungol.glb",
+  "culture": "dark",
+  "kind": "tower",
+  "hero_for": "place/cirith-ungol",
+  "size_m": [
+   520,
+   500
+  ],
+  "height_m": 300,
+  "tris": 2428,
+  "notes": "RotK VI-1 'The Tower of Cirith Ungol': a tower of three tiers stepped back against the cliff above the pass, with a walled outer court."
+ },
+ {
+  "id": "morannon",
+  "file": "morannon.glb",
+  "culture": "dark",
+  "kind": "fortress",
+  "hero_for": "place/morannon",
+  "size_m": [
+   1060,
+   840
+  ],
+  "height_m": 410,
+  "tris": 2980,
+  "notes": "TT IV-3 'The Black Gate is Closed': a wall across the pass between the cliffs, one huge gate of iron, and the Towers of the Teeth on the hills to either side."
+ },
+ {
+  "id": "dol-guldur",
+  "file": "dol-guldur.glb",
+  "culture": "dark",
+  "kind": "fortress",
+  "hero_for": "place/dol-guldur",
+  "size_m": [
+   940,
+   940
+  ],
+  "height_m": 368,
+  "tris": 2234,
+  "notes": "The Hobbit ch. 7, LotR Appendix A/B: a dark fortress on a bare hill in southern Mirkwood."
+ },
+ {
+  "id": "carn-dum",
+  "file": "carn-dum.glb",
+  "culture": "dark",
+  "kind": "fortress",
+  "hero_for": "place/carn-dum",
+  "size_m": [
+   1000,
+   1000
+  ],
+  "height_m": 430,
+  "tris": 2860,
+  "notes": "LotR Appendix A I(iv): the chief fortress of Angmar at the north end of the Misty Mountains; shown partly ruined."
+ },
+ {
+  "id": "orodruin",
+  "file": "orodruin.glb",
+  "culture": "dark",
+  "kind": "volcano",
+  "hero_for": "place/mount-doom",
+  "size_m": [
+   8400,
+   8400
+  ],
+  "height_m": 1370,
+  "tris": 5672,
+  "notes": "RotK VI-3 'Mount Doom': a huge base ~3000 ft above the plain and a central cone half as high again (~1370 m), broken at the top, ash slopes, fire in the crater and fissures; Sammath Naur entrance on the east side."
+ },
+ {
+  "id": "erebor-gate",
+  "file": "erebor-gate.glb",
+  "culture": "dwarf",
+  "kind": "delving",
+  "hero_for": "place/erebor",
+  "size_m": [
+   800,
+   1300
+  ],
+  "height_m": 480,
+  "tris": 4478,
+  "notes": "The Hobbit ch. 11 'On the Doorstep': the Front Gate at the head of the valley, the River Running pouring out of it, and the ruins of Dale in the valley below."
+ },
+ {
+  "id": "moria-gate",
+  "file": "moria-gate.glb",
+  "culture": "dwarf",
+  "kind": "delving",
+  "hero_for": "place/moria",
+  "size_m": [
+   520,
+   380
+  ],
+  "height_m": 250,
+  "tris": 1335,
+  "notes": "FR II-4 'A Journey in the Dark': a sheer cliff with tall plain doors (abstract, original design), two holly trees beside them, a stair, and a stream and dark pool before the walls."
+ },
+ {
+  "id": "iron-hills-hall",
+  "file": "iron-hills-hall.glb",
+  "culture": "dwarf",
+  "kind": "delving",
+  "hero_for": "place/iron-hills",
+  "size_m": [
+   700,
+   460
+  ],
+  "height_m": 300,
+  "tris": 1536,
+  "notes": "LotR Appendix A III: a Dwarf mountain-hall of the Iron Hills with forges, chimneys and smoke."
+ },
+ {
+  "id": "argonath",
+  "file": "argonath.glb",
+  "culture": "numenorean",
+  "kind": "landmark",
+  "hero_for": "place/argonath",
+  "size_m": [
+   600,
+   560
+  ],
+  "height_m": 142,
+  "tris": 2476,
+  "notes": "FR II-9 'The Great River': two colossal stone kings on pinnacles either side of the Anduin, helmed, left hand raised palm outward, an axe in the right. Stylised original figures facing upstream (+Z), ~90 m tall."
+ },
+ {
+  "id": "weathertop",
+  "file": "weathertop.glb",
+  "culture": "numenorean",
+  "kind": "ruin",
+  "hero_for": "place/weathertop",
+  "size_m": [
+   1220,
+   1220
+  ],
+  "height_m": 314,
+  "tris": 1626,
+  "notes": "FR I-11 'A Knife in the Dark': a bald hill crowned by a ring of broken stone, the remains of Amon Sûl."
+ },
+ {
+  "id": "osgiliath",
+  "file": "osgiliath.glb",
+  "culture": "numenorean",
+  "kind": "ruin",
+  "hero_for": "place/osgiliath-ruins",
+  "size_m": [
+   1320,
+   1000
+  ],
+  "height_m": 100,
+  "tris": 9604,
+  "notes": "RotK V-4 'The Siege of Gondor' and Appendix A: the ruined city on both banks of the Anduin, its great bridge broken, domes and towers fallen.",
+  "also_for": [
+   "place/osgiliath"
+  ]
+ },
+ {
+  "id": "annuminas",
+  "file": "annuminas.glb",
+  "culture": "numenorean",
+  "kind": "ruin",
+  "hero_for": "place/annuminas",
+  "size_m": [
+   640,
+   560
+  ],
+  "height_m": 52,
+  "tris": 2450,
+  "notes": "LotR Appendix A I: Annúminas by Lake Evendim, deserted; a ruined palace, towers and colonnade on the shore."
+ },
+ {
+  "id": "fornost",
+  "file": "fornost.glb",
+  "culture": "numenorean",
+  "kind": "ruin",
+  "hero_for": "place/fornost",
+  "size_m": [
+   860,
+   860
+  ],
+  "height_m": 108,
+  "tris": 2596,
+  "notes": "LotR Appendix A I, Prologue: Fornost Erain on the North Downs, ruined: broken ring-wall, keep and tower."
+ },
+ {
+  "id": "tharbad",
+  "file": "tharbad.glb",
+  "culture": "numenorean",
+  "kind": "ruin",
+  "hero_for": "place/tharbad",
+  "size_m": [
+   900,
+   680
+  ],
+  "height_m": 24,
+  "tris": 3072,
+  "notes": "UT 'The History of Galadriel and Celeborn', LotR Appendix A/B: Tharbad at the crossing of the Greyflood, ruined with its long bridge broken and causeways."
+ },
+ {
+  "id": "umbar",
+  "file": "umbar.glb",
+  "culture": "corsair",
+  "kind": "city",
+  "hero_for": "place/umbar",
+  "size_m": [
+   1100,
+   1050
+  ],
+  "height_m": 180,
+  "tris": 4426,
+  "notes": "LotR Appendix A I(iv), RotK V-9: the fortified haven of the Corsairs with black-sailed ships."
+ },
+ {
+  "id": "delving-dwarf",
+  "file": "delving-dwarf.glb",
+  "culture": "dwarf",
+  "kind": "delving",
+  "hero_for": null,
+  "size_m": [
+   300,
+   260
+  ],
+  "height_m": 150,
+  "tris": 856,
+  "notes": "Generic Dwarf mountain gate with stair (kit)."
+ },
+ {
+  "id": "fortress-dark",
+  "file": "fortress-dark.glb",
+  "culture": "dark",
+  "kind": "fortress",
+  "hero_for": null,
+  "size_m": [
+   480,
+   480
+  ],
+  "height_m": 109,
+  "tris": 1640,
+  "notes": "Generic orc fortress (kit)."
+ },
+ {
+  "id": "tower-dark",
+  "file": "tower-dark.glb",
+  "culture": "dark",
+  "kind": "tower",
+  "hero_for": null,
+  "size_m": [
+   220,
+   220
+  ],
+  "height_m": 148,
+  "tris": 436,
+  "notes": "Generic dark tower (kit)."
+ },
+ {
+  "id": "camp-orc",
+  "file": "camp-orc.glb",
+  "culture": "dark",
+  "kind": "fortress",
+  "hero_for": null,
+  "size_m": [
+   200,
+   200
+  ],
+  "height_m": 25,
+  "tris": 673,
+  "notes": "Generic orc camp: palisade, tents, fires (kit)."
+ },
+ {
+  "id": "ruin-tower",
+  "file": "ruin-tower.glb",
+  "culture": "numenorean",
+  "kind": "ruin",
+  "hero_for": null,
+  "size_m": [
+   80,
+   72
+  ],
+  "height_m": 36,
+  "tris": 324,
+  "notes": "Generic ruined round tower (kit)."
+ },
+ {
+  "id": "ruin-town",
+  "file": "ruin-town.glb",
+  "culture": "numenorean",
+  "kind": "ruin",
+  "hero_for": null,
+  "size_m": [
+   360,
+   300
+  ],
+  "height_m": 20,
+  "tris": 2664,
+  "notes": "Generic ruined town (kit)."
+ },
+ {
+  "id": "fortress-numenorean",
+  "file": "fortress-numenorean.glb",
+  "culture": "numenorean",
+  "kind": "fortress",
+  "hero_for": null,
+  "size_m": [
+   180,
+   180
+  ],
+  "height_m": 62,
+  "tris": 2496,
+  "notes": "Generic Númenórean keep with round corner towers (kit)."
+ }
+]

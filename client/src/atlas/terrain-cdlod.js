@@ -1,0 +1,145 @@
+// Continuous-distance LOD terrain (CDLOD, Strugar 2010) on the GPU.
+// One 64x64 patch mesh is instanced for every selected quadtree node; the vertex
+// shader places it, morphs odd vertices toward the parent grid as the node nears
+// its LOD range (no cracks, no popping), and samples the height texture.
+import * as THREE from "three/webgpu";
+import {
+  Fn, textureLoad, ivec2, vec2, vec3, float, floor, clamp, mix, uniform, attribute, positionLocal, fract,
+  length, cameraPosition, normalize,
+} from "three/tsl";
+
+const N = 64;               // quads per patch side
+const RANGE_K = 2.3;        // LOD range = node size * RANGE_K
+const MAX_NODES = 3000;
+
+/** TSL helpers to read the terrain height (scene units) and normal anywhere. */
+export function terrainSampler(atlas) {
+  const T = atlas.terrain;
+  const tex = atlas.heightTex;
+  const exag = uniform(atlas.EX / 1000);
+  const off = vec2(T.offset_km[0] - T.sizeX / 2, T.offset_km[1] - T.sizeZ / 2);
+  const inv = 1 / T.res_km;
+  const heightM = Fn(([xz]) => {
+    const p = xz.sub(off).mul(inv).sub(0.5);
+    const c = clamp(p, vec2(0, 0), vec2(T.width - 1.001, T.height - 1.001));
+    const i = floor(c);
+    const f = c.sub(i);
+    const ix = i.x.toInt(), iy = i.y.toInt();
+    const h00 = textureLoad(tex, ivec2(ix, iy)).r;
+    const h10 = textureLoad(tex, ivec2(ix.add(1), iy)).r;
+    const h01 = textureLoad(tex, ivec2(ix, iy.add(1))).r;
+    const h11 = textureLoad(tex, ivec2(ix.add(1), iy.add(1))).r;
+    return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y);
+  });
+  const height = Fn(([xz]) => heightM(xz).mul(exag));
+  const e = T.res_km;
+  const normalAt = Fn(([xz]) => {
+    const hl = height(xz.sub(vec2(e, 0))), hr = height(xz.add(vec2(e, 0)));
+    const hd = height(xz.sub(vec2(0, e))), hu = height(xz.add(vec2(0, e)));
+    return normalize(vec3(hl.sub(hr), float(2 * e), hd.sub(hu)));
+  });
+  return { heightM, height, normalAt, exag };
+}
+
+export function buildTerrain(atlas, material, sampler) {
+  const T = atlas.terrain;
+  // ---- patch geometry, instanced per node
+  const base = new THREE.PlaneGeometry(1, 1, N, N).rotateX(-Math.PI / 2).translate(0.5, 0, 0.5);
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.index = base.index;
+  geo.setAttribute("position", base.getAttribute("position"));
+  geo.setAttribute("uv", base.getAttribute("uv"));
+  const nodeAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_NODES * 4), 4);
+  const morphAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_NODES * 2), 2);
+  nodeAttr.setUsage(THREE.DynamicDrawUsage);
+  morphAttr.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute("cdNode", nodeAttr);
+  geo.setAttribute("cdMorph", morphAttr);
+  geo.instanceCount = 0;
+
+  // ---- vertex placement + morphing
+  const node = attribute("cdNode", "vec4");      // x0, z0, size, level
+  const morph = attribute("cdMorph", "vec2");    // morph start, end distance
+  const local = positionLocal.xz;
+  const w0 = node.xy.add(local.mul(node.z));
+  const d = length(vec3(w0.x, sampler.height(w0), w0.y).sub(cameraPosition));
+  const k = clamp(d.sub(morph.x).div(morph.y.sub(morph.x)), 0, 1);
+  const frac = fract(local.mul(N * 0.5)).mul(2 / N);
+  const w = node.xy.add(local.sub(frac.mul(k)).mul(node.z));
+  material.positionNode = vec3(w.x, sampler.height(w), w.y);
+
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.frustumCulled = false;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+
+  // ---- min/max height pyramid for culling (scene units)
+  const S0 = N * T.res_km;
+  const nx0 = Math.ceil(T.width / N), nz0 = Math.ceil(T.height / N);
+  const EXU = atlas.EX / 1000;
+  const levels = [];
+  {
+    const mn = new Float32Array(nx0 * nz0).fill(Infinity), mx = new Float32Array(nx0 * nz0).fill(-Infinity);
+    const h = atlas.heightsM;
+    for (let r = 0; r < T.height; r++) {
+      const j = (r / N) | 0;
+      for (let c = 0; c < T.width; c++) {
+        const v = h[r * T.width + c], i = j * nx0 + ((c / N) | 0);
+        if (v < mn[i]) mn[i] = v;
+        if (v > mx[i]) mx[i] = v;
+      }
+    }
+    levels.push({ nx: nx0, nz: nz0, mn, mx });
+    while (levels[levels.length - 1].nx > 1 || levels[levels.length - 1].nz > 1) {
+      const p = levels[levels.length - 1];
+      const nx = Math.ceil(p.nx / 2), nz = Math.ceil(p.nz / 2);
+      const mn2 = new Float32Array(nx * nz).fill(Infinity), mx2 = new Float32Array(nx * nz).fill(-Infinity);
+      for (let j = 0; j < p.nz; j++) for (let i = 0; i < p.nx; i++) {
+        const s = j * p.nx + i, t = (j >> 1) * nx + (i >> 1);
+        mn2[t] = Math.min(mn2[t], p.mn[s]); mx2[t] = Math.max(mx2[t], p.mx[s]);
+      }
+      levels.push({ nx, nz, mn: mn2, mx: mx2 });
+    }
+  }
+  const LMAX = levels.length - 1;
+  const ranges = levels.map((_, l) => S0 * 2 ** l * RANGE_K);
+  const ox = T.offset_km[0] - T.sizeX / 2, oz = T.offset_km[1] - T.sizeZ / 2;
+
+  const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), box = new THREE.Box3();
+  const nodeArr = nodeAttr.array, morphArr = morphAttr.array;
+  let count = 0;
+
+  function add(i, j, level) {
+    if (count >= MAX_NODES) return;
+    const size = S0 * 2 ** level;
+    nodeArr.set([ox + i * size, oz + j * size, size, level], count * 4);
+    const end = ranges[level];
+    morphArr.set([end * 0.62, end * 0.98], count * 2);
+    count++;
+  }
+  function visit(i, j, level, cam) {
+    const L = levels[level];
+    if (i >= L.nx || j >= L.nz) return;
+    const size = S0 * 2 ** level;
+    const x0 = ox + i * size, z0 = oz + j * size;
+    const lo = Math.max(L.mn[j * L.nx + i], 0) * EXU, hi = Math.max(L.mx[j * L.nx + i], 0) * EXU + 0.5;
+    box.min.set(x0, Math.min(lo, -0.5), z0);
+    box.max.set(x0 + size, hi, z0 + size);
+    if (!frustum.intersectsBox(box)) return;
+    if (level === 0) { add(i, j, 0); return; }
+    if (box.distanceToPoint(cam) > ranges[level - 1]) { add(i, j, level); return; }
+    for (let dj = 0; dj < 2; dj++) for (let di = 0; di < 2; di++) visit(i * 2 + di, j * 2 + dj, level - 1, cam);
+  }
+  function update(camera) {
+    pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(pv);
+    count = 0;
+    visit(0, 0, LMAX, camera.position);
+    geo.instanceCount = count;
+    nodeAttr.needsUpdate = true;
+    morphAttr.needsUpdate = true;
+    nodeAttr.clearUpdateRanges(); morphAttr.clearUpdateRanges();
+    nodeAttr.addUpdateRange(0, count * 4); morphAttr.addUpdateRange(0, count * 2);
+  }
+  return { mesh, update, stats: () => ({ nodes: count }) };
+}

@@ -1,0 +1,281 @@
+// ArdaMap atlas: an AAA-style campaign map of an age, in three.js (WebGPU).
+// Far out it is a parchment map; zooming in, it becomes a living 3D world.
+import "@fontsource/cinzel/600.css";
+import "@fontsource/cinzel/700.css";
+import "@fontsource/im-fell-english/400.css";
+import "@fontsource/im-fell-english/400-italic.css";
+import "@fontsource/im-fell-english-sc/400.css";
+import "./atlas.css";
+import * as THREE from "three/webgpu";
+import { MapControls } from "three/addons/controls/MapControls.js";
+import { SkyMesh } from "three/addons/objects/SkyMesh.js";
+import { CSMShadowNode } from "three/addons/csm/CSMShadowNode.js";
+import { loadAtlas, tex } from "./data.js";
+import { terrainSampler, buildTerrain } from "./terrain-cdlod.js";
+import { groundMaterial, groundUniforms, loadTextureSets } from "./ground-material.js";
+import { buildOcean } from "./ocean.js";
+import { buildClouds, cloudUniforms } from "./clouds.js";
+import { buildForest } from "./forest.js";
+import { buildSettlements } from "./settlements.js";
+import { buildRivers } from "./rivers.js";
+import { buildPost, postUniforms } from "./post.js";
+import { mapUniforms } from "./map-material.js";
+import { showPlace } from "../labels.js";
+
+const params = new URLSearchParams(location.search);
+const ATLAS = params.get("atlas") || "third-age";
+const index = await fetch(`/atlas/${ATLAS}/index.json`).then((r) => r.json());
+const slug = params.get("when") || index.dates.find((d) => d.when === index.default)?.slug || index.dates[0].slug;
+const loadingEl = document.getElementById("loading");
+
+const atlas = await loadAtlas(ATLAS, slug);
+const { meta } = atlas;
+document.getElementById("atlas-title").textContent = meta.label.replace(/ of Middle-earth$/, "");
+document.getElementById("atlas-sub").textContent = `of Middle-earth · Third Age ${meta.when.replace("TA ", "")}`;
+const seals = document.getElementById("eras");
+for (const d of index.dates) {
+  const b = document.createElement("button");
+  b.className = "seal";
+  b.setAttribute("aria-pressed", String(d.slug === slug));
+  b.innerHTML = `<b>${d.when}</b><small>${d.era}</small>`;
+  b.onclick = () => {
+    if (d.slug === slug) return;
+    const u = new URL(location.href);
+    u.searchParams.set("when", d.slug);
+    const c = camera.position, t = controls.target;
+    u.searchParams.set("view", [c.x, c.y, c.z, t.x, t.y, t.z].map((v) => v.toFixed(1)).join(","));
+    location.href = u.href;
+  };
+  seals.append(b);
+}
+
+// --------------------------------------------------------------- renderer
+const canvas = document.getElementById("view");
+// The ground shader blends many texture sets: ask the GPU for more texture slots than the
+// WebGPU default of 16 (most desktop GPUs allow 48+). TODO: texture arrays for small GPUs.
+const adapter = await navigator.gpu?.requestAdapter();
+const maxTex = adapter?.limits?.maxSampledTexturesPerShaderStage ?? 16;
+const renderer = new THREE.WebGPURenderer({
+  canvas, antialias: false, logarithmicDepthBuffer: true,
+  requiredLimits: { maxSampledTexturesPerShaderStage: Math.min(maxTex, 64) },
+});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.82;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+await renderer.init();
+const scene = new THREE.Scene();
+const PAPER = new THREE.Color(0xefe2c4);
+const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.5, 30000);
+
+// ------------------------------------------------------------- sky, light
+const SUN = new THREE.Vector3(-0.42, 0.62, -0.66).normalize();      // afternoon light from the north-west-ish
+const sky = new SkyMesh();
+sky.scale.setScalar(25000);
+sky.material.fog = false;
+sky.turbidity.value = 3.2; sky.rayleigh.value = 1.3; sky.mieCoefficient.value = 0.004; sky.mieDirectionalG.value = 0.85;
+sky.cloudCoverage.value = 0.25;
+sky.sunPosition.value.copy(SUN);
+scene.add(sky);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+const envSky = new SkyMesh();
+envSky.scale.setScalar(100);
+envSky.turbidity.value = 3.2; envSky.rayleigh.value = 1.3; envSky.sunPosition.value.copy(SUN);
+envScene.add(envSky);
+scene.environment = pmrem.fromScene(envScene).texture;
+scene.environmentIntensity = 0.45;
+
+const sun = new THREE.DirectionalLight(0xffeed8, 3.6);
+sun.position.copy(SUN).multiplyScalar(2000);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0003;
+sun.shadow.normalBias = 0.02;
+const csm = new CSMShadowNode(sun, { cascades: 4, maxFar: 1800, mode: "practical", lightMargin: 120 });
+csm.fade = true;
+sun.shadow.shadowNode = csm;
+scene.add(sun, sun.target);
+scene.add(new THREE.HemisphereLight(0xc8daf0, 0x6b5e45, 0.35));
+mapUniforms.sun.value.set(-0.55, 0.62, -0.55).normalize();
+cloudUniforms.sun.value.copy(SUN);
+scene.fog = new THREE.FogExp2(0xbfcbd6, 0.00016);
+
+// ---------------------------------------------------------------- world
+const sets = await loadTextureSets();
+const sampler = terrainSampler(atlas);
+const clouds = buildClouds();
+const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds), sampler);
+scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler), clouds.group, buildRivers(atlas));
+const [forest, settlements] = await Promise.all([buildForest(atlas), buildSettlements(atlas)]);
+scene.add(forest.group, settlements.group);
+
+// Portals to detailed 3D regions: a golden frame on the map.
+for (const pt of meta.portals) {
+  const [[x0, z0], [x1, z1]] = pt.bounds;
+  const pts = [];
+  const corners = [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
+  for (let i = 0; i < 4; i++) for (let k = 0; k <= 40; k++) {
+    const x = corners[i][0] + (corners[i + 1][0] - corners[i][0]) * k / 40;
+    const z = corners[i][1] + (corners[i + 1][1] - corners[i][1]) * k / 40;
+    pts.push(new THREE.Vector3(x, atlas.heightAt(x, z) + 0.6, z));
+  }
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicNodeMaterial({ color: 0xe0b04a })));
+}
+
+// ------------------------------------------------------------------ camera
+const controls = new MapControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.09;
+controls.minDistance = 18;
+controls.maxDistance = 4200;
+controls.maxPolarAngle = THREE.MathUtils.degToRad(72);
+controls.zoomSpeed = 1.25;
+const start = meta.places.find((p) => p.id === "place/mirkwood") || { x: 0, z: 0 };
+controls.target.set(start.x - 330, 0, start.z + 330);
+camera.position.set(start.x - 330, 1150, start.z + 330 + 1550);
+const view = params.get("view")?.split(",").map(Number);
+if (view?.length === 6) { camera.position.set(view[0], view[1], view[2]); controls.target.set(view[3], view[4], view[5]); }
+controls.update();
+
+// ------------------------------------------------------------------ labels
+const ICONS = {
+  city: '<path d="M3 15V7l2-2 2 2V4l3-3 3 3v3l2-2 2 2v8z" fill="#8c2f1c" stroke="#3b2a1a" stroke-width="1"/>',
+  town: '<path d="M3 15V8l5-5 5 5v7z" fill="#a0522d" stroke="#3b2a1a" stroke-width="1"/>',
+  village: '<circle cx="8" cy="9" r="3.6" fill="#b5763a" stroke="#3b2a1a" stroke-width="1"/>',
+  dwelling: '<path d="M4 14V9l4-4 4 4v5z" fill="#b5763a" stroke="#3b2a1a" stroke-width="1"/>',
+  fortress: '<path d="M5 15V4h1.5v2H8V4h1.5v2H11V4h1.5v11z" fill="#4a4038" stroke="#2b1e12" stroke-width="1"/>',
+  delving: '<path d="M1 15L8 2l7 13z" fill="#7a6a58" stroke="#2b1e12" stroke-width="1"/><path d="M6 15v-3a2 2 0 0 1 4 0v3z" fill="#2b1e12"/>',
+  haven: '<path d="M8 2v11M4 10c0 3 8 3 8 0M5 5h6" stroke="#2d5566" stroke-width="1.8" fill="none"/>',
+  ruin: '<path d="M4 15V7h2v8M7 15V5h2v10M10 15V9h2v6" fill="#8a7b68" stroke="#3b2a1a" stroke-width="0.8"/>',
+  peak: '<path d="M1 14L7 3l3 5 2-3 3 9z" fill="#9b8f7c" stroke="#2b1e12" stroke-width="1"/>',
+  landmark: '<path d="M8 1l2 5h5l-4 3 1.6 5L8 11l-4.6 3L5 9 1 6h5z" fill="#c99a3c" stroke="#3b2a1a" stroke-width="0.8"/>',
+  crossing: '<path d="M2 10q6-7 12 0" stroke="#3b2a1a" stroke-width="2" fill="none"/>',
+  pass: '<path d="M2 13l4-8 2 4 2-4 4 8" stroke="#3b2a1a" stroke-width="1.6" fill="none"/>',
+};
+const labelRoot = document.getElementById("labels");
+const portalAt = Object.fromEntries(meta.portals.map((pt) => [pt.anchor, pt]));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const svg = (type) => `<svg viewBox="0 0 16 16">${ICONS[type] || ICONS.village}</svg>`;
+const labels = meta.places.map((pl) => {
+  const el = document.createElement("div");
+  const area = ["realm", "range", "forest", "water"].includes(pl.type);
+  el.className = `al ${area ? pl.type : "place"}${pl.featured ? " featured" : ""}`;
+  if (portalAt[pl.id]) {
+    el.classList.add("portal");
+    el.innerHTML = `<span class="al place featured" style="position:static;transform:none">${svg(pl.type)}${esc(pl.label)}</span><span class="go">Explore in 3D ▸</span>`;
+  } else {
+    el.innerHTML = area ? esc(pl.label) : `${svg(pl.type)}<span>${esc(pl.label)}</span>`;
+  }
+  el.onclick = () => openPlace(pl);
+  labelRoot.append(el);
+  const rank = portalAt[pl.id] ? 0 : pl.type === "realm" ? 1 : pl.featured ? 2 : area ? 3 : 4;
+  return { pl, el, area, rank, pos: new THREE.Vector3(pl.x, atlas.heightAt(pl.x, pl.z) + (area ? 8 : 4), pl.z) };
+}).sort((a, b) => a.rank - b.rank);
+
+const v = new THREE.Vector3();
+function updateLabels(dist) {
+  const placed = [];
+  for (const L of labels) {
+    v.copy(L.pos).project(camera);
+    const sx = (v.x * 0.5 + 0.5) * innerWidth, sy = (-v.y * 0.5 + 0.5) * innerHeight;
+    const show = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && (
+      L.rank <= 1 ? dist > 100 : L.rank === 2 ? dist < 3200 : L.rank === 3 ? dist < 2600 : dist < 1100);
+    if (!show) { L.el.style.display = "none"; continue; }
+    const size = L.pl.type === "realm" ? THREE.MathUtils.clamp(28000 / dist, 14, 30)
+      : L.area ? THREE.MathUtils.clamp(16000 / dist, 12, 20) : null;
+    if (size) L.el.style.fontSize = `${size}px`;
+    const w = (L.el.offsetWidth || 90) / 2 + 6, h = (L.el.offsetHeight || 18) / 2 + 3;
+    const cx = L.area || L.rank === 0 ? sx : sx - 9 + w;
+    if (L.rank > 0 && placed.some((b) => Math.abs(b[0] - cx) < b[2] + w && Math.abs(b[1] - sy) < b[3] + h)) {
+      L.el.style.display = "none"; continue;
+    }
+    placed.push([cx, sy, w, h]);
+    L.el.style.display = "";
+    L.el.style.left = `${sx}px`;
+    L.el.style.top = `${sy}px`;
+  }
+}
+
+// ------------------------------------------------------------ place panel
+async function openPlace(pl) {
+  await showPlace(pl);
+  const pt = portalAt[pl.id];
+  if (pt) {
+    const btn = document.createElement("button");
+    btn.className = "enter";
+    btn.textContent = "Explore in 3D ▸";
+    btn.onclick = () => dive(pt);
+    document.getElementById("panel-body").querySelector("h2").after(btn);
+    dive(pt);
+  } else {
+    flyTo(pl.x, pl.z, Math.min(camera.position.distanceTo(controls.target), 260));
+  }
+}
+let flight = null;
+function flyTo(x, z, dist, dur = 1800, then) {
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  const to = new THREE.Vector3(x, atlas.heightAt(x, z), z);
+  flight = { t0: performance.now(), dur, fromT: controls.target.clone(), toT: to,
+    fromP: camera.position.clone(), toP: to.clone().add(dir.multiplyScalar(dist)), then };
+}
+function dive(pt) {
+  flyTo(pt.x, pt.z, 35, 2600, () => {
+    loadingEl.textContent = `Descending to ${pt.label}…`;
+    loadingEl.classList.remove("done");
+    setTimeout(() => { location.href = `/index.html?region=${pt.region}&when=${pt.when_slug}`; }, 700);
+  });
+}
+
+// ------------------------------------------------------------ compass/scale
+const rose = document.getElementById("compass-rose");
+const bar = document.getElementById("scale-bar"), barLabel = document.getElementById("scale-label");
+function updateHud(dist) {
+  const d = camera.position.clone().sub(controls.target);
+  rose.setAttribute("transform", `rotate(${THREE.MathUtils.radToDeg(Math.atan2(d.x, d.z)).toFixed(1)})`);
+  const kmPerPx = (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / innerHeight;
+  const leagueKm = 4.828;
+  const leagues = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((l) => (l * leagueKm) / kmPerPx > 90) || 500;
+  bar.style.width = `${(leagues * leagueKm) / kmPerPx}px`;
+  barLabel.textContent = `${leagues} league${leagues > 1 ? "s" : ""}`;
+}
+
+// ------------------------------------------------------------------- loop
+const pipeline = buildPost(renderer, scene, camera);
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  csm.updateFrustums();
+});
+const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const skyCol = new THREE.Color(0xbfcbd6);
+renderer.setAnimationLoop(() => {
+  if (flight) {
+    const k = Math.min((performance.now() - flight.t0) / flight.dur, 1), e = ease(k);
+    controls.target.lerpVectors(flight.fromT, flight.toT, e);
+    camera.position.lerpVectors(flight.fromP, flight.toP, e);
+    if (k >= 1) { const then = flight.then; flight = null; then?.(); }
+  }
+  controls.update();
+  const dist = camera.position.distanceTo(controls.target);
+  // Far out: the parchment map. Close in: the living world.
+  const far = THREE.MathUtils.smoothstep(dist, 2400, 3400);
+  groundUniforms.far.value = far;
+  cloudUniforms.fade.value = THREE.MathUtils.smoothstep(dist, 160, 480) * (1 - THREE.MathUtils.smoothstep(dist, 1100, 1900));
+  postUniforms.tilt.value = (1 - THREE.MathUtils.smoothstep(dist, 300, 1400)) * 0.5;
+  sky.visible = far < 0.95;
+  scene.background = far > 0.5 ? PAPER : null;
+  scene.fog.color.copy(skyCol).lerp(PAPER, far);
+  scene.fog.density = 0.00016 * (1 - far);
+  terrain.update(camera);
+  forest.update(camera, far < 0.5);
+  settlements.group.visible = far < 0.6;
+  updateLabels(dist);
+  updateHud(dist);
+  pipeline.render();
+});
+loadingEl.classList.add("done");
+window.atlas = { scene, camera, controls, meta, atlas, terrain, forest, settlements, renderer, groundUniforms, cloudUniforms };

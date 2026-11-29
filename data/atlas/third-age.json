@@ -1,0 +1,32 @@
+{
+  "$comment": "The illustrated atlas: an overview of a whole age that the 3D client flies down from. Bounds are miles from Hobbiton (x east, y north). One build per date.",
+  "id": "third-age",
+  "label": "The Westlands of Middle-earth",
+  "dates": [
+    "TA 2941",
+    "TA 3018"
+  ],
+  "default": "TA 2941",
+  "eras": {
+    "TA 2941": "The Hobbit",
+    "TA 3018": "The Lord of the Rings"
+  },
+  "bounds_miles": [
+    -480,
+    -1350,
+    1400,
+    720
+  ],
+  "zoom": 7,
+  "exaggeration": 9,
+  "regions": [
+    "erebor"
+  ],
+  "terrain_zoom": 8,
+  "tree_step_km": 3.5,
+  "erosion": {
+    "droplets_per_px": 0.5,
+    "strength": 0.05,
+    "batch": 1000000
+  }
+}

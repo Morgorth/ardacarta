@@ -1,0 +1,18 @@
+{
+  "$comment": "A high-resolution region for the 3D client. The region follows its anchor place: if Erebor is moved in the sources, the region moves with it. Offsets and sizes are in miles (Tolkien's unit). 'context' is the lower-resolution land drawn around the region out to the horizon. One build per date; dates in the same terrain epoch share the eroded terrain.",
+  "id": "erebor",
+  "label": "The Lonely Mountain",
+  "dates": ["TA 2941", "TA 3018"],
+  "default": "TA 2941",
+  "eras": {
+    "TA 2941": "The Hobbit: the Desolation of the Dragon",
+    "TA 3018": "The Lord of the Rings: Dale rebuilt"
+  },
+  "anchor": "place/erebor",
+  "offset_miles": [-4.5, -18.5],
+  "size_miles": [36, 56],
+  "zoom": 12,
+  "context": { "zoom": 9, "size_km": 420 },
+  "erosion": { "droplets_per_px": 1.0, "strength": 0.045 },
+  "camera": { "target_place": "place/front-gate", "distance_m": 14000, "pitch_deg": 14, "heading_deg": 196 }
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArdaMap · Atlas of the Third Age</title>
+</head>
+<body class="atlas">
+  <canvas id="view"></canvas>
+  <div id="labels"></div>
+  <div class="vignette"></div>
+
+  <header class="cartouche">
+    <div class="cartouche-inner">
+      <h1 id="atlas-title">The Westlands</h1>
+      <p id="atlas-sub">of Middle-earth</p>
+      <nav id="eras" class="seals" aria-label="Choose a time in the story"></nav>
+    </div>
+  </header>
+
+  <svg id="compass" class="compass" viewBox="-60 -60 120 120" aria-hidden="true">
+    <g id="compass-rose">
+      <circle r="44" fill="none" stroke="#3b2a1a" stroke-width="1.2"/>
+      <circle r="38" fill="none" stroke="#3b2a1a" stroke-width="0.6"/>
+      <path d="M0,-54 L7,-7 L0,0 Z" fill="#8c2f1c"/><path d="M0,-54 L-7,-7 L0,0 Z" fill="#c9573a"/>
+      <path d="M0,54 L7,7 L0,0 Z" fill="#3b2a1a"/><path d="M0,54 L-7,7 L0,0 Z" fill="#6b5236"/>
+      <path d="M54,0 L7,7 L0,0 Z" fill="#3b2a1a"/><path d="M54,0 L7,-7 L0,0 Z" fill="#6b5236"/>
+      <path d="M-54,0 L-7,7 L0,0 Z" fill="#6b5236"/><path d="M-54,0 L-7,-7 L0,0 Z" fill="#3b2a1a"/>
+      <text y="-57" text-anchor="middle" font-size="11" fill="#8c2f1c" font-family="Cinzel">N</text>
+    </g>
+  </svg>
+
+  <div class="scale"><div id="scale-bar"></div><span id="scale-label">100 leagues</span></div>
+
+  <aside id="panel" class="panel parchment" hidden>
+    <button id="panel-close" class="panel-close" aria-label="Close">×</button>
+    <div id="panel-body"></div>
+  </aside>
+
+  <div id="loading" class="loading">Unrolling the map…</div>
+  <footer class="foot">
+    Unofficial, non-commercial fan project · map drawn from the texts, not traced from any published map ·
+    place text from Tolkien Gateway (CC BY-SA 4.0)
+  </footer>
+  <script type="module" src="/src/atlas/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+# Data model
+
+ArdaMap separates **sources** (what people edit) from **derived layers** (what the pipeline computes). Only sources live in git. Everything in `build/` can be deleted and rebuilt.
+
+## 1. Coordinates: the Arda Grid
+
+- One planar coordinate system for every age, in metres, x east and y north. Arda was flat until the Downfall of Númenor, so a plane is canon for the early ages, not a simplification.
+- Arda Grid metres are numerically equal to Web Mercator (EPSG:3857) metres. Source GeoJSON stores the matching **display longitude/latitude**, so files open unchanged in QGIS, geojson.io and GitHub's map preview. **These are not Earth coordinates.** Middle-earth sits near "0°, 0°".
+- The core of the map (the Shire to Mordor) lies within ±12° of the display equator, so Web Mercator stretches it by less than 3%. The tile encoder corrects terrain heights for this.
+- Distances measured in Earth-based tools (geojson.io, QGIS ellipsoidal measure) are slightly off. Use planar measurement in EPSG:3857.
+- The modelling **domain** is a block of Web Mercator tiles (`data/reference/crs.json`). Rasters are built directly on the tile pixel grid, so tiling is slicing and no resampling happens. To extend the world, add tiles. Existing coordinates never move.
+- **Latitude anchor** for climate and sun angle: Hobbiton is at the latitude of Oxford, 51.75° N (*Letters* 294: "If Hobbiton and Rivendell are taken (as intended) to be at about the latitude of Oxford, then Minas Tirith, 600 miles south, is at about the latitude of Florence").
+- **Chunks**: z8 tiles (~97 miles across, close to the 100-mile squares of Tolkien's working maps) are the unit for review and, later, incremental rebuilds.
+
+## 2. Time
+
+Dates in sources are written the way the books write them: `"TA 3019"`, `"SA 1697"`, `"FA 455"`, `"YT"` (Years of the Trees). The pipeline converts them to an absolute **YS** (Years of the Sun) count:
+
+| Age | YS of year 1 | Length |
+|---|---|---|
+| First Age (FA) | 1 | 590 |
+| Second Age (SA) | 591 | 3441 |
+| Third Age (TA) | 4032 | 3021 |
+| Fourth Age (FoA) | 7053 | — |
+
+Every time-aware feature has a `valid` range, inclusive, where `null` means open-ended:
+
+```json
+"valid": {"from": "TA 1601", "to": null}
+"valid": [{"from": "TA 1999", "to": "TA 2770"}, {"from": "TA 2941"}]
+```
+
+The list form covers places that were abandoned and later re-occupied (Erebor, Dale, Barad-dûr). Names change over time too: `"names": [{"name": "Minas Anor", "valid": {"from": "SA 3320", "to": "TA 2001"}}, {"name": "Minas Tirith", "valid": {"from": "TA 2002"}}]`.
+
+**Epochs.** `timeline.json` defines *terrain epochs*, during which the land itself is stable: Beleriand (FA), Númenor (SA 1–3319) and Middle-earth (after the Downfall). It also lists *landscape changes* within an epoch, such as the burning of Ard-galen in FA 455 or Greenwood becoming Mirkwood in TA 1050. A snapshot can be built for any date.
+
+## 3. Source layers (`data/sources/<layer>/*.geojson`)
+
+One feature per line, sorted by id, so diffs stay readable. Common properties:
+
+| Property | Meaning |
+|---|---|
+| `id` | Stable, unique, `layer/slug`. Never reuse an id. |
+| `kind` | What the feature is, within its layer (see below). |
+| `valid` | Date range or list of ranges (see above). Omit if always present. |
+| `sources` | Where this comes from: `"FR I-11"`, `"Silm: Of Beleriand and its Realms"`, `"LotR: Appendix B"`, `"Letters: 294"`. |
+| `confidence` | `{"geometry": …, "dates": …}`, each one of `canon` (stated in the text), `inferred` (reasoned from the text), `sketch` (placeholder, approximate) or `speculative` (a guess). |
+| `notes` | Free text: reasoning, open questions. |
+
+| Layer | `kind` | Geometry | Key properties |
+|---|---|---|---|
+| `land` | `land` | Polygon | The dry land of an epoch. Coasts are roughened by ~9 km at build time. |
+| `relief` | `ridge` | LineString | `crest_m`, `width_km`, `style` (`alpine`, `worn`, `volcanic`, `hills`) |
+| | `peak` | Point | `elevation_m`, `radius_km` |
+| | `hills` | Polygon | `relief_m` |
+| | `plateau` | Polygon | `base_m`, `edge_km` |
+| `hydro` | `river` | LineString, drawn **source → mouth** | `valley_km` |
+| | `lake` | Polygon | `surface_m` (optional) |
+| `cover` | `cover` | Polygon | `biome` (from `reference/biomes.json`), `character` (e.g. `mallorn`, `dark`). Smaller polygons win over larger ones. |
+| `places` | — | Point (or Polygon/Line) | `type` (from `reference/place-types.json`), `names`, `links.tolkien_gateway`, `links.wikidata`, `featured` |
+
+## 4. Derived layers (`build/<snapshot>/`)
+
+| Layer | How it's made |
+|---|---|
+| `elevation` | Land and sea from `land`; a gentle rise inland and a shelf offshore; plateaus; ridged-noise mountains along ridges (the highest range wins); hills; peaks reaching their stated height; rivers carved with a profile forced to descend from source to mouth; flat lakes. Seeded noise, so builds are deterministic. |
+| `temperature` | Latitude from the anchor above, fitted to present-day Oxford (~10.5 °C) and Florence (~15.2 °C); lapse rate 6.5 °C/km; extra cold in the far north. |
+| `precipitation` | Moist westerlies swept west to east. Air dries inland and rains out on windward slopes, leaving rain shadows behind mountains. |
+| `biome_derived` | A Whittaker-style lookup from temperature, precipitation, altitude and slope. |
+| `biome` | `biome_derived`, overridden by `cover` polygons (edges warped ~14 km so they read as natural). |
+| tiles | `terrain` (Terrarium PNG), `natural` (ground colour + exposed rock + snow + water + light), `biome` (thematic). |
+
+**Improving the algorithm never requires changing the sources**, and fixing a source never requires touching the algorithm. That separation is the point.
+
+## 5. External links and text
+
+- Place text is fetched from **Tolkien Gateway** (CC BY-SA 4.0 since 1 Jan 2025) by page title. Images on Tolkien Gateway are *not* CC-licensed and are never used.
+- `links.wikidata` holds the Wikidata item (CC0), matched through Wikidata's "Tolkien Gateway article ID" property (P11935). Run `python tools/link_wiki.py` after adding places; `--check` makes it fail on broken links.

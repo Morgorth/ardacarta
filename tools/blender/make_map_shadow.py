@@ -1,0 +1,1619 @@
+"""ArdaMap map-scale models: dwarves, the Shadow, ruins and landmarks for the atlas.
+
+Run headless:
+  "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe" -b --factory-startup \\
+      -P tools/blender/make_map_shadow.py -- --out client/src/assets/models/map/shadow --preview <dir>
+
+Pieces are built at REAL scale in metres (the atlas client enlarges them ~6-10x so
+they read as campaign-map miniatures). Conventions (glTF side): +Y up, origin at the
+ground centre, front facing +Z, a foundation reaching 10 m below y=0. One mesh per
+file, at most 4 materials, textures generated with numpy and embedded as WebP.
+
+Every design is original and drawn from Tolkien's text only (chapters cited in the
+catalog notes); nothing is copied from films, games or paintings.
+
+Reuses the Builder / texture helpers of make_architecture.py.
+"""
+import argparse
+import json
+import math
+import os
+import random
+import sys
+
+import bpy
+import numpy as np
+from mathutils import Vector, noise
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make_architecture as A  # noqa: E402
+
+TAU = math.tau
+FOUND = -10.0           # foundation depth
+
+
+# ============================================================ textures (numpy)
+def _n(size, cells, rng, octaves=4, p=0.5, aspect=(1, 1)):
+    return A.tile_noise(size, cells, rng, octaves, p, aspect)
+
+
+def tex_iron(s, seed):
+    rng = np.random.default_rng(seed)
+    base = np.array([0.15, 0.145, 0.14], np.float32)
+    n1, n2 = _n(s, 6, rng, 5, 0.55), _n(s, 30, rng, 3)
+    streak = _n(s, 4, rng, 4, 0.5, aspect=(1, 10))
+    col = base * (0.8 + 0.4 * n1)[..., None]
+    rust = np.clip((streak - 0.55) / 0.25, 0, 1)[..., None] * 0.55
+    col = col * (1 - rust) + np.array([0.33, 0.17, 0.09], np.float32) * rust
+    plates = 4
+    pw = s // plates
+    xs = np.arange(s)
+    seam = ((xs % pw) < 3)
+    h = np.ones((s, s), np.float32) * 0.8 + 0.15 * n2
+    h[:, seam] = 0.2
+    h[seam, :] = 0.2
+    col[:, seam] *= 0.55
+    col[seam, :] *= 0.55
+    # rivets
+    rv = ((xs % (pw // 4)) == pw // 8)
+    rr = rv[:, None] & ((xs % pw) < 10)[None, :]
+    h[rr] = 1.0
+    return np.clip(col, 0, 1), A.normal_from_height(h, 3.0)
+
+
+def tex_obsidian(s, seed):
+    rng = np.random.default_rng(seed)
+    facets = _n(s, 2, rng, 3, 0.5, aspect=(10, 1))
+    fine = _n(s, 40, rng, 2)
+    veins = np.clip((np.abs(_n(s, 5, rng, 4, 0.5) * 2 - 1) - 0.94) / 0.06, 0, 1)
+    base = np.array([0.035, 0.038, 0.045], np.float32)
+    col = base * (0.75 + 0.6 * facets)[..., None] + veins[..., None] * np.array([0.10, 0.11, 0.13], np.float32)
+    h = facets * 0.6 + fine * 0.1
+    return np.clip(col, 0, 1), A.normal_from_height(h.astype(np.float32), 2.0)
+
+
+def tex_ash(s, seed, dark=False):
+    rng = np.random.default_rng(seed)
+    n1, n2 = _n(s, 5, rng, 6, 0.55), _n(s, 18, rng, 4)
+    streak = _n(s, 3, rng, 4, 0.5, aspect=(1, 6))
+    base = np.array([0.13, 0.12, 0.115] if dark else [0.24, 0.22, 0.205], np.float32)
+    ash = np.array([0.40, 0.385, 0.36], np.float32)
+    a = np.clip((n2 * 0.6 + streak * 0.6 - 0.62) / 0.3, 0, 1)[..., None] * (0.35 if dark else 0.6)
+    col = base * (0.75 + 0.5 * n1)[..., None]
+    col = col * (1 - a) + ash * a
+    h = n1 * 0.8 + n2 * 0.3
+    return np.clip(col, 0, 1), A.normal_from_height(h.astype(np.float32), 3.5)
+
+
+def tex_lava(s, seed):
+    rng = np.random.default_rng(seed)
+    c1 = np.abs(_n(s, 6, rng, 4, 0.5) * 2 - 1)
+    c2 = np.abs(_n(s, 13, rng, 3, 0.5) * 2 - 1)
+    crack = np.clip(1 - np.minimum(c1 * 9, c2 * 6), 0, 1) ** 1.5
+    heat = _n(s, 3, rng, 3)
+    hot = np.array([1.0, 0.62, 0.16], np.float32)
+    white = np.array([1.0, 0.86, 0.45], np.float32)
+    crust = np.array([0.09, 0.05, 0.035], np.float32)
+    glow = hot * (1 - crack[..., None] * 0.4) + white * (crack[..., None] * 0.4)
+    m = np.clip(crack * 0.85 + heat * 0.55, 0, 1)[..., None]
+    col = crust * (1 - m) + glow * m
+    return np.clip(col, 0, 1), None
+
+
+def tex_heath(s, seed):
+    rng = np.random.default_rng(seed)
+    n1, n2, n3 = _n(s, 4, rng, 6, 0.55), _n(s, 16, rng, 4), _n(s, 48, rng, 2)
+    g = np.array([0.30, 0.34, 0.17], np.float32)
+    b = np.array([0.42, 0.37, 0.24], np.float32)
+    col = g * (1 - n1[..., None]) + b * n1[..., None]
+    col *= (0.82 + 0.3 * n2)[..., None] * (0.92 + 0.15 * n3)[..., None]
+    return np.clip(col, 0, 1), A.normal_from_height((n2 * 0.6 + n3 * 0.4).astype(np.float32), 2.0)
+
+
+def tex_flat(s, seed, colour, var=0.12, cells=8):
+    rng = np.random.default_rng(seed)
+    n1, n2 = _n(s, cells, rng, 5, 0.55), _n(s, cells * 5, rng, 3)
+    col = np.array(colour, np.float32) * (1 - var + 2 * var * (0.7 * n1 + 0.3 * n2))[..., None]
+    return np.clip(col, 0, 1), A.normal_from_height((n1 * 0.5 + n2 * 0.5).astype(np.float32), 1.5)
+
+
+def tex_snow(s, seed):
+    rng = np.random.default_rng(seed)
+    n1, n2 = _n(s, 6, rng, 5, 0.55), _n(s, 30, rng, 3)
+    col = np.array([0.86, 0.88, 0.92], np.float32) * (0.92 + 0.1 * n1)[..., None]
+    return np.clip(col, 0, 1), A.normal_from_height((n1 * 0.7 + n2 * 0.3).astype(np.float32), 1.5)
+
+
+def tex_wood(s, seed, tint=(0.16, 0.11, 0.08)):
+    col, nrm = A.timber(s, seed)
+    col = col * (np.array(tint, np.float32) / np.array([0.36, 0.26, 0.17], np.float32))
+    return np.clip(col, 0, 1), nrm
+
+
+# ============================================================ materials
+def make_mat(name, rgb, nrm, rough, scale, metal=0.0, nstr=1.0, emit=None, estr=0.0):
+    img = A.make_image(name, rgb)
+    nimg = A.make_image(name + "_n", nrm, True) if nrm is not None else None
+    m = A.textured_material(name, img, nimg, rough, nstr)
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Metallic"].default_value = metal
+    if emit is not None:
+        if emit == "tex":
+            tex = next(n for n in nt.nodes if n.type == "TEX_IMAGE" and n.image == img)
+            nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
+        else:
+            bsdf.inputs["Emission Color"].default_value = (*emit, 1.0)
+        bsdf.inputs["Emission Strength"].default_value = estr
+    return A.Mat(m, scale)
+
+
+def build_materials(s):
+    M = {}
+
+    def ash(*a, **k):
+        return tex_ash(*a, **k)
+    M["shadow_basalt"] = make_mat("shadow_basalt", *A.ashlar(s, 6, 1101, (0.135, 0.13, 0.125), 3, (1.2, 2.4)), 0.78, 26.0)
+    M["shadow_iron"] = make_mat("shadow_iron", *tex_iron(s, 1102), 0.42, 20.0, metal=0.85)
+    M["orthanc_black"] = make_mat("orthanc_black", *tex_obsidian(s, 1103), 0.16, 40.0, metal=0.15, nstr=0.6)
+    M["isengard_rock"] = make_mat("isengard_rock", *(lambda c, n: (c * 0.52, n))(*A.rock(s, 1104)), 0.88, 36.0, nstr=1.5)
+    M["pavement"] = make_mat("pavement", *A.ashlar(s, 10, 1105, (0.36, 0.355, 0.35), 3, (1.0, 1.6)), 0.84, 24.0)
+    M["ash_rock"] = make_mat("ash_rock", *ash(s, 1106), 0.93, 45.0, nstr=1.4)
+    M["dark_rock"] = make_mat("dark_rock", *ash(s, 1107, dark=True), 0.86, 40.0, nstr=1.5)
+    M["lava_glow"] = make_mat("lava_glow", *tex_lava(s, 1108), 0.55, 110.0, emit="tex", estr=6.0)
+    M["eye_glow"] = make_mat("eye_glow", *tex_flat(s, 1109, (0.9, 0.35, 0.12), 0.25), 0.5, 10.0,
+                             emit=(1.0, 0.36, 0.1), estr=3.0)
+    M["morgul_stone"] = make_mat("morgul_stone", *A.ashlar(s, 7, 1110, (0.56, 0.6, 0.56), 3), 0.8, 22.0)
+    M["morgul_glow"] = make_mat("morgul_glow", *tex_flat(s, 1111, (0.6, 0.95, 0.7), 0.15), 0.5, 10.0,
+                                emit=(0.55, 1.0, 0.65), estr=2.5)
+    M["mountain_rock"] = make_mat("mountain_rock", *(lambda c, n: (c * np.array([0.7, 0.69, 0.68], np.float32), n))(*A.rock(s, 1112)), 0.9, 34.0, nstr=1.5)
+    M["dwarf_stone"] = make_mat("dwarf_stone", *A.ashlar(s, 5, 1113, (0.58, 0.55, 0.5), 3, (1.6, 3.4)), 0.8, 18.0)
+    M["ruin_stone"] = make_mat("ruin_stone", *A.ashlar(s, 7, 1114, (0.66, 0.64, 0.6), 3), 0.86, 16.0)
+    M["argonath_stone"] = make_mat("argonath_stone", *(lambda c, n: (c * np.array([0.92, 0.93, 0.9], np.float32), n))(
+        *A.rock(s, 1115)), 0.88, 26.0, nstr=1.0)
+    M["water"] = make_mat("water", *tex_flat(s, 1116, (0.05, 0.11, 0.14), 0.08), 0.06, 60.0, nstr=0.2)
+    M["grass_heath"] = make_mat("grass_heath", *tex_heath(s, 1117), 0.95, 60.0)
+    M["snow"] = make_mat("snow", *tex_snow(s, 1118), 0.5, 60.0)
+    M["holly"] = make_mat("holly", *tex_flat(s, 1119, (0.07, 0.17, 0.08), 0.25, 14), 0.7, 8.0)
+    M["fire_glow"] = make_mat("fire_glow", *tex_flat(s, 1120, (1.0, 0.5, 0.12), 0.2), 0.5, 8.0,
+                              emit=(1.0, 0.45, 0.1), estr=5.0)
+    M["smoke"] = make_mat("smoke", *tex_flat(s, 1121, (0.35, 0.34, 0.34), 0.18), 1.0, 30.0)
+    M["wood_dark"] = make_mat("wood_dark", *tex_wood(s, 1122), 0.8, 8.0)
+    M["sail_black"] = make_mat("sail_black", *tex_flat(s, 1123, (0.085, 0.08, 0.085), 0.2, 20), 0.9, 12.0)
+    M["corsair_stone"] = make_mat("corsair_stone", *A.ashlar(s, 7, 1124, (0.7, 0.6, 0.45), 3), 0.84, 18.0)
+    M["hide"] = make_mat("hide", *tex_flat(s, 1125, (0.29, 0.21, 0.15), 0.2, 10), 0.92, 10.0)
+    M["roof_dark"] = make_mat("roof_dark", *A.slate(s, 1126), 0.7, 14.0)
+    return M
+
+
+# ============================================================ geometry helpers
+def ngon(cx, cz, r, n, a0=0.0, rz=None, jitter=0.0, rng=None):
+    rz = r if rz is None else rz
+    pts = []
+    for i in range(n):
+        a = a0 + TAU * i / n
+        j = 1.0 + (rng.uniform(-jitter, jitter) if (rng and jitter) else 0.0)
+        pts.append((cx + r * j * math.cos(a), cz + rz * j * math.sin(a)))
+    return pts
+
+
+def centroid(poly):
+    return (sum(p[0] for p in poly) / len(poly), sum(p[1] for p in poly) / len(poly))
+
+
+def prism(b, poly, y0, y1, mat, shade=1.0, top=True, bottom=False, poly_top=None, top_mat=None, top_shade=None):
+    pt = poly_top or poly
+    n = len(poly)
+    c = centroid(poly)
+    for i in range(n):
+        a, bb = poly[i], poly[(i + 1) % n]
+        at, bt = pt[i], pt[(i + 1) % n]
+        out = ((a[0] + bb[0]) / 2 - c[0], 0.0, (a[1] + bb[1]) / 2 - c[1])
+        b.face([(a[0], y0, a[1]), (bb[0], y0, bb[1]), (bt[0], y1, bt[1]), (at[0], y1, at[1])], mat, shade, d=out)
+    if top:
+        b.face([(p[0], y1, p[1]) for p in pt], top_mat or mat, shade if top_shade is None else top_shade, d=(0, 1, 0))
+    if bottom:
+        b.face([(p[0], y0, p[1]) for p in poly], mat, shade, d=(0, -1, 0))
+
+
+def pyramid(b, poly, y0, apex, mat, shade=1.0):
+    c = centroid(poly)
+    n = len(poly)
+    for i in range(n):
+        a, bb = poly[i], poly[(i + 1) % n]
+        out = ((a[0] + bb[0]) / 2 - c[0], 0.3, (a[1] + bb[1]) / 2 - c[1])
+        b.face([(a[0], y0, a[1]), (bb[0], y0, bb[1]), apex], mat, shade, d=out)
+
+
+def spike(b, x, y, z, r, h, mat, n=4, lean=(0.0, 0.0), shade=1.0, a0=0.0):
+    pyramid(b, ngon(x, z, r, n, a0), y, (x + lean[0], y + h, z + lean[1]), mat, shade)
+
+
+def tube(b, p0, p1, r0, r1, n, mat, shade=1.0, caps=True):
+    p0, p1 = Vector(p0), Vector(p1)
+    ax = (p1 - p0)
+    L = ax.length
+    if L < 1e-6:
+        return
+    ax.normalize()
+    ref = Vector((0, 1, 0)) if abs(ax.y) < 0.9 else Vector((1, 0, 0))
+    u = ax.cross(ref).normalized()
+    v = ax.cross(u).normalized()
+    R0 = [p0 + (u * math.cos(TAU * i / n) + v * math.sin(TAU * i / n)) * r0 for i in range(n)]
+    R1 = [p1 + (u * math.cos(TAU * i / n) + v * math.sin(TAU * i / n)) * r1 for i in range(n)]
+    mid = (p0 + p1) / 2
+    for i in range(n):
+        j = (i + 1) % n
+        b.face([R0[i], R0[j], R1[j], R1[i]], mat, shade, away=mid)
+    if caps:
+        b.face(R0, mat, shade, d=-ax)
+        b.face(R1, mat, shade, d=ax)
+
+
+def obox(b, c, size, mat, shade=1.0, yaw=0.0, pitch=0.0, roll=0.0):
+    """Box centred at c with size (sx, sy, sz), rotated yaw (about Y), then pitch/roll."""
+    cy, sy_ = math.cos(yaw), math.sin(yaw)
+    ax = Vector((cy, 0, -sy_))
+    az = Vector((sy_, 0, cy))
+    ay = Vector((0, 1, 0))
+    if pitch:
+        ay, az = (ay * math.cos(pitch) + az * math.sin(pitch)), (az * math.cos(pitch) - ay * math.sin(pitch))
+    if roll:
+        ax, ay = (ax * math.cos(roll) + ay * math.sin(roll)), (ay * math.cos(roll) - ax * math.sin(roll))
+    b.obox(c, (ax, ay, az), (size[0] / 2, size[1] / 2, size[2] / 2), mat, shade)
+
+
+def offset_poly(poly, d):
+    """Offset a convex-ish polygon outward by d (negative = inward) with mitred corners."""
+    m = len(poly)
+    c = centroid(poly)
+    out = []
+    for i in range(m):
+        p0, p1, p2 = Vector(poly[i - 1]), Vector(poly[i]), Vector(poly[(i + 1) % m])
+        e1, e2 = (p1 - p0).normalized(), (p2 - p1).normalized()
+        n1, n2 = Vector((e1.y, -e1.x)), Vector((e2.y, -e2.x))
+        if n1.dot(p1 - Vector(c)) < 0:
+            n1, n2 = -n1, -n2
+        mt = (n1 + n2).normalized()
+        k = d / max(mt.dot(n1), 0.35)
+        q = p1 + mt * k
+        out.append((q.x, q.y))
+    return out
+
+
+def curtain(b, poly, thick, y0, y1, mat, merlon=None, heights=None, shade=1.0, seg=None):
+    """Thick wall along a closed footprint (centreline poly). heights: fn(s, x, z) for
+    broken ruins (uses make_architecture.ring_wall); merlon=(w, h) adds battlements."""
+    if heights is not None:
+        A.ring_wall(b, poly, thick, y0, heights, mat, seg=seg or thick * 2.5, shade=shade)
+        return
+    outer, inner = offset_poly(poly, thick / 2), offset_poly(poly, -thick / 2)
+    n = len(poly)
+    c = centroid(poly)
+    for i in range(n):
+        j = (i + 1) % n
+        Oa, Ob, Ia, Ib = outer[i], outer[j], inner[i], inner[j]
+        out = ((Oa[0] + Ob[0]) / 2 - c[0], 0, (Oa[1] + Ob[1]) / 2 - c[1])
+        b.face([(Oa[0], y0, Oa[1]), (Ob[0], y0, Ob[1]), (Ob[0], y1, Ob[1]), (Oa[0], y1, Oa[1])], mat, shade, d=out)
+        b.face([(Ia[0], y0, Ia[1]), (Ib[0], y0, Ib[1]), (Ib[0], y1, Ib[1]), (Ia[0], y1, Ia[1])], mat, shade * 0.8,
+               d=(-out[0], 0, -out[2]))
+        b.face([(Oa[0], y1, Oa[1]), (Ob[0], y1, Ob[1]), (Ib[0], y1, Ib[1]), (Ia[0], y1, Ia[1])], mat, shade, d=(0, 1, 0))
+        if merlon:
+            mw, mh = merlon
+            e = Vector(Ob) - Vector(Oa)
+            L = e.length
+            k = max(1, int(L / (mw * 2)))
+            yaw = math.atan2(-e.y, e.x)
+            for q in range(k):
+                t = (q + 0.5) / k
+                px = Oa[0] + (Ob[0] - Oa[0]) * t
+                pz = Oa[1] + (Ob[1] - Oa[1]) * t
+                nx, nz = out[0], out[2]
+                ln = math.hypot(nx, nz) or 1
+                px -= nx / ln * mw * 0.35
+                pz -= nz / ln * mw * 0.35
+                obox(b, (px, y1 + mh / 2, pz), (mw, mh, mw * 0.7), mat, shade, yaw=yaw)
+
+
+def grid_field(b, x0, x1, z0, z1, nx, nz, hfn, matfn, skirt=FOUND, shade_fn=None, sides=("n", "s", "e", "w")):
+    """Heightfield over a rectangle with a skirt down to the foundation."""
+    xs = [x0 + (x1 - x0) * i / nx for i in range(nx + 1)]
+    zs = [z0 + (z1 - z0) * j / nz for j in range(nz + 1)]
+    P = [[Vector((x, hfn(x, z), z)) for x in xs] for z in zs]
+    for j in range(nz):
+        for i in range(nx):
+            q = [P[j][i], P[j + 1][i], P[j + 1][i + 1], P[j][i + 1]]
+            n = A.newell(q)
+            if n.y < 0:
+                n = -n
+            cen = sum(q, Vector()) / 4
+            mat = matfn(cen, n.normalized())
+            sh = shade_fn(cen, n.normalized()) if shade_fn else 1.0
+            b.face(q, mat, sh, d=(0, 1, 0) if n.normalized().y > 0.2 else n)
+    cen = Vector(((x0 + x1) / 2, 0, (z0 + z1) / 2))
+    edges = {"n": [P[0][i] for i in range(nx + 1)], "s": [P[nz][i] for i in range(nx + 1)],
+             "w": [P[j][0] for j in range(nz + 1)], "e": [P[j][nx] for j in range(nz + 1)]}
+    for k in sides:
+        e = edges[k]
+        for a, c in zip(e[:-1], e[1:]):
+            b.face([a, c, Vector((c.x, skirt, c.z)), Vector((a.x, skirt, a.z))], matfn(a, Vector((0, 0, 1))), 0.7,
+                   away=cen)
+    return P
+
+
+def polar_field(b, cx, cz, radii, na, hfn, matfn, skirt=FOUND, shade_fn=None, a0=0.0, centre_h=None):
+    """Heightfield on rings of given radii (radii[0] may be 0 -> fan)."""
+    rings = []
+    for r in radii:
+        ring = []
+        for j in range(na):
+            a = a0 + TAU * j / na
+            ring.append(Vector((cx + r * math.cos(a), hfn(r, a), cz + r * math.sin(a))))
+        rings.append(ring)
+    cen0 = Vector((cx, 0, cz))
+
+    def put(q):
+        n = A.newell(q)
+        c = sum(q, Vector()) / len(q)
+        nn = n.normalized() if n.length > 1e-9 else Vector((0, 1, 0))
+        if nn.y < 0:
+            nn = -nn
+        mat = matfn(c, nn)
+        sh = shade_fn(c, nn) if shade_fn else 1.0
+        b.face(q, mat, sh, d=(0, 1, 0) if nn.y > 0.15 else (c - cen0))
+    start = 0
+    if radii[0] == 0:
+        top = Vector((cx, centre_h if centre_h is not None else hfn(0, 0), cz))
+        for j in range(na):
+            put([top, rings[1][(j + 1) % na], rings[1][j]])
+        start = 1
+    for i in range(start, len(radii) - 1):
+        for j in range(na):
+            k = (j + 1) % na
+            put([rings[i][j], rings[i + 1][j], rings[i + 1][k], rings[i][k]])
+    if skirt is not None:
+        last = rings[-1]
+        for j in range(na):
+            k = (j + 1) % na
+            a, c = last[j], last[k]
+            b.face([a, c, Vector((c.x, skirt, c.z)), Vector((a.x, skirt, a.z))], matfn(a, Vector((1, 0, 0))), 0.7,
+                   away=cen0)
+    return rings
+
+
+def front_wall(b, x0, x1, y_top_fn, zfn, nx, ny, mat, shade=0.85, y0=FOUND, matfn=None):
+    """Near-vertical rock face facing +Z: x from x0..x1, y from y0..y_top(x), z = zfn(x, y)."""
+    for i in range(nx):
+        xa, xb = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx
+        ta, tb = y_top_fn(xa), y_top_fn(xb)
+        for j in range(ny):
+            fa0, fa1 = j / ny, (j + 1) / ny
+            ya0, ya1 = y0 + (ta - y0) * fa0, y0 + (ta - y0) * fa1
+            yb0, yb1 = y0 + (tb - y0) * fa0, y0 + (tb - y0) * fa1
+            q = [Vector((xa, ya0, zfn(xa, ya0))), Vector((xb, yb0, zfn(xb, yb0))),
+                 Vector((xb, yb1, zfn(xb, yb1))), Vector((xa, ya1, zfn(xa, ya1)))]
+            c = sum(q, Vector()) / 4
+            m = matfn(c) if matfn else mat
+            b.face(q, m, shade * (0.85 + 0.15 * fa1), d=(0, 0.15, 1))
+
+
+def fbm(x, y, z=0.0, octaves=3):
+    return noise.fractal(Vector((x, y, z)), 1.0, 2.0, octaves) if hasattr(noise, "fractal") else noise.noise(Vector((x, y, z)))
+
+
+def nz(x, z, s, seed=0.0):
+    return noise.noise(Vector((x * s, z * s, seed)))
+
+
+def dome(b, cx, cy, cz, r, nlat, nlon, mat, shade=1.0, skip=None, cap=0.0):
+    """Hemisphere; skip(lat_i, lon_j) -> True drops that facet (broken domes)."""
+    rings = []
+    for i in range(nlat + 1):
+        th = (math.pi / 2) * i / nlat
+        y = cy + r * math.sin(th)
+        rr = r * math.cos(th)
+        rings.append([Vector((cx + rr * math.cos(TAU * j / nlon), y, cz + rr * math.sin(TAU * j / nlon)))
+                      for j in range(nlon)])
+    c = Vector((cx, cy, cz))
+    for i in range(nlat):
+        for j in range(nlon):
+            if skip and skip(i, j):
+                continue
+            k = (j + 1) % nlon
+            q = [rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j]]
+            if i == nlat - 1:
+                q = [rings[i][j], rings[i][k], rings[i + 1][k]]
+            b.face(q, mat, shade, away=c)
+
+
+def tower(b, cx, cz, r, y0, y1, mat, n=8, taper=0.85, roof=None, roof_h=0.0, crown=None, merlon=None,
+          shade=1.0, a0=0.0, spikes=0, spike_mat=None):
+    base = ngon(cx, cz, r, n, a0)
+    topp = ngon(cx, cz, r * taper, n, a0)
+    prism(b, base, y0, y1, mat, shade, poly_top=topp, top=roof is None)
+    if crown:
+        cw, ch = crown
+        cpol = ngon(cx, cz, r * taper + cw, n, a0)
+        prism(b, cpol, y1 - ch, y1, mat, shade, top=roof is None)
+    if merlon:
+        mw, mh = merlon
+        for q in range(n):
+            a = a0 + TAU * (q + 0.5) / n
+            rr = r * taper + (crown[0] if crown else 0) - mw * 0.3
+            obox(b, (cx + rr * math.cos(a), y1 + mh / 2, cz + rr * math.sin(a)), (mw, mh, mw * 0.6), mat, shade,
+                 yaw=-a + math.pi / 2)
+    if roof is not None:
+        rpol = ngon(cx, cz, r * taper + (crown[0] if crown else 0) + 0.6, n, a0)
+        pyramid(b, rpol, y1, (cx, y1 + roof_h, cz), roof, shade)
+    if spikes:
+        rr = r * taper + (crown[0] if crown else 0)
+        for q in range(spikes):
+            a = a0 + TAU * (q + 0.5) / spikes
+            spike(b, cx + rr * math.cos(a), y1, cz + rr * math.sin(a), rr * 0.12, rr * 0.9, spike_mat or mat,
+                  lean=(rr * 0.25 * math.cos(a), rr * 0.25 * math.sin(a)))
+
+
+def ruin_block(b, cx, cz, w, d, h, mat, rng, yaw=0.0, thick=None, shade=1.0, rubble=True):
+    """Roofless broken building: four broken walls."""
+    th = thick or max(1.0, min(w, d) * 0.08)
+    cy, sy = math.cos(yaw), math.sin(yaw)
+
+    def P(x, z):
+        return (cx + x * cy + z * sy, cz - x * sy + z * cy)
+    poly = [P(-w / 2, -d / 2), P(w / 2, -d / 2), P(w / 2, d / 2), P(-w / 2, d / 2)]
+    phase = rng.random() * 10
+
+    def hf(s, x, z):
+        v = 0.55 + 0.45 * math.sin(s * 19 + phase) * math.cos(s * 7 + phase)
+        v += rng.uniform(-0.2, 0.2)
+        return max(0.6, h * min(max(v, 0.1), 1.0))
+    A.ring_wall(b, poly, th, FOUND * 0.3, hf, mat, seg=max(w, d) / 5, shade=shade)
+    if rubble:
+        b.rubble(cx, cz, max(w, d) * 0.5, 4, 0.0, mat, (th * 0.8, th * 2.2), shade * 0.8)
+
+
+def ship(b, x, z, yaw, L, hull, sail, shade=1.0):
+    """A long black-sailed ship: tapered hull, deck, mast, square sail."""
+    cy, sy = math.cos(yaw), math.sin(yaw)
+
+    def P(u, v, y):          # u along ship, v across
+        return (x + u * cy + v * sy, y, z - u * sy + v * cy)
+    w = L * 0.17
+    hull_pts = [(-L / 2, -w * 0.35), (-L * 0.3, -w / 2), (L * 0.25, -w / 2), (L / 2, 0), (L * 0.25, w / 2),
+                (-L * 0.3, w / 2), (-L / 2, w * 0.35)]
+    low = [(u * 0.85, v * 0.6) for u, v in hull_pts]
+    bot = [P(u, v, -1.0) for u, v in low]
+    top = [P(u, v, L * 0.07) for u, v in hull_pts]
+    c = Vector((x, L * 0.03, z))
+    n = len(hull_pts)
+    for i in range(n):
+        j = (i + 1) % n
+        b.face([bot[i], bot[j], top[j], top[i]], hull, shade, away=c)
+    b.face(top, hull, shade * 1.05, d=(0, 1, 0))
+    b.face(bot, hull, shade * 0.6, d=(0, -1, 0))
+    # stern castle
+    sc = [(-L / 2, -w * 0.32), (-L * 0.32, -w * 0.45), (-L * 0.32, w * 0.45), (-L / 2, w * 0.32)]
+    prism(b, [(P(u, v, 0)[0], P(u, v, 0)[2]) for u, v in sc], L * 0.07, L * 0.14, hull, shade)
+    mx, _, mz = P(0, 0, 0)
+    tube(b, (mx, L * 0.07, mz), (mx, L * 0.62, mz), L * 0.012, L * 0.008, 4, hull, shade)
+    obox(b, (mx, L * 0.4, mz), (L * 0.02, L * 0.42, L * 0.5), sail, shade, yaw=yaw + math.pi / 2)
+
+
+def chain(b, p0, p1, mat, r=0.35):
+    tube(b, p0, p1, r, r, 3, mat, 0.8, caps=False)
+
+
+# ============================================================ more helpers
+def smooth(e0, e1, x):
+    t = (x - e0) / (e1 - e0) if e1 != e0 else 0.0
+    t = 0.0 if t < 0 else (1.0 if t > 1 else t)
+    return t * t * (3 - 2 * t)
+
+
+def lin(a, b, n):
+    return [a + (b - a) * i / n for i in range(n + 1)]
+
+
+def field(b, xs, zs, hfn, matfn, skirt=FOUND, shade_fn=None, sides=("n", "s", "e", "w")):
+    """Heightfield on arbitrary (sorted) x / z sample lists, with a skirt."""
+    P = [[Vector((x, hfn(x, z), z)) for x in xs] for z in zs]
+    nx, nz_ = len(xs) - 1, len(zs) - 1
+    for j in range(nz_):
+        for i in range(nx):
+            q = [P[j][i], P[j + 1][i], P[j + 1][i + 1], P[j][i + 1]]
+            if max(v.y for v in q) < 0.05 and skirt is not None:
+                continue                                    # flush with the terrain: leave it out
+            n = A.newell(q)
+            nn = n.normalized() if n.length > 1e-9 else Vector((0, 1, 0))
+            if nn.y < 0:
+                nn = -nn
+            cen = sum(q, Vector()) / 4
+            b.face(q, matfn(cen, nn), shade_fn(cen, nn) if shade_fn else 1.0, d=(0, 1, 0) if nn.y > 0.2 else nn)
+    if skirt is not None:
+        cen = Vector(((xs[0] + xs[-1]) / 2, 0, (zs[0] + zs[-1]) / 2))
+        edges = {"n": [P[0][i] for i in range(nx + 1)], "s": [P[nz_][i] for i in range(nx + 1)],
+                 "w": [P[j][0] for j in range(nz_ + 1)], "e": [P[j][nx] for j in range(nz_ + 1)]}
+        for k in sides:
+            e = edges[k]
+            for a, c in zip(e[:-1], e[1:]):
+                if max(a.y, c.y) < 0.05:
+                    continue
+                b.face([a, c, Vector((c.x, skirt, c.z)), Vector((a.x, skirt, a.z))], matfn(a, Vector((0, 0, 1))), 0.6,
+                       away=cen)
+    return P
+
+
+def rock_shell(b, cx, front_z, w, depth, height, cliff_h, seed, mat="mountain_rock", nx=34, snow_mat=None,
+               snow_y=1e9):
+    """Mountainside behind the line z = front_z: a cluster of ridged peaks and buttresses,
+    with a sheer cliff of cliff_h around the centre of the front (where gates are cut).
+    Everything fades to zero at the footprint edge so the piece melts into the terrain."""
+    rng = random.Random(int(seed * 1000))
+    peaks = [(cx + rng.uniform(-0.05, 0.05) * w, front_z - depth * 0.42, height, w * 0.2, depth * 0.3)]
+    for k in range(5):
+        side = -1 if k % 2 else 1
+        peaks.append((cx + side * rng.uniform(0.12, 0.36) * w, front_z - rng.uniform(0.25, 0.72) * depth,
+                       height * rng.uniform(0.42, 0.78), w * rng.uniform(0.08, 0.15), depth * rng.uniform(0.16, 0.3)))
+    xs = lin(cx - w / 2, cx + w / 2, nx)
+    zs = sorted(set([round(z, 3) for z in lin(front_z - depth, front_z - 50, 12) + lin(front_z - 50, front_z - 12, 5)
+                     + lin(front_z - 12, front_z + 6, 6) + [front_z + 26]]))
+
+    def h(x, z):
+        dz = front_z - z
+        if dz < -4:
+            return 0.0
+        m = 0.0
+        for (px, pz, ph, rx, rz) in peaks:
+            m = max(m, ph * math.exp(-((x - px) / rx) ** 2 - ((z - pz) / rz) ** 2))
+        jag = 18 * nz(0, z, 0.02, seed + 0.3)
+        face = smooth(-3, 12, dz)
+        cl = cliff_h * (0.85 + 0.3 * nz(x, 0, 0.02, seed + 0.7)) * face *             (1 - smooth(w * 0.14, w * 0.3, abs(x - cx) + jag)) * (1 - smooth(depth * 0.45, depth * 0.85, dz))
+        v = max(m * smooth(-2, 20, dz), cl)
+        ridge = (1 - abs(nz(x, z, 0.012, seed + 1.1))) ** 2
+        v += v * (0.28 * ridge + 0.1 * nz(x, z, 0.035, seed + 1.9))
+        v *= (1 - smooth(w * 0.4, w * 0.5, abs(x - cx))) * (1 - smooth(depth * 0.8, depth, dz))
+        return max(0.0, v - 4.0)                    # no flat apron: near-zero ground is left to the terrain
+
+    def m_(c, n):
+        if snow_mat and c.y > snow_y and n.y > 0.55 + 0.2 * nz(c.x, c.z, 0.02, seed + 3.0):
+            return snow_mat
+        return mat
+    field(b, xs, zs, h, m_, shade_fn=lambda c, n: 0.38 + 0.62 * max(n.y, 0) ** 0.9)
+    return h
+
+
+def ground_patch(b, cx, cz, rx, rz, mat, seed, y=0.4, n=18, shade=0.8):
+    rng = random.Random(seed)
+    pts = ngon(cx, cz, rx, n, rng.random(), rz=rz, jitter=0.18, rng=rng)
+    prism(b, pts, FOUND * 0.2, y, mat, shade, top_shade=shade)
+
+
+def drape_ribbon(b, path, width_fn, hfn, mat, lift=6.0, shade=1.0):
+    """A strip lying on a surface y = hfn(x, z) along path [(x, z)...]."""
+    L = []
+    for i, (x, z) in enumerate(path):
+        xa, za = path[max(i - 1, 0)]
+        xb, zb = path[min(i + 1, len(path) - 1)]
+        tx, tz = xb - xa, zb - za
+        ln = math.hypot(tx, tz) or 1
+        nx_, nz_ = -tz / ln, tx / ln
+        w = width_fn(i / max(len(path) - 1, 1)) / 2
+        pl = (x + nx_ * w, z + nz_ * w)
+        pr = (x - nx_ * w, z - nz_ * w)
+        L.append((Vector((pl[0], hfn(*pl) + lift, pl[1])), Vector((pr[0], hfn(*pr) + lift, pr[1]))))
+    for (a0, b0), (a1, b1) in zip(L[:-1], L[1:]):
+        b.face([a0, b0, b1, a1], mat, shade, d=(0, 1, 0))
+
+
+# ============================================================ HERO PIECES
+def orthanc_isengard(M):
+    b = A.Builder(201)
+    rng = random.Random(201)
+    R_in, R_out = 760.0, 820.0
+    gate_a = math.pi / 2                        # the southern arch faces the front (+Z)
+
+    def wall_h(r, a):
+        da = abs((a - gate_a + math.pi) % TAU - math.pi)
+        top = 58 + 16 * nz(math.cos(a) * 3, math.sin(a) * 3, 1.0) + 8 * nz(a * 11, 0, 2.0)
+        if da < 0.03:
+            top = 0.4
+        if r <= R_in - 6:
+            return 0.4
+        if r >= R_out + 70:
+            return 0.0
+        if r > R_out + 6:
+            return top * (1 - (r - R_out - 6) / 64) ** 1.4 * 0.75          # outer talus of the rock
+        return top
+    polar_field(b, 0, 0, [R_in - 6, R_in, R_in + 10, R_out - 12, R_out + 6, R_out + 30, R_out + 70], 200, wall_h,
+                lambda c, n: "isengard_rock" if c.y > 1.0 else "pavement",
+                shade_fn=lambda c, n: (0.35 + 0.65 * min(c.y / 70, 1)) * (0.7 + 0.3 * max(n.y, 0)))
+    # the plain: paved disc, pitted with shafts (Saruman's delvings)
+    polar_field(b, 0, 0, [0, 140, 420, R_in - 6], 72, lambda r, a: 0.4, lambda c, n: "pavement", skirt=None,
+                centre_h=0.4, shade_fn=lambda c, n: 0.72)
+    for k in range(18):
+        a, r = rng.uniform(0, TAU), rng.uniform(220, 680)
+        if min(abs((a - TAU * s / 8 - math.pi / 2 + math.pi) % TAU - math.pi) for s in range(8)) < 0.08:
+            continue
+        x, z = r * math.cos(a), r * math.sin(a)
+        prism(b, ngon(x, z, rng.uniform(9, 16), 10, rng.random()), 0.2, 2.2, "isengard_rock", 0.6,
+              top_mat="isengard_rock", top_shade=0.08)
+    spokes = 8
+    for s_ in range(spokes):
+        a = TAU * s_ / spokes + math.pi / 2
+        ca, sa = math.cos(a), math.sin(a)
+        obox(b, (400 * ca, 0.6, 400 * sa), (22, 0.6, 520), "pavement", 1.15, yaw=-a + math.pi / 2)
+        for side in (-1, 1):
+            for k in range(11):
+                rr = 150 + k * 54
+                px, pz = rr * ca - side * 15 * sa, rr * sa + side * 15 * ca
+                prism(b, ngon(px, pz, 2.6, 6), 0.4, 18.0, "shadow_iron", 0.95)
+                if k:
+                    q = rr - 54
+                    qx, qz = q * ca - side * 15 * sa, q * sa + side * 15 * ca
+                    chain(b, (qx, 15.0, qz), (px, 15.0, pz), "shadow_iron", 0.5)
+    # the great arch in the southern wall
+    gz = (R_in + R_out) / 2
+    for x0, x1 in ((-46, -16), (16, 46)):
+        prism(b, [(x0, gz - 40), (x1, gz - 40), (x1, gz + 40), (x0, gz + 40)], 0, 66, "isengard_rock", 0.7)
+    obox(b, (0, 52, gz), (34, 28, 80), "isengard_rock", 0.65)
+    obox(b, (0, 19, gz + 38), (30, 38, 3), "shadow_iron", 0.5)
+    # ORTHANC (drawn ~1.8x the 500 ft of the text so it reads on the map)
+    for k, (r, h) in enumerate([(70, 4), (60, 9), (50, 14)]):
+        prism(b, ngon(0, 0, r, 14, 0.1), 0, h, "orthanc_black", 0.7 + 0.08 * k)
+    for k in range(27):                                                     # the stair
+        obox(b, (0, 0.4 + k * 0.5, 70 - k * 0.8), (16, 0.5, 1.2), "orthanc_black", 0.8)
+    piers = [(14, 14), (-14, 14), (-14, -14), (14, -14)]
+    TOP = 232.0
+    for i, (px, pz) in enumerate(piers):
+        a0 = 0.2 + i * 0.7
+        prism(b, ngon(px, pz, 19, 9, a0), 14, TOP, "orthanc_black", 1.0, top=False,
+              poly_top=ngon(px * 0.9, pz * 0.9, 15, 9, a0))
+        out = Vector((px, 0, pz)).normalized()
+        segs = [(TOP, 15.0, 0.0), (TOP + 18, 11.5, 6.0), (TOP + 34, 8.0, 13.0), (TOP + 46, 4.5, 20.0)]
+        for (ya, ra, oa), (yb, rb, ob) in zip(segs[:-1], segs[1:]):
+            prism(b, ngon(px * 0.9 + out.x * oa, pz * 0.9 + out.z * oa, ra, 9, a0), ya, yb, "orthanc_black", 1.0,
+                  top=False, poly_top=ngon(px * 0.9 + out.x * ob, pz * 0.9 + out.z * ob, rb, 9, a0))
+        pyramid(b, ngon(px * 0.9 + out.x * 20, pz * 0.9 + out.z * 20, 4.5, 9, a0), TOP + 46,
+                (px * 0.9 + out.x * 27, TOP + 70, pz * 0.9 + out.z * 27), "orthanc_black")
+    for k in range(8):                                                      # welded ridges
+        a = TAU * k / 8 + math.pi / 8
+        obox(b, (31 * math.cos(a), (14 + TOP) / 2, 31 * math.sin(a)), (3.5, TOP - 14, 8), "orthanc_black", 0.8,
+             yaw=-a + math.pi / 2)
+    prism(b, ngon(0, 0, 24, 14), TOP - 6, TOP - 1, "orthanc_black", 0.95)   # the platform between the horns
+    obox(b, (0, 40, 33), (12, 26, 2), "shadow_iron", 0.45)                  # the door
+    for k in range(6):                                                      # high windows
+        obox(b, (0, 80 + k * 24, 31.5), (4, 9, 1.0), "shadow_iron", 0.3)
+    b.dark_fn = lambda p: 0.72 + 0.28 * min(max(p.y, 0) / 300, 1) if abs(p.x) < 80 and abs(p.z) < 80 else 1.0
+    return b, [2 * (R_out + 70), 2 * (R_out + 70)], TOP + 70
+
+
+def barad_dur(M):
+    b = A.Builder(202)
+    rng = random.Random(202)
+
+    def spur(r, a):
+        x, z = r * math.cos(a), r * math.sin(a)
+        rad = 700 + 90 * nz(math.cos(a) * 2, math.sin(a) * 2, 3.3)
+        t = r / rad
+        h = 165 * max(0.0, 1 - t ** 2.2)
+        h += 120 * max(0.0, min(1.0, -z / 700)) * max(0.0, 1 - t ** 1.6)       # the spur runs back to the mountains
+        ridges = 30 * abs(math.sin(a * 7 + 2 * nz(x, z, 0.003, 3.1))) * min(t * 2, 1) * max(0.0, 1 - t)
+        n = 18 * nz(x, z, 0.008, 3.0) + 7 * nz(x, z, 0.03, 4.0)
+        v = h + ridges + n * min(t * 1.5, 1)
+        return min(v, 168) if r < 420 else max(v, 0.0)
+    polar_field(b, 0, 0, [0, 220, 420, 470, 540, 620, 700, 780, 860], 80, spur, lambda c, n: "ash_rock",
+                shade_fn=lambda c, n: 0.35 + 0.65 * max(n.y, 0) ** 1.2, centre_h=168)
+    Y0 = 166.0
+    # outer curtain with spiked towers, inner curtain higher
+    for (rad, n_, h, tr, th, jit) in [(400, 14, 34, 18, 64, 0.04), (300, 10, 62, 26, 110, 0.03)]:
+        poly = ngon(0, 0, rad, n_, 0.25, jitter=jit, rng=rng)
+        curtain(b, poly, 14 if rad > 350 else 20, Y0 - 30, Y0 + h, "shadow_basalt", merlon=(7, 8))
+        for (x, z) in poly:
+            tower(b, x, z, tr, Y0 - 30, Y0 + th, "shadow_basalt", n=8, taper=0.8, crown=(3, 8), roof="shadow_iron",
+                  roof_h=th * 0.55, spikes=4, spike_mat="shadow_iron")
+    obox(b, (0, Y0 + 40, 400), (90, 80, 40), "shadow_basalt", 0.8)           # gate-house
+    obox(b, (0, Y0 + 20, 420.5), (30, 40, 2), "shadow_iron", 0.5)
+    obox(b, (0, Y0 + 2, 560), (40, 6, 260), "shadow_basalt", 0.7)            # causeway to the gate
+    # the keep: four stepped tiers with buttresses, battlements and slit windows
+    tiers = [(250, 0, 150), (190, 150, 280), (140, 280, 400), (98, 400, 510)]
+    for k, (r, ya, yb) in enumerate(tiers):
+        ya, yb = Y0 + ya, Y0 + yb
+        pol = ngon(0, 0, r, 8, math.pi / 8)
+        prism(b, pol, ya, yb, "shadow_basalt", 0.7 + 0.07 * k, poly_top=ngon(0, 0, r * 0.95, 8, math.pi / 8))
+        for q in range(8):
+            a = math.pi / 4 + TAU * q / 8
+            bx, bz = r * 0.92 * math.cos(a), r * 0.92 * math.sin(a)
+            obox(b, (bx, (ya + yb) / 2 - 8, bz), (20, yb - ya + 16, 40), "shadow_basalt", 0.62, yaw=-a + math.pi / 2)
+            spike(b, bx * 1.06, yb + 8, bz * 1.06, 6, 50, "shadow_iron", lean=(bx * 0.05, bz * 0.05))
+        for q in range(24):
+            a = TAU * q / 24
+            rr = r * 0.95 - 5
+            obox(b, (rr * math.cos(a), yb + 6, rr * math.sin(a)), (13, 12, 8), "shadow_basalt", 0.8, yaw=-a + math.pi / 2)
+        for q in range(8):                                                    # slit windows, faintly lit
+            a = math.pi / 2 + TAU * q / 8
+            if q % 2:
+                continue
+            ap = r * 0.95 * math.cos(math.pi / 8) + 0.8
+            obox(b, (ap * math.cos(a), (ya + yb) / 2, ap * math.sin(a)), (4, 14, 1.4), "eye_glow", 0.35,
+                 yaw=-a + math.pi / 2)
+    for q in range(4):                                                        # four great towers on tier 1
+        a = math.pi / 4 + TAU * q / 4
+        tx, tz = 215 * math.cos(a), 215 * math.sin(a)
+        tower(b, tx, tz, 36, Y0 + 150, Y0 + 520, "shadow_basalt", n=6, taper=0.68, crown=(5, 14), roof="shadow_iron",
+              roof_h=110, spikes=6, spike_mat="shadow_iron", a0=a)
+    # the great spire with flying ribs, an iron crown and the window
+    ys, ye = Y0 + 510, Y0 + 930
+    prism(b, ngon(0, 0, 80, 8, math.pi / 8), ys, ye, "shadow_basalt", 0.92, poly_top=ngon(0, 0, 40, 8, math.pi / 8),
+          top=False)
+    for q in range(8):
+        a = TAU * q / 8 + math.pi / 8
+        tube(b, (132 * math.cos(a), ys - 100, 132 * math.sin(a)), (44 * math.cos(a), ye - 60, 44 * math.sin(a)), 9, 5, 4,
+             "shadow_basalt", 0.75)
+    prism(b, ngon(0, 0, 56, 8, math.pi / 8), ye - 18, ye + 14, "shadow_iron", 0.85)
+    for q in range(12):
+        a = TAU * q / 12
+        spike(b, 52 * math.cos(a), ye + 14, 52 * math.sin(a), 6, 110 + 40 * (q % 2), "shadow_iron",
+              lean=(22 * math.cos(a), 22 * math.sin(a)))
+    pyramid(b, ngon(0, 0, 38, 8, math.pi / 8), ye + 14, (0, ye + 160, 0), "shadow_basalt", 0.9)
+    wy = ye - 90
+    rw = (80 - 40 * (wy - ys) / (ye - ys)) * math.cos(math.pi / 8)
+    obox(b, (0, wy, rw + 1.5), (26, 40, 3), "shadow_iron", 0.6)
+    obox(b, (0, wy, rw + 3.0), (12, 26, 1.5), "eye_glow", 1.0)
+    b.dark_fn = lambda p: 0.6 + 0.4 * min(max((p.y - 120) / 900, 0), 1)
+    return b, [1760, 1760], ye + 160
+
+
+def minas_morgul(M):
+    b = A.Builder(203)
+    rng = random.Random(203)
+    # mountain walls of the vale behind, the shelf the city stands on, the stream below
+    rock_shell(b, 0, -230, 1000, 460, 360, 120, 5.0, "mountain_rock", nx=36)
+    polar_field(b, 0, 0, [0, 200, 250, 300, 360], 40,
+                lambda r, a: 60 * (1 - smooth(230, 345, r)) + 4 * nz(r * math.cos(a), r * math.sin(a), 0.03, 5.5),
+                lambda c, n: "mountain_rock", centre_h=60, shade_fn=lambda c, n: 0.4 + 0.6 * max(n.y, 0))
+    obox(b, (0, -0.3, 330), (700, 1.2, 26), "water", 1.0)                     # the stream in the vale
+    Y = 60.0
+    wall = ngon(0, 0, 225, 10, 0.2, rz=190, jitter=0.04, rng=rng)
+    curtain(b, wall, 10, Y - 14, Y + 30, "morgul_stone", merlon=(4.5, 4.5))
+    for (x, z) in wall:
+        tower(b, x, z, 12, Y - 14, Y + 52, "morgul_stone", n=6, taper=0.85, crown=(1.5, 4), roof="morgul_stone",
+              roof_h=20)
+    obox(b, (0, Y + 18, 190), (40, 42, 18), "morgul_stone", 0.85)
+    obox(b, (0, Y + 9, 199.5), (14, 20, 1.5), "morgul_glow", 0.9)
+    for ring, (rr, cnt) in enumerate([(165, 20), (118, 15), (72, 10)]):
+        for k in range(cnt):
+            a = TAU * k / cnt + rng.uniform(-0.08, 0.08) + ring * 0.3
+            hx, hz = rr * math.cos(a), rr * 0.85 * math.sin(a)
+            w, d, h = rng.uniform(16, 26), rng.uniform(12, 20), rng.uniform(12, 24) + ring * 8
+            obox(b, (hx, Y + h / 2 - 4, hz), (w, h + 8, d), "morgul_stone", rng.uniform(0.7, 0.92), yaw=-a)
+            if rng.random() < 0.6:
+                obox(b, (hx, Y + h * 0.55, hz), (w * 0.45, 3, d + 0.5), "morgul_glow", 0.8, yaw=-a)
+    tw = 34.0
+    prism(b, [(-tw / 2, -tw / 2), (tw / 2, -tw / 2), (tw / 2, tw / 2), (-tw / 2, tw / 2)], Y - 10, Y + 150,
+          "morgul_stone", 0.95, poly_top=[(-tw * .4, -tw * .4), (tw * .4, -tw * .4), (tw * .4, tw * .4), (-tw * .4, tw * .4)],
+          top=False)
+    for k in range(6):
+        y = Y + 20 + k * 22
+        for face in range(4):
+            a = face * math.pi / 2
+            o = tw * (0.5 - (k * 22 + 30) / 160 * 0.1) + 0.7
+            obox(b, (math.sin(a) * o, y, math.cos(a) * o), (3.5, 10, 1.2), "morgul_glow", 1.0, yaw=a)
+    crown = ngon(0, 0, 21, 8, math.pi / 8 + 0.4)                              # the turning top
+    prism(b, ngon(0, 0, 15, 8, 0.4), Y + 150, Y + 182, "morgul_stone", 0.95, top=False)
+    prism(b, crown, Y + 182, Y + 200, "morgul_stone", 1.0, top=False)
+    for k in range(8):
+        a = 0.4 + math.pi / 8 + TAU * k / 8 + math.pi / 8
+        obox(b, (19.6 * math.cos(a), Y + 191, 19.6 * math.sin(a)), (6, 10, 1.4), "morgul_glow", 1.0, yaw=-a + math.pi / 2)
+    pyramid(b, crown, Y + 200, (0, Y + 262, 0), "morgul_stone", 1.0)
+    for k in range(4):                                                        # the white bridge
+        z0 = 205 + k * 45
+        obox(b, (0, Y - 4, z0 + 22), (24, 3, 45), "morgul_stone", 0.95)
+        if k:
+            obox(b, (0, (Y - 4 + FOUND) / 2, z0), (18, Y - 4 - FOUND, 7), "morgul_stone", 0.75)
+    for k in range(8):
+        for side in (-1, 1):
+            obox(b, (side * 11.5, Y + 2, 210 + k * 22), (2, 9, 3), "morgul_stone", 0.85)
+    b.dark_fn = lambda p: 0.72 + 0.28 * min(max(p.y / 260, 0), 1)
+    return b, [1000, 1000], 330
+
+
+def cirith_ungol(M):
+    b = A.Builder(204)
+    rock_shell(b, 0, -14, 560, 400, 300, 180, 7.0, "dark_rock", nx=30)
+    ground_patch(b, 0, 40, 130, 80, "ash_rock", 71, y=1.0, shade=0.6)
+    tiers = [(84, 52, 0, 56, -4), (62, 38, 56, 104, -16), (40, 26, 104, 146, -24)]
+    for k, (w, d, ya, yb, zc) in enumerate(tiers):
+        zz = zc + d / 2 - 12
+        y_lo = FOUND if k == 0 else ya
+        obox(b, (0, (y_lo + yb) / 2, zz), (w, yb - y_lo, d), "shadow_basalt", 0.75 + 0.07 * k)
+        for q in range(int(w // 9)):
+            obox(b, (-w / 2 + 4.5 + q * 9, yb + 3, zz + d / 2 - 1.5), (5, 6, 3), "shadow_basalt", 0.9)
+        for q in range(4):
+            obox(b, (-w * 0.33 + q * w * 0.22, ya + (yb - ya) * 0.55, zz + d / 2 + 0.6), (3, 8, 1), "eye_glow", 0.6)
+    tower(b, 0, -30, 11, 146, 186, "shadow_basalt", n=4, taper=0.9, a0=math.pi / 4, roof="shadow_basalt", roof_h=34,
+          spikes=4)
+    court = [(-80, 36), (80, 36), (90, 104), (-90, 104)]
+    curtain(b, court, 7, 0, 24, "shadow_basalt", merlon=(3.5, 3.5))
+    obox(b, (0, 16, 106), (18, 26, 10), "shadow_basalt", 0.75)
+    obox(b, (0, 9, 111.2), (8, 14, 0.8), "eye_glow", 0.35)
+    return b, [520, 500], 300
+
+
+def morannon(M):
+    b = A.Builder(205)
+    for side in (-1, 1):                         # the cliffs of the pass
+        rock_shell(b, side * 300, 60, 400, 420, 270, 150, 11.0 + side, "dark_rock", nx=24)
+    ground_patch(b, 0, 40, 260, 120, "dark_rock", 72, y=1.0, shade=0.55)
+    for side in (-1, 1):
+        x0, x1 = (-215, -34) if side < 0 else (34, 215)
+        obox(b, ((x0 + x1) / 2, (FOUND + 72) / 2, 0), (x1 - x0, 72 - FOUND, 30), "shadow_basalt", 0.8)
+        for q in range(int((x1 - x0) // 10)):
+            obox(b, (x0 + 5 + q * 10, 76, 13), (6, 8, 4), "shadow_basalt", 0.9)
+        for q in range(5):
+            obox(b, (x0 + 18 + q * 36, 36, 18), (10, 76, 8), "shadow_basalt", 0.7)
+            spike(b, x0 + 18 + q * 36, 72, 18, 3.5, 30, "shadow_iron", lean=(0, 8))
+    obox(b, (0, 60, -2), (72, 44, 34), "shadow_basalt", 0.85)
+    for x in (-38, 38):
+        obox(b, (x, (FOUND + 110) / 2, 0), (16, 110 - FOUND, 36), "shadow_basalt", 0.9)
+        spike(b, x, 110, 0, 7, 40, "shadow_iron")
+    for k, x in enumerate((-20, 0, 20)):
+        obox(b, (x, 20, 14), (19.5, 60 if k == 1 else 50, 3), "shadow_iron", 0.8)
+        for q in range(5):
+            obox(b, (x, 4 + q * 11, 16), (19.5, 1.4, 1.4), "shadow_iron", 1.0)
+    for side in (-1, 1):                         # the Towers of the Teeth
+        tx, tz = side * 250, -20
+        ty = 150
+        tower(b, tx, tz, 26, ty - 40, ty + 170, "shadow_basalt", n=4, taper=0.76, a0=math.pi / 4, crown=(3, 12),
+              merlon=(5, 7))
+        for q in range(5):
+            obox(b, (tx + side * -16, ty + 30 + q * 28, tz + 18.6), (3, 10, 1.2), "eye_glow", 0.7)
+        pyramid(b, ngon(tx, tz, 23, 4, math.pi / 4), ty + 170, (tx, ty + 240, tz), "shadow_iron", 0.8)
+    return b, [1060, 840], 410
+
+
+def dol_guldur(M):
+    b = A.Builder(206)
+    rng = random.Random(206)
+    polar_field(b, 0, 0, [0, 160, 210, 270, 340, 410, 470], 48,
+                lambda r, a: 110 * (1 - smooth(150, 470, r)) + 12 * nz(math.cos(a) * r, math.sin(a) * r, 0.02, 13.0) * min(r / 150, 1) * (1 - smooth(400, 470, r)),
+                lambda c, n: "ash_rock", shade_fn=lambda c, n: 0.4 + 0.6 * max(n.y, 0), centre_h=110)
+    Y = 108
+    poly = ngon(0, 0, 150, 8, 0.4, jitter=0.07, rng=rng)
+    curtain(b, poly, 11, Y - 20, Y + 34, "shadow_basalt", merlon=(5, 5))
+    for (x, z) in poly:
+        tower(b, x, z, 14, Y - 20, Y + 62, "shadow_basalt", n=6, taper=0.8, roof="shadow_iron", roof_h=34, spikes=3,
+              spike_mat="shadow_iron")
+    tower(b, 0, 0, 52, Y - 10, Y + 96, "shadow_basalt", n=8, taper=0.86, crown=(4, 9), merlon=(6, 7))
+    tower(b, 8, -8, 24, Y + 96, Y + 190, "shadow_basalt", n=6, taper=0.7, roof="shadow_iron", roof_h=70, spikes=6,
+          spike_mat="shadow_iron")
+    obox(b, (8, Y + 160, 8.8), (6, 14, 1.2), "eye_glow", 0.9)
+    obox(b, (0, Y + 12, 150), (30, 44, 16), "shadow_basalt", 0.8)
+    b.dark_fn = lambda p: 0.66 + 0.34 * min(max((p.y - 80) / 200, 0), 1)
+    return b, [940, 940], Y + 260
+
+
+def carn_dum(M):
+    b = A.Builder(207)
+    rng = random.Random(207)
+    rock_shell(b, 0, -150, 1000, 560, 460, 160, 15.0, "mountain_rock", nx=36, snow_mat="snow", snow_y=280)
+    polar_field(b, 0, 0, [0, 170, 230, 300, 380], 40,
+                lambda r, a: 96 * (1 - smooth(200, 380, r)) + 5 * nz(r * math.cos(a), r * math.sin(a), 0.03, 16.0),
+                lambda c, n: "mountain_rock", centre_h=96, shade_fn=lambda c, n: 0.45 + 0.55 * max(n.y, 0))
+    Y = 96
+    poly = [(-170, -120), (170, -120), (205, 50), (95, 150), (-95, 150), (-205, 50)]
+    curtain(b, poly, 12, Y - 16, None, "shadow_basalt",
+            heights=lambda s, x, z: Y + (8 if 0.35 < s < 0.52 else rng.uniform(22, 38)), shade=0.85)
+    for k, (x, z) in enumerate(poly):
+        broken = k in (2, 4)
+        tower(b, x, z, 17, Y - 16, Y + (32 if broken else 70), "shadow_basalt", n=6, taper=0.82,
+              merlon=None if broken else (4.5, 6))
+        if broken:
+            b.rubble(x + 22, z + 10, 24, 8, Y, "shadow_basalt", (3, 9), 0.75)
+    tower(b, 0, -40, 50, Y - 12, Y + 110, "shadow_basalt", n=8, taper=0.85, crown=(3, 9), merlon=(5.5, 7))
+    tower(b, 0, -40, 21, Y + 110, Y + 175, "shadow_basalt", n=6, taper=0.6)
+    b.rubble(46, -6, 34, 7, Y, "shadow_basalt", (4, 10), 0.7)
+    return b, [1000, 1000], 430
+
+
+def orodruin(M):
+    b = A.Builder(208)
+    rng = random.Random(208)
+    breach = 2.5                                     # the broken side of the cone
+
+    def prof(r, a):
+        x, z = r * math.cos(a), r * math.sin(a)
+        rough = 1 + 0.07 * nz(x, z, 0.0018, 21.0) + 0.04 * nz(x, z, 0.006, 22.0)
+        gully = 0.018 * math.sin(a * 29 + 3 * nz(x, z, 0.001, 23.0)) * smooth(400, 1400, r)
+        if r >= 1800:                               # the huge base, ~900 m high
+            t = (r - 1800) / 2400
+            h = 900 * (1 - t) ** 1.25 * (0.92 + 0.08 * math.cos(a * 3 + 1))
+        elif r >= 380:                              # the cone, half as high again
+            t = (r - 380) / 1420
+            h = 900 + 470 * (1 - t) ** 0.8
+            h -= 170 * max(0.0, math.cos(a - breach)) ** 8 * (1 - t) ** 0.5
+        else:                                       # the crater
+            rim = 1370 - 170 * max(0.0, math.cos(a - breach)) ** 8
+            h = rim - 150 * (1 - r / 380) ** 0.6
+        return max(0.0, h * (rough + gully))
+
+    def matf(c, n):
+        r = math.hypot(c.x, c.z)
+        if r < 330:
+            return "lava_glow"
+        return "dark_rock" if (r < 1800 and n.y < 0.85) or r < 520 else "ash_rock"
+    radii = [0, 150, 280, 350, 400, 470, 560, 680, 820, 980, 1160, 1360, 1580, 1780, 1920, 2150, 2450, 2800, 3200,
+             3650, 4200]
+    polar_field(b, 0, 0, radii, 128, prof, matf, shade_fn=lambda c, n: 0.35 + 0.65 * max(n.y, 0) ** 1.3,
+                centre_h=1080)
+
+    def hxz(x, z):
+        return prof(math.hypot(x, z), math.atan2(z, x))
+    # rivers of fire running down from the breach and from fissures in the cone
+    for k, (a0, r0, r1, w0) in enumerate([(breach, 380, 3300, 90), (breach + 0.5, 700, 2600, 50),
+                                          (breach - 0.6, 900, 2400, 46), (0.4, 1000, 2100, 36), (4.3, 800, 2900, 44)]):
+        path, steps = [], 26
+        for i in range(steps + 1):
+            r = r0 + (r1 - r0) * i / steps
+            a = a0 + 0.12 * math.sin(r / 380.0 + k) + 0.05 * nz(r, k, 0.004, 24.0)
+            path.append((r * math.cos(a), r * math.sin(a)))
+        drape_ribbon(b, path, lambda t, w0=w0: w0 * (1.0 - 0.75 * t) + 6, hxz, "lava_glow", lift=14.0)
+    # Sammath Naur: a doorway on the east side of the cone with fire within
+    r = 1000
+    yy = prof(r, 0.0)
+    obox(b, (r - 10, yy + 12, 0), (60, 50, 80), "dark_rock", 0.4)
+    obox(b, (r + 20.5, yy + 6, 0), (2, 24, 16), "lava_glow", 1.0)
+    # the dark plume over the crater
+    for k in range(7):
+        c = Vector((-40 + k * 30 + 20 * math.sin(k), 1420 + k * 70, -20 * k))
+        b.boulder(c, 120 + k * 22, "smoke", 0.22 + 0.05 * k)
+    return b, [8400, 8400], 1370
+
+
+def erebor_gate(M):
+    b = A.Builder(209)
+    rng = random.Random(209)
+    rock_shell(b, 0, -30, 640, 520, 380, 150, 32.0, "mountain_rock", nx=32)
+    # the gate: dressed stone, a great dark arch, pillars, terrace, the stream pouring out
+    obox(b, (0, 46, -26), (130, 100, 18), "dwarf_stone", 0.9)
+    obox(b, (0, 28, -16.6), (42, 56, 1.2), "mountain_rock", 0.06)
+    for x in (-32, 32):
+        obox(b, (x, 40, -14), (16, 92, 12), "dwarf_stone", 1.0)
+    obox(b, (0, 92, -14), (100, 12, 14), "dwarf_stone", 0.95)
+    for x in (-58, 58):
+        obox(b, (x, 34, -12), (12, 80, 10), "dwarf_stone", 0.85)
+    obox(b, (0, 0.8, 26), (160, 3.6, 76), "dwarf_stone", 0.85)
+    pts = [(0, -16), (8, 70), (-20, 190), (16, 320), (44, 450), (24, 560)]
+    for (xa, za), (xb, zb) in zip(pts[:-1], pts[1:]):
+        L = math.hypot(xb - xa, zb - za)
+        obox(b, ((xa + xb) / 2, 1.4, (za + zb) / 2), (16, 1.2, L + 8), "water", 1.0, yaw=math.atan2(xb - xa, zb - za))
+    # ruined Dale in the valley ahead
+    for k in range(18):
+        a = rng.uniform(0, TAU)
+        rr = 120 * math.sqrt(rng.random())
+        cx, cz = 70 + rr * math.cos(a), 560 + rr * math.sin(a) * 0.8
+        ruin_block(b, cx, cz, rng.uniform(18, 32), rng.uniform(14, 22), rng.uniform(7, 18), "dwarf_stone", rng,
+                   yaw=rng.uniform(0, 1), rubble=k % 3 == 0)
+    for k in range(5):
+        a = TAU * k / 5 + 0.3
+        A.ring_wall(b, ngon(70 + 150 * math.cos(a), 560 + 118 * math.sin(a), 11, 10), 3, 0,
+                    lambda s, x, z: rng.uniform(8, 28), "dwarf_stone", seg=5)
+    return b, [800, 1300], 480
+
+
+def moria_gate(M):
+    b = A.Builder(210)
+    rock_shell(b, 0, -14, 440, 320, 220, 130, 41.0, "mountain_rock", nx=28)
+    obox(b, (0, 30, -12), (40, 62, 4), "dwarf_stone", 0.92)                  # a tall plain frame
+    obox(b, (0, 28, -9.8), (28, 52, 0.8), "dwarf_stone", 0.4)                # the closed leaves
+    b.face([(-20, 61, -9.9), (20, 61, -9.9), (0, 78, -9.9)], "dwarf_stone", 0.95, d=(0, 0, 1))
+    obox(b, (0, 28, -9.2), (0.8, 52, 0.8), "dwarf_stone", 0.25)
+    for k in range(7):
+        obox(b, (0, 1.4 * k - 4, -4 + 6 * (7 - k)), (36 - k * 2, 3, 6), "dwarf_stone", 0.85)
+    obox(b, (0, 5.5, -4), (52, 3, 16), "dwarf_stone", 0.9)
+    for x in (-30, 30):                                                     # the two holly trees
+        tube(b, (x, 4, 2), (x, 14, 2), 1.4, 1.0, 5, "holly", 0.45)
+        for k, (r, y) in enumerate([(9, 13), (7, 21), (4.5, 28)]):
+            pyramid(b, ngon(x, 2, r, 7, k * 0.4), y, (x, y + 11, 2), "holly", 0.8 + 0.1 * k)
+    polar_field(b, 10, 120, [0, 28, 56, 78], 24, lambda r, a: 0.6, lambda c, n: "water", skirt=None, centre_h=0.6)
+    obox(b, (70, 0.5, 100), (14, 1.0, 120), "water", 1.0, yaw=0.5)
+    return b, [520, 380], 250
+
+
+def iron_hills_hall(M):
+    b = A.Builder(211)
+    rock_shell(b, 0, -20, 560, 380, 260, 120, 51.0, "mountain_rock", nx=30)
+    obox(b, (0, 38, -16), (110, 84, 12), "dwarf_stone", 0.9)
+    obox(b, (0, 28, -9.6), (36, 50, 1.2), "fire_glow", 0.55)
+    for x in (-44, -22, 22, 44):
+        obox(b, (x, 40, -9), (9, 80, 7), "dwarf_stone", 1.0)
+    obox(b, (0, 82, -9), (118, 10, 10), "dwarf_stone", 0.95)
+    obox(b, (0, 1.6, 50), (260, 3.2, 110), "dwarf_stone", 0.8)
+    for k, (x, z) in enumerate([(-100, 50), (-50, 86), (50, 86), (100, 50)]):
+        obox(b, (x, 11, z), (32, 22, 24), "dwarf_stone", 0.85)
+        pyramid(b, [(x - 17, z - 13), (x + 17, z - 13), (x + 17, z + 13), (x - 17, z + 13)], 22, (x, 33, z),
+                "dwarf_stone", 0.72)
+        obox(b, (x, 6, z + 12.2), (10, 11, 0.6), "fire_glow", 0.95)
+        obox(b, (x + 8, 36, z - 5), (5, 30, 5), "dwarf_stone", 0.9)
+        for q in range(3):
+            b.boulder(Vector((x + 8 + q * 4, 60 + q * 15, z - 5 - q * 3)), 7 + q * 4, "smoke", 0.9 - q * 0.12)
+    return b, [700, 460], 300
+
+
+def _figure(b, cx, cz, y0, mirror, rng):
+    """A colossal king (~92 m): robe, belt, broad shoulders, helm and crown; left hand
+    raised palm outward in warning, an axe in the right. Faces +Z (upstream)."""
+    S = "argonath_stone"
+    prism(b, ngon(cx, cz, 18, 8, math.pi / 8), y0, y0 + 6, S, 0.72)
+    prism(b, ngon(cx, cz, 13.5, 8, math.pi / 8), y0 + 6, y0 + 46, S, 0.84,
+          poly_top=ngon(cx, cz + 1, 9.6, 8, math.pi / 8), top=False)
+    for k in range(7):                                       # folds of the robe
+        a = math.pi / 2 + (k - 3) * 0.33
+        obox(b, (cx + 12 * math.cos(a), y0 + 26, cz + 12 * math.sin(a)), (1.6, 40, 2.4), S, 0.76, yaw=-a + math.pi / 2)
+    prism(b, ngon(cx, cz + 1, 10.4, 8, math.pi / 8), y0 + 46, y0 + 50, S, 0.68)
+    prism(b, ngon(cx, cz + 1, 9.6, 8, math.pi / 8), y0 + 50, y0 + 66, S, 0.9,
+          poly_top=ngon(cx, cz + 0.5, 11.8, 8, math.pi / 8), top=False)
+    obox(b, (cx, y0 + 70, cz + 0.5), (28, 9, 12.5), S, 0.95)
+    tube(b, (cx, y0 + 74, cz + 0.5), (cx, y0 + 78, cz + 0.8), 3.7, 3.5, 6, S, 0.85)
+    prism(b, ngon(cx, cz + 1, 5.8, 8, math.pi / 8), y0 + 77, y0 + 87, S, 0.95, top=False)
+    obox(b, (cx, y0 + 82.5, cz + 6.4), (6.6, 7.5, 1.4), S, 0.82)                   # face
+    obox(b, (cx, y0 + 80.5, cz + 7.2), (5, 3, 1.2), S, 0.6)                         # frowning brow / blurred eyes
+    obox(b, (cx, y0 + 75.5, cz + 5.8), (6, 6, 2.5), S, 0.78)                        # beard
+    prism(b, ngon(cx, cz + 1, 6.9, 8, math.pi / 8), y0 + 85, y0 + 89, S, 0.9, top=False)
+    pyramid(b, ngon(cx, cz + 1, 6.6, 8, math.pi / 8), y0 + 89, (cx, y0 + 97, cz + 1), S, 1.0)
+    for q in range(8):                                                             # a crumbling crown
+        a = math.pi / 8 + TAU * q / 8
+        if q == 3:
+            continue
+        spike(b, cx + 6.5 * math.cos(a), y0 + 88, cz + 1 + 6.5 * math.sin(a), 1.3, 4.5, S, lean=(0.6 * math.cos(a), 0.6 * math.sin(a)))
+    for s in (-1, 1):
+        obox(b, (cx + s * 5.8, y0 + 81, cz + 3.5), (1.3, 8, 5.5), S, 0.85)
+    L = -1 if mirror else 1
+    sh, el, wr = (Vector((cx + 12.5 * L, y0 + 70, cz + 0.5)), Vector((cx + 17.5 * L, y0 + 83, cz + 4)),
+                  Vector((cx + 19 * L, y0 + 101, cz + 6.5)))
+    tube(b, sh, el, 3.8, 3.1, 6, S, 0.9)
+    tube(b, el, wr, 3.1, 2.5, 6, S, 0.92)
+    obox(b, (wr.x, wr.y + 5.5, wr.z + 0.6), (8, 12, 2.4), S, 1.0)                  # the palm, turned outward
+    obox(b, (wr.x - 4.6 * L, wr.y + 3, wr.z + 0.6), (2.2, 5.5, 2.2), S, 0.95)
+    sh2, el2, hd = (Vector((cx - 12.5 * L, y0 + 70, cz + 0.5)), Vector((cx - 15 * L, y0 + 55, cz + 3)),
+                    Vector((cx - 15 * L, y0 + 53, cz + 13.5)))
+    tube(b, sh2, el2, 3.8, 3.1, 6, S, 0.88)
+    tube(b, el2, hd, 3.1, 2.7, 6, S, 0.9)
+    tube(b, (hd.x, y0 + 24, hd.z), (hd.x, y0 + 88, hd.z), 1.2, 1.2, 6, S, 0.85)
+    for zz, dd in ((hd.z + 0.9, 1), (hd.z - 0.9, -1)):
+        b.face([(hd.x - 0.3 * L, y0 + 72, zz), (hd.x - 13 * L, y0 + 67, zz), (hd.x - 14 * L, y0 + 81, zz),
+                (hd.x - 0.3 * L, y0 + 84, zz)], S, 0.95 if dd > 0 else 0.8, d=(0, 0, dd))
+    b.face([(hd.x - 13 * L, y0 + 67, hd.z + 0.9), (hd.x - 13 * L, y0 + 67, hd.z - 0.9),
+            (hd.x - 14 * L, y0 + 81, hd.z - 0.9), (hd.x - 14 * L, y0 + 81, hd.z + 0.9)], S, 0.9, d=(-L, 0, 0))
+
+
+def argonath(M):
+    b = A.Builder(212)
+    rng = random.Random(212)
+    obox(b, (0, -0.6, 0), (230, 1.2, 560), "water", 1.0)                     # the Anduin through the gate
+    for side in (-1, 1):                                                   # cliffs of the gorge, melting outward
+        cx = side * 210
+        xs = lin(cx - 90, cx + 90, 8)
+        zs = lin(-280, 280, 14)
+
+        xs = lin(cx - 90, cx + 90, 14)
+        zs = lin(-280, 280, 26)
+
+        def h(x, z, side=side, cx=cx):
+            edge = smooth(0, 22, (x - (cx - side * 90)) * side)                # sheer toward the river
+            fade = 1 - smooth(30, 90, abs(x - cx)) if side * (x - cx) > 0 else 1.0
+            fz = 1 - smooth(190, 280, abs(z))
+            crag = 0.55 + 0.7 * (1 - abs(nz(x, z, 0.014, 61.0 + side))) ** 2 + 0.15 * nz(x, z, 0.05, 63.0 + side)
+            return max(0.0, 80 * crag * edge * fade * fz - 3)
+        field(b, xs, zs, h, lambda c, n: "mountain_rock", shade_fn=lambda c, n: 0.38 + 0.62 * max(n.y, 0))
+    for side in (-1, 1):                                                   # pedestals founded in the deep water
+        cx = side * 88
+        pts = ngon(cx, 0, 30, 12, 0.2, jitter=0.12, rng=rng)
+        top = ngon(cx, 0, 22, 12, 0.2, jitter=0.07, rng=rng)
+        mid = [(cx + (p[0] - cx) * 0.9, p[1] * 0.9) for p in pts]
+        prism(b, pts, FOUND, 16, "mountain_rock", 0.6, poly_top=mid, top=False)
+        prism(b, mid, 16, 44, "mountain_rock", 0.8, poly_top=top)
+        _figure(b, cx, 0, 44, side > 0, rng)
+    b.dark_fn = lambda p: 0.7 + 0.3 * min(max(p.y / 140, 0), 1)
+    return b, [600, 560], 142
+
+
+def weathertop(M):
+    b = A.Builder(213)
+    rng = random.Random(213)
+
+    def hill(r, a):
+        x, z = r * math.cos(a), r * math.sin(a)
+        n = 14 * nz(x, z, 0.008, 71.0) + 5 * nz(x, z, 0.03, 72.0)
+        if r < 70:
+            return 300 + n * 0.2
+        return max(0.0, 300 * (1 - smooth(70, 610, r) ** 0.85) + n * (1 - smooth(500, 610, r)))
+    polar_field(b, 0, 0, [0, 40, 70, 110, 170, 250, 340, 440, 540, 610], 56, hill,
+                lambda c, n: "mountain_rock" if n.y < 0.72 else "grass_heath", shade_fn=lambda c, n: 0.55 + 0.45 * n.y,
+                centre_h=300)
+    A.ring_wall(b, ngon(0, 0, 50, 22, 0.1), 7, 294, lambda s, x, z: 296 + max(1.5, 12 * abs(math.sin(s * 17)) + rng.uniform(-2, 3)),
+                "ruin_stone", seg=6)
+    b.rubble(10, 8, 44, 12, 299, "ruin_stone", (2, 5), 0.8)
+    for k in range(6):
+        a = rng.uniform(0, TAU)
+        obox(b, (58 * math.cos(a), 298, 58 * math.sin(a)), (rng.uniform(4, 8), 3, rng.uniform(3, 5)), "ruin_stone",
+             0.75, yaw=a, pitch=rng.uniform(-0.3, 0.3))
+    return b, [1220, 1220], 314
+
+
+def osgiliath(M):
+    b = A.Builder(214)
+    rng = random.Random(214)
+    obox(b, (0, -1.0, 0), (230, 2.0, 1000), "water", 1.0)
+    for side in (-1, 1):
+        obox(b, (side * 118, 2.0, 0), (10, 16, 900), "ruin_stone", 0.75)        # broken quays
+        ground_patch(b, side * 400, 0, 290, 420, "grass_heath", 140 + side, y=0.6, shade=0.75)
+    for k in range(-5, 6):                                                    # the great bridge, broken
+        x = k * 23
+        if abs(k) <= 1:
+            continue
+        obox(b, (x, 6, 0), (9, 26, 26), "ruin_stone", 0.8)
+        if abs(k) < 5:
+            obox(b, (x + (11.5 if k > 0 else -11.5), 19, 0), (23, 5, 24), "ruin_stone", 0.9)
+    for k in range(7):
+        obox(b, (rng.uniform(-30, 30), 0.6, rng.uniform(-16, 16)), (rng.uniform(6, 14), 4, rng.uniform(5, 10)),
+             "ruin_stone", 0.7, yaw=rng.uniform(0, 3), pitch=rng.uniform(-0.4, 0.4))
+    for side in (-1, 1):
+        for k in range(24):
+            x = side * rng.uniform(150, 640)
+            z = rng.uniform(-400, 400)
+            ruin_block(b, x, z, rng.uniform(26, 56), rng.uniform(20, 40), rng.uniform(10, 34), "ruin_stone", rng,
+                       yaw=rng.uniform(-0.2, 0.2), rubble=k % 2 == 0)
+        for k in range(3):
+            x, z = side * rng.uniform(220, 540), rng.uniform(-320, 320)
+            prism(b, ngon(x, z, 32, 16), 0, 28, "ruin_stone", 0.85, top=False)
+            dome(b, x, 28, z, 32, 5, 16, "ruin_stone", 0.95,
+                 skip=lambda i, j, s=rng.randrange(16): (j - s) % 16 < 6 and i > 0)
+        for k in range(2):
+            x, z = side * rng.uniform(250, 560), rng.uniform(-300, 300)
+            tower(b, x, z, 12, 0, rng.uniform(40, 70), "ruin_stone", n=10, taper=0.94)
+            b.rubble(x + 18, z, 26, 8, 0, "ruin_stone", (4, 9), 0.75)
+        tube(b, (side * 300, 9, -60), (side * 370, 9, -40), 11, 11, 10, "ruin_stone", 0.8)   # a fallen tower
+    prism(b, ngon(220, 30, 52, 20), 0, 44, "ruin_stone", 0.9, top=False)       # the Dome of Stars, half fallen
+    dome(b, 220, 44, 30, 52, 6, 20, "ruin_stone", 1.0, skip=lambda i, j: 4 <= j <= 11 and i >= 1)
+    return b, [1320, 1000], 100
+
+
+def ruin_town(seed, mat, cx=0.0, cz=0.0, n=14, spread=200, hmax=14, wmin=18, wmax=36):
+    b = A.Builder(seed)
+    rng = random.Random(seed)
+    for k in range(n):
+        a = rng.uniform(0, TAU)
+        r = spread * math.sqrt(rng.random())
+        ruin_block(b, cx + r * math.cos(a), cz + r * math.sin(a) * 0.8, rng.uniform(wmin, wmax), rng.uniform(wmin * 0.7, wmax * 0.7),
+                   rng.uniform(5, hmax), mat, rng, yaw=rng.uniform(0, 1.2), rubble=k % 2 == 0)
+    return b, rng
+
+
+def annuminas(M):
+    b, rng = ruin_town(215, "ruin_stone", 0, -70, 12, 160, 22)
+    ground_patch(b, 0, -60, 280, 200, "grass_heath", 151, y=0.5, shade=0.75)
+    obox(b, (0, -0.8, 190), (640, 1.6, 160), "water", 1.0)                  # Lake Evendim
+    obox(b, (0, 2, 108), (520, 12, 14), "ruin_stone", 0.8)                   # the lakeside terrace wall
+    ruin_block(b, -20, -30, 90, 56, 34, "ruin_stone", rng, rubble=True)      # the palace of the kings
+    for x in (-190, 120, 230):
+        tower(b, x, 80, 14, 0, rng.uniform(30, 52), "ruin_stone", n=10, taper=0.94)
+    for k in range(10):
+        tube(b, (-120 + k * 24, 0, 40), (-120 + k * 24, rng.choice([8, 14, 22, 22]), 40), 2.8, 2.5, 6, "ruin_stone", 0.9)
+    return b, [640, 560], 52
+
+
+def fornost(M):
+    b = A.Builder(216)
+    rng = random.Random(216)
+    polar_field(b, 0, 0, [0, 120, 200, 280, 360, 430], 40,
+                lambda r, a: 70 * (1 - smooth(110, 430, r)) + 4 * nz(r * math.cos(a), r * math.sin(a), 0.02, 91.0),
+                lambda c, n: "grass_heath", shade_fn=lambda c, n: 0.6 + 0.4 * n.y, centre_h=70)
+    A.ring_wall(b, ngon(0, 0, 150, 20, 0.0), 8, 40, lambda s, x, z: 66 + max(1.5, rng.uniform(0, 16) * abs(math.sin(s * 9))),
+                "ruin_stone", seg=10)
+    ruin_block(b, 0, 0, 70, 46, 28, "ruin_stone", rng, yaw=0.2)
+    tower(b, 56, -44, 13, 60, 108, "ruin_stone", n=10, taper=0.95)
+    tower(b, -70, 60, 11, 60, 86, "ruin_stone", n=10, taper=0.95)
+    for k in range(6):
+        ruin_block(b, rng.uniform(-110, 110), rng.uniform(-110, 110), 22, 16, 10, "ruin_stone", rng, yaw=rng.random())
+    return b, [860, 860], 108
+
+
+def tharbad(M):
+    b = A.Builder(217)
+    rng = random.Random(217)
+    obox(b, (0, -0.8, 0), (900, 1.6, 140), "water", 1.0)                    # the Greyflood
+    for side in (-1, 1):
+        ground_patch(b, 0, side * 190, 340, 130, "grass_heath", 160 + side, y=0.6, shade=0.72)
+    for k in range(-6, 7):                                                   # the long bridge, broken
+        z = k * 22
+        obox(b, (0, 4, z), (14, 16, 7), "ruin_stone", 0.8)
+        if k not in (-1, 0, 1, 4):
+            obox(b, (0, 13, z + 11), (12, 4, 22), "ruin_stone", 0.9)
+    for side in (-1, 1):
+        obox(b, (0, 3.5, side * 200), (16, 7, 120), "ruin_stone", 0.75)
+    for k in range(14):
+        side = 1 if k % 2 else -1
+        ruin_block(b, rng.uniform(-260, 260), side * rng.uniform(110, 280), rng.uniform(18, 32), rng.uniform(14, 22),
+                   rng.uniform(6, 14), "ruin_stone", rng, yaw=rng.uniform(0, 1))
+    return b, [900, 680], 24
+
+
+def umbar(M):
+    b = A.Builder(218)
+    rng = random.Random(218)
+    obox(b, (0, -1.0, 150), (1100, 2.0, 600), "water", 1.0)
+    hdl = lambda x, z: max(0.0, (14 + max(0.0, (-z - 40) * 0.1) + 6 * nz(x, z, 0.01, 111.0)
+                                 + 46 * (1 - smooth(80, 150, math.hypot(x - 280, z + 230)))) * (1 - smooth(420, 560, abs(x)))
+                           * (1 - smooth(-560, -460, -z) * 0 - smooth(430, 560, -z)))
+    field(b, lin(-560, 560, 26), lin(-560, -30, 14), hdl, lambda c, n: "corsair_stone",
+          shade_fn=lambda c, n: 0.55 + 0.45 * n.y)
+    for side in (-1, 1):                                                     # harbour moles
+        prev = None
+        for k in range(10):
+            a = math.pi / 2 + side * (0.25 + k * 0.12)
+            px, pz = side * 140 + 340 * math.cos(a), -40 + 260 * math.sin(a)
+            if prev:
+                L = math.hypot(px - prev[0], pz - prev[1])
+                obox(b, ((px + prev[0]) / 2, 4, (pz + prev[1]) / 2), (16, 14, L + 4), "corsair_stone", 0.8,
+                     yaw=math.atan2(px - prev[0], pz - prev[1]))
+            prev = (px, pz)
+        tower(b, prev[0], prev[1], 14, 0, 44, "corsair_stone", n=10, taper=0.9, crown=(2, 4), merlon=(4, 4))
+    cpos = (280, -230)
+    curtain(b, ngon(*cpos, 110, 8, 0.3), 12, 50, 84, "corsair_stone", merlon=(5, 5))
+    for (x, z) in ngon(*cpos, 110, 8, 0.3):
+        tower(b, x, z, 14, 50, 104, "corsair_stone", n=8, taper=0.9, crown=(2, 5), merlon=(4, 4))
+    tower(b, *cpos, 34, 60, 150, "corsair_stone", n=10, taper=0.88)
+    dome(b, cpos[0], 150, cpos[1], 29, 4, 12, "corsair_stone", 1.0)
+    for k in range(46):
+        x, z = rng.uniform(-480, 160), rng.uniform(-480, -80)
+        h = rng.uniform(10, 22)
+        g = hdl(x, z)
+        obox(b, (x, g + h / 2 - 4, z), (rng.uniform(16, 28), h + 8, rng.uniform(14, 24)), "corsair_stone",
+             rng.uniform(0.72, 0.95), yaw=rng.uniform(-0.15, 0.15))
+    for k in range(5):
+        obox(b, (-300 + k * 120, 2, -10), (16, 3.4, 80), "wood_dark", 0.8)
+    for k, (x, z, yaw) in enumerate([(-330, 70, 0.1), (-190, 110, -0.2), (-50, 170, 0.3), (100, 130, -0.1),
+                                     (230, 250, 0.6), (-420, 280, -0.4), (20, 320, 0.2)]):
+        ship(b, x, z, yaw + math.pi / 2, 130, "wood_dark", "sail_black", 0.95)
+    return b, [1100, 1050], 180
+
+
+# ============================================================ generic kits
+def delving_dwarf(M):
+    b = A.Builder(301)
+    rock_shell(b, 0, -8, 260, 200, 130, 80, 121.0, "mountain_rock", nx=22)
+    obox(b, (0, 22, -6), (52, 48, 7), "dwarf_stone", 0.9)
+    obox(b, (0, 17, -2.2), (20, 32, 0.8), "mountain_rock", 0.1)
+    for x in (-18, 18):
+        obox(b, (x, 22, -1.5), (7, 44, 5), "dwarf_stone", 1.0)
+    obox(b, (0, 45, -1.5), (48, 6, 6), "dwarf_stone", 0.95)
+    for k in range(6):
+        obox(b, (0, 1.3 * k - 2, 4 + 5 * (6 - k)), (26 - k * 1.5, 2.6, 5), "dwarf_stone", 0.85)
+    return b, [300, 260], 150
+
+
+def fortress_dark(M):
+    b = A.Builder(302)
+    rng = random.Random(302)
+    polar_field(b, 0, 0, [0, 100, 150, 200, 240], 32,
+                lambda r, a: 20 * (1 - smooth(90, 240, r)) + 2.5 * nz(r * math.cos(a), r * math.sin(a), 0.05, 131.0),
+                lambda c, n: "ash_rock", centre_h=20, shade_fn=lambda c, n: 0.5 + 0.5 * n.y)
+    poly = ngon(0, 0, 95, 8, 0.2, jitter=0.1, rng=rng)
+    curtain(b, poly, 8, 6, 34, "shadow_basalt", merlon=(3.5, 4.5))
+    for (x, z) in poly[::2]:
+        tower(b, x, z, 11, 6, 56, "shadow_basalt", n=6, taper=0.8, roof="shadow_iron", roof_h=20, spikes=4,
+              spike_mat="shadow_iron")
+    tower(b, 0, 0, 26, 12, 84, "shadow_basalt", n=8, taper=0.82, crown=(2.5, 6), merlon=(4.5, 5))
+    for q in range(8):
+        a = TAU * q / 8
+        spike(b, 27 * math.cos(a), 89, 27 * math.sin(a), 3, 20, "shadow_iron", lean=(5 * math.cos(a), 5 * math.sin(a)))
+    obox(b, (0, 20, 97), (22, 30, 12), "shadow_basalt", 0.8)
+    return b, [480, 480], 109
+
+
+def tower_dark(M):
+    b = A.Builder(303)
+    polar_field(b, 0, 0, [0, 30, 60, 90, 110], 24,
+                lambda r, a: 12 * (1 - smooth(25, 110, r)) + 2 * nz(r * math.cos(a), r * math.sin(a), 0.06, 141.0),
+                lambda c, n: "ash_rock", centre_h=12)
+    tower(b, 0, 0, 17, 6, 92, "shadow_basalt", n=8, taper=0.72, crown=(2.5, 7), merlon=(3, 4))
+    tower(b, 0, 0, 7.5, 92, 114, "shadow_basalt", n=8, taper=0.8, roof="shadow_iron", roof_h=34, spikes=8,
+          spike_mat="shadow_iron")
+    obox(b, (0, 76, 13.2), (3.5, 9, 1.2), "eye_glow", 0.85)
+    obox(b, (0, 9, 16.4), (7, 13, 1.2), "shadow_iron", 0.55)
+    return b, [220, 220], 148
+
+
+def camp_orc(M):
+    b = A.Builder(304)
+    rng = random.Random(304)
+    ground_patch(b, 0, 0, 100, 100, "hide", 304, y=0.4, shade=0.45)
+    for k in range(64):
+        a = TAU * k / 64
+        x, z = 86 * math.cos(a), 86 * math.sin(a)
+        if abs(a - math.pi / 2) < 0.12:
+            continue
+        spike(b, x, -1, z, 1.5, rng.uniform(8, 12), "wood_dark", n=4, a0=a)
+    for k in range(16):
+        a, r = rng.uniform(0, TAU), rng.uniform(20, 70)
+        x, z = r * math.cos(a), r * math.sin(a)
+        pyramid(b, ngon(x, z, rng.uniform(6, 9), 6, rng.random()), 0, (x, rng.uniform(7, 10), z), "hide",
+                rng.uniform(0.7, 0.9))
+    for k in range(5):
+        a = TAU * k / 5 + 0.4
+        x, z = 42 * math.cos(a), 42 * math.sin(a)
+        pyramid(b, ngon(x, z, 3, 5), 0, (x, 5.5, z), "fire_glow", 1.0)
+        b.rubble(x, z, 5, 4, 0, "wood_dark", (0.7, 1.6), 0.5)
+    obox(b, (0, 9, -30), (11, 18, 11), "wood_dark", 0.8)
+    pyramid(b, ngon(0, -30, 9, 4, math.pi / 4), 18, (0, 25, -30), "hide", 0.8)
+    return b, [200, 200], 25
+
+
+def ruin_tower(M):
+    b = A.Builder(305)
+    rng = random.Random(305)
+    A.ring_wall(b, ngon(0, 0, 12, 16), 3.2, FOUND * 0.3,
+                lambda s, x, z: max(3.0, 34 * abs(math.sin(s * 3.3 + 0.4)) + rng.uniform(-3, 3)), "ruin_stone", seg=4)
+    b.rubble(15, 7, 18, 12, 0, "ruin_stone", (1.8, 5), 0.8)
+    ground_patch(b, 0, 0, 40, 36, "grass_heath", 305, y=0.4, shade=0.75)
+    return b, [80, 72], 36
+
+
+def ruin_town_kit(M):
+    b, rng = ruin_town(306, "ruin_stone", 0, 0, 16, 140, 18)
+    for k in range(4):
+        x, z = rng.uniform(-110, 110), rng.uniform(-90, 90)
+        tube(b, (x, 0, z), (x, rng.choice([10, 14, 20]), z), 2.8, 2.5, 6, "ruin_stone", 0.9)
+    ground_patch(b, 0, 0, 180, 150, "grass_heath", 306, y=0.4, shade=0.75)
+    return b, [360, 300], 20
+
+
+def fortress_numenorean(M):
+    b = A.Builder(307)
+    poly = [(-70, -70), (70, -70), (70, 70), (-70, 70)]
+    curtain(b, poly, 7, FOUND, 22, "ruin_stone", merlon=(3, 3))
+    for (x, z) in poly:
+        tower(b, x, z, 12, FOUND, 34, "ruin_stone", n=12, taper=0.95, crown=(1.2, 3), merlon=(2.5, 3))
+    obox(b, (0, 15, 70), (26, 30, 16), "ruin_stone", 0.9)
+    obox(b, (0, 9, 78.2), (9, 14, 0.6), "roof_dark", 0.4)
+    obox(b, (0, (FOUND + 58) / 2, 0), (40, 58 - FOUND, 40), "ruin_stone", 0.95)
+    for q in range(8):
+        for s in (-1, 1):
+            obox(b, (-17.5 + q * 5, 60, s * 18.5), (3, 4, 2.5), "ruin_stone", 1.0)
+            obox(b, (s * 18.5, 60, -17.5 + q * 5), (2.5, 4, 3), "ruin_stone", 1.0)
+    ground_patch(b, 0, 0, 90, 90, "grass_heath", 307, y=0.3, shade=0.8)
+    return b, [180, 180], 62
+
+
+# ============================================================ catalog
+CAT = [
+    # id, fn, culture, kind, hero_for, extra, notes
+    ("orthanc-isengard", orthanc_isengard, "isengard", "fortress", "place/isengard", None,
+     "TT III-8 'The Road to Isengard': a great ring-wall of rock about a mile across round a level plain paved with "
+     "flags, roads lined with pillars joined by chains; at the centre Orthanc, black and hard, four many-sided piers "
+     "welded into one that open near the summit into horns sharp as spear-points, with a platform between."),
+    ("barad-dur", barad_dur, "dark", "fortress", "place/barad-dur", None,
+     "RotK VI-3 'Mount Doom' and VI-2: the Dark Tower, fortress of iron and black stone on a spur of the Ash "
+     "Mountains. Original layered design: curtain with spiked towers, three stepped tiers with buttresses, a ribbed "
+     "spire crowned with iron spikes and a faintly glowing high window."),
+    ("minas-morgul", minas_morgul, "dark", "city", "place/minas-morgul", None,
+     "TT IV-8 'The Stairs of Cirith Ungol': walled city on a shelf in the vale, pale light in walls and windows, a "
+     "tower whose top revolved slowly, the white bridge over the stream to the gate."),
+    ("cirith-ungol", cirith_ungol, "dark", "tower", "place/cirith-ungol", None,
+     "RotK VI-1 'The Tower of Cirith Ungol': a tower of three tiers stepped back against the cliff above the pass, "
+     "with a walled outer court."),
+    ("morannon", morannon, "dark", "fortress", "place/morannon", None,
+     "TT IV-3 'The Black Gate is Closed': a wall across the pass between the cliffs, one huge gate of iron, and the "
+     "Towers of the Teeth on the hills to either side."),
+    ("dol-guldur", dol_guldur, "dark", "fortress", "place/dol-guldur", None,
+     "The Hobbit ch. 7, LotR Appendix A/B: a dark fortress on a bare hill in southern Mirkwood."),
+    ("carn-dum", carn_dum, "dark", "fortress", "place/carn-dum", None,
+     "LotR Appendix A I(iv): the chief fortress of Angmar at the north end of the Misty Mountains; shown partly ruined."),
+    ("orodruin", orodruin, "dark", "volcano", "place/mount-doom", None,
+     "RotK VI-3 'Mount Doom': a huge base ~3000 ft above the plain and a central cone half as high again (~1370 m), "
+     "broken at the top, ash slopes, fire in the crater and fissures; Sammath Naur entrance on the east side."),
+    ("erebor-gate", erebor_gate, "dwarf", "delving", "place/erebor", None,
+     "The Hobbit ch. 11 'On the Doorstep': the Front Gate at the head of the valley, the River Running pouring out "
+     "of it, and the ruins of Dale in the valley below."),
+    ("moria-gate", moria_gate, "dwarf", "delving", "place/moria", None,
+     "FR II-4 'A Journey in the Dark': a sheer cliff with tall plain doors (abstract, original design), two holly "
+     "trees beside them, a stair, and a stream and dark pool before the walls."),
+    ("iron-hills-hall", iron_hills_hall, "dwarf", "delving", "place/iron-hills", None,
+     "LotR Appendix A III: a Dwarf mountain-hall of the Iron Hills with forges, chimneys and smoke."),
+    ("argonath", argonath, "numenorean", "landmark", "place/argonath", None,
+     "FR II-9 'The Great River': two colossal stone kings on pinnacles either side of the Anduin, helmed, left hand "
+     "raised palm outward, an axe in the right. Stylised original figures facing upstream (+Z), ~90 m tall."),
+    ("weathertop", weathertop, "numenorean", "ruin", "place/weathertop", None,
+     "FR I-11 'A Knife in the Dark': a bald hill crowned by a ring of broken stone, the remains of Amon Sûl."),
+    ("osgiliath", osgiliath, "numenorean", "ruin", "place/osgiliath-ruins", ["place/osgiliath"],
+     "RotK V-4 'The Siege of Gondor' and Appendix A: the ruined city on both banks of the Anduin, its great bridge "
+     "broken, domes and towers fallen."),
+    ("annuminas", annuminas, "numenorean", "ruin", "place/annuminas", None,
+     "LotR Appendix A I: Annúminas by Lake Evendim, deserted; a ruined palace, towers and colonnade on the shore."),
+    ("fornost", fornost, "numenorean", "ruin", "place/fornost", None,
+     "LotR Appendix A I, Prologue: Fornost Erain on the North Downs, ruined: broken ring-wall, keep and tower."),
+    ("tharbad", tharbad, "numenorean", "ruin", "place/tharbad", None,
+     "UT 'The History of Galadriel and Celeborn', LotR Appendix A/B: Tharbad at the crossing of the Greyflood, ruined "
+     "with its long bridge broken and causeways."),
+    ("umbar", umbar, "corsair", "city", "place/umbar", None,
+     "LotR Appendix A I(iv), RotK V-9: the fortified haven of the Corsairs with black-sailed ships."),
+    ("delving-dwarf", delving_dwarf, "dwarf", "delving", None, None,
+     "Generic Dwarf mountain gate with stair (kit)."),
+    ("fortress-dark", fortress_dark, "dark", "fortress", None, None, "Generic orc fortress (kit)."),
+    ("tower-dark", tower_dark, "dark", "tower", None, None, "Generic dark tower (kit)."),
+    ("camp-orc", camp_orc, "dark", "fortress", None, None, "Generic orc camp: palisade, tents, fires (kit)."),
+    ("ruin-tower", ruin_tower, "numenorean", "ruin", None, None, "Generic ruined round tower (kit)."),
+    ("ruin-town", ruin_town_kit, "numenorean", "ruin", None, None, "Generic ruined town (kit)."),
+    ("fortress-numenorean", fortress_numenorean, "numenorean", "fortress", None, None,
+     "Generic Númenórean keep with round corner towers (kit)."),
+]
+
+
+# ============================================================ preview
+def _render_thumb(path, out_png, res=(560, 400)):
+    A._clear()
+    for blk in (bpy.data.meshes, bpy.data.lights, bpy.data.cameras):
+        for x in list(blk):
+            if x.users == 0:
+                blk.remove(x)
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    objs = [o for o in set(bpy.data.objects) - before if o.type == "MESH"]
+    for o in objs:
+        A._rewire_vertex_colours(o)
+    lo = Vector((1e18, 1e18, 1e18))
+    hi = -lo
+    for o in objs:
+        for c in o.bound_box:
+            w = o.matrix_world @ Vector(c)
+            lo = Vector(map(min, lo, w))
+            hi = Vector(map(max, hi, w))
+    ctr = (lo + hi) / 2
+    size = (hi - lo)
+    rad = max(size.x, size.y, size.z * 1.5) * 0.62
+    scene = bpy.context.scene
+    bpy.ops.mesh.primitive_plane_add(size=rad * 8, location=(ctr.x, ctr.y, -0.5))
+    g = bpy.context.active_object
+    gm = bpy.data.materials.new("ground")
+    try:
+        gm.use_nodes = True
+    except Exception:
+        pass
+    gb = next(n for n in gm.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    gb.inputs["Base Color"].default_value = (0.20, 0.22, 0.13, 1)
+    gb.inputs["Roughness"].default_value = 1.0
+    g.data.materials.append(gm)
+    sd = bpy.data.lights.new("sun", type="SUN")
+    sd.energy = 4.0
+    sd.angle = math.radians(4)
+    sun = bpy.data.objects.new("sun", sd)
+    sun.rotation_euler = (math.radians(50), math.radians(12), math.radians(-30))
+    scene.collection.objects.link(sun)
+    world = scene.world or bpy.data.worlds.new("sky")
+    scene.world = world
+    try:
+        world.use_nodes = True
+    except Exception:
+        pass
+    bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
+    bg.inputs["Color"].default_value = (0.5, 0.62, 0.78, 1)
+    bg.inputs["Strength"].default_value = 0.9
+    cd = bpy.data.cameras.new("cam")
+    cd.lens = 50
+    cd.clip_start = rad * 0.01
+    cd.clip_end = rad * 40
+    cam = bpy.data.objects.new("cam", cd)
+    el, az = math.radians(34), math.radians(-32)
+    dist = rad * 2.55
+    look = Vector((ctr.x, ctr.y, lo.z + size.z * 0.35))
+    cam.location = look + Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el))) * dist
+    cam.rotation_euler = (look - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    try:
+        scene.render.engine = "BLENDER_EEVEE"
+    except Exception:
+        scene.render.engine = "CYCLES"
+    try:
+        scene.eevee.taa_render_samples = 24
+    except Exception:
+        pass
+    scene.render.resolution_x, scene.render.resolution_y = res
+    try:
+        scene.view_settings.view_transform = "AgX"
+    except Exception:
+        pass
+    scene.render.filepath = out_png
+    bpy.ops.render.render(write_still=True)
+
+
+def _sheet(pngs, out_png, cols=4):
+    imgs = []
+    for p in pngs:
+        im = bpy.data.images.load(p)
+        w, h = im.size
+        px = np.array(im.pixels[:], np.float32).reshape(h, w, 4)
+        imgs.append(px)
+        bpy.data.images.remove(im)
+    h, w = imgs[0].shape[:2]
+    rows = (len(imgs) + cols - 1) // cols
+    sheet = np.ones((rows * h, cols * w, 4), np.float32)
+    for k, px in enumerate(imgs):
+        r, c = k // cols, k % cols
+        sheet[(rows - 1 - r) * h:(rows - r) * h, c * w:(c + 1) * w] = px
+    img = bpy.data.images.new("sheet", cols * w, rows * h, alpha=False)
+    img.pixels.foreach_set(sheet.ravel())
+    img.update()
+    img.filepath_raw = out_png
+    img.file_format = "PNG"
+    img.save()
+
+
+def preview(out_dir, pdir, ids):
+    os.makedirs(pdir, exist_ok=True)
+    thumbs = []
+    for mid in ids:
+        p = os.path.join(pdir, f"thumb-{mid}.png")
+        _render_thumb(os.path.join(out_dir, mid + ".glb"), p)
+        thumbs.append(p)
+    for k in range(0, len(thumbs), 8):
+        _sheet(thumbs[k:k + 8], os.path.join(pdir, f"shadow-sheet-{k // 8 + 1}.png"))
+
+
+# ============================================================ main
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--preview", default=None, help="directory for thumbnails / contact sheets")
+    ap.add_argument("--only", default=None, help="comma-separated ids")
+    ap.add_argument("--tex", type=int, default=512)
+    ap.add_argument("--image-format", default="WEBP", choices=["AUTO", "JPEG", "WEBP"])
+    a = ap.parse_args(argv)
+    out = os.path.abspath(a.out)
+    os.makedirs(out, exist_ok=True)
+    A._clear()
+    random.seed(1)
+    np.random.seed(1)
+    M = build_materials(min(a.tex, 1024))
+    only = set(a.only.split(",")) if a.only else None
+    cat_path = os.path.join(out, "catalog.json")
+    old = {}
+    if only and os.path.exists(cat_path):
+        old = {e["id"]: e for e in json.load(open(cat_path, encoding="utf-8"))}
+    entries, report, built = [], [], []
+    for mid, fn, culture, kind, hero, also, note in CAT:
+        if only and mid not in only:
+            if mid in old:
+                entries.append(old[mid])
+            continue
+        b, size, h = fn(M)
+        obj = b.finish(mid, M)
+        mats = sorted({M[m].bmat.name for m in set(b.fmat)})
+        assert len(mats) <= 4, (mid, mats)
+        path = os.path.join(out, mid + ".glb")
+        A.export_glb(obj, path, a.image_format)
+        tris = sum(len(p.vertices) - 2 for p in obj.data.polygons)
+        info = A.check_glb(path)
+        e = {"id": mid, "file": mid + ".glb", "culture": culture, "kind": kind, "hero_for": hero,
+             "size_m": [round(size[0]), round(size[1])], "height_m": round(h), "tris": tris, "notes": note}
+        if also:
+            e["also_for"] = also
+        entries.append(e)
+        report.append((mid, tris, info))
+        built.append(mid)
+        bpy.data.objects.remove(obj, do_unlink=True)
+    order = [c[0] for c in CAT]
+    entries.sort(key=lambda e: order.index(e["id"]))
+    with open(cat_path, "w", encoding="utf-8") as f:
+        json.dump(entries, f, indent=1, ensure_ascii=False)
+    for mid, tris, info in report:
+        print(f"[shadow] {mid:22s} {tris:6d} tris  mats={info['materials']} images={info['images']} "
+              f"{info['bytes'] / 1e6:.2f} MB")
+    if a.preview:
+        preview(out, os.path.abspath(a.preview), built)
+        print(f"[shadow] previews -> {a.preview}")
+
+
+if __name__ == "__main__":
+    main()

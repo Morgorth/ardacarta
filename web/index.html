@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArdaMap: explore Arda through the Ages</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map" aria-label="Map of Arda"></div>
+
+  <header class="bar">
+    <div class="brand">
+      <span class="brand-name">ArdaMap</span>
+      <span class="brand-tag">v0 sketch</span>
+    </div>
+    <nav id="ages" class="ages" aria-label="Choose an age"></nav>
+    <div class="tools">
+      <button id="btn-layer" class="tool" aria-pressed="false" title="Switch between landscape and land-cover map">Land types</button>
+      <button id="btn-3d" class="tool" aria-pressed="true" title="Tilt the map to see the mountains">3D</button>
+    </div>
+  </header>
+
+  <aside id="panel" class="panel" hidden>
+    <button id="panel-close" class="panel-close" aria-label="Close">×</button>
+    <div id="panel-body"></div>
+  </aside>
+
+  <div id="legend" class="legend" hidden></div>
+
+  <footer class="foot">
+    Unofficial, non-commercial fan project. Not affiliated with the Tolkien Estate, HarperCollins or Middle-earth Enterprises.
+    Map positions are a rough v0 sketch drawn from the texts, not traced from any published map.
+    <a href="https://github.com/" id="about-link">About &amp; sources</a>
+  </footer>
+
+  <script type="module" src="app.js?v=3"></script>
+</body>
+</html>
