@@ -196,8 +196,8 @@ function updateLabels(dist) {
     let show = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && (
       L.rank <= 1 ? dist > 100 : L.rank === 2 ? dist < 3200 : L.rank === 3 ? dist < 2600 : dist < 1100);
     // Close in, name what is near the view, not places far off behind the mountains.
-    if (show && !L.area && L.rank > 0 && dist < 400) {
-      show = camera.position.distanceTo(L.pos) < dist * 5 + 60 && !behindLand(L.pos);
+    if (show && L.rank > 0 && dist < 400) {
+      show = camera.position.distanceTo(L.pos) < dist * (L.area ? 4 : 5) + 60 && (L.area || !behindLand(L.pos));
     }
     if (!show) { L.el.style.display = "none"; continue; }
     const size = L.pl.type === "realm" ? THREE.MathUtils.clamp(28000 / dist, 14, 30)
@@ -286,7 +286,7 @@ renderer.setAnimationLoop(() => {
   // Roads stay ~2.5 px wide however far out; parchment dashes keep their size on screen.
   const kmPerPx = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight;
   roadUniforms.halfWidth.value = Math.max(0.16, kmPerPx * (1.3 + far * 0.6));
-  roadUniforms.lift.value = kmPerPx * 0.8;
+  roadUniforms.lift.value = Math.max(0.12, kmPerPx * 0.8);   // clear the detail relief close in
   roadUniforms.dash.value = Math.max(1.5, kmPerPx * 14);
   cloudUniforms.fade.value = THREE.MathUtils.smoothstep(dist, 160, 480) * (1 - THREE.MathUtils.smoothstep(dist, 1100, 1900));
   terrainUniforms.forestLift.value = 0.45 * THREE.MathUtils.smoothstep(dist, 220, 700);

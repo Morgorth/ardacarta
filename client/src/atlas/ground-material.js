@@ -88,8 +88,10 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
     });
     return v;
   })().mul(float(1).sub(smoothstep(250, 600, camD)));
-  const n = normalize(n0.add(vec3(dd.x.negate().div(de), 0, dd.y.negate().div(de)).mul(0.6)));
   const hM = sampler.heightM(p);
+  // Gullies belong to rock: on lower, grassed hillsides they would comb the turf into stripes.
+  const gullyK = mix(float(0.3), float(1), smoothstep(700, 1900, hM));
+  const n = normalize(n0.add(vec3(dd.x.negate().div(de), 0, dd.y.negate().div(de)).mul(gullyK.mul(0.6))));
   const slope = float(1).sub(n.y);
   const masks = texture(atlas.masksTex, uvA), masks2 = texture(atlas.masks2Tex, uvA);
   // Pads under hero models lay grass over whatever the land was (see heroes.js).
