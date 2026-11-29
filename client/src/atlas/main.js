@@ -17,7 +17,7 @@ import { buildOcean, oceanUniforms } from "./ocean.js";
 import { buildClouds, cloudUniforms } from "./clouds.js";
 import { buildForest } from "./forest.js";
 import { buildSettlements } from "./settlements.js";
-import { buildRoads } from "./roads.js";
+import { buildRoads, roadUniforms } from "./roads.js";
 import { loadHeroCatalog, heroPads, clearings } from "./heroes.js";
 import { buildRivers } from "./rivers.js";
 import { buildPost, postUniforms } from "./post.js";
@@ -283,6 +283,11 @@ renderer.setAnimationLoop(() => {
   // Far out: the parchment map. Close in: the living world.
   const far = THREE.MathUtils.smoothstep(dist, 2400, 3400);
   groundUniforms.far.value = far;
+  // Roads stay ~2.5 px wide however far out; parchment dashes keep their size on screen.
+  const kmPerPx = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight;
+  roadUniforms.halfWidth.value = Math.max(0.16, kmPerPx * (1.3 + far * 0.6));
+  roadUniforms.lift.value = kmPerPx * 0.8;
+  roadUniforms.dash.value = Math.max(1.5, kmPerPx * 14);
   cloudUniforms.fade.value = THREE.MathUtils.smoothstep(dist, 160, 480) * (1 - THREE.MathUtils.smoothstep(dist, 1100, 1900));
   terrainUniforms.forestLift.value = 0.45 * THREE.MathUtils.smoothstep(dist, 220, 700);
   oceanUniforms.roughness.value = THREE.MathUtils.lerp(0.18, 0.5, THREE.MathUtils.smoothstep(dist, 300, 2200));
