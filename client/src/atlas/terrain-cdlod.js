@@ -5,8 +5,11 @@
 import * as THREE from "three/webgpu";
 import {
   Fn, textureLoad, ivec2, vec2, vec3, float, floor, clamp, mix, uniform, attribute, positionLocal, fract,
-  length, cameraPosition, normalize,
+  length, cameraPosition, normalize, texture, smoothstep, mx_noise_float,
 } from "three/tsl";
+
+/** How much dense forest is raised as a canopy mass (0 near, where real trees take over). */
+export const terrainUniforms = { forestLift: uniform(0) };
 
 const N = 64;               // quads per patch side
 const RANGE_K = 2.3;        // LOD range = node size * RANGE_K
@@ -66,7 +69,12 @@ export function buildTerrain(atlas, material, sampler) {
   const k = clamp(d.sub(morph.x).div(morph.y.sub(morph.x)), 0, 1);
   const frac = fract(local.mul(N * 0.5)).mul(2 / N);
   const w = node.xy.add(local.sub(frac.mul(k)).mul(node.z));
-  material.positionNode = vec3(w.x, sampler.height(w), w.y);
+  // Far away, dense forest reads as a raised, lumpy canopy mass (as on strategy maps).
+  const uvA = w.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
+  const forest = smoothstep(0.35, 0.85, texture(atlas.masksTex, uvA).level(0).r);
+  const lumps = mx_noise_float(w.mul(0.6)).mul(0.5).add(0.75);
+  const lift = forest.mul(lumps).mul(terrainUniforms.forestLift);
+  material.positionNode = vec3(w.x, sampler.height(w).add(lift), w.y);
 
   const mesh = new THREE.Mesh(geo, material);
   mesh.frustumCulled = false;

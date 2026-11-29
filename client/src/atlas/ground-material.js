@@ -143,7 +143,9 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // Detail normal (aerial texture relief) on top of the eroded terrain normal.
   const tn = g.normal;
   const detail = float(0.55).mul(float(1).sub(waterW));
-  const nW = normalize(n.add(vec3(tn.x, 0, tn.y.negate()).mul(detail)));
+  // Canopy relief: lumpy crowns and dark gaps over forests, strongest when the trees themselves aren't drawn.
+  const canopyN = vec2(mx_noise_float(p.mul(0.9)), mx_noise_float(p.mul(0.9).add(17.1))).mul(0.55).mul(forestW);
+  const nW = normalize(n.add(vec3(tn.x, 0, tn.y.negate()).mul(detail)).add(vec3(canopyN.x, 0, canopyN.y)));
 
   // ---- the parchment map takes over when zoomed far out
   const far = groundUniforms.far;

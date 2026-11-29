@@ -7,6 +7,10 @@ import {
   mx_fractal_noise_float, mx_noise_float, transformNormalToView, If, Fn,
 } from "three/tsl";
 import { groundUniforms } from "./ground-material.js";
+import { uniform } from "three/tsl";
+
+/** Sea roughness rises with altitude so the sun glint stays a glint, not a white glare. */
+export const oceanUniforms = { roughness: uniform(0.2) };
 import { paperColorNode } from "./map-material.js";
 
 export function buildOcean(atlas, clouds, sampler) {
@@ -44,7 +48,7 @@ export function buildOcean(atlas, clouds, sampler) {
     return v;
   })();
   m.emissiveNode = paper.mul(far);
-  m.roughnessNode = mix(mix(float(0.2), float(0.6), foam), float(1), far);
+  m.roughnessNode = mix(mix(oceanUniforms.roughness, float(0.6), foam), float(1), far);
   m.metalnessNode = float(0);
   // Only where the map says sea: never through a river valley eroded below sea level.
   m.opacityNode = float(1).sub(smoothstep(0.2, 0.9, coast)).mul(sampler ? float(1).sub(smoothstep(2.0, 8.0, sampler.heightM(p))) : float(1));
