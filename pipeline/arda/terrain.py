@@ -45,6 +45,7 @@ class TerrainResult:
     water: np.ndarray       # bool: sea, lakes and river channels
     river: np.ndarray       # bool: river channel pixels
     stats: dict
+    lake: np.ndarray | None = None   # bool: lake pixels (rivers may run through them)
 
 
 def _crop(bounds, shape, margin):
@@ -205,6 +206,7 @@ def build(grid: Grid, when: str, seed: int = 1) -> TerrainResult:
 
     # 7. Lakes are flat water at their surface level.
     water = ~land | river
+    lake = np.zeros(shape, dtype=bool)
     for f in of_kind(hydro, "lake"):
         m = polygon_mask([geom_to_px(f["geometry"], grid)], shape)
         if not m.any():
@@ -215,6 +217,7 @@ def build(grid: Grid, when: str, seed: int = 1) -> TerrainResult:
             surface = float(np.percentile(elev[rim], 10)) if rim.any() else float(elev[m].min())
         elev[m] = float(surface)
         water |= m
+        lake |= m
 
     stats = {
         "when": when,
@@ -224,7 +227,7 @@ def build(grid: Grid, when: str, seed: int = 1) -> TerrainResult:
         "max_elevation_m": round(float(elev.max()), 1),
         "features": {"land": len(land_f), "relief": len(relief), "hydro": len(hydro)},
     }
-    return TerrainResult(elev.astype(np.float32), land, water, river, stats)
+    return TerrainResult(elev.astype(np.float32), land, water, river, stats, lake)
 
 
 def _dist_to_polyline(coords, r0, r1, c0, c1, widths=None):

@@ -44,7 +44,7 @@ def build_snapshot(when: str, zoom: int | None, tiles: bool, seed: int) -> dict:
     temp = climate.temperature(grid, tr.elevation, tr.land)
     precip = climate.precipitation(grid, tr.elevation, tr.land)
     # River channels are drawn as rivers, not as lakes: they keep the land type around them.
-    derived = climate.derive_biome(temp, precip, tr.elevation, tr.land, tr.water & ~tr.river, slope)
+    derived = climate.derive_biome(temp, precip, tr.elevation, tr.land, tr.water & ~(tr.river & ~tr.lake), slope)
     biome = climate.apply_cover_overrides(grid, when, derived, tr.land)
     print(f"  climate      {time.time() - t0:5.1f}s")
 
