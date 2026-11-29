@@ -95,6 +95,10 @@ def main() -> int:
             geoms, required = kinds[kind]
             if g.get("type") not in geoms:
                 errors.append(f"{where}: {kind} must be {sorted(geoms)}, got {g.get('type')}")
+            if p.get("widths_km") is not None:
+                wk = p["widths_km"]
+                if g.get("type") != "LineString" or not isinstance(wk, list) or len(wk) != len(g.get("coordinates", [])):
+                    errors.append(f"{where}: widths_km needs one width per vertex of a LineString")
             for r in required:
                 if p.get(r) is None:
                     errors.append(f"{where}: {kind} needs '{r}'")

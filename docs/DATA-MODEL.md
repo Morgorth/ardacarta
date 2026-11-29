@@ -50,7 +50,7 @@ One feature per line, sorted by id, so diffs stay readable. Common properties:
 | Layer | `kind` | Geometry | Key properties |
 |---|---|---|---|
 | `land` | `land` | Polygon | The dry land of an epoch. Coasts are roughened by ~9 km at build time. |
-| `relief` | `ridge` | LineString | `crest_m`, `width_km`, `style` (`alpine`, `worn`, `volcanic`, `hills`) |
+| `relief` | `ridge` | LineString | `crest_m`, `width_km` (half-width), `style` (`alpine`, `worn`, `volcanic`, `hills`); optional `widths_km`, one half-width per vertex, so a range can narrow where a valley opens |
 | | `peak` | Point | `elevation_m`, `radius_km` |
 | | `hills` | Polygon | `relief_m` |
 | | `plateau` | Polygon | `base_m`, `edge_km` |

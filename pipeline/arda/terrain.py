@@ -2,7 +2,7 @@
 
 Inputs (all filtered to the snapshot date):
   land/    kind=land      Polygon   the dry land of the epoch
-  relief/  kind=ridge     LineString crest_m, width_km, [style]
+  relief/  kind=ridge     LineString crest_m, width_km, [style], [widths_km: one per vertex]
            kind=peak      Point      elevation_m, radius_km
            kind=hills     Polygon    relief_m
            kind=plateau   Polygon    base_m, [edge_km]
@@ -119,17 +119,24 @@ def build(grid: Grid, when: str, seed: int = 1) -> TerrainResult:
     for f in of_kind(relief, "ridge"):
         p = f["properties"]
         g = geom_to_px(f["geometry"], grid)
-        width_px = float(p["width_km"]) / km
+        # Half-width of the range: one value, or one per vertex (a LineString only)
+        # interpolated along the crest, so a range can narrow where a valley opens.
+        widths = p.get("widths_km") if g["type"] == "LineString" else None
+        width_px = float(max(widths) if widths else p["width_km"]) / km
         r0, r1, c0, c1 = _crop(_px_bounds(g), shape, width_px + 2)
         if r1 <= r0 or c1 <= c0:
             continue
         parts = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
-        d = np.min([_dist_to_polyline(pp, r0, r1, c0, c1) for pp in parts], axis=0)
-        t = np.clip(d / width_px, 0, 1)
+        if widths:
+            d, wpx = _dist_to_polyline(parts[0], r0, r1, c0, c1, [float(w) / km for w in widths])
+            t = np.clip(d / np.maximum(wpx, 1e-3), 0, 1)
+        else:
+            d = np.min([_dist_to_polyline(pp, r0, r1, c0, c1) for pp in parts], axis=0)
+            t = np.clip(d / width_px, 0, 1)
         profile = 0.5 * (1 + np.cos(np.pi * t))
         floor, amp = STYLE.get(p.get("style", "alpine"), STYLE["alpine"])
         crag = rn[r0:r1, c0:c1]
-        wk = float(p["width_km"])
+        wk = float(max(widths) if widths else p["width_km"])
         if wk < 20:
             # Narrow ridges and spurs need crags at their own scale, not the 60 km one.
             local = noise.ridged(grid.window(r0, r1, c0, c1), max(3.0, wk * 1.3), None, seed + 17)
@@ -220,22 +227,30 @@ def build(grid: Grid, when: str, seed: int = 1) -> TerrainResult:
     return TerrainResult(elev.astype(np.float32), land, water, river, stats)
 
 
-def _dist_to_polyline(coords, r0, r1, c0, c1) -> np.ndarray:
+def _dist_to_polyline(coords, r0, r1, c0, c1, widths=None):
     """Exact distance (px) from each pixel centre in the window to a polyline,
-    even when the line itself lies outside the grid."""
+    even when the line itself lies outside the grid. With `widths` (one per
+    vertex) also returns the width interpolated at each pixel's nearest point."""
     xs = np.arange(c0, c1, dtype=np.float32) + 0.5
     ys = np.arange(r0, r1, dtype=np.float32) + 0.5
     X, Y = np.meshgrid(xs, ys)
     d = np.full(X.shape, np.inf, dtype=np.float32)
-    pts = [(float(a), float(b)) for a, b in coords]
+    w = np.zeros(X.shape, dtype=np.float32) if widths is not None else None
+    pts = [(float(c[0]), float(c[1])) for c in coords]
+    ws = list(widths) if widths is not None else None
     if len(pts) == 1:
         pts = pts * 2
-    for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+        ws = ws * 2 if ws else ws
+    for k, ((ax, ay), (bx, by)) in enumerate(zip(pts[:-1], pts[1:])):
         vx, vy = bx - ax, by - ay
         l2 = max(vx * vx + vy * vy, 1e-9)
         t = np.clip(((X - ax) * vx + (Y - ay) * vy) / l2, 0.0, 1.0)
-        d = np.minimum(d, np.hypot(X - (ax + t * vx), Y - (ay + t * vy)))
-    return d
+        dk = np.hypot(X - (ax + t * vx), Y - (ay + t * vy))
+        if w is not None:
+            closer = dk < d
+            w = np.where(closer, ws[k] + (ws[k + 1] - ws[k]) * t, w)
+        d = np.minimum(d, dk)
+    return (d, w) if widths is not None else d
 
 
 _COAST_CTX: dict = {}
