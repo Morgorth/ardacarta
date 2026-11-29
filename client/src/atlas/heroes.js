@@ -12,6 +12,10 @@ export const PADDED = new Set([
   "place/barad-dur", "place/rivendell", "place/dale", "place/dale-ruins", "place/ravenhill", "place/erech",
 ]);
 
+// Heroes that show a gate rather than the whole realm: the model belongs at the gate.
+// (TODO: set hero_for in the Blender generators once nothing else is rebuilding them.)
+const HERO_MOVED = { "place/moria": "place/west-gate" };
+
 export async function loadHeroCatalog() {
   const lists = await Promise.all(["free", "shadow"].map(async (k) => {
     try {
@@ -23,6 +27,10 @@ export async function loadHeroCatalog() {
   const byId = Object.fromEntries(all.map((e) => [e.id, e]));
   const heroFor = Object.fromEntries(all.filter((e) => e.hero_for).flatMap((e) =>
     (Array.isArray(e.hero_for) ? e.hero_for : [e.hero_for]).map((h) => [h, e.id])));
+  for (const [from, to] of Object.entries(HERO_MOVED)) {
+    if (heroFor[from] && !heroFor[to]) heroFor[to] = heroFor[from];
+    delete heroFor[from];
+  }
   return { all, byId, heroFor };
 }
 
@@ -30,6 +38,21 @@ export async function loadHeroCatalog() {
 const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "place/bree", "place/caras-galadhon",
   "place/beorns-hall", "place/weathertop", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",
   "place/ravenhill", "place/erech"]);
+
+const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delving", "ruin", "dwelling", "tower", "landmark"]);
+
+/** Ground kept free of forest trees: hero footprints, and the land around town models. */
+export function clearings(places, catalog) {
+  const out = [];
+  for (const pl of places) {
+    const id = catalog.heroFor[pl.id];
+    if (id) {
+      const size = catalog.byId[id].size_m || [400, 400];
+      out.push({ x: pl.x, z: pl.z, r: Math.max(size[0], size[1]) / 2 * HERO_SCALE * 0.85 });
+    } else if (SETTLED.has(pl.type)) out.push({ x: pl.x, z: pl.z, r: 2.2 });
+  }
+  return out;
+}
 
 /** Level pads (km) under padded heroes: flat inside `rIn`, blending back by `rOut`. */
 export function heroPads(places, catalog) {

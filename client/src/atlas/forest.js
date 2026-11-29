@@ -30,7 +30,8 @@ function pick(set, u) {
   return Object.keys(set)[0];
 }
 
-export async function buildForest(atlas) {
+/** `clear`: [{x, z, r}] (km) kept free of trees, e.g. the ground under town and hero models. */
+export async function buildForest(atlas, clear = []) {
   const catalog = await fetch(new URL("../assets/models/veg/catalog.json", import.meta.url)).then((r) => r.json());
   const want = new Set(Object.values(SETS).flatMap((s) => Object.keys(s)));
   const loader = new GLTFLoader();
@@ -78,12 +79,14 @@ export async function buildForest(atlas) {
     const x0 = ci * CHUNK, z0 = cj * CHUNK;
     const per = {};
     let ymin = Infinity, ymax = -Infinity;
+    const zones = clear.filter((c) => c.x + c.r > x0 && c.x - c.r < x0 + CHUNK && c.z + c.r > z0 && c.z - c.r < z0 + CHUNK);
     for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
       const gx = Math.round((x0 + (a + 0.5) * sp) / sp), gz = Math.round((z0 + (b + 0.5) * sp) / sp);
       const x = gx * sp + (hash2(gx, gz, 1 + level) - 0.5) * sp * 0.9;
       const z = gz * sp + (hash2(gx, gz, 5 + level) - 0.5) * sp * 0.9;
       const hab = habitat(x, z);
       if (!hab || hash2(gx, gz, 9 + level) > hab[1]) continue;
+      if (zones.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r)) continue;
       // No trees on crags: test the slope of the (exaggerated) relief.
       const e = 0.6, gxs = atlas.heightAt(x + e, z) - atlas.heightAt(x - e, z), gzs = atlas.heightAt(x, z + e) - atlas.heightAt(x, z - e);
       if (Math.hypot(gxs, gzs) / (2 * e) > 0.85) continue;

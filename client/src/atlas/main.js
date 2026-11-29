@@ -17,7 +17,7 @@ import { buildOcean, oceanUniforms } from "./ocean.js";
 import { buildClouds, cloudUniforms } from "./clouds.js";
 import { buildForest } from "./forest.js";
 import { buildSettlements } from "./settlements.js";
-import { loadHeroCatalog, heroPads } from "./heroes.js";
+import { loadHeroCatalog, heroPads, clearings } from "./heroes.js";
 import { buildRivers } from "./rivers.js";
 import { buildPost, postUniforms } from "./post.js";
 import { mapUniforms } from "./map-material.js";
@@ -111,7 +111,7 @@ const sampler = terrainSampler(atlas);
 const clouds = buildClouds();
 const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds), sampler);
 scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler), clouds.group, buildRivers(atlas));
-const [forest, settlements] = await Promise.all([buildForest(atlas), buildSettlements(atlas, heroCatalog)]);
+const [forest, settlements] = await Promise.all([buildForest(atlas, clearings(atlas.meta.places, heroCatalog)), buildSettlements(atlas, heroCatalog)]);
 scene.add(forest.group, settlements.group);
 
 // Portals to detailed 3D regions: a golden frame on the map.

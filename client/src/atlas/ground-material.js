@@ -46,6 +46,19 @@ function layer(arrays, set, id, p) {
   return { albedo, normal: vec3(nrm.r.mul(2).sub(1).mul(fineW), nrm.g.mul(2).sub(1).mul(fineW), 1), rough: mix(avg.a, a1.a, fineW) };
 }
 
+/** Triplanar version for steep ground (crags, cliffs): with ~9x vertical exaggeration a
+ * top-down projection smears rock into streaks on every mountainside. */
+function triLayer(arrays, set, id, pw, n) {
+  if (!set) return layer(arrays, set, id, pw.xz);
+  const w = pow(abs(n), vec3(4)).toVar();
+  const ws = w.div(w.x.add(w.y).add(w.z));
+  const X = layer(arrays, set, id, pw.zy), Y = layer(arrays, set, id, pw.xz), Z = layer(arrays, set, id, pw.xy.add(17.3));
+  const mixK = (k) => X[k].mul(ws.x).add(Y[k].mul(ws.y)).add(Z[k].mul(ws.z));
+  // Side projections' tangent frames differ from the top one: keep their relief softer.
+  const nrm = Y.normal.mul(ws.y).add(X.normal.add(Z.normal).mul(0.5).mul(ws.x.add(ws.z)).mul(0.6));
+  return { albedo: mixK("albedo"), rough: mixK("rough"), normal: vec3(nrm.x, nrm.y, 1) };
+}
+
 export function groundMaterial(atlas, sampler, sets, clouds) {
   const m = new THREE.MeshStandardNodeMaterial();
   const p = positionWorld.xz;
@@ -80,7 +93,10 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const nF = mx_noise_float(p.mul(0.8)).mul(0.5).add(0.5);
 
   const L = {};
-  for (const id of Object.keys(FALLBACK)) L[id] = layer(sets.arrays, sets.byId?.[id], id, p);
+  for (const id of Object.keys(FALLBACK)) {
+    L[id] = id === "rock-crag" || id === "cliff" ? triLayer(sets.arrays, sets.byId?.[id], id, positionWorld, n)
+      : layer(sets.arrays, sets.byId?.[id], id, p);
+  }
   // Bare rock reads mid-grey-brown under a strong sun, not white.
   for (const [id, k] of [["rock-crag", 0.72], ["cliff", 0.72], ["scree", 0.7], ["sand", 0.88]]) {
     L[id] = { ...L[id], albedo: L[id].albedo.mul(k) };

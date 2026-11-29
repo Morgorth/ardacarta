@@ -13,12 +13,22 @@ export const terrainUniforms = { forestLift: uniform(0) };
 
 /** Procedural relief finer than the 611 m data: gullies and spurs running downhill on rocky
  * ground (noise stretched along the slope direction), plus faint undulation everywhere. */
+// Gullies run downhill. Rotating world coordinates by the local slope direction would
+// swirl into fingerprints over broad slopes (a tiny turn moves far-off coordinates a lot),
+// so gullies are drawn at four fixed bearings and blended by how well each runs downhill.
+const BEARINGS = [[1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071]];
 export const detailHeight = Fn(([w, rocky, nxz]) => {
   const dir = normalize(nxz.add(vec2(0.0001, 0.0001)));
-  const perp = vec2(dir.y.negate(), dir.x);
-  const q = vec2(w.dot(perp).mul(2.4), w.dot(dir).mul(0.55));
-  const gully = float(1).sub(mx_noise_float(q).abs()).pow(2.2);
-  const fine = mx_fractal_noise_float(q.mul(2.2), 2, 2.0, 0.5);
+  let gully = float(0), wsum = float(0.0001);
+  BEARINGS.forEach(([ox, oz], k) => {
+    const q = vec2(w.x.mul(-oz).add(w.y.mul(ox)).mul(2.4), w.x.mul(ox).add(w.y.mul(oz)).mul(0.55)).add(k * 13.7);
+    const g = float(1).sub(mx_noise_float(q).abs()).pow(2.2);
+    const wk = dir.dot(vec2(ox, oz)).abs().pow(6);
+    gully = gully.add(g.mul(wk));
+    wsum = wsum.add(wk);
+  });
+  gully = gully.div(wsum);
+  const fine = mx_fractal_noise_float(w.mul(1.6), 2, 2.0, 0.5);
   return gully.mul(0.13).add(fine.mul(0.035)).mul(rocky).add(mx_noise_float(w.mul(2.0)).mul(0.01));
 });
 

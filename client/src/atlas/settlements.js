@@ -8,10 +8,10 @@ import { SCALE, HERO_SCALE } from "./heroes.js";
 const SCALE_OVERRIDE = { "place/mount-doom": [0.0016, 0.0075, 0.0016] };
 // Places drawn by the terrain itself: Erebor is the terrain's Mountain; its Front Gate
 // (a place of its own) carries the miniature.
-const NO_MODEL = new Set(["place/erebor"]);
+const NO_MODEL = new Set(["place/erebor", "place/moria"]);
 // Which way a hero's front (+Z) faces, as a compass bearing (180 = south).
 const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 180, "place/isengard": 180,
-  "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/argonath": 180, "place/front-gate": 180,
+  "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 180, "place/front-gate": 180,
   "place/dale": 180, "place/dale-ruins": 180, "place/ravenhill": 180 };
 
 function kitFor(pl, byId) {
