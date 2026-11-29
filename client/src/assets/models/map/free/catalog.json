@@ -390,5 +390,47 @@
   "height_m": 330.0,
   "tris": 10237,
   "notes": "FR II-9 'The Great River', II-10 'The Breaking of the Fellowship': the southern end of Nen Hithoel and Tol Brandir, a tall sheer-sided island-rock with trees in its clefts and a stone spire on its crown; below it the falls of Rauros, a broad cascade with foam and spray, the river running on south in a gorge; on the west shore the bright lawn of Parth Galen with three grey boats drawn up, a path climbing the wooded Amon Hen (Hill of Sight) to the paved circle on its top and the high seat upon four pillars reached by a stair; Amon Lhaw (Hill of Hearing) opposite with a lesser seat; the North Stair down the west bank beside the falls. Origin at the foot of the falls; the lake lies 41 m higher, north (-Z). Rock and grass from CC0 Poly Haven rock_face_03 / ambientCG Grass004 (re-toned). Original design."
+ },
+ {
+  "id": "carrock",
+  "file": "carrock.glb",
+  "culture": null,
+  "kind": "landmark",
+  "hero_for": "place/carrock",
+  "size_m": [
+   501,
+   501
+  ],
+  "height_m": 86.1,
+  "tris": 6495,
+  "notes": "Hobbit ch. 7 'Queer Lodgings': a great rock, almost a hill of stone, standing out of the Great River like a last outpost of the mountains; steps cut in its eastern side climbing to a flat, turfed top; a ford of great flat stones from the foot of the steps to the eastern bank; alders and oaks on the banks. River along Z, upstream -Z, water at 8.5 m. Rock and grass from CC0 Poly Haven rock_face_03 / ambientCG Grass004 (re-toned). Original design."
+ },
+ {
+  "id": "stone-trolls",
+  "file": "stone-trolls.glb",
+  "culture": null,
+  "kind": "landmark",
+  "hero_for": "place/stone-trolls",
+  "size_m": [
+   368,
+   369
+  ],
+  "height_m": 86.3,
+  "tris": 7040,
+  "notes": "Hobbit ch. 2 'Roast Mutton'; FR I-12 'Flight to the Ford': the three trolls turned to stone round their fire of beech logs - one reaching for the spit, one with fists raised in the quarrel, one crouched by the fire with an old bird's nest behind his ear - in a clearing on a wooded hill-side, their cave with its stone door ajar in the hill behind. Drawn about three times life so they read. Original design."
+ },
+ {
+  "id": "front-porch",
+  "file": "front-porch.glb",
+  "culture": null,
+  "kind": "landmark",
+  "hero_for": "place/front-porch",
+  "size_m": [
+   286,
+   286
+  ],
+  "height_m": 72.2,
+  "tris": 3512,
+  "notes": "Hobbit ch. 4 'Over Hill and Under Hill': the narrow path up the High Pass between a cliff and a fall, and the dry cave beside it - the goblins' Front Porch - with the crack at its back; grey crags, scree and cairns, a few wind-bent pines below. Original design."
  }
 ]

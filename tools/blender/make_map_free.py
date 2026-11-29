@@ -2813,6 +2813,222 @@ def rauros():
             tree(b, x, y + LIFT, z, rng.uniform(24, 32), rng.uniform(9, 12), rng.choice(GREENS), kind="tall")
         placed += 1
     return b, (1600, 1600), 330
+
+
+def carrock():
+    """Hobbit ch. 7 'Queer Lodgings': the Carrock, a great rock, almost a hill of stone, standing up out
+    of the Great River like a last outpost of the mountains; steps cut in its side lead up to a flat top;
+    below it a ford of great flat stones crosses the shallow river to the eastern bank, where the land
+    runs on towards Beorn's house. The river runs along Z (north -Z, upstream)."""
+    b = B(731)
+    rng = b.rng
+    E, WL = 260.0, 8.5
+    bank = lambda z: 150 + 16 * math.sin(z / 70.0) + 8 * math.sin(z / 31.0 + 1.3)   # river half-width
+    RC = (-8.0, -10.0)                                                                # the rock's centre
+
+    def rock(x, z):
+        r = math.hypot((x - RC[0]) / 1.0, (z - RC[1]) / 1.35)
+        prof = 74 * (1 - smooth(46, 68, r)) + 10 * fbm(x, z, 22, 3, 2.0) * (1 - smooth(40, 70, r))
+        return WL - 3 + prof if r < 72 else -1e9
+
+    def raw(x, z):
+        d = abs(x - 6 * math.sin(z / 90.0)) - bank(z)
+        y = WL - 5 + (14 + 3 * fbm(x, z, 40, 3, 1.0) - (WL - 5)) * smooth(-10, 24, d)
+        return max(y, rock(x, z))
+    ground = faded(raw, -E, E, -E, E, 40)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 40, 3, 4.0)
+        r = math.hypot(x - RC[0], (z - RC[1]) / 1.35)
+        if r < 70 and y > WL + 4:
+            if n.y > 0.86 and y > WL + 60:
+                return GRASSP, mul((0.62, 0.72, 0.46), v)                 # the flat, turfed top
+            return ROCKP, mul((0.66, 0.63, 0.6), (0.6 + 0.4 * n.y) * v)
+        if y < WL + 0.5:
+            return PAINT, mul((0.46, 0.42, 0.34), v)                      # river bed under the water
+        if y < WL + 4:
+            return PAINT, mul((0.76, 0.72, 0.6), v)                       # pebbly shore
+        return GRASSP, mul((0.92, 1.0, 0.78), v)
+    field(b, -E, E, -E, E, 44, 44, ground, paint, jitter=0.2)
+    # the river surface, closed at the ends
+    WC = (0.3, 0.55, 0.72)
+    poly = [(bank(z) + 6 * math.sin(z / 90.0) + 4, z) for z in range(-250, 251, 25)]
+    poly += [(-bank(z) + 6 * math.sin(z / 90.0) - 4, z) for z in range(250, -251, -25)]
+    b.face([(x, WL, z) for x, z in poly], PAINT, WC, d=(0, 1, 0))
+    # steps cut in the rock, climbing its eastern side in two legs
+    top = ground(*RC)
+    leg1 = [(RC[0] + 52, RC[1] + 62), (RC[0] + 44, RC[1] + 18), (RC[0] + 36, RC[1] - 22)]
+    leg2 = [(RC[0] + 36, RC[1] - 22), (RC[0] + 18, RC[1] - 14), (RC[0] + 6, RC[1] - 2)]
+    for leg, (y0, y1) in ((leg1, (WL + 2, WL + 40)), (leg2, (WL + 40, top - 1))):
+        n = 12
+        for k in range(n):
+            t0, t1 = k / n, (k + 1) / n
+            ax, az = leg[0][0] + (leg[-1][0] - leg[0][0]) * t0, leg[0][1] + (leg[-1][1] - leg[0][1]) * t0
+            yk = y0 + (y1 - y0) * t0 + LIFT + 1.5
+            dx, dz = leg[-1][0] - leg[0][0], leg[-1][1] - leg[0][1]
+            L = math.hypot(dx, dz)
+            f = Frame(ax, yk, az, math.atan2(dx, dz))
+            obox(b, f, -4, 4, -2.5, 0, 0, L / n + 0.6, PAINT, (0.78, 0.74, 0.66))
+    # the ford: great flat stones from the foot of the steps to the eastern bank
+    for k in range(9):
+        x = RC[0] + 62 + k * 14 + rng.uniform(-2, 2)
+        z = RC[1] + 66 + 8 * math.sin(k * 0.9) + rng.uniform(-2, 2)
+        cyl(b, x, z, rng.uniform(5.5, 7.5), WL - 2, WL + 1.4, 7, ROCKP, (0.74, 0.72, 0.68))
+    # alders and willows on the banks, oaks beyond
+    placed = 0
+    for _ in range(400):
+        if placed >= 46:
+            break
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        d = abs(x - 6 * math.sin(z / 90.0)) - bank(z)
+        if d < 18 or math.hypot(x - RC[0], z - RC[1]) < 90:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(12, 18), rng.uniform(4.5, 6.5), rng.choice(GREENS),
+             kind=rng.choice(["round", "tall"]))
+        placed += 1
+    return b, (520, 520), 90
+
+
+def stone_trolls():
+    """Hobbit ch. 2 'Roast Mutton': three great trolls - Bert, Tom and William - sitting round a fire of
+    beech logs, roasting mutton on long spits, turned to stone at dawn as they quarrelled; their cave
+    near by with a door of stone. FR I-12: still there years later in a clearing on the hill above the
+    Road, an old bird's nest behind one's ear. Drawn about ten times life so they read on the map."""
+    b = B(732)
+    rng = b.rng
+    E = 190.0
+    FIRE = (0.0, 10.0)
+    K = 3.4                                                   # the trolls and their fire, enlarged together
+
+    def raw(x, z):
+        y = 2.0 + 1.0 * fbm(x, z, 40, 3, 1.0)
+        y += 30 * smooth(-40, -190, z) + 8 * fbm(x, z, 55, 2, 2.0) * smooth(-60, -190, z)   # the hill behind
+        r = math.hypot(x - FIRE[0], z - FIRE[1])
+        return y * smooth(110, 150, r) + 2.0 * (1 - smooth(110, 150, r))                     # the level clearing
+    ground = faded(raw, -E, E, -E, E, 36)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        r = math.hypot(x - FIRE[0], z - FIRE[1])
+        if r < 12 * K:
+            return PAINT, mul((0.22, 0.19, 0.17), v)                        # the old fire's black ring
+        if n.y < 0.72:
+            return ROCKP, mul((0.62, 0.6, 0.57), (0.6 + 0.4 * n.y) * v)
+        if r < 80:
+            return GRASSP, mul((0.86, 0.9, 0.66), v)                        # trampled clearing
+        return GRASSP, mul((0.74, 0.86, 0.6), v)
+    field(b, -E, E, -E, E, 36, 36, ground, paint, jitter=0.25)
+    g0 = ground(*FIRE) + LIFT
+    STONE = (0.6, 0.6, 0.57)
+    LICHEN = (0.55, 0.6, 0.45)
+
+    def troll(cx, cz, yaw, pose, s, seed):
+        """A hunched troll of grey stone: legs, body, arms and a lumpy head (all from rough lumps)."""
+        f = Frame(cx, g0, cz, yaw)
+        col = lambda k: mul(STONE if (seed + k) % 3 else LICHEN, 0.86 + 0.1 * ((seed * 7 + k) % 3))
+        crouch = pose == "crouch"
+        hip_y = (5.5 if crouch else 9.0) * s
+        for side in (-1, 1):                                       # legs: thick, bent at the knee
+            knee = f(side * 3.2 * s, (3.6 if crouch else 5.0) * s, 2.6 * s if crouch else 0.6 * s)
+            beam(b, f(side * 2.6 * s, hip_y, 0), knee, 2.2 * s, ROCKP, col(side))
+            beam(b, knee, f(side * 3.4 * s, 0.4 * s, 1.2 * s), 1.9 * s, ROCKP, col(side + 2))
+            ico(b, f(side * 3.4 * s, 0.6 * s, 2.4 * s), 2.0 * s, ROCKP, col(side + 4), squash=(1, 0.5, 1.4))
+        body_c = f(0, hip_y + 5.5 * s, (1.8 if crouch else 0.6) * s)
+        ico(b, body_c, 6.2 * s, ROCKP, col(5), squash=(1.05, 1.15, 0.85), sub=1, jitter=0.14)
+        head = f(0, hip_y + 12.6 * s, (4.2 if crouch else 2.0) * s)
+        ico(b, head, 3.1 * s, ROCKP, col(6), squash=(1.0, 0.9, 1.1), sub=1, jitter=0.18)
+        ico(b, f(0, hip_y + 12.0 * s, (6.8 if crouch else 4.6) * s), 1.1 * s, ROCKP, col(7))          # nose
+        for side in (-1, 1):                                       # long arms
+            sh = f(side * 5.2 * s, hip_y + 9.0 * s, 1.0 * s)
+            if pose == "reach" and side > 0:
+                hand = f(side * 3.0 * s, hip_y + 6.0 * s, 12.0 * s)          # reaching for the spit
+            elif pose == "argue":
+                hand = f(side * 9.5 * s, hip_y + 13.5 * s, 3.0 * s)          # fists raised in the quarrel
+            else:
+                hand = f(side * 6.5 * s, hip_y + 1.0 * s, 5.0 * s)
+            elbow = f(side * 7.4 * s, hip_y + 5.0 * s, 3.2 * s)
+            beam(b, sh, elbow, 1.6 * s, ROCKP, col(side + 8))
+            beam(b, elbow, hand, 1.4 * s, ROCKP, col(side + 9))
+            ico(b, hand, 1.7 * s, ROCKP, col(side + 10))
+        return head
+    s = K
+    troll(-26 * K, 4, 1.25, "reach", s, 1)                        # Bert, reaching for the spit
+    troll(22 * K, -6 * K + 10, -1.05, "argue", s, 2)              # Tom, fists up
+    head = troll(4 * K, 34 * K - 20, 3.1, "crouch", s, 3)         # William, crouched by the fire
+    # the bird's nest behind William's ear, with a small bird
+    ico(b, (head.x + 2.4 * K, head.y + 2.2 * K, head.z - 1.0 * K), 1.4 * K, PAINT, (0.5, 0.38, 0.24), squash=(1, 0.45, 1))
+    ico(b, (head.x + 2.4 * K, head.y + 3.0 * K, head.z - 1.0 * K), 0.6 * K, PAINT, (0.3, 0.26, 0.22))
+    # the fire: beech logs and the long spits on forked sticks
+    for k in range(6):
+        a = k * math.tau / 6
+        beam(b, (FIRE[0] + 7 * K * math.cos(a), g0 + 0.8 * K, FIRE[1] + 7 * K * math.sin(a)),
+             (FIRE[0] + 1.5 * K * math.cos(a), g0 + 2.2 * K, FIRE[1] + 1.5 * K * math.sin(a)), 0.7 * K, PAINT, (0.34, 0.25, 0.18))
+    for zz in (-2.0 * K, 2.0 * K):
+        for xx in (-10.0 * K, 10.0 * K):
+            beam(b, (FIRE[0] + xx, g0, FIRE[1] + zz), (FIRE[0] + xx, g0 + 6.5 * K, FIRE[1] + zz), 0.4 * K, PAINT, (0.38, 0.28, 0.2))
+        beam(b, (FIRE[0] - 11 * K, g0 + 6.2 * K, FIRE[1] + zz), (FIRE[0] + 11 * K, g0 + 6.2 * K, FIRE[1] + zz), 0.3 * K, PAINT, (0.3, 0.3, 0.32))
+    # the trolls' cave in the hill-side behind, its door of stone standing ajar
+    cz = -160.0
+    cy = ground(30, cz + 14)
+    obox(b, Frame(30, cy - 2, cz + 6, 0.0), -9, 9, -2, 16, -4, 4, PAINT, (0.07, 0.065, 0.06))
+    obox(b, Frame(41, cy - 2, cz + 11, -0.6), -0.5, 8.5, -2, 15, -1.2, 1.2, ROCKP, (0.6, 0.58, 0.55))
+    # beeches and oaks round the clearing, thicker up the hill
+    placed = 0
+    for _ in range(500):
+        if placed >= 70:
+            break
+        x, z = rng.uniform(-E + 8, E - 8), rng.uniform(-E + 8, E - 8)
+        if math.hypot(x - FIRE[0], z - FIRE[1]) < 130 or (abs(x - 30) < 26 and abs(z - cz) < 34):
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(14, 21), rng.uniform(5, 7.5), rng.choice(GREENS),
+             kind=rng.choice(["round", "round", "tall"]))
+        placed += 1
+    return b, (380, 380), 70
+
+
+def front_porch():
+    """Hobbit ch. 4 'Over Hill and Under Hill': near the top of the High Pass, beside the narrow path, a dry
+    cave in the cliff where the company sheltered from the thunder-battle of the stone-giants - the goblins'
+    'Front Porch' - with a crack at its back through which the goblins came. A compact cliff face set into
+    the mountainside (it faces +Z), the path running along the ledge before it."""
+    b = B(733)
+    rng = b.rng
+    E = 150.0
+
+    def raw(x, z):
+        y = 2.0 + 1.2 * fbm(x, z, 30, 3, 1.0)
+        back = (42 + 26 * smooth(-20, -110, z) + 10 * fbm(x, z, 26, 3, 2.0)) * smooth(-6, -26, z)
+        return max(y, back * (1 - smooth(70, 140, abs(x))))
+    ground = faded(raw, -E, E, -E, E, 24)
+
+    def paint(x, z, y, n):
+        v = 0.88 + 0.16 * fbm(x, z, 30, 3, 4.0)
+        if abs(z - 18) < 7 and y < 8:
+            return PAINT, mul((0.62, 0.58, 0.52), v)                      # the stony path along the ledge
+        if n.y < 0.8 or y > 12:
+            return ROCKP, mul((0.6, 0.59, 0.58), (0.58 + 0.42 * n.y) * v)
+        return GRASSP, mul((0.66, 0.72, 0.56), v)                         # thin mountain turf
+    field(b, -E, E, -E, E, 36, 36, ground, paint, jitter=0.15)
+    # the cave mouth in the cliff, its floor level with the ledge, and the crack at its back
+    gy = LIFT
+    obox(b, Frame(0, gy - 1.0, -14, 0.0), -15, 15, 0, 18, -3, 1.5, PAINT, (0.05, 0.045, 0.045))
+    obox(b, Frame(5, gy - 0.5, -17, 0.0), -2.2, 2.2, 0, 14, -2, 1, PAINT, (0.0, 0.0, 0.0))
+    for side in (-1, 1):                                               # rough jambs and a heavy lintel
+        ico(b, (side * 17, gy + 9, -11), 6.0, ROCKP, (0.56, 0.55, 0.54), squash=(0.7, 1.6, 0.9))
+    ico(b, (0, gy + 21, -11), 8.5, ROCKP, (0.6, 0.59, 0.58), squash=(2.3, 0.6, 1.0))
+    # the path: cairns along it, boulders and scree below
+    for x in (-110, -40, 60, 120):
+        cone(b, x, 22, 2.4, ground(x, 22) + LIFT, ground(x, 22) + LIFT + 5, 5, ROCKP, (0.7, 0.68, 0.64))
+    for k in range(18):
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(30, E - 10)
+        ico(b, (x, ground(x, z) + 1, z), rng.uniform(3, 7), ROCKP, mul((0.62, 0.61, 0.6), rng.uniform(0.85, 1.0)),
+            squash=(1, 0.7, 1))
+    for k in range(8):
+        x, z = rng.uniform(-130, 130), rng.uniform(60, 140)
+        pine(b, x, ground(x, z) + LIFT, z, rng.uniform(10, 14), rng.uniform(3.5, 5), rng.choice(CONIFER))
+    return b, (300, 300), 80
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -2916,6 +3132,21 @@ CATALOG = [
      "of Hearing) opposite with a lesser seat; the North Stair down the west bank beside the falls. Origin at the "
      "foot of the falls; the lake lies 41 m higher, north (-Z). Rock and grass from CC0 Poly Haven rock_face_03 / "
      "ambientCG Grass004 (re-toned). Original design."),
+    ("carrock", carrock, None, "landmark", "place/carrock",
+     "Hobbit ch. 7 'Queer Lodgings': a great rock, almost a hill of stone, standing out of the Great River like a "
+     "last outpost of the mountains; steps cut in its eastern side climbing to a flat, turfed top; a ford of great "
+     "flat stones from the foot of the steps to the eastern bank; alders and oaks on the banks. River along Z, "
+     "upstream -Z, water at 8.5 m. Rock and grass from CC0 Poly Haven rock_face_03 / ambientCG Grass004 (re-toned). "
+     "Original design."),
+    ("stone-trolls", stone_trolls, None, "landmark", "place/stone-trolls",
+     "Hobbit ch. 2 'Roast Mutton'; FR I-12 'Flight to the Ford': the three trolls turned to stone round their fire "
+     "of beech logs - one reaching for the spit, one with fists raised in the quarrel, one crouched by the fire with "
+     "an old bird's nest behind his ear - in a clearing on a wooded hill-side, their cave with its stone door ajar "
+     "in the hill behind. Drawn about three times life so they read. Original design."),
+    ("front-porch", front_porch, None, "landmark", "place/front-porch",
+     "Hobbit ch. 4 'Over Hill and Under Hill': the narrow path up the High Pass between a cliff and a fall, and the "
+     "dry cave beside it - the goblins' Front Porch - with the crack at its back; grey crags, scree and cairns, "
+     "a few wind-bent pines below. Original design."),
 ]
 
 
