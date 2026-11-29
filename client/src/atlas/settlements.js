@@ -12,7 +12,8 @@ const NO_MODEL = new Set(["place/erebor", "place/moria"]);
 // Which way a hero's front (+Z) faces, as a compass bearing (180 = south).
 const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 180, "place/isengard": 180,
   "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 180, "place/front-gate": 180,
-  "place/dale": 180, "place/dale-ruins": 180, "place/ravenhill": 180 };
+  "place/dale": 180, "place/dale-ruins": 180, "place/ravenhill": 180,
+  "place/osgiliath-ruins": 90, "place/osgiliath": 90 };
 
 function kitFor(pl, byId) {
   const c = pl.culture, t = pl.type;

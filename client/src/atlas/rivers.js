@@ -60,7 +60,8 @@ export function buildRivers(atlas) {
       const ox = -tz * w / 2, oz = tx * w / 2;
       const y = Math.min(atlas.heightAt(x, z), atlas.heightAt(x + ox, z + oz), atlas.heightAt(x - ox, z - oz)) + 0.12;
       // Drop per km of river (exaggerated scene units): high where it runs through mountains.
-      const drop = Math.abs(atlas.heightAt(px, pz) - atlas.heightAt(nx, nz)) / Math.max(L, 0.01);
+      const drop = Math.abs(atlas.heightAt(px, pz) - atlas.heightAt(nx, nz)) / Math.max(L, 0.01)
+        / (1 + (w - 0.28) * 2.5);                       // great rivers need a real fall to foam
       pos.push(x + ox, y, z + oz, x - ox, y, z - oz);
       acr.push(-1, 1); stp.push(drop, drop); alg.push(s, s);
       if (i > 0) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
