@@ -25,6 +25,9 @@ const FLOCKS = [
   { near: "place/carrock", offset: [-28, -8], when: () => true, n: 5, span: 2.4, radius: 7, height: 26, speed: 0.11, col: 0x5a4632, flap: 0.35 },
   { near: "place/ravenhill", offset: [0, 0], when: () => true, n: 9, span: 0.9, radius: 3.6, height: 9, speed: 0.22, col: 0x141414, flap: 1.4 },
   { near: "place/dunland", offset: [8, -6], when: (y) => y >= 7040, n: 22, span: 0.6, radius: 5, height: 7, speed: 0.3, col: 0x111111, flap: 2.2 },
+  // Smaug, flying round the Mountain in the year of the Quest (Hobbit ch. 12): TA 2770-2941.
+  { near: "place/erebor", offset: [0, 9], when: (y) => y >= 6801 && y < 6973, n: 1, span: 5.5, radius: 11, height: -2, speed: 0.07,
+    col: 0x5e1a10, flap: 0.22, geom: "dragon" },
 ];
 
 /** One rising, drifting, fading plume of soft sprites. */
@@ -69,13 +72,38 @@ function birdGeometry() {
   return g;
 }
 
+/** A dragon: long body and tail, horned head, great membrane wings (they flap; the body barely moves). */
+function dragonGeometry() {
+  const v = [], idx = [];
+  const tri = (a, b, c) => { const k = v.length / 3; v.push(...a, ...b, ...c); idx.push(k, k + 1, k + 2); };
+  const N = [0, 0.02, 1.15], H = [0, 0.1, 0.85], S = [0, 0.14, 0.25], T = [0, 0.04, -1.9];
+  for (const s of [-1, 1]) {
+    tri(N, [s * 0.09, 0.02, 0.75], H);                      // head
+    tri(H, [s * 0.09, 0.02, 0.75], [s * 0.14, 0.04, 0.2]);   // neck
+    tri(H, [s * 0.14, 0.04, 0.2], S);
+    tri(S, [s * 0.14, 0.04, 0.2], [s * 0.1, 0.03, -0.4]);   // body
+    tri(S, [s * 0.1, 0.03, -0.4], T);                         // tail
+    tri([s * 0.05, 0.11, 0.86], [s * 0.12, 0.24, 0.98], [s * 0.03, 0.12, 0.8]);   // horns
+    // the wing: a great membrane from shoulder to tip and back to the flank
+    tri([s * 0.12, 0.06, 0.32], [s * 1.75, 0.18, -0.05], [s * 0.95, 0.05, -0.55]);
+    tri([s * 0.12, 0.06, 0.32], [s * 0.95, 0.05, -0.55], [s * 0.12, 0.04, -0.35]);
+    tri([s * 0.12, 0.06, 0.32], [s * 0.9, 0.16, 0.25], [s * 1.75, 0.18, -0.05]);   // leading edge
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 function flock(f, centre) {
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, color: f.col, roughness: 0.9 });
+  if (f.geom === "dragon") { m.metalness = 0.55; m.roughness = 0.38; m.emissive = new THREE.Color(0x160401); }   // red-gold scales
   const phase = hash(instanceIndex).mul(6.283);
   const tip = abs(positionLocal.x).mul(2);                                  // 0 at the body, 1 at the wing tips
   const beat = sin(time.mul(f.flap * 6).add(phase)).mul(0.5).add(sin(time.mul(0.4).add(phase)).mul(0.3));
   m.positionNode = positionLocal.add(vec3(0, tip.mul(beat).mul(0.35), 0));
-  const im = new THREE.InstancedMesh(birdGeometry(), m, f.n);
+  const im = new THREE.InstancedMesh(f.geom === "dragon" ? dragonGeometry() : birdGeometry(), m, f.n);
   im.frustumCulled = false;
   const obj = new THREE.Object3D(), seeds = Array.from({ length: f.n }, (_, k) => [Math.sin(k * 12.9898) * 0.5 + 0.5, Math.sin(k * 78.233) * 0.5 + 0.5]);
   function update(t) {
