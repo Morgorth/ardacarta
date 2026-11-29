@@ -11,7 +11,7 @@ export const PADDED = new Set([
   "place/beorns-hall", "place/isengard", "place/dol-guldur", "place/weathertop", "place/fornost",
   "place/barad-dur", "place/rivendell", "place/dale", "place/dale-ruins", "place/ravenhill", "place/erech", "place/dunharrow",
   "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/minas-morgul", "place/morannon",
-  "place/carrock",
+  "place/carrock", "place/front-porch",
 ]);
 
 // Heroes that show a gate rather than the whole realm: the model belongs at the gate.
@@ -43,6 +43,9 @@ const SINK = { "place/rivendell": 2.0, "place/front-gate": 1.6, "place/front-por
 // Heroes set into a mountainside: only the ground in front of them (towards this compass
 // bearing) is levelled, as a valley-head floor; the mountain behind rises as it is.
 // Helm's Deep opens north onto the Deeping-coomb (TT III-7); Minas Morgul looks west down its vale (TT IV-8).
+// How far behind the model's centre the levelled floor reaches (fraction of its radius): just
+// past its cliff face. The Front Porch's face is at its centre line; the Front Gate's lies deeper.
+const BEHIND = { "place/front-porch": 0.08 };
 const FRONT_ONLY = { "place/front-gate": 180, "place/front-porch": 180, "place/helms-deep": 0, "place/minas-morgul": 270,
   "place/morannon": 0 };   // the Black Gate looks north over the Dagorlad (TT IV-3)
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
@@ -93,6 +96,7 @@ export function heroPads(places, catalog) {
     const b = FRONT_ONLY[pl.id], front = b === undefined ? null : [Math.sin(b * Math.PI / 180), -Math.cos(b * Math.PI / 180)];
     // Flat under the whole ground plate (corners included), then a wide shoulder.
     pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * 1.05, rOut: R * 2.2, sink: SINK[pl.id] || 0, front,
+      behind: BEHIND[pl.id] ?? 0.62,
       ground: GRASS.has(pl.id) ? "grass" : null });
   }
   return pads;

@@ -2997,8 +2997,10 @@ def front_porch():
 
     def raw(x, z):
         y = 2.0 + 1.2 * fbm(x, z, 30, 3, 1.0)
-        back = (42 + 26 * smooth(-20, -110, z) + 10 * fbm(x, z, 26, 3, 2.0)) * smooth(-6, -26, z)
-        return max(y, back * (1 - smooth(70, 140, abs(x))))
+        # A sheer cliff face just behind the cave (one grid cell: near vertical), its crest falling
+        # back towards the edge so the mountain behind it can swallow the rest.
+        crest = (54 + 10 * fbm(x, z, 22, 3, 2.0)) * (1 - smooth(-60, -140, z)) * (1 - smooth(60, 130, abs(x)))
+        return max(y, crest * smooth(-10, -18, z))
     ground = faded(raw, -E, E, -E, E, 24)
 
     def paint(x, z, y, n):
@@ -3011,11 +3013,12 @@ def front_porch():
     field(b, -E, E, -E, E, 36, 36, ground, paint, jitter=0.15)
     # the cave mouth in the cliff, its floor level with the ledge, and the crack at its back
     gy = LIFT
-    obox(b, Frame(0, gy - 1.0, -14, 0.0), -15, 15, 0, 18, -3, 1.5, PAINT, (0.05, 0.045, 0.045))
-    obox(b, Frame(5, gy - 0.5, -17, 0.0), -2.2, 2.2, 0, 14, -2, 1, PAINT, (0.0, 0.0, 0.0))
+    # the cave mouth on the cliff face (its dark front just proud of the rock), the crack behind
+    obox(b, Frame(0, gy - 1.0, -9.5, 0.0), -16, 16, 0, 20, -1.5, 0.6, PAINT, (0.05, 0.045, 0.045))
+    obox(b, Frame(5, gy - 0.5, -9.0, 0.0), -2.4, 2.4, 0, 16, -0.4, 0.8, PAINT, (0.0, 0.0, 0.0))
     for side in (-1, 1):                                               # rough jambs and a heavy lintel
-        ico(b, (side * 17, gy + 9, -11), 6.0, ROCKP, (0.56, 0.55, 0.54), squash=(0.7, 1.6, 0.9))
-    ico(b, (0, gy + 21, -11), 8.5, ROCKP, (0.6, 0.59, 0.58), squash=(2.3, 0.6, 1.0))
+        ico(b, (side * 19, gy + 10, -8), 6.0, ROCKP, (0.56, 0.55, 0.54), squash=(0.7, 1.7, 0.9))
+    ico(b, (0, gy + 23, -8), 9.0, ROCKP, (0.6, 0.59, 0.58), squash=(2.4, 0.6, 1.0))
     # the path: cairns along it, boulders and scree below
     for x in (-110, -40, 60, 120):
         cone(b, x, 22, 2.4, ground(x, 22) + LIFT, ground(x, 22) + LIFT + 5, 5, ROCKP, (0.7, 0.68, 0.64))

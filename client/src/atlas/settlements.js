@@ -9,8 +9,7 @@ import { positionGeometry, abs, pow, smoothstep, step, mix, float } from "three/
 const SCALE_OVERRIDE = { "place/mount-doom": [0.0016, 0.0075, 0.0016] };
 // Places drawn by the terrain itself: Erebor is the terrain's Mountain; its Front Gate
 // (a place of its own) carries the miniature.
-// (The Front Porch model does not yet sit well on the exaggerated crest of the Misty Mountains.)
-const NO_MODEL = new Set(["place/erebor", "place/moria", "place/front-porch"]);
+const NO_MODEL = new Set(["place/erebor", "place/moria"]);
 // Heroes set into a slope: lowered (scene units) so the back sinks into the mountain and
 // the front terrace meets the falling ground instead of overhanging it.
 const Y_OFFSET = {};
@@ -20,7 +19,8 @@ const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras"
   "place/dale": 180, "place/dale-ruins": 180, "place/ravenhill": 180,
   "place/osgiliath-ruins": 90, "place/osgiliath": 90, "place/dunharrow": 0, "place/erech": 180,
   "place/cair-andros": 143, "place/rauros": 180, "place/minas-morgul": 270, "place/morannon": 0,
-  "place/bree": 270 };   // Bree on the western side of its hill (FR I-9)
+  "place/bree": 270,   // Bree on the western side of its hill (FR I-9)
+  "place/front-porch": 180 };
 
 /**
  * The model's material, with its ground plate dissolving into the land at the rim (dithered,
