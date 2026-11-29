@@ -9,6 +9,7 @@ import { loadIndex, loadRegion } from "./region.js";
 import { buildTerrain } from "./terrain.js";
 import { buildWater } from "./water.js";
 import { buildVegetation } from "./vegetation.js";
+import { buildGrass } from "./grass.js";
 import { buildStructures } from "./structures.js";
 import { patchSpecs, patchHoles, buildPatches } from "./patches.js";
 import { loadGroundKit } from "./ground-kit.js";
@@ -31,7 +32,7 @@ await renderer.init();
 if (!renderer.backend.isWebGPUBackend) console.warn("[ArdaMap] WebGPU unavailable, running on WebGL2 fallback");
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 2, 600000);
+const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.5, 600000);
 
 // ------------------------------------------------------------------ region
 const index = await loadIndex(REGION);
@@ -127,8 +128,8 @@ setTimeOfDay(parseFloat(sunInput.value));
 const controls = new MapControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
-controls.maxPolarAngle = THREE.MathUtils.degToRad(86);
-controls.minDistance = 60;
+controls.maxPolarAngle = THREE.MathUtils.degToRad(89);
+controls.minDistance = 18;
 controls.maxDistance = 120000;
 controls.zoomSpeed = 1.2;
 
@@ -166,6 +167,8 @@ function flyTo(pl) {
 // ------------------------------------------------------------- forest, labels
 const [vegetation, structures] = await Promise.all([buildVegetation(region), buildStructures(region)]);
 scene.add(vegetation.group, structures.group);
+const grass = buildGrass(region, patchHoles(patches));
+scene.add(grass.mesh);
 const labels = buildLabels(region, (pl) => { showPlace(pl); flyTo(pl); });
 
 // ------------------------------------------------------------- post-processing
@@ -193,11 +196,12 @@ renderer.setAnimationLoop(() => {
   controls.update();
   // Never go underground.
   const ground = region.heightAt(camera.position.x, camera.position.z);
-  if (camera.position.y < ground + 25) camera.position.y = ground + 25;
+  if (camera.position.y < ground + 2.5) camera.position.y = ground + 2.5;
   vegetation.update(camera);
+  grass.update(camera);
   labels.update(camera, innerWidth, innerHeight);
   pipeline.render();
 });
 
 document.getElementById("loading").classList.add("done");
-window.ardamap = { scene, camera, controls, region, renderer, setTimeOfDay, vegetation, structures };
+window.ardamap = { scene, camera, controls, region, renderer, setTimeOfDay, vegetation, structures, grass };

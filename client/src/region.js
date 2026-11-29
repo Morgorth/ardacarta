@@ -43,7 +43,7 @@ export async function loadRegion(id, slug) {
     return 1 - 1 / Math.sqrt(1 + gx * gx + gz * gz);
   }
 
-  const region = { id, slug, meta, heights, heightAt, vegAt, slopeAt, sizeX, sizeZ, normalTex, maskTex, mask2Tex };
+  const region = { id, slug, meta, heights, veg, heightAt, vegAt, slopeAt, sizeX, sizeZ, normalTex, maskTex, mask2Tex };
   if (meta.context) region.context = await loadContext(base, meta.context);
   return region;
 }
