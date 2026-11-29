@@ -26,7 +26,7 @@ from scipy import ndimage
 from .arda.climate import BIOME_INDEX, BIOMES
 from .arda.grid import Grid, domain_grid, geom_to_px, lonlat_to_xy, xy_to_lonlat
 from .arda.raster import line_mask, polygon_mask
-from .arda.sources import at, load_layer, of_kind
+from .arda.sources import SOURCES, at, load_layer, of_kind
 from .arda.timeline import exists_at
 from .build import BUILD, build_snapshot, slug
 
@@ -204,8 +204,18 @@ def build_atlas(aid: str, only: str | None = None) -> None:
             for coords in ([g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]):
                 roads_out.append({"id": f["properties"]["id"], "name": f["properties"].get("name"),
                                   "points": [local(*c[:2]) for c in coords]})
+        # Journeys through the stories (data/journeys): stops that exist on this date's map.
+        journeys_out = []
+        ids = {p["id"] for p in places}
+        for jf in sorted((SOURCES.parent / "journeys").glob("*.json")):
+            for j in json.loads(jf.read_text(encoding="utf-8")).get("journeys", []):
+                if when not in j.get("when", []):
+                    continue
+                stops = [s for s in j["stops"] if s["place"] in ids]
+                if len(stops) >= 2:
+                    journeys_out.append({**{k: j[k] for k in ("id", "title", "subtitle", "colour") if k in j}, "stops": stops})
         meta = {"id": aid, "label": spec["label"], "when": when, "era": spec["eras"].get(when, ""),
-                "rivers": rivers_out, "roads": roads_out,
+                "rivers": rivers_out, "roads": roads_out, "journeys": journeys_out,
                 "width": W, "height": H, "res_km": km, "size_km": [W * km, H * km], "hmax": hmax,
                 "exaggeration": ex, "places": places, "portals": portals,
                 "biomes": [b["id"] for b in BIOMES],

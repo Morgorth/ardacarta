@@ -72,3 +72,22 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
   font-size: 26px; color: var(--ink-soft); transition: opacity .9s; z-index: 10; }
 .loading.done { opacity: 0; pointer-events: none; }
 .foot { position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 12px; color: var(--ink-soft); font-style: italic; }
+
+/* Journeys */
+.journeys { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.journeys .jl { font-family: Cinzel, serif; font-size: 12px; letter-spacing: 2px; color: var(--ink-soft); text-transform: uppercase; }
+.seal.journey { border-radius: 10px; text-align: left; border-left: 6px solid var(--jc); }
+.seal.journey[aria-pressed="true"] { background: var(--jc); border-color: var(--jc); }
+.journey-bar { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); width: min(720px, calc(100vw - 340px));
+  background: linear-gradient(var(--paper), var(--paper-2)); border: 2px solid var(--ink-soft); outline: 1px solid var(--ink-soft);
+  outline-offset: 3px; border-radius: 4px; padding: 12px 18px 10px; box-shadow: 0 8px 26px rgba(60, 40, 15, .35); }
+.journey-bar .jt { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.journey-bar .jt b { font-family: Cinzel, serif; font-size: 16px; letter-spacing: 1px; color: var(--red); }
+.journey-bar .jt span { font-style: italic; color: var(--ink-soft); }
+.journey-bar p { margin: 6px 0 4px; font-size: 20px; line-height: 1.35; }
+.journey-bar .jsrc { font-size: 12.5px; color: var(--ink-soft); font-style: italic; }
+.journey-bar .jbtn { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+.journey-bar button { font-family: Cinzel, serif; font-size: 16px; min-width: 40px; padding: 4px 10px; cursor: pointer;
+  background: transparent; border: 1.5px solid var(--ink-soft); border-radius: 999px; color: var(--ink); }
+.journey-bar button:hover:not(:disabled) { background: var(--red); color: #fbeedd; border-color: var(--red); }
+.journey-bar button:disabled { opacity: .35; cursor: default; }

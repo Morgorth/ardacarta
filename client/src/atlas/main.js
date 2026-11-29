@@ -19,6 +19,7 @@ import { buildForest } from "./forest.js";
 import { buildSettlements } from "./settlements.js";
 import { buildRoads, roadUniforms } from "./roads.js";
 import { buildEffects } from "./effects.js";
+import { buildJourneys, journeyUniforms } from "./journeys.js";
 import { loadHeroCatalog, heroPads, clearings, riverCuts } from "./heroes.js";
 import { buildRivers } from "./rivers.js";
 import { buildPost, postUniforms } from "./post.js";
@@ -119,6 +120,13 @@ const [eraKey, eraYear] = String(meta.when).split(" ");
 const ys = (ERA_START[eraKey] ?? 4032) + Number(eraYear) - 1;
 const effects = buildEffects(atlas, ys);
 scene.add(effects.group);
+// Guided journeys: fly to each stop's miniature, arcing high over long distances.
+const journeys = buildJourneys(atlas, { goTo: (pl, arrived) => {
+  const c = closeUp(pl);
+  const hop = Math.hypot(c.pl.x - controls.target.x, c.pl.z - controls.target.z);
+  flyTo(c.pl.x, c.pl.z, c.dist, THREE.MathUtils.clamp(2000 + hop * 6, 2400, 6500), arrived, 32, Math.min(700, hop * 0.45));
+} });
+scene.add(journeys.group);
 const [forest, settlements] = await Promise.all([buildForest(atlas, clearings(atlas.meta.places, heroCatalog)), buildSettlements(atlas, heroCatalog)]);
 scene.add(forest.group, settlements.group);
 
@@ -248,7 +256,7 @@ async function openPlace(pl) {
 }
 let flight = null;
 /** Fly the view to (x, z) at `dist`; with `pitch` (degrees) keep the heading but settle at that tilt. */
-function flyTo(x, z, dist, dur = 1800, then, pitch = null) {
+function flyTo(x, z, dist, dur = 1800, then, pitch = null, arc = 0) {
   let dir = camera.position.clone().sub(controls.target).normalize();
   if (pitch !== null) {
     const h = Math.atan2(dir.x, dir.z), pr = THREE.MathUtils.degToRad(pitch);
@@ -256,7 +264,7 @@ function flyTo(x, z, dist, dur = 1800, then, pitch = null) {
   }
   const to = new THREE.Vector3(x, atlas.heightAt(x, z), z);
   flight = { t0: performance.now(), dur, fromT: controls.target.clone(), toT: to,
-    fromP: camera.position.clone(), toP: to.clone().add(dir.multiplyScalar(dist)), then };
+    fromP: camera.position.clone(), toP: to.clone().add(dir.multiplyScalar(dist)), then, arc };
 }
 function dive(pt) {
   flyTo(pt.x, pt.z, 35, 2600, () => {
@@ -294,6 +302,7 @@ renderer.setAnimationLoop(() => {
     const k = Math.min((performance.now() - flight.t0) / flight.dur, 1), e = ease(k);
     controls.target.lerpVectors(flight.fromT, flight.toT, e);
     camera.position.lerpVectors(flight.fromP, flight.toP, e);
+    camera.position.y += (flight.arc || 0) * Math.sin(Math.PI * e);
     if (k >= 1) { const then = flight.then; flight = null; then?.(); }
   }
   controls.update();
@@ -308,6 +317,7 @@ renderer.setAnimationLoop(() => {
   const kmPerPx = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight;
   roadUniforms.halfWidth.value = Math.max(0.16, kmPerPx * (1.3 + far * 0.6));
   roadUniforms.lift.value = Math.max(0.12, kmPerPx * 0.8);   // clear the detail relief close in
+  journeyUniforms.halfWidth.value = Math.max(0.08, kmPerPx * 2.2);
   roadUniforms.dash.value = Math.max(1.5, kmPerPx * 14);
   cloudUniforms.fade.value = THREE.MathUtils.smoothstep(dist, 160, 480) * (1 - THREE.MathUtils.smoothstep(dist, 1100, 1900));
   terrainUniforms.forestLift.value = 0.45 * THREE.MathUtils.smoothstep(dist, 220, 700);
@@ -321,6 +331,7 @@ renderer.setAnimationLoop(() => {
   forest.update(camera, far < 0.5, dist);
   effects.group.visible = far < 0.3;
   effects.update();
+  journeys.update();
   settlements.group.visible = far < 0.6;
   updateLabels(dist);
   updateHud(dist);

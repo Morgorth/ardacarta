@@ -1,0 +1,59 @@
+{
+  "comment": "Journeys through the stories: an ordered list of stops (place ids) with a short caption in our own words (never quoted text) and the chapters it comes from. Shown on the atlas date(s) listed in `when`.",
+  "journeys": [
+    {
+      "id": "journey/there-and-back-again",
+      "title": "There and Back Again",
+      "subtitle": "Bilbo's journey with Thorin's company",
+      "when": ["TA 2941"],
+      "colour": "#b8862b",
+      "stops": [
+        { "place": "place/hobbiton", "caption": "Bilbo hurries out of Bag End to join Gandalf and thirteen dwarves on their quest for the Lonely Mountain.", "sources": ["Hobbit: ch. 1", "Hobbit: ch. 2"] },
+        { "place": "place/stone-trolls", "caption": "In the Trollshaws three trolls catch the company. Gandalf keeps them arguing until sunrise turns them to stone.", "sources": ["Hobbit: ch. 2"] },
+        { "place": "place/rivendell", "caption": "At the Last Homely House, Elrond finds secret moon-letters on Thorin's map.", "sources": ["Hobbit: ch. 3"] },
+        { "place": "place/front-porch", "caption": "Sheltering from a storm in a cave high in the Misty Mountains, they are captured by goblins. Bilbo finds a ring in the dark.", "sources": ["Hobbit: ch. 4", "Hobbit: ch. 5"] },
+        { "place": "place/carrock", "caption": "The Great Eagles rescue them from wolves and goblins and set them down on the Carrock, a rock in the Great River.", "sources": ["Hobbit: ch. 6", "Hobbit: ch. 7"] },
+        { "place": "place/beorns-hall", "caption": "Beorn, a man who can become a great bear, gives them food, ponies and good advice.", "sources": ["Hobbit: ch. 7"] },
+        { "place": "place/elvenking-halls", "caption": "Lost in Mirkwood, the dwarves are locked up by the Wood-elves. Bilbo, invisible with his ring, sets them free in barrels.", "sources": ["Hobbit: ch. 8", "Hobbit: ch. 9"] },
+        { "place": "place/lake-town", "caption": "The barrels float down the river to Lake-town, built on wooden posts in the Long Lake.", "sources": ["Hobbit: ch. 10"] },
+        { "place": "place/front-gate", "caption": "At the Lonely Mountain Bilbo creeps down the secret tunnel and finds Smaug the dragon asleep on his treasure.", "sources": ["Hobbit: ch. 11", "Hobbit: ch. 12"] },
+        { "place": "place/ravenhill", "caption": "Smaug falls at Lake-town. Dwarves, elves and men nearly fight over the treasure, until goblins and wolves come: the Battle of Five Armies.", "sources": ["Hobbit: ch. 14", "Hobbit: ch. 17"] },
+        { "place": "place/hobbiton", "caption": "Bilbo comes home to Bag End: there and back again.", "sources": ["Hobbit: ch. 19"] }
+      ]
+    },
+    {
+      "id": "journey/the-ring-goes-south",
+      "title": "The Ring Goes South",
+      "subtitle": "Frodo and the Fellowship of the Ring",
+      "when": ["TA 3018"],
+      "colour": "#b23a26",
+      "stops": [
+        { "place": "place/hobbiton", "caption": "Frodo sets out from Bag End with the One Ring, with Sam and Pippin. Merry joins them in Buckland.", "sources": ["FR I-3"] },
+        { "place": "place/bree", "caption": "At the inn in Bree they meet Strider, a Ranger who will be their guide.", "sources": ["FR I-9", "FR I-10"] },
+        { "place": "place/weathertop", "caption": "On the hill of Weathertop the Black Riders attack, and Frodo is wounded.", "sources": ["FR I-11"] },
+        { "place": "place/rivendell", "caption": "In Rivendell, at the Council of Elrond, nine walkers are chosen to take the Ring to Mount Doom.", "sources": ["FR II-2", "FR II-3"] },
+        { "place": "place/west-gate", "caption": "Through the dark Mines of Moria. Gandalf stands against the Balrog on the bridge and falls.", "sources": ["FR II-4", "FR II-5"] },
+        { "place": "place/caras-galadhon", "caption": "In the golden wood of Lothlórien, Galadriel shows Frodo her mirror and gives the company gifts.", "sources": ["FR II-7", "FR II-8"] },
+        { "place": "place/argonath", "caption": "Down the Great River in elven boats, past the two great stone kings of the Argonath.", "sources": ["FR II-9"] },
+        { "place": "place/rauros", "caption": "Above the falls of Rauros the Fellowship breaks: Frodo and Sam go on alone.", "sources": ["FR II-10", "TT III-1"] }
+      ]
+    },
+    {
+      "id": "journey/war-and-the-ring",
+      "title": "War, and the End of the Ring",
+      "subtitle": "Rohan, Gondor, and Frodo and Sam to Mount Doom",
+      "when": ["TA 3018"],
+      "colour": "#7a2a8a",
+      "stops": [
+        { "place": "place/rauros", "caption": "The company is scattered. Aragorn, Legolas and Gimli run after the orcs who took Merry and Pippin.", "sources": ["TT III-1", "TT III-2"] },
+        { "place": "place/edoras", "caption": "At Edoras Gandalf, now the White, wakes King Théoden.", "sources": ["TT III-6"] },
+        { "place": "place/helms-deep", "caption": "The Rohirrim hold Helm's Deep through the night against Saruman's army.", "sources": ["TT III-7"] },
+        { "place": "place/isengard", "caption": "The Ents have flooded Isengard. Saruman is trapped in his tower, Orthanc.", "sources": ["TT III-8", "TT III-10"] },
+        { "place": "place/minas-tirith", "caption": "Minas Tirith is besieged; the Rohirrim ride to its rescue on the fields of the Pelennor.", "sources": ["RotK V-4", "RotK V-5", "RotK V-6"] },
+        { "place": "place/morannon", "caption": "Meanwhile Frodo and Sam, led by Gollum, find the Black Gate of Mordor shut against them.", "sources": ["TT IV-3"] },
+        { "place": "place/minas-morgul", "caption": "They climb the secret stairs past Minas Morgul and the lair of Shelob into Mordor.", "sources": ["TT IV-8", "TT IV-9"] },
+        { "place": "place/mount-doom", "caption": "At last, at the Cracks of Doom, the Ring is destroyed and the Dark Lord falls.", "sources": ["RotK VI-3"] }
+      ]
+    }
+  ]
+}
