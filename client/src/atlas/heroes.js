@@ -87,7 +87,8 @@ export function heroPads(places, catalog) {
     const R = Math.max(size[0], size[1]) / 2 * HERO_SCALE;
     // A wide shoulder: a short blend cuts a steep, dark ring into hillsides.
     const b = FRONT_ONLY[pl.id], front = b === undefined ? null : [Math.sin(b * Math.PI / 180), -Math.cos(b * Math.PI / 180)];
-    pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * 0.6, rOut: R * 1.9, sink: SINK[pl.id] || 0, front,
+    // Flat under the whole ground plate (corners included), then a wide shoulder.
+    pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * 1.05, rOut: R * 2.2, sink: SINK[pl.id] || 0, front,
       ground: GRASS.has(pl.id) ? "grass" : null });
   }
   return pads;

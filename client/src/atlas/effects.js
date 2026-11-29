@@ -1,0 +1,118 @@
+// Life on the map: smoke where the stories put it, and birds on the wing.
+// Everything is tied to the date shown: Smaug's smoke at the Front Gate in TA 2941,
+// Mount Doom awake and Isengard's furnaces in TA 3018.
+import * as THREE from "three/webgpu";
+import {
+  instanceIndex, hash, time, fract, vec3, float, mix, smoothstep, uniform, sin, cos, color, uv, length,
+  positionLocal, abs, mx_noise_float, vec2,
+} from "three/tsl";
+
+const PLUMES = [
+  // place, from YS-date text, colour, height (scene units), width, rate, count
+  { place: "place/mount-doom", when: (y) => y >= 6986, col: 0x2a2220, glow: 0xff5a1a, h: 26, w: 5, rate: 0.03, n: 70, dy: 6 },
+  { place: "place/front-gate", when: (y) => y < 6974, col: 0x6b6460, glow: 0xff8a3a, h: 9, w: 1.6, rate: 0.05, n: 40, dy: 0.6 },
+  { place: "place/isengard", when: (y) => y >= 7040, col: 0x3a3634, glow: 0xff7a2a, h: 10, w: 2.2, rate: 0.04, n: 50, dy: 0.5 },
+  { place: "place/hobbiton", when: () => true, col: 0xd9d6cf, h: 3, w: 0.35, rate: 0.06, n: 14, dy: 0.6, spread: 2.2 },
+  { place: "place/lake-town", when: () => true, col: 0xcfcbc4, h: 3.4, w: 0.4, rate: 0.06, n: 16, dy: 0.5, spread: 2.0 },
+  { place: "place/dale", when: () => true, col: 0xd2cec6, h: 3, w: 0.35, rate: 0.06, n: 14, dy: 0.5, spread: 2.0 },
+  { place: "place/edoras", when: () => true, col: 0xd5d0c6, h: 3.2, w: 0.38, rate: 0.06, n: 14, dy: 2.2, spread: 2.2 },
+  { place: "place/bree", when: () => true, col: 0xd5d0c6, h: 2.6, w: 0.32, rate: 0.06, n: 10, dy: 0.5, spread: 1.8 },
+];
+
+// Flocks circling a point: Great Eagles near their eyrie east of the Misty Mountains
+// (Hobbit ch. 6), the ravens of Ravenhill (ch. 15), the crebain over Dunland (FR II-3).
+const FLOCKS = [
+  { near: "place/carrock", offset: [-28, -8], when: () => true, n: 5, span: 2.4, radius: 7, height: 26, speed: 0.11, col: 0x5a4632, flap: 0.35 },
+  { near: "place/ravenhill", offset: [0, 0], when: () => true, n: 9, span: 0.9, radius: 3.6, height: 9, speed: 0.22, col: 0x141414, flap: 1.4 },
+  { near: "place/dunland", offset: [8, -6], when: (y) => y >= 7040, n: 22, span: 0.6, radius: 5, height: 7, speed: 0.3, col: 0x111111, flap: 2.2 },
+];
+
+/** One rising, drifting, fading plume of soft sprites. */
+function plume(p, base) {
+  const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false });
+  const i = float(instanceIndex), r1 = hash(instanceIndex), r2 = hash(instanceIndex.add(7)), r3 = hash(instanceIndex.add(13));
+  const age = fract(time.mul(p.rate).add(i.div(p.n)));                  // 0 at the vent .. 1 gone
+  const wind = vec3(1.0, 0, 0.35).mul(age.pow(1.6)).mul(p.h * 0.35);
+  const wobble = vec3(sin(time.mul(0.7).add(r1.mul(6.28))), 0, cos(time.mul(0.6).add(r2.mul(6.28)))).mul(age).mul(p.w * 0.4);
+  const spread = p.spread ? vec3(r1.sub(0.5), 0, r2.sub(0.5)).mul(p.spread) : vec3(0);
+  m.positionNode = vec3(base.x, base.y + (p.dy || 0), base.z).add(spread).add(vec3(0, age.mul(p.h), 0)).add(wind).add(wobble);
+  m.scaleNode = float(p.w).mul(age.mul(2.2).add(0.35)).mul(r3.mul(0.5).add(0.75));
+  // Soft round puff with a little inner texture.
+  const d = length(uv().sub(0.5)).mul(2);
+  const puff = float(1).sub(smoothstep(0.35, 1.0, d)).mul(mx_noise_float(uv().mul(3).add(r1.mul(9))).mul(0.35).add(0.75));
+  const fade = smoothstep(0.0, 0.08, age).mul(float(1).sub(smoothstep(0.55, 1.0, age)));
+  let c = color(p.col);
+  if (p.glow) c = mix(color(p.glow).mul(2.2), c, smoothstep(0.0, 0.18, age));    // lit from below by fire
+  m.colorNode = c;
+  m.opacityNode = puff.mul(fade).mul(p.spread ? 0.55 : 0.8);
+  const s = new THREE.Sprite(m);
+  s.count = p.n;
+  s.frustumCulled = false;
+  s.renderOrder = 3;
+  return s;
+}
+
+/** A simple bird: body and two wings that flap in the vertex shader. */
+function birdGeometry() {
+  const g = new THREE.BufferGeometry();
+  const v = [
+    // body (a thin diamond along +z)
+    0, 0, 0.5, 0.06, 0, 0, 0, 0, -0.45, -0.06, 0, 0,
+    // left wing
+    -0.05, 0, 0.12, -0.5, 0, -0.05, -0.05, 0, -0.12,
+    // right wing
+    0.05, 0, 0.12, 0.5, 0, -0.05, 0.05, 0, -0.12,
+  ];
+  g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+  g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 7, 9, 8]);
+  g.computeVertexNormals();
+  return g;
+}
+
+function flock(f, centre) {
+  const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, color: f.col, roughness: 0.9 });
+  const phase = hash(instanceIndex).mul(6.283);
+  const tip = abs(positionLocal.x).mul(2);                                  // 0 at the body, 1 at the wing tips
+  const beat = sin(time.mul(f.flap * 6).add(phase)).mul(0.5).add(sin(time.mul(0.4).add(phase)).mul(0.3));
+  m.positionNode = positionLocal.add(vec3(0, tip.mul(beat).mul(0.35), 0));
+  const im = new THREE.InstancedMesh(birdGeometry(), m, f.n);
+  im.frustumCulled = false;
+  const obj = new THREE.Object3D(), seeds = Array.from({ length: f.n }, (_, k) => [Math.sin(k * 12.9898) * 0.5 + 0.5, Math.sin(k * 78.233) * 0.5 + 0.5]);
+  function update(t) {
+    for (let k = 0; k < f.n; k++) {
+      const [a, b] = seeds[k];
+      const r = f.radius * (0.55 + 0.6 * a), w = f.speed * (0.8 + 0.4 * b) * (k % 3 === 0 ? -1 : 1);
+      const ang = t * w + a * 6.283, y = centre.y + f.height * (0.75 + 0.4 * b) + Math.sin(t * 0.3 + k) * 0.6;
+      obj.position.set(centre.x + Math.cos(ang) * r, y, centre.z + Math.sin(ang) * r);
+      // Face along the circle, banking into the turn.
+      obj.rotation.set(0, -ang + (w > 0 ? Math.PI : 0), (w > 0 ? 1 : -1) * 0.35);
+      obj.scale.setScalar(f.span * (0.85 + 0.3 * b));
+      obj.updateMatrix();
+      im.setMatrixAt(k, obj.matrix);
+    }
+    im.instanceMatrix.needsUpdate = true;
+  }
+  return { mesh: im, update };
+}
+
+/** `ys`: the date shown, in years since the First Age began (see timeline.json). */
+export function buildEffects(atlas, ys) {
+  const group = new THREE.Group();
+  const byId = Object.fromEntries(atlas.meta.places.map((p) => [p.id, p]));
+  for (const p of PLUMES) {
+    const pl = byId[p.place];
+    if (!pl || !p.when(ys)) continue;
+    group.add(plume(p, { x: pl.x, y: atlas.heightAt(pl.x, pl.z), z: pl.z }));
+  }
+  const flocks = [];
+  for (const f of FLOCKS) {
+    const pl = byId[f.near];
+    if (!pl || !f.when(ys)) continue;
+    const x = pl.x + f.offset[0], z = pl.z + f.offset[1];
+    const fl = flock(f, { x, y: atlas.heightAt(x, z), z });
+    flocks.push(fl);
+    group.add(fl.mesh);
+  }
+  const t0 = performance.now();
+  return { group, update: () => { const t = (performance.now() - t0) / 1000; for (const f of flocks) f.update(t); } };
+}

@@ -18,6 +18,7 @@ import { buildClouds, cloudUniforms } from "./clouds.js";
 import { buildForest } from "./forest.js";
 import { buildSettlements } from "./settlements.js";
 import { buildRoads, roadUniforms } from "./roads.js";
+import { buildEffects } from "./effects.js";
 import { loadHeroCatalog, heroPads, clearings, riverCuts } from "./heroes.js";
 import { buildRivers } from "./rivers.js";
 import { buildPost, postUniforms } from "./post.js";
@@ -112,6 +113,12 @@ const sampler = terrainSampler(atlas);
 const clouds = buildClouds();
 const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds), sampler);
 scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog)), buildRoads(atlas));
+// The date shown, in years since the First Age began (FA 1 = 1, SA 1 = 591, TA 1 = 4032, FoA 1 = 7053).
+const ERA_START = { FA: 1, SA: 591, TA: 4032, FoA: 7053 };
+const [eraKey, eraYear] = String(meta.when).split(" ");
+const ys = (ERA_START[eraKey] ?? 4032) + Number(eraYear) - 1;
+const effects = buildEffects(atlas, ys);
+scene.add(effects.group);
 const [forest, settlements] = await Promise.all([buildForest(atlas, clearings(atlas.meta.places, heroCatalog)), buildSettlements(atlas, heroCatalog)]);
 scene.add(forest.group, settlements.group);
 
@@ -298,6 +305,8 @@ renderer.setAnimationLoop(() => {
   scene.fog.density = 0.00016 * (1 - far);
   terrain.update(camera);
   forest.update(camera, far < 0.5, dist);
+  effects.group.visible = far < 0.3;
+  effects.update();
   settlements.group.visible = far < 0.6;
   updateLabels(dist);
   updateHud(dist);
