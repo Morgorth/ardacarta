@@ -7,7 +7,8 @@ import {
 } from "three/tsl";
 import { groundUniforms } from "./ground-material.js";
 
-export function buildRivers(atlas) {
+/** `cuts`: [{x, z, r}] (km) where a hero model covers the river with water of its own. */
+export function buildRivers(atlas, cuts = []) {
   const m = new THREE.MeshStandardNodeMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const p = positionWorld.xz;
   const across = attribute("rAcross", "float"), steep = attribute("rSteep", "float"), along = attribute("rAlong", "float");
@@ -49,6 +50,10 @@ export function buildRivers(atlas) {
     for (let i = 1; i < pts.length; i++) lenKm += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
     const wMax = Math.min(2.2, Math.max(0.45, lenKm / 650));
     const pos = [], idx = [], acr = [], stp = [], alg = [];
+    // Where the river runs through a lake (or reaches the sea) the water surface takes over.
+    const names = atlas.biomeNames;
+    const wet = inside.map(([x, z]) => { const n = names[atlas.biomeAt(x, z)];
+      return n === "lake" || n === "ocean" || cuts.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r); });
     let s = 0;
     for (let i = 0; i < inside.length; i++) {
       const [x, z] = inside[i];
@@ -64,8 +69,9 @@ export function buildRivers(atlas) {
         / (1 + (w - 0.28) * 2.5);                       // great rivers need a real fall to foam
       pos.push(x + ox, y, z + oz, x - ox, y, z - oz);
       acr.push(-1, 1); stp.push(drop, drop); alg.push(s, s);
-      if (i > 0) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      if (i > 0 && !wet[i] && !wet[i - 1]) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     }
+    if (!idx.length) continue;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute("rAcross", new THREE.Float32BufferAttribute(acr, 1));

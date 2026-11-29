@@ -17,7 +17,7 @@ export async function loadAtlas(atlasId, slug, padsFor = null) {
   const k = (T.hmax - T.hmin) / 65535;
   for (let i = 0; i < q.length; i++) heightsM[i] = T.hmin + q[i] * k;
   const pads = padsFor ? padsFor(meta) : [];
-  levelPads(heightsM, T, pads);
+  levelPads(heightsM, T, pads, meta.exaggeration);
   const padTex = padGroundTexture(meta, pads);
   const heightTex = new THREE.DataTexture(heightsM, T.width, T.height, THREE.RedFormat, THREE.FloatType);
   heightTex.minFilter = heightTex.magFilter = THREE.NearestFilter;
@@ -79,7 +79,7 @@ export async function loadAtlas(atlasId, slug, padsFor = null) {
  * Level the terrain under hero models that carry their own landform: flat at the
  * height of the hero's centre inside rIn, blending smoothly back to the land by rOut.
  */
-function levelPads(h, T, pads) {
+function levelPads(h, T, pads, EXAG = 9) {
   const W = T.width, H = T.height, res = T.res_km;
   const x0 = T.offset_km[0] - (W * res) / 2, z0 = T.offset_km[1] - (H * res) / 2;
   const sample = (x, z) => {
@@ -88,8 +88,9 @@ function levelPads(h, T, pads) {
     return (h[i] * (1 - fc) + h[i + 1] * fc) * (1 - fr) + (h[i + W] * (1 - fc) + h[i + W + 1] * fc) * fr;
   };
   for (const p of pads) {
-    const level = sample(p.x, p.z);
-    if (!(level > 0)) continue;                     // never level the sea
+    const level0 = sample(p.x, p.z);
+    if (!(level0 > 0)) continue;                    // never level the sea
+    const level = Math.max(1, level0 - (p.sink || 0) * 1000 / EXAG);   // sunk heroes sit in a hollow
     const c0 = Math.max(0, Math.floor((p.x - p.rOut - x0) / res)), c1 = Math.min(W - 1, Math.ceil((p.x + p.rOut - x0) / res));
     const r0 = Math.max(0, Math.floor((p.z - p.rOut - z0) / res)), r1 = Math.min(H - 1, Math.ceil((p.z + p.rOut - z0) / res));
     for (let r = r0; r <= r1; r++) {
