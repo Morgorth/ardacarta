@@ -31,6 +31,39 @@ import make_architecture as arch  # noqa: E402  (texture generators, export help
 
 COL = arch.COL
 WHITE, STONE, SLATE, THATCH, TIMBER, GOLD, TURF, ROCK, PAINT = range(9)
+ROCKP, GRASSP = 9, 10           # photo-scanned CC0 rock and grass (procedural fallback)
+GROUND_TEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "client", "src", "assets",
+                          "textures", "ground")
+
+
+def cc0(tid, size, tone, contrast=1.0, sat=0.35):
+    """A CC0 photo-scanned set from the ground-texture catalogue (Poly Haven / ambientCG, sources in its
+    catalog.json), resized to `size` and re-toned to the mean colour `tone`, keeping its detail.
+    Returns (rgb, normal) or None when the catalogue or the set is missing."""
+    cpath = os.path.join(GROUND_TEX, "catalog.json")
+    if not os.path.exists(cpath):
+        return None
+    e = next((x for x in json.load(open(cpath, encoding="utf-8")) if x["id"] == tid), None)
+    if e is None:
+        return None
+    px = []
+    for key in ("albedo", "normal"):
+        fp = os.path.join(GROUND_TEX, e[key])
+        if not os.path.exists(fp):
+            return None
+        img = bpy.data.images.load(fp)
+        img.scale(size, size)
+        a = np.empty(size * size * 4, np.float32)
+        img.pixels.foreach_get(a)
+        bpy.data.images.remove(img)
+        px.append(a.reshape(size, size, 4)[..., :3].copy())
+    rgb, nrm = px
+    lum = rgb.mean(-1, keepdims=True)
+    detail = lum / max(float(lum.mean()), 1e-4)
+    chroma = rgb / np.maximum(lum, 1e-4)
+    chroma = 1 + (chroma - chroma.reshape(-1, 3).mean(0)) * sat
+    out = np.array(tone, np.float32) * (1 + (detail - 1) * contrast) * chroma
+    return np.clip(out, 0, 1).astype(np.float32), nrm
 
 
 # ============================================================ textures
@@ -108,6 +141,12 @@ def build_materials(s):
     }
     bsdf = next(n for n in m[GOLD].bmat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Metallic"].default_value = 0.7
+    # Hero materials from photo-scanned CC0 sets: pale granite (rock-granite, Poly Haven rock_face_03)
+    # and grass (grass-lush, ambientCG Grass004), re-toned; procedural fallback if they are missing.
+    rp = cc0("rock-granite", s, (0.76, 0.74, 0.7), contrast=1.15) or (np.clip(ro_rgb * 1.72, 0, 1), ro_n)
+    gp = cc0("grass-lush", s, (0.36, 0.47, 0.2), contrast=0.85, sat=0.5) or (tu_rgb, tu_n)
+    m[ROCKP] = Mat(tm("free_rock_pale", img("free_rock_pale", rp[0]), img("free_rock_pale_n", rp[1], True), 0.9), 36.0)
+    m[GRASSP] = Mat(tm("free_grass", img("free_grass", gp[0]), img("free_grass_n", gp[1], True), 0.97), 30.0)
     return m
 
 
@@ -442,21 +481,31 @@ def path_wall(b, pts, y0_fn, h, thick, mat, col=1.0, closed=False, merlon=0.0, s
                          w + merlon * 0.26, mat, col)
 
 
-def field(b, x0, x1, z0, z1, nx, nz, fn, paint_fn, skirt=-10.0, keep=None):
+def field(b, x0, x1, z0, z1, nx, nz, fn, paint_fn, skirt=-10.0, keep=None, jitter=0.0):
     """Heightfield y = fn(x, z) as flat-shaded triangles; paint_fn(x, z, y, nrm) -> (mat, col).
-    Faces where keep(x, z) is False are skipped. A skirt hangs from the outer edge."""
+    Faces where keep(x, z) is False are skipped. A skirt hangs from the outer edge. `jitter`
+    (fraction of a cell) moves inner vertices off the grid so rock does not facet in diamonds."""
     xs = [x0 + (x1 - x0) * i / nx for i in range(nx + 1)]
     zs = [z0 + (z1 - z0) * j / nz for j in range(nz + 1)]
-    Y = [[fn(x, z) + LIFT for x in xs] for z in zs]
+    dx, dz = (x1 - x0) / nx, (z1 - z0) / nz
+
+    def vert(i, j):
+        x, z = xs[i], zs[j]
+        if jitter and 0 < i < nx and 0 < j < nz:
+            x += dx * jitter * math.sin(i * 12.9898 + j * 78.233) * math.cos(i * 4.1 + j * 1.7)
+            z += dz * jitter * math.sin(i * 39.346 + j * 11.135) * math.cos(i * 2.3 + j * 5.9)
+        return x, z
+    PV = [[vert(i, j) for i in range(nx + 1)] for j in range(nz + 1)]
+    Y = [[fn(*PV[j][i]) + LIFT for i in range(nx + 1)] for j in range(nz + 1)]
     for j in range(nz):
         for i in range(nx):
             cxm, czm = (xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2
             if keep is not None and not keep(cxm, czm):
                 continue
-            p00 = (xs[i], Y[j][i], zs[j])
-            p10 = (xs[i + 1], Y[j][i + 1], zs[j])
-            p01 = (xs[i], Y[j + 1][i], zs[j + 1])
-            p11 = (xs[i + 1], Y[j + 1][i + 1], zs[j + 1])
+            p00 = (PV[j][i][0], Y[j][i], PV[j][i][1])
+            p10 = (PV[j][i + 1][0], Y[j][i + 1], PV[j][i + 1][1])
+            p01 = (PV[j + 1][i][0], Y[j + 1][i], PV[j + 1][i][1])
+            p11 = (PV[j + 1][i + 1][0], Y[j + 1][i + 1], PV[j + 1][i + 1][1])
             for tri in ((p00, p01, p11), (p00, p11, p10)):
                 nrm = arch.newell([Vector(q) for q in tri]).normalized()
                 if nrm.y < 0:
@@ -474,17 +523,24 @@ def field(b, x0, x1, z0, z1, nx, nz, fn, paint_fn, skirt=-10.0, keep=None):
                 b.face([a, c, (c[0], skirt, c[2]), (a[0], skirt, a[2])], mat, mul(col, 0.7), away=cen)
 
 
-def radial(b, cx, cz, R, nr, na, fn, paint_fn, skirt=-10.0):
-    """Disc heightfield; fn(x, z) -> y. Rings toward the rim, skirt below the rim."""
-    rings = [R * (k / nr) ** 0.85 for k in range(nr + 1)]
+def radial(b, cx, cz, R, nr, na, fn, paint_fn, skirt=-10.0, rings=None, warp=None):
+    """Disc heightfield; fn(x, z) -> y. Rings toward the rim (or at the given radii, starting at 0,
+    each scaled by warp(theta, r) when given), skirt below the rim."""
+    if rings is None:
+        rings = [R * (k / nr) ** 0.85 for k in range(nr + 1)]
+    nr = len(rings) - 1
     rows = []
     for rr in rings:
         if rr == 0:
             rows.append([(cx, fn(cx, cz) + LIFT, cz)] * na)
         else:
-            rows.append([(cx + rr * math.sin(math.tau * a / na), fn(cx + rr * math.sin(math.tau * a / na),
-                                                                    cz + rr * math.cos(math.tau * a / na)) + LIFT,
-                          cz + rr * math.cos(math.tau * a / na)) for a in range(na)])
+            row = []
+            for a in range(na):
+                th = math.tau * a / na
+                r2 = rr * (warp(th, rr) if warp else 1.0)
+                x, z = cx + r2 * math.sin(th), cz + r2 * math.cos(th)
+                row.append((x, fn(x, z) + LIFT, z))
+            rows.append(row)
     for k in range(nr):
         for a in range(na):
             a2 = (a + 1) % na
@@ -515,8 +571,16 @@ def faded(fn, x0, x1, z0, z1, margin):
     return g
 
 
-def ribbon(b, pts, width, y_fn, mat, col, lift=0.6):
-    """A flat strip following [(x, z)] on the ground (streams, roads)."""
+def ribbon(b, pts, width, y_fn, mat, col, lift=0.6, step=None):
+    """A flat strip following [(x, z)] on the ground (streams, roads), `lift` above the built-in
+    ground (which sits LIFT above y_fn); `step` resamples the path so it hugs convex ground."""
+    if step:
+        dense = [pts[0]]
+        for (ax, az), (bx, bz) in zip(pts[:-1], pts[1:]):
+            n = max(1, int(math.hypot(bx - ax, bz - az) / step))
+            dense += [(ax + (bx - ax) * k / n, az + (bz - az) * k / n) for k in range(1, n + 1)]
+        pts = dense
+    lift += LIFT
     for (ax, az), (bx, bz) in zip(pts[:-1], pts[1:]):
         L = math.hypot(bx - ax, bz - az) or 1
         nx, nz = -(bz - az) / L * width / 2, (bx - ax) / L * width / 2
@@ -581,179 +645,441 @@ def grass_paint(x, z, y, nrm, rock_slope=0.62, tint=1.0):
 
 
 # ============================================================ heroes
+def house2(b, f, w, d, h, pitch, wall_mat, roof_mat, wall_col, roof_col, base=-4.0, hipped=False, over=0.6):
+    """A house with no hidden faces (no eave undersides): walls base..h, gable (ridge along
+    local Z) or hipped roof. Cheaper than gable()/hip() and reads the same from above."""
+    obox(b, f, -w / 2, w / 2, base, h, -d / 2, d / 2, wall_mat, wall_col, top=False)
+    t = math.tan(math.radians(pitch))
+    if hipped:
+        hw, hd = w / 2 + over, d / 2 + over
+        ey = h - over * t
+        ry = ey + min(hw, hd) * t
+        rl, rw = max(hd - hw, 0), max(hw - hd, 0)
+        c = [f(-hw, ey, -hd), f(hw, ey, -hd), f(hw, ey, hd), f(-hw, ey, hd)]
+        if rl > 0:
+            r0, r1 = f(0, ry, -rl), f(0, ry, rl)
+            fs = [[c[0], c[1], r0], [c[1], c[2], r1, r0], [c[2], c[3], r1], [c[3], c[0], r0, r1]]
+        else:
+            r0, r1 = f(-rw, ry, 0), f(rw, ry, 0)
+            fs = [[c[0], c[1], r1, r0], [c[1], c[2], r1], [c[2], c[3], r0, r1], [c[3], c[0], r0]]
+        cen = f(0, ey - 1, 0)
+        for k, q in enumerate(fs):
+            b.face(q, roof_mat, mul(roof_col, (0.86, 1.0, 0.94, 0.9)[k]), away=cen)
+        return ry
+    ry = h + w / 2 * t
+    ey = h - over * t
+    for sgn in (-1, 1):
+        q = [f(sgn * (w / 2 + over), ey, -d / 2 - over), f(sgn * (w / 2 + over), ey, d / 2 + over),
+             f(0, ry, d / 2 + over), f(0, ry, -d / 2 - over)]
+        b.face(q, roof_mat, mul(roof_col, 0.84 if sgn < 0 else 1.0), away=f(0, h - 2, 0))
+    for sgn in (-1, 1):
+        b.face([f(-w / 2, h, sgn * d / 2), f(w / 2, h, sgn * d / 2), f(0, ry, sgn * d / 2)], wall_mat, wall_col,
+               away=f(0, h, 0))
+    return ry
+
+
+def beam(b, p0, p1, r, mat, col):
+    """A square timber or bar between two points."""
+    p0, p1 = Vector(p0), Vector(p1)
+    ax = p1 - p0
+    if ax.length < 1e-6:
+        return
+    ax.normalize()
+    ref = Vector((0, 1, 0)) if abs(ax.y) < 0.9 else Vector((1, 0, 0))
+    u = ax.cross(ref).normalized() * r
+    v = ax.cross(u).normalized() * r
+    R0 = [p0 + u + v, p0 - u + v, p0 - u - v, p0 + u - v]
+    R1 = [p1 + u + v, p1 - u + v, p1 - u - v, p1 + u - v]
+    mid = (p0 + p1) / 2
+    for i in range(4):
+        j = (i + 1) % 4
+        b.face([R0[i], R0[j], R1[j], R1[i]], mat, col, away=mid)
+    b.face(R1, mat, col, d=ax)
+
+
+def wall_towers(b, cx, cz, r, a0, a1, y0, y1, spacing, rad, mat, col, avoid, roof_mat=None, roof_col=None,
+                roof_every=0, n=8, skip=None):
+    """Round towers astride a curved wall every `spacing` metres, skipping angles in `avoid`
+    [(angle, half_width_m)] and positions where skip(x, z) is true."""
+    cnt = max(1, int(abs(a1 - a0) * r / spacing))
+    for i in range(1, cnt):
+        th = a0 + (a1 - a0) * i / cnt
+        if any(abs(math.atan2(math.sin(th - g), math.cos(th - g))) * r < hw for g, hw in avoid):
+            continue
+        x, z = P(th, r + rad * 0.45, cx, cz)
+        if skip is not None and skip(x, z):
+            continue
+        cyl(b, x, z, rad, y0, y1, n, mat, col, top=False)
+        prism(b, circle(x, z, rad * 1.2, n), y1, y1 + 3.2, mat, mul(col, 1.04))                      # crown
+        if roof_mat is not None and roof_every and (i % roof_every == 0):
+            cone(b, x, z, rad * 1.05, y1 + 3.2, y1 + 3.2 + rad * 2.6, n, roof_mat, roof_col)
+
+
 def minas_tirith():
-    """RotK V-1: seven walled circles on the knee of Mindolluin, gates zig-zagging, the rock
-    prow dividing all circles but the first, the white Tower of Ecthelion on the Citadel."""
+    """RotK V-1: seven walled circles delved into the knee of Mindolluin, each wall with a gate,
+    the gates set to and fro; the outer wall of great height, its face of dark stone; the rock
+    pier like a ship's keel splitting every circle but the first, its top level with the
+    Citadel; the Citadel with the Court of the Fountain, the withered White Tree and the white
+    Tower of Ecthelion, fifty fathoms high, with the banner of the Stewards."""
     b = B(701)
-    R = [480, 412, 346, 284, 226, 172, 120]
-    Y = [6 + 40 * k for k in range(7)]           # terrace levels 1..7 (Citadel at Y[6]); heights exaggerated a little
-    A = math.radians(152)
-    gate_ang = [0.0, -0.75, 0.75, -0.75, 0.75, -0.75, 0.0]
-    stone = WHITE_C
-    # Terraces (annular sectors) and walls.
-    for k in range(7):
-        r_out = R[k]
-        r_in = R[k + 1] if k < 6 else 0
-        nseg = 36
-        for i in range(nseg):
-            t0, t1 = -A + 2 * A * i / nseg, -A + 2 * A * (i + 1) / nseg
-            a0, a1 = P(t0, r_out - 4), P(t1, r_out - 4)
-            if r_in > 0:
-                c0, c1 = P(t1, r_in), P(t0, r_in)
-                q = [(a0[0], Y[k], a0[1]), (a1[0], Y[k], a1[1]), (c0[0], Y[k], c0[1]), (c1[0], Y[k], c1[1])]
-            else:
-                q = [(a0[0], Y[k], a0[1]), (a1[0], Y[k], a1[1]), (0, Y[k], 0)]
-            b.face(q, WHITE, (0.8, 0.8, 0.78), d=(0, 1, 0))
-        y0 = -10 if k == 0 else Y[k - 1]
-        top = Y[k] + (34 if k == 0 else 6)
-        g = [(gate_ang[k], 16)]
-        col = (0.6, 0.6, 0.63) if k == 0 else stone          # the outer wall of darker stone
-        ring_wall(b, 0, 0, r_out, -A, A, y0, top, 14 if k == 0 else 7, WHITE, col, seg=22 if k else 18, gaps=g,
-                  merlon=11 if k in (0, 6) else 0, inner_y0=Y[k], inner_col=mul(col, 0.8))
-        # gatehouse towers flanking each gate
-        for s in (-1, 1):
-            gx, gz = P(gate_ang[k] + s * 20 / r_out, r_out + 2)
-            obox(b, Frame(gx, y0, gz, gate_ang[k]), -7, 7, 0, top - y0 + 7, -8, 8, WHITE, mul(col, 1.02))
-            crown(b, gx, gz, 8.5, top + 7, 8, 2.4, WHITE, col)
-        lx, lz = P(gate_ang[k], r_out + 2)
-        obox(b, Frame(lx, top - 8, lz, gate_ang[k]), -16, 16, 0, 8, -6, 6, WHITE, mul(col, 0.95))   # lintel over gate
-        obox(b, Frame(lx, (Y[k - 1] if k else 0), lz, gate_ang[k]), -9, 9, 0, top - 9 - (Y[k - 1] if k else 0),
-             -5.5, 5.5, WHITE, (0.12, 0.1, 0.09), top=False)                                       # dark gateway
-    # The rock prow: from the Citadel east to the second circle, its top level with the Citadel.
-    prow = [(-34, 70), (-22, R[1] - 70), (0, R[1] - 4), (22, R[1] - 70), (34, 70)]
-    prism(b, prow, 0, Y[6], ROCK, (1.25, 1.24, 1.2), top_col=(1.2, 1.2, 1.18))
-    path_wall(b, [(-30, 78), (-18, R[1] - 72), (0, R[1] - 8), (18, R[1] - 72), (30, 78)], lambda x, z: Y[6], 4, 2.4,
-              WHITE, stone, merlon=9)
-    # Houses on each level: tall, white, slate-roofed, facing outward.
     rng = b.rng
-    for k in range(6):
-        lo, hi = R[k + 1] + 18, R[k] - 18
-        rows = max(1, int((hi - lo) / 22))
-        for row in range(rows):
-            rr = lo + (row + 0.5) * (hi - lo) / rows
-            n = int(2 * A * rr / 24)
-            for i in range(n):
-                th = -A + 0.05 + (2 * A - 0.1) * (i + 0.5) / n + rng.uniform(-0.01, 0.01)
-                x, z = P(th, rr)
-                if abs(x) < 46 and z > 40:
-                    continue                           # the prow
-                if any(abs(th - g) * rr < 14 for g in (gate_ang[k], gate_ang[k + 1])):
-                    continue                           # streets to the gates
-                if rng.random() < 0.08:
-                    continue
-                w, d = rng.uniform(15, 21), rng.uniform(13, 18)
-                h = rng.uniform(12, 22) + (8 if row == rows - 1 else 0)
-                f = Frame(x, Y[k], z, th + math.pi / 2)
-                if rng.random() < 0.35:
-                    obox(b, f, -w / 2, w / 2, -4, h, -d / 2, d / 2, WHITE, mul(stone, rng.uniform(0.9, 1.0)), top=False)
-                    hip(b, f, w, d, h, 32, SLATE, (0.95, 0.98, 1.1))
-                else:
-                    gable(b, f, w, d, h, rng.uniform(34, 44), WHITE, SLATE, mul(stone, rng.uniform(0.9, 1.0)),
-                          (0.95, 0.98, 1.1))
-    # The Citadel: Court of the Fountain, the White Tree, the Tower Hall and the Tower of Ecthelion.
-    yc = Y[6]
-    b.face([(x, yc + 0.3, z) for x, z in circle(0, 20, 34, 14)], PAINT, (0.42, 0.6, 0.3), d=(0, 1, 0))     # lawn
-    b.face([(x, yc + 0.5, z) for x, z in circle(0, 20, 6, 10)], PAINT, (0.4, 0.62, 0.78), d=(0, 1, 0))     # fountain
-    tx, tz = 16, 8
-    cyl(b, tx, tz, 0.9, yc, yc + 7, 5, PAINT, (0.95, 0.95, 0.93), top=False)                            # the White Tree
-    for k in range(5):
-        a = math.tau * k / 5
-        obox(b, Frame(tx, yc + 6, tz, a), -0.3, 0.3, 0, 5.5, 0, 3.2, PAINT, (0.95, 0.95, 0.93))
-    hall = Frame(0, yc, -48, 0)
-    gable(b, hall, 30, 52, 20, 30, WHITE, SLATE, stone, (0.7, 0.74, 0.84))
-    TH = 125                                                                                         # 50 fathoms, and some
-    cyl(b, 0, -86, 14, yc - 4, yc + TH, 16, WHITE, (1.1, 1.1, 1.08), top=False)
-    cyl(b, 0, -86, 16.5, yc + TH, yc + TH + 7, 16, WHITE, (1.05, 1.05, 1.03), top=True)               # gallery
-    crown(b, 0, -86, 16.5, yc + TH + 7, 24, 2.6, WHITE, (1.05, 1.05, 1.03))
-    cyl(b, 0, -86, 9, yc + TH + 7, yc + TH + 22, 12, WHITE, (1.1, 1.1, 1.1), top=False)
-    cone(b, 0, -86, 10.5, yc + TH + 22, yc + TH + 60, 12, PAINT, (1.05, 1.07, 1.12))                   # silver pinnacle
-    obox(b, Frame(0, yc + TH + 60, -86, 0), -0.4, 0.4, 0, 14, -0.4, 0.4, PAINT, (0.2, 0.2, 0.22))
-    fy = yc + TH + 68
-    b.face([(0, fy, -86), (0, fy + 6, -86), (11, fy + 3, -86)], PAINT, (1.1, 1.1, 1.1), d=(0, 0, 1))
-    b.face([(0, fy, -86), (11, fy + 3, -86), (0, fy + 6, -86)], PAINT, (1.1, 1.1, 1.1), d=(0, 0, -1))
-    # Mindolluin's shoulder: rock behind the city, swallowing the back of every circle.
+    R = [480, 414, 350, 288, 230, 176, 124]
+    Y = [6 + 40 * k for k in range(7)]
+    A = math.radians(150)
+    gate_ang = [0.0, -0.62, 0.62, -0.62, 0.62, -0.62, 0.0]
+    WHITE_S = (0.97, 0.96, 0.93)
+    DARK_S = (0.5, 0.5, 0.54)                         # the black outer face of the first wall
+    PROW_W = 40
+
+    # Mindolluin's shoulder, defined first so that nothing is built inside the rock.
     def mtn(x, z):
-        d = -z - 0.5 * abs(x)
-        h = 300 * smooth(-30, 200, d) + 120 * smooth(200, 600, d)
-        h += 150 * math.exp(-(x / 260) ** 2) * smooth(240, 620, d)               # Mindolluin rising behind
-        ridges = 1 - abs(fbm(x, z, 200, 5, 3.0))
-        h += 60 * (ridges - 0.5) * smooth(0, 120, h) + 22 * fbm(x, z, 60, 3, 7.0) * smooth(0, 60, h)
-        h *= smooth(690, 470, abs(x)) * smooth(-860, -640, z)                   # fade out inside the patch
+        dd = -z - 0.45 * abs(x)
+        h = 300 * smooth(-40, 210, dd) + 140 * smooth(200, 620, dd)
+        h += 170 * math.exp(-(x / 280) ** 2) * smooth(240, 640, dd)
+        ridges = 1 - abs(fbm(x, z, 180, 5, 3.0))
+        h += 70 * (ridges - 0.5) * smooth(0, 120, h) + 26 * fbm(x, z, 55, 3, 7.0) * smooth(0, 60, h)
+        h += 15 * math.sin(h / 19.0 + 2 * fbm(x, z, 120, 2, 1.0)) * smooth(30, 120, h)              # stepped strata
+        h *= smooth(700, 480, abs(x)) * smooth(-880, -650, z)
         return h - 12
 
+    def buried(x, z, y):
+        return mtn(x, z) > y + 4
+
+    # The keel's crest outline (half-width along z) and its battered sides, wider at the foot.
+    KZ = [20, 120, 230, R[3], R[2], 392, R[1] - 4, R[1] + 8]
+    KW = [PROW_W, PROW_W * 0.94, PROW_W * 0.84, PROW_W * 0.74, PROW_W * 0.5, 17, 9, 0]
+    K_BOT, K_TOP = Y[0] - 8, Y[6]
+
+    def kw(z):
+        if z <= KZ[0]:
+            return KW[0]
+        for (z0, w0), (z1, w1) in zip(zip(KZ, KW), zip(KZ[1:], KW[1:])):
+            if z <= z1:
+                return w0 + (w1 - w0) * (z - z0) / (z1 - z0)
+        return 0.0
+
+    def kscale(y):
+        return 1.5 - 0.55 * (y - K_BOT) / (K_TOP - K_BOT)
+
+    def in_prow(x, z, k):
+        return k >= 1 and z > 14 and abs(x) < kw(z - 14) * kscale(Y[k]) + 9
+
+    # ---- terraces
+    for k in range(7):
+        r_out, r_in = R[k] - 4, (R[k + 1] if k < 6 else 0)
+        nseg = 40
+        for i in range(nseg):
+            t0, t1 = -A + 2 * A * i / nseg, -A + 2 * A * (i + 1) / nseg
+            a0, a1 = P(t0, r_out), P(t1, r_out)
+            mx, mz = P((t0 + t1) / 2, (r_out + r_in) / 2)
+            if buried(mx, mz, Y[k] + 30):
+                continue
+            tone = mul((0.84, 0.83, 0.79), 0.94 + 0.08 * rng.random())
+            if r_in > 0:
+                c0, c1 = P(t1, r_in), P(t0, r_in)
+                b.face([(a0[0], Y[k], a0[1]), (a1[0], Y[k], a1[1]), (c0[0], Y[k], c0[1]), (c1[0], Y[k], c1[1])],
+                       WHITE, tone, d=(0, 1, 0))
+            else:
+                b.face([(a0[0], Y[k], a0[1]), (a1[0], Y[k], a1[1]), (0, Y[k], 0)], WHITE, tone, d=(0, 1, 0))
+    # ---- walls, battlements, towers and gatehouses
+    for k in range(7):
+        r = R[k]
+        y0 = -10 if k == 0 else Y[k - 1] - 2
+        top = Y[k] + (36 if k == 0 else 9)
+        thick = 16 if k == 0 else 8
+        col = DARK_S if k == 0 else WHITE_S
+        khw = kw(r) * kscale(top) if k >= 1 else 0.0          # the keel's half-width where it cuts this wall
+        gaps = [(gate_ang[k], 15)] + ([(0.0, khw - 10)] if khw > 14 else [])
+        ring_wall(b, 0, 0, r, -A, A, y0, top, thick, WHITE, col, seg=24, gaps=gaps,
+                  merlon=13 if k else 11, inner_y0=Y[k], inner_col=mul(col, 0.82))
+        avoid = [(gate_ang[k], 40)] + ([(0.0, kw(r) * kscale(y0) + 16)] if k >= 1 else [])
+        wall_towers(b, 0, 0, r, -A, A, y0, top + (10 if k == 0 else 7), 66 if k == 0 else 90,
+                    9.5 if k == 0 else 7.5, WHITE, mul(col, 1.03), avoid, SLATE, (0.72, 0.76, 0.86),
+                    roof_every=0 if k == 0 else 2, skip=lambda x, z, t=top: buried(x, z, t))
+        gtop = top + (20 if k == 0 else 12)
+        for sgn in (-1, 1):
+            gx, gz = P(gate_ang[k] + sgn * 23 / r, r + 4)
+            gr = 13 if k == 0 else 10
+            cyl(b, gx, gz, gr, y0, gtop, 10, WHITE, mul(col, 1.04), top=False)
+            prism(b, circle(gx, gz, gr * 1.18, 10), gtop, gtop + 3.5, WHITE, mul(col, 1.06))
+            crown(b, gx, gz, gr * 1.1, gtop + 3.5, 10, 2.6, WHITE, mul(col, 1.06), every=2)
+        lx, lz = P(gate_ang[k], r + 3)
+        yb = Y[k - 1] if k else 0
+        obox(b, Frame(lx, top - 10, lz, gate_ang[k]), -17, 17, 0, 10, -thick / 2 - 2, thick / 2 + 2, WHITE,
+             mul(col, 0.96))
+        obox(b, Frame(lx, yb, lz, gate_ang[k]), -10, 10, 0, top - 10 - yb, -thick / 2 - 0.5, thick / 2 + 0.5, WHITE,
+             (0.1, 0.09, 0.08), top=False)
+    # ---- the rock keel: from the Citadel east across every circle but the first
+    # Pale rock in strata, its sides battered and stepped back at every layer, the prow edge sharp.
+    bands = 8
+
+    def outline(y, j, inset=0.0):
+        s = kscale(y)
+        tip = KZ[-1] + 26 * (1 - (y - K_BOT) / (K_TOP - K_BOT))
+        side = []
+        for i, z in enumerate(KZ[:-1]):
+            jit = 1 + 0.06 * math.sin(j * 2.3 + i * 1.7) + 0.03 * math.sin(j * 5.1 + i * 3.1)
+            side.append((max(1.5, KW[i] * s * jit - inset), z + (tip - KZ[-1]) * (i / (len(KZ) - 1)) ** 3))
+        return [(-x, z) for x, z in side] + [(0.0, tip - inset)] + [(x, z) for x, z in side[::-1]]
+
+    def keel_band(o0, o1, y0, y1, col):
+        n = len(o0)
+        for i in range(n):
+            i2 = (i + 1) % n
+            ex, ez = o0[i2][0] - o0[i][0], o0[i2][1] - o0[i][1]
+            q = [(o0[i][0], y0, o0[i][1]), (o0[i2][0], y0, o0[i2][1]), (o1[i2][0], y1, o1[i2][1]), (o1[i][0], y1, o1[i][1])]
+            out = (-ez, 0.3, ex)                              # outward: left of the run along the outline
+            shade = 0.9 + 0.1 * math.sin(i * 2.1 + y0 * 0.05)
+            b.face(q, ROCKP, mul(col, shade), d=out)
+
+    ys = [K_BOT + (K_TOP - K_BOT) * j / bands for j in range(bands + 1)]
+    for j in range(bands):
+        col = (0.98, 0.97, 0.94) if j % 2 else (0.76, 0.75, 0.72)
+        lo = outline(ys[j], j, inset=4.0 if j else 0.0)
+        hi = outline(ys[j + 1] - 3.5, j, inset=1.5)
+        keel_band(lo, hi, ys[j], ys[j + 1] - 3.5, col)
+        cap = outline(ys[j + 1] - 3.5, j, inset=1.5)
+        nxt = outline(ys[j + 1], j + 1, inset=4.0) if j < bands - 1 else outline(ys[j + 1], j, inset=3.0)
+        keel_band(cap, nxt, ys[j + 1] - 3.5, ys[j + 1], (1.0, 1.0, 0.98))  # the pale step back to the next layer
+    crest = outline(K_TOP, bands - 1, inset=3.0)
+    b.face([(x, K_TOP, z) for x, z in crest], ROCKP, (0.92, 0.91, 0.88), d=(0, 1, 0))
+    path_wall(b, [(-kw(z) * kscale(K_TOP) + 5, z) for z in (30, R[3], R[2], 392)] + [(0, KZ[-1] - 2)] +
+              [(kw(z) * kscale(K_TOP) - 5, z) for z in (392, R[2], R[3], 30)],
+              lambda x, z: K_TOP, 4, 2.6, WHITE, WHITE_S, merlon=8)
+    # ---- houses in rows along every terrace (streets between), house-towers among them
+    for k in range(6):
+        lo = R[k + 1] + 6
+        hi = R[k] - (10 if k == 0 else 6)
+        width = hi - lo
+        rows = [lo + 9, hi - 9] + ([lo + width / 2] if width > 58 else [])
+        for ri, rr in enumerate(rows):
+            th = -A + 0.03
+            while th < A - 0.03:
+                w = rng.uniform(13, 20)
+                dth = (w + rng.uniform(2.5, 5)) / rr
+                tc = th + dth / 2
+                th += dth
+                x, z = P(tc, rr)
+                if in_prow(x, z, k) or any(abs(tc - g) * rr < 14 for g in (gate_ang[k], gate_ang[k + 1])):
+                    continue
+                if buried(x, z, Y[k] + 6) or rng.random() < 0.05:
+                    continue
+                d = rng.uniform(12, 17)
+                h = rng.uniform(10, 18) + (7 if ri == 1 else 0) + rng.choice([0, 0, 0, 6])
+                f = Frame(x, Y[k], z, tc + math.pi / 2)
+                wc = mul(WHITE_S, rng.uniform(0.9, 1.0))
+                rc = rng.choice([(0.7, 0.74, 0.86), (0.62, 0.66, 0.78), (0.78, 0.8, 0.88), (0.55, 0.58, 0.68)])
+                r_ = rng.random()
+                if r_ < 0.07:
+                    cyl(b, x, z, 5.5, Y[k] - 3, Y[k] + h + 16, 8, WHITE, wc, top=False)
+                    cone(b, x, z, 6.4, Y[k] + h + 16, Y[k] + h + 32, 8, SLATE, rc)
+                elif r_ < 0.4:
+                    house2(b, f, w, d, h, 30, WHITE, SLATE, wc, rc, hipped=True)
+                else:
+                    house2(b, f, w, d, h, rng.uniform(34, 44), WHITE, SLATE, wc, rc)
+    # ---- the Citadel
+    yc = Y[6]
+    b.face([(x, yc + 0.3, z) for x, z in circle(0, 18, 30, 16)], PAINT, (0.42, 0.6, 0.3), d=(0, 1, 0))      # lawn
+    b.face([(x, yc + 0.5, z) for x, z in circle(0, 18, 7, 12)], PAINT, (0.45, 0.66, 0.82), d=(0, 1, 0))      # fountain
+    tx, tz = 0, 30
+    cyl(b, tx, tz, 1.1, yc, yc + 9, 6, PAINT, (0.95, 0.95, 0.93), top=False)                               # White Tree
+    for kk in range(6):
+        a = math.tau * kk / 6
+        beam(b, (tx, yc + 8, tz), (tx + 5 * math.sin(a), yc + 12 + (kk % 2) * 2, tz + 5 * math.cos(a)), 0.4, PAINT,
+             (0.95, 0.95, 0.93))
+    for x, z, w, d, h in ((-64, -14, 26, 40, 22), (64, -14, 26, 40, 22), (-46, 56, 22, 20, 18), (46, 56, 22, 20, 18)):
+        house2(b, Frame(x, yc, z, 0), w, d, h, 32, WHITE, SLATE, WHITE_S, (0.7, 0.74, 0.86), hipped=True)
+    house2(b, Frame(0, yc, -40, 0), 32, 50, 24, 30, WHITE, SLATE, WHITE_S, (0.66, 0.7, 0.82))              # Tower Hall
+    TH, tzz = 132, -80
+    cyl(b, 0, tzz, 15, yc - 4, yc + TH, 16, WHITE, (1.0, 1.0, 0.99), top=False)
+    prism(b, circle(0, tzz, 17.5, 16), yc + TH * 0.45, yc + TH * 0.45 + 4, WHITE, (1.0, 1.0, 0.98))
+    prism(b, circle(0, tzz, 18.5, 16), yc + TH, yc + TH + 4, WHITE, (1.0, 1.0, 0.98))
+    crown(b, 0, tzz, 18, yc + TH + 4, 24, 2.8, WHITE, (1.0, 1.0, 0.98))
+    cyl(b, 0, tzz, 10, yc + TH + 4, yc + TH + 26, 14, WHITE, (1.0, 1.0, 1.0), top=False)
+    cone(b, 0, tzz, 11.5, yc + TH + 26, yc + TH + 72, 14, PAINT, (1.0, 1.0, 1.0))                        # silver pinnacle
+    obox(b, Frame(0, yc + TH + 72, tzz, 0), -0.45, 0.45, 0, 16, -0.45, 0.45, PAINT, (0.2, 0.2, 0.22))
+    fy = yc + TH + 81
+    b.face([(0, fy, tzz), (0, fy + 7, tzz), (13, fy + 3.5, tzz)], PAINT, (1.0, 1.0, 1.0), d=(0, 0, 1))
+    b.face([(0, fy, tzz), (13, fy + 3.5, tzz), (0, fy + 7, tzz)], PAINT, (1.0, 1.0, 1.0), d=(0, 0, -1))
+
     def mpaint(x, z, y, nrm):
-        if nrm.y > 0.86 and y < 260:
-            return PAINT, mul((0.48, 0.56, 0.34), 0.85 + 0.15 * fbm(x, z, 50))
-        if y > 620 and nrm.y > 0.7:
-            return ROCK, (1.25, 1.27, 1.32)
-        return ROCK, mul((1.0, 0.98, 0.95), 0.62 + 0.42 * nrm.y)
-    field(b, -780, 780, -900, -30, 40, 26, mtn, mpaint, skirt=None, keep=lambda x, z: mtn(x, z) > -4)
-    return b, (1100, 960), 600
+        if nrm.y > 0.88 and y < 240:
+            return PAINT, mul((0.46, 0.55, 0.32), 0.82 + 0.18 * fbm(x, z, 50))
+        if y > 560 and nrm.y > 0.55:
+            return PAINT, (1.0, 1.0, 1.0)                                                  # snow on the heights
+        band = 0.5 + 0.5 * math.sin(y / 11.0 + 1.6 * fbm(x, z, 160, 2, 4.0))
+        band = band * band * (3 - 2 * band)
+        warm = (0.6 + 0.14 * band, 0.57 + 0.12 * band, 0.58 + 0.08 * band)                   # grey layers, purple shade
+        return ROCKP, mul(warm, (0.78 + 0.22 * nrm.y) * (0.84 + 0.24 * band))
+    field(b, -790, 790, -910, -24, 60, 36, mtn, mpaint, skirt=None, keep=lambda x, z: mtn(x, z) > -4, jitter=0.38)
+    return b, (1120, 980), 640
 
 
 def edoras():
-    """TT III-6: a green hill within a dike, a mighty wall and a thorny fence; houses; on a
-    green terrace at the top the great hall Meduseld, its roof thatched (as it seemed) with gold."""
+    """TT III-6: a green hill girdled by a dike, a mighty wall and a thorny fence; within, the
+    roofs of houses; a broad way paved with hewn stones winding up in short flights of steps
+    past many wooden houses, a stream in a stone channel beside it; at the crown a green
+    terrace under a high platform, a spring in a horse's-head stone falling into a basin at its
+    foot, a high broad stair with stone-hewn seats at the top step; on the platform the great
+    hall Meduseld, its roof seeming thatched with gold, its door-posts gilded, gables carved."""
     b = B(702)
     rng = b.rng
+    TOP = 96.0
+    # Terraced profile (radius, height): the platform, the green terrace, house ledges and steep
+    # banks between them, the wall's bank, the dike and the plain.
+    PR = [(0, TOP), (52, TOP), (60, TOP - 12), (74, TOP - 24), (100, TOP - 29), (110, TOP - 38), (120, TOP - 47),
+          (148, TOP - 52), (158, TOP - 60), (168, TOP - 68), (196, TOP - 72), (205, TOP - 79), (214, TOP - 85),
+          (230, TOP - 88), (237, 14), (246, 5), (254, -7), (262, 1), (272, 0)]
+    LEDGES = [(74, 100), (120, 148), (168, 196), (214, 230)]
+
+    def prof(r):
+        for (r0, y0), (r1, y1) in zip(PR[:-1], PR[1:]):
+            if r <= r1:
+                return y0 + (y1 - y0) * (r - r0) / (r1 - r0)
+        return 0.0
+
+    def wob(th, r):                    # the ledges wander a little; the platform and the wall stay round
+        k = 0.06 * math.sin(2 * th + 0.7) + 0.035 * math.sin(3 * th + 2.1) + 0.02 * math.sin(5 * th + 0.3)
+        return 1 + k * smooth(52, 80, r) * (1 - smooth(196, 226, r))
 
     def hill(x, z):
-        r = math.hypot(x, z)
-        y = 72 * (1 - smooth(46, 236, r)) ** 1.05
-        y -= 8 * math.exp(-((r - 248) / 6) ** 2)                 # the dike
-        y += 6 * math.exp(-((r - 233) / 5) ** 2)                 # its bank
-        if r < 46:
-            y = 72.5
-        return y + 1.6 * fbm(x, z, 40) - 1.0
+        r, th = math.hypot(x, z), math.atan2(x, z)
+        r = r / wob(th, r / wob(th, r))
+        return prof(r) + (1.2 * fbm(x, z, 40) - 0.6 if 52 < r < 250 else 0.0)
+
+    def on_ledge(r):
+        return any(a + 3 < r < c - 3 for a, c in LEDGES)
+
+    # The paved way: up from the gate, winding across the ledges, climbing the banks in flights.
+    road = [(0.0, 270.0), (0.0, 236.0), (10.0, 222.0), (24.0, 205.0), (20.0, 182.0), (-6.0, 162.0), (-20.0, 140.0),
+            (-14.0, 116.0), (4.0, 96.0), (0.0, 80.0)]
+
+    def seg_dist(x, z, pts):
+        best = 1e9
+        for (ax, az), (bx, bz) in zip(pts[:-1], pts[1:]):
+            dx, dz = bx - ax, bz - az
+            t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
+            best = min(best, math.hypot(x - ax - t * dx, z - az - t * dz))
+        return best
 
     def paint_h(x, z, y, nrm):
-        path = abs(x) < 6 and z > 40
-        if path:
-            return TURF, (0.75, 0.6, 0.42)
-        v = 0.88 + 0.14 * fbm(x, z, 50)
-        return TURF, (v, v * 1.02, v * 0.95)
-    radial(b, 0, 0, 262, 14, 44, hill, paint_h)
-    # The high wall and thorny fence: a timber palisade on the bank, a gate on the front.
-    ring_wall(b, 0, 0, 230, -math.pi, math.pi, 0, 12, 2.4, TIMBER, (0.9, 0.76, 0.62), seg=12, gaps=[(0.0, 9)],
-              inner_y0=0)
-    for s in (-1, 1):
-        gx, gz = P(s * 12 / 228, 230)
-        obox(b, Frame(gx, -2, gz, 0), -4, 4, 0, 16, -4, 4, TIMBER, (0.8, 0.66, 0.52))
-        gable(b, Frame(gx, 0, gz, 0), 8, 8, 16, 45, TIMBER, THATCH, (0.8, 0.66, 0.52), (0.9, 0.85, 0.75), base=12)
-    # Houses on the slopes, ridges along the contours.
-    placed = []
-    for i in range(400):
-        if len(placed) >= 95:
-            break
-        r = rng.uniform(64, 214)
-        th = rng.uniform(-math.pi, math.pi)
-        x, z = P(th, r)
-        if (abs(x) < 16 and z > 30) or any(math.hypot(x - px, z - pz) < 21 for px, pz in placed):
+        r = math.hypot(x, z)
+        if 246 < r < 262:
+            return GRASSP, (0.8, 0.86, 0.7)                       # the dike
+        if r < 51:
+            return PAINT, mul((0.8, 0.78, 0.72), 0.94 + 0.08 * fbm(x, z, 20))     # the paved platform
+        steep = nrm.y < 0.86
+        v = 0.92 + 0.12 * fbm(x, z, 45)
+        return GRASSP, mul((1.0, 1.0, 0.94), v * (0.8 if steep else 1.04))
+    rings = sorted({r for r, _ in PR} | {26, 87, 134, 182, 222})
+    radial(b, 0, 0, 272, 0, 64, hill, paint_h, rings=rings, warp=wob)
+    # The green wall: a turf rampart on the bank, the thorn fence of stakes on its crest.
+    wall_y = prof(237)
+    ring_wall(b, 0, 0, 236, -math.pi, math.pi, wall_y - 8, wall_y + 9, 10, GRASSP, (0.82, 0.9, 0.74), seg=14,
+              gaps=[(0.0, 12)], inner_y0=wall_y - 2, inner_col=(0.7, 0.8, 0.62))
+    for k in range(132):
+        a = math.tau * (k + 0.5) / 132
+        if abs(math.atan2(math.sin(a), math.cos(a))) * 236 < 16:
             continue
-        placed.append((x, z))
-        w, d = rng.uniform(9, 12), rng.uniform(16, 26)
-        f = Frame(x, hill(x, z) - 0.5, z, th + math.pi / 2)
-        gable(b, f, w, d, rng.uniform(3.6, 4.6), rng.uniform(50, 58), TIMBER, THATCH, (0.82, 0.68, 0.52),
-              mul((1.2, 1.12, 0.92), rng.uniform(0.85, 1.05)))
-    # Meduseld: a great hall on the green terrace, golden roof, golden door posts, a porch.
-    y0 = 72.5
-    f = Frame(0, y0, -8, 0)
-    obox(b, f, -19, 19, -3, 4, -50, 50, TIMBER, (0.55, 0.55, 0.53))                        # stone plinth
-    gable(b, f, 30, 84, 15, 50, TIMBER, GOLD, (0.82, 0.64, 0.46), (1.0, 0.95, 0.8), base=4)
-    pf = Frame(0, y0, 40, 0)
-    gable(b, pf, 22, 12, 11, 42, TIMBER, GOLD, (0.82, 0.64, 0.46), (1.0, 0.95, 0.8), base=4)
-    for x in (-8.5, -3, 3, 8.5):
-        obox(b, Frame(x, y0 + 4, 47, 0), -0.8, 0.8, 0, 8, -0.8, 0.8, GOLD, (1, 0.9, 0.7))      # golden posts
-    ridge = y0 + 15 + 15 * math.tan(math.radians(50))
-    for zc in (-50.5, 34):                                                                  # gable finials
-        for s in (-1, 1):
-            obox(b, Frame(s * 3.2, ridge - 3, zc, 0), -0.7, 0.7, 0, 10, -0.4, 0.4, TIMBER, (0.6, 0.45, 0.3))
-    # The stone stair down from the terrace, with a basin at its foot.
-    for k in range(12):
-        z = 50 + k * 3.4
-        obox(b, Frame(0, hill(0, z + 1.7) - 0.6, z + 1.7, 0), -6, 6, -2, 1.2, -1.7, 1.7, TIMBER, (0.66, 0.66, 0.64))
-    cyl(b, 0, 96, 5, hill(0, 96) - 1, hill(0, 96) + 1.4, 10, TIMBER, (0.66, 0.66, 0.64))
-    return b, (524, 524), 120
+        x, z = P(a, 239)
+        obox(b, Frame(x, wall_y + 8.5, z, a), -1.4, 1.4, 0, 4.6 + 1.2 * (k % 2), -0.7, 0.7, PAINT, (0.36, 0.27, 0.2),
+             top=False)
+    # The gate: two timber towers and a roofed gatehouse over the way.
+    TIMB = (0.52, 0.38, 0.27)
+    for sgn in (-1, 1):
+        gx, gz = P(sgn * 16 / 236, 239)
+        obox(b, Frame(gx, wall_y - 4, gz, 0), -6, 6, 0, 24, -6, 6, PAINT, TIMB, top=False)
+        house2(b, Frame(gx, wall_y + 20, gz, 0), 13, 13, 0.2, 52, PAINT, THATCH, TIMB, (1.0, 0.92, 0.8), base=0)
+    house2(b, Frame(0, wall_y + 12, 239, math.pi / 2), 11, 38, 5, 50, PAINT, THATCH, TIMB, (1.0, 0.92, 0.8), base=0)
+    obox(b, Frame(0, wall_y - 2, 239, 0), -10, 10, 0, 14, -5.4, 5.4, PAINT, (0.12, 0.09, 0.07), top=False)  # gate doors
+    # The way (hewn stone) and the stream in its stone channel beside it; flights of steps on the banks.
+    ribbon(b, road, 9, hill, PAINT, (0.74, 0.7, 0.63), lift=0.3, step=4)
+    stream = [(x + 9, z) for x, z in road[2:]] + [(17, 78)]
+    ribbon(b, stream, 4.2, hill, PAINT, (0.66, 0.64, 0.6), lift=0.5, step=4)
+    ribbon(b, stream, 2.4, hill, PAINT, (0.36, 0.6, 0.82), lift=0.7, step=4)
+    for (ax, az), (bx, bz) in zip(road[:-1], road[1:]):
+        L = math.hypot(bx - ax, bz - az)
+        for k in range(int(L / 3.4)):
+            t = (k + 0.5) * 3.4 / L
+            x, z = ax + (bx - ax) * t, az + (bz - az) * t
+            rr_ = math.hypot(x, z) / wob(math.atan2(x, z), math.hypot(x, z))
+            if not on_ledge(rr_) and 76 < rr_ < 232:
+                obox(b, Frame(x, hill(x, z) + 0.2, z, math.atan2(bx - ax, bz - az)), -4.8, 4.8, -2.4, 1.4, -1.6, 1.6,
+                     PAINT, (0.8, 0.77, 0.7))
+    # Houses of timber, thatched or turfed, ridges along the ledges, the dark doors to the way.
+    placed = []
+    for lo, hi in LEDGES:
+        rows = [lo + 7, hi - 7] if hi - lo > 20 else [(lo + hi) / 2]
+        for ri, rr in enumerate(rows):
+            th = rng.uniform(0, 0.2)
+            while th < math.tau - 0.05:
+                d = rng.uniform(16, 28)
+                dth = (d + rng.uniform(3, 9)) / rr
+                tc = th + dth / 2
+                th += dth
+                x, z = P(tc, (rr + rng.uniform(-1.5, 1.5)) * wob(tc, rr))
+                if seg_dist(x, z, road) < 15 or seg_dist(x, z, stream) < 9 or rng.random() < 0.06:
+                    continue
+                if any(math.hypot(x - px, z - pz) < 13 for px, pz in placed):
+                    continue
+                placed.append((x, z))
+                w = rng.uniform(10, 13)
+                f = Frame(x, hill(x, z) - 0.3, z, tc + math.pi / 2)
+                turfroof = rng.random() < 0.28
+                rc = (mul((0.8, 0.95, 0.62), rng.uniform(0.85, 1.05)) if turfroof
+                      else mul((1.0, 0.9, 0.74), rng.uniform(0.78, 1.04)))
+                house2(b, f, w, d, rng.uniform(4.6, 6.0), rng.uniform(48, 56), PAINT, GRASSP if turfroof else THATCH,
+                       mul(TIMB, rng.uniform(0.85, 1.15)), rc, base=-4)
+                g = Frame(*f(0, 0, 0), tc)
+                obox(b, g, -1.8, 1.8, 0, 3.4, w / 2 - 0.2 if ri == 0 else -w / 2 - 0.4,
+                     w / 2 + 0.4 if ri == 0 else -w / 2 + 0.2, PAINT, (0.08, 0.06, 0.05), top=False)  # dark door
+                if rng.random() < 0.22:                                              # a byre beside it
+                    gg = Frame(*f(0, 0, d / 2 + 6), tc + math.pi / 2)
+                    house2(b, gg, 7, 8, 3.0, 52, PAINT, THATCH, mul(TIMB, 0.9), (0.92, 0.84, 0.7), base=-3)
+    # The crown: the platform walled in stone above the green terrace; Meduseld upon it.
+    yt = TOP + LIFT
+    prism(b, circle(0, 0, 52, 28), TOP - 14, yt + 1.4, PAINT, (0.8, 0.78, 0.72), top=False)
+    hall = Frame(0, yt, -6, 0)
+    obox(b, hall, -25, 25, -3, 4.5, -54, 54, PAINT, (0.7, 0.68, 0.63))                                      # plinth
+    house2(b, hall, 30, 88, 17, 50, PAINT, GOLD, (0.5, 0.36, 0.25), (1.0, 0.94, 0.72), base=4.5)
+    for sgn in (-1, 1):                                                                                    # low aisles
+        obox(b, Frame(sgn * 19.5, yt, -6, 0), -4.5, 4.5, 4.5, 11.5, -40, 40, PAINT, (0.46, 0.33, 0.23), top=False)
+        b.face([hall(sgn * 15, 17.5, -40), hall(sgn * 15, 17.5, 40), hall(sgn * 24.5, 11, 40),
+                hall(sgn * 24.5, 11, -40)], GOLD, (0.95, 0.86, 0.62), away=hall(0, 4, 0))
+    ridge = yt + 17 + 15 * math.tan(math.radians(50))
+    for zc in (-50.6, 38.6):                                                                               # carved gables
+        for sgn in (-1, 1):                                                                                # crossed horns
+            beam(b, (sgn * 12, ridge - 12, zc), (-sgn * 4.5, ridge + 10, zc), 0.85, GOLD, (1.0, 0.85, 0.55))
+        b.face([(-11, yt + 17.2, zc + math.copysign(0.3, zc)), (11, yt + 17.2, zc + math.copysign(0.3, zc)),
+                (0, ridge - 2, zc + math.copysign(0.3, zc))], GOLD, (0.86, 0.66, 0.4), d=(0, 0, math.copysign(1, zc)))
+    porch = Frame(0, yt, 44, 0)
+    house2(b, porch, 22, 12, 12, 42, PAINT, GOLD, (0.5, 0.36, 0.25), (1.0, 0.94, 0.72), base=4.5)
+    for x in (-9, -3.2, 3.2, 9):
+        obox(b, Frame(x, yt + 4.5, 50.5, 0), -0.9, 0.9, 0, 8, -0.9, 0.9, GOLD, (1.0, 0.88, 0.62))           # golden posts
+    # The stair up the green terrace, stone seats either side of its topmost step.
+    for k in range(8):
+        z = 52.5 + k * 3.0
+        obox(b, Frame(0, hill(0, z + 1.5) - 0.2, z + 1.5, 0), -10, 10, -3.0, 1.2, -1.5, 1.5, PAINT, (0.84, 0.82, 0.77))
+    for sgn in (-1, 1):
+        obox(b, Frame(sgn * 13, yt, 51, 0), -2.5, 2.5, 0, 2.6, -2, 2, PAINT, (0.78, 0.76, 0.7))
+        beam(b, (sgn * 11.2, hill(0, 54) + 1.2, 52), (sgn * 11.2, hill(0, 76) + 1.4, 76.5), 0.9, PAINT, (0.8, 0.78, 0.72))
+    # The spring in the horse's-head stone and the wide basin at the terrace's foot.
+    bx, bz = 17, 78
+    by = hill(bx, bz)
+    cyl(b, bx, bz, 7, by - 1, by + 1.8, 12, PAINT, (0.8, 0.78, 0.72), top=False)
+    b.face([(x, by + 1.9, z) for x, z in circle(bx, bz, 6.4, 12)], PAINT, (0.42, 0.66, 0.86), d=(0, 1, 0))
+    obox(b, Frame(bx, by, bz - 8, 0), -1.6, 1.6, 0, 6, -1.6, 1.6, PAINT, (0.8, 0.78, 0.72))
+    for _ in range(80):
+        if len(placed) > 400:
+            break
+        x, z = rng.uniform(-235, 235), rng.uniform(-235, 235)
+        r = math.hypot(x, z)
+        r = r / wob(math.atan2(x, z), r)
+        if (on_ledge(r) or 228 < r < 233) and seg_dist(x, z, road) > 12 and all(
+                math.hypot(x - px, z - pz) > 15 for px, pz in placed):
+            placed.append((x, z))
+            tree(b, x, hill(x, z), z, rng.uniform(9, 13), rng.uniform(3.8, 5.2), rng.choice(GREENS), mat=PAINT)
+    return b, (540, 540), 130
 
 
 def helms_deep():
@@ -802,128 +1128,306 @@ def helms_deep():
     return b, (600, 700), 200
 
 
+def fall(b, top, bottom, width, out, col=(0.9, 0.95, 1.0), foam=(1.0, 1.0, 1.0)):
+    """A waterfall: a vertical sheet from `top` (x, y, z at the lip) down to `bottom` (y), facing
+    the horizontal direction `out`, widening and bowing outward as it falls; a foam pool below."""
+    ox, oz = out
+    L = math.hypot(ox, oz)
+    ox, oz = ox / L, oz / L
+    tx, tz = -oz, ox
+    x0, y0, z0 = top
+    n = 4
+    prev = None
+    for k in range(n + 1):
+        t = k / n
+        y = y0 + (bottom - y0) * t
+        hw = width / 2 * (1 + 0.35 * t)
+        bow = 2.0 + 6.0 * t * (1 - t) + 3 * t
+        cx, cz = x0 + ox * bow, z0 + oz * bow
+        row = [(cx - tx * hw, y, cz - tz * hw), (cx + tx * hw, y, cz + tz * hw)]
+        if prev is not None:
+            c = mul(col, 1.0 + 0.1 * t) if t < 0.99 else foam
+            b.face([prev[0], prev[1], row[1], row[0]], PAINT, c, d=(ox, 0, oz))
+        prev = row
+    px, pz = x0 + ox * (5 + width * 0.6), z0 + oz * (5 + width * 0.6)
+    b.face([(x, bottom + 0.6, z) for x, z in circle(px, pz, width * 0.9, 10)], PAINT, foam, d=(0, 1, 0))
+
+
 def rivendell():
-    """FR II-1: Elrond's house above the river in a deep hidden valley; terraces, many
-    windows, falls from the valley sides, trees and the sound of water."""
+    """FR II-1, Hobbit ch. 3: Elrond's house, the Last Homely House, in a deep hidden valley
+    above the Bruinen: halls and porches on terraces stepping down to the river, a high garden
+    above the steep bank, the east porch, the sound of falling water from the valley walls,
+    pines on the heights and a narrow stone bridge without a parapet over the river."""
     b = B(704)
     rng = b.rng
 
+    def xr(z):                                                          # the river's course
+        return -40 + 10 * math.sin(z / 90)
+
+    TER = [(-12, 40, 12), (40, 100, 26), (100, 178, 42)]                 # (x0, x1, top) of the house terraces
+
     def raw(x, z):
-        river = 18 * smooth(0, 38, abs(x + 30))
-        east = 26 + 160 * smooth(120, 300, x)
-        west = 180 * smooth(-90, -290, x)
-        y = river + (east - 26) * (x > 0) + west + 10 * fbm(x, z, 60, 4, 2.0)
-        terr = 28 + 12 * smooth(40, 170, x)
-        if 30 < x < 200 and -120 < z < 110:
-            y = max(min(y, terr), terr - 2)
-        return y - 6
-    ground = faded(raw, -320, 320, -320, 320, 70)
+        y = 3 + 0.05 * abs(x - xr(z)) - 5 * math.exp(-((x - xr(z)) / 11) ** 2)
+        taper = smooth(-318, -200, z) * smooth(318, 190, z)                 # the walls sink toward both ends
+        y += (150 * smooth(-114, -165, x) + 118 * smooth(184, 232, x)) * taper
+        y += 130 * smooth(-236, -292, z) * smooth(-118, -100, x) * smooth(186, 170, x) * taper  # the valley head
+        for x0, x1, top in TER:
+            if x0 <= x < x1 and -112 < z < 112:
+                y = max(y, top - 2)
+        return y + 5 * fbm(x, z, 70, 3, 2.0) * smooth(-80, -140, x) + 5 * fbm(x, z, 70, 3, 5.0) * smooth(170, 220, x)
+    ground = faded(raw, -320, 320, -320, 320, 125)
 
     def paint(x, z, y, nrm):
-        if abs(x + 30) < 9 and y < 0:
-            return PAINT, (0.38, 0.6, 0.72)
-        if nrm.y < 0.6:
-            return ROCK, mul((0.85, 0.84, 0.82), 0.7 + 0.3 * nrm.y)
-        return PAINT, mul((0.40, 0.56, 0.28), 0.85 + 0.2 * fbm(x, z, 40))
-    field(b, -320, 320, -320, 320, 40, 40, ground, paint)
-    w = (0.96, 0.95, 0.9)
-    roof = (0.62, 0.68, 0.74)
-    halls = [(72, -40, 0.15, 32, 54, 15), (116, 34, -0.1, 28, 44, 13), (156, -76, 0.2, 24, 38, 12),
-             (62, 66, 0.05, 26, 34, 12), (128, -8, -0.05, 22, 26, 18), (168, 76, -0.25, 24, 30, 11),
-             (96, -100, 0.4, 20, 26, 10)]
-    for x, z, yaw, wd, dp, h in halls:
-        yb = ground(x, z)
-        f = Frame(x, yb, z, yaw)
-        obox(b, f, -wd / 2, wd / 2, -8, h, -dp / 2, dp / 2, WHITE, w, top=False)
-        hip(b, f, wd, dp, h, 26, SLATE, roof, over=2.2)
-        obox(b, f, -wd / 2 - 4, wd / 2 + 4, h * 0.45, h * 0.45 + 0.8, dp / 2, dp / 2 + 5, WHITE, w)     # balcony
-        for u in (-wd / 2 - 3.5, wd / 2 + 3.5):
-            obox(b, f, u - 0.4, u + 0.4, -2, h * 0.45, dp / 2 + 4, dp / 2 + 4.8, WHITE, w)
-    for x, z, hgt in ((94, -2, 46), (142, 52, 38), (182, -40, 42), (48, 18, 34)):
-        yb = ground(x, z)
-        tower(b, x, z, 5.5, yb, hgt, WHITE, SLATE, w, roof, n=10, roof_h=20)
-    # Terrace walls stepping down toward the river.
-    for k, xr in enumerate((36, 52)):
-        pts = [(xr, -130 + k * 20), (xr + 6, 0), (xr, 118 - k * 20)]
-        path_wall(b, pts, lambda x, z: ground(x, z) - 8, 8, 3, WHITE, mul(w, 0.92))
-    # Falls on the west side into pools.
-    for z in (-150, 60, 200):
-        pts = [(xx, z + 3 * math.sin(xx / 15)) for xx in range(-230, -39, 12)]
-        ribbon(b, pts, 6, ground, PAINT, (0.88, 0.94, 0.98), lift=1.2)
-    ribbon(b, [(-30 + 6 * math.sin(z / 50), z) for z in range(-320, 321, 20)], 12, ground, PAINT, (0.4, 0.6, 0.72))
-    # Trees on the valley sides.
-    for _ in range(170):
-        x, z = rng.uniform(-290, 290), rng.uniform(-290, 290)
-        if 30 < x < 200 and -130 < z < 120:
-            continue
+        if abs(x - xr(z)) < 8 and y < 8:
+            return PAINT, (0.34, 0.56, 0.7)
+        if nrm.y < 0.66:
+            return ROCKP, mul((0.78, 0.78, 0.74), 0.76 + 0.24 * nrm.y)
+        v = 0.86 + 0.18 * fbm(x, z, 40)
+        hi = smooth(60, 150, y)
+        return PAINT, mul((0.38 - 0.08 * hi, 0.55 - 0.08 * hi, 0.27), v)
+    field(b, -320, 320, -320, 320, 38, 38, ground, paint, jitter=0.3)
+
+    # Carved valley walls: layered rock blocks with set-back ledges, west, east and at the head.
+    def cliff(face_pts, back, layers=(0.5,), col=(0.86, 0.85, 0.82)):
+        """face_pts [(x, z)] along the cliff foot; back (dx, dz) into the rock."""
+        for (ax, az), (ex, ez) in zip(face_pts[:-1], face_pts[1:]):
+            mx, mz = (ax + ex) / 2, (az + ez) / 2
+            L = math.hypot(ex - ax, ez - az) + 6
+            yaw = math.atan2(ex - ax, ez - az)
+            f = Frame(mx, 0, mz, yaw)
+            sgn = 1 if (back[0] * math.cos(yaw) - back[1] * math.sin(yaw)) > 0 else -1
+            top = min(ground(px + back[0] * 0.75, pz + back[1] * 0.75) for px, pz in ((ax, az), (mx, mz), (ex, ez))) + 1.5
+            base = ground(mx - back[0] * 0.2, mz - back[1] * 0.2) - 6
+            if top - base < 30:
+                continue
+            cuts = [base] + [base + (top - base) * (c + rng.uniform(-0.06, 0.06)) for c in layers] + [top]
+            for k in range(len(cuts) - 1):
+                set_back = 8 * k + rng.uniform(0, 5)
+                u0, u1 = sorted((sgn * set_back, sgn * (set_back + math.hypot(*back))))
+                shade = (1.0 if k % 2 else 0.84) * rng.uniform(0.94, 1.04)
+                obox(b, f, u0, u1, cuts[k], cuts[k + 1], -L / 2, L / 2, ROCKP, mul(col, shade), top=False)
+                b.face([f(u0, cuts[k + 1], -L / 2), f(u1, cuts[k + 1], -L / 2), f(u1, cuts[k + 1], L / 2),
+                        f(u0, cuts[k + 1], L / 2)], PAINT, mul((0.36, 0.5, 0.26), rng.uniform(0.9, 1.08)), d=(0, 1, 0))
+    def xw(z):
+        return -118 + 7 * math.sin(z / 37) + 4 * math.sin(z / 13)
+
+    def xe(z):
+        return 186 + 6 * math.sin(z / 29) + 4 * math.sin(z / 11)
+    zs = list(range(-244, 250, 34))
+    cliff([(xw(z), z) for z in zs], (-56, 0), layers=(0.42, 0.74))
+    cliff([(xe(z), z) for z in zs], (56, 0), layers=(0.5,))
+    cliff([(x, -250 + 6 * math.sin(x / 23)) for x in range(-118, 190, 34)], (0, -56), layers=(0.4, 0.72))
+
+    # The falls: from the valley head into the river's pool, from the west wall, and behind the house.
+    for (x, z, w, out) in ((xr(-252) + 6, -248, 18, (0, 1)), (max(xw(-122), xw(-102), xw(-136)) + 1, -120, 11, (1, 0)),
+                           (max(xw(126), xw(112), xw(140)) + 1, 126, 9, (1, 0)),
+                           (min(xe(-40), xe(-30), xe(-54)) - 1, -40, 10, (-1, 0)),
+                           (min(xe(78), xe(70), xe(90)) - 1, 78, 7, (-1, 0))):
+        top = ground(x - out[0] * 30, z - out[1] * 30) + 1.2
+        bottom = ground(x + out[0] * 14, z + out[1] * 14) + 0.4
+        fall(b, (x, top, z), bottom, w, out)
+        ribbon(b, [(x - out[0] * k, z - out[1] * k + 6 * math.sin(k / 9)) for k in range(40, 150, 10)], w * 0.6, ground,
+               PAINT, (0.42, 0.64, 0.8), lift=0.6)
+    river = [(xr(z), z) for z in range(-246, 321, 12)]
+    ribbon(b, river, 16, ground, PAINT, (0.36, 0.58, 0.74), lift=0.5)
+    # A stream down through the terraces, falling over each terrace wall.
+    for (x0, x1, top), (zst) in zip(TER, (-40, -40, -40)):
+        ribbon(b, [(x1, zst), (x0, zst)], 4, lambda x, z, t=top: t - LIFT, PAINT, (0.42, 0.64, 0.8), lift=0.45)
+    for x0, x1, top in TER[1:]:
+        lower = [t for a, c, t in TER if c == x0][0]
+        fall(b, (x0, top, -40), lower, 4, (-1, 0))
+
+    # The terraces: garden tops and white retaining walls, stairs between them.
+    w = (0.97, 0.96, 0.91)
+    for (x0, x1, top), zr in zip(TER, (112, 98, 88)):
+        b.face([(x0, top, -zr), (x1, top, -zr), (x1, top, zr), (x0, top, zr)], PAINT, (0.44, 0.6, 0.3), d=(0, 1, 0))
+        obox(b, Frame(0, 0, 0, 0), x0 - 2.5, x0 + 0.5, ground(x0 - 6, 0) - 8, top + 1.4, -zr, zr, WHITE, mul(w, 0.94))
+        for sz in (-1, 1):
+            obox(b, Frame(0, 0, 0, 0), x0, x1, ground(x0, sz * (zr + 8)) - 8, top + 0.6, sz * zr - 1.2, sz * zr + 1.2,
+                 WHITE, mul(w, 0.9))
+        lower = ground(x0 - 8, -58)
+        for k in range(int((top - lower) / 1.6)):
+            obox(b, Frame(x0 - 3 - k * 1.8, 0, -58, 0), -0.9, 0.9, lower - 2, top - k * 1.6, -3.5, 3.5, WHITE, w)
+    # Elrond's house: the Hall of Fire and its wings on the upper terrace, a long range with a
+    # river-facing colonnade below, the east porch, a belvedere, garden courts.
+    roof = (0.56, 0.62, 0.7)
+    y3, y2 = TER[2][2], TER[1][2]
+    for x, z, wd, dp, h, yb in ((136, -4, 34, 62, 18, y3), (130, -66, 30, 26, 14, y3), (130, 58, 30, 30, 14, y3),
+                                (164, -34, 14, 22, 11, y3), (164, 28, 14, 24, 11, y3), (72, 0, 22, 96, 13, y2),
+                                (78, -80, 22, 22, 11, y2), (76, 76, 20, 26, 11, y2)):
+        f = Frame(x, yb, z, 0)
+        house2(b, f, wd, dp, h, 28, WHITE, SLATE, mul(w, rng.uniform(0.95, 1.0)), mul(roof, rng.uniform(0.94, 1.06)),
+               hipped=True, over=1.6)
+        for u in (-wd / 2 - 0.25, wd / 2 + 0.25):                                   # long windows in rows
+            for k in range(max(2, int(dp / 9))):
+                zz = -dp / 2 + (k + 0.5) * dp / max(2, int(dp / 9))
+                obox(b, f, u - 0.3, u + 0.3, h * 0.35, h * 0.8, zz - 1.6, zz + 1.6, PAINT, (0.24, 0.27, 0.32), top=False)
+    for k in range(12):                                                             # colonnade toward the river
+        z = -44 + k * 8
+        obox(b, Frame(56, y2, z, 0), -0.8, 0.8, 0, 9, -0.8, 0.8, WHITE, w)
+    b.face([(54.5, y2 + 9, -46), (54.5, y2 + 9, 46), (60, y2 + 11.5, 46), (60, y2 + 11.5, -46)], SLATE, roof,
+           d=(-0.3, 1, 0))
+    for k in range(5):                                                              # the east porch
+        obox(b, Frame(152, y3, -16 + k * 8, 0), -0.8, 0.8, 0, 8, -0.8, 0.8, WHITE, w)
+    tower(b, 102, -52, 5.5, y3 - 3, 34, WHITE, SLATE, w, roof, n=8, roof_h=16)
+    for (x0, x1, top), zr in zip(TER, (112, 98, 88)):                             # garden avenues and walks
+        b.face([(x0 + 3, top + 0.25, -zr + 4), (x0 + 6, top + 0.25, -zr + 4), (x0 + 6, top + 0.25, zr - 4),
+                (x0 + 3, top + 0.25, zr - 4)], PAINT, (0.86, 0.84, 0.76), d=(0, 1, 0))
+        for k in range(7 if x0 > 0 else 0):
+            z = -zr + 14 + k * (2 * zr - 28) / 6
+            if abs(z + 58) > 10 and abs(z + 40) > 8 and abs(z + 52) > 9:
+                tree(b, x0 + 10, top, z, rng.uniform(9, 12), rng.uniform(3.4, 4.4), rng.choice(GREENS), kind="tall")
+    # The narrow stone bridge without a parapet: a single arch over the river.
+    zb = 40
+    xa, xb = xr(zb) - 26, -14
+    ya, yb2 = ground(xa, zb) + 0.5, TER[0][2]
+    pts = []
+    for k in range(9):
+        t = k / 8
+        x = xa + (xb - xa) * t
+        pts.append((x, ya + (yb2 - ya) * t + 8 * math.sin(math.pi * t), zb))
+    for p0, p1 in zip(pts[:-1], pts[1:]):
+        beam(b, p0, p1, 2.2, WHITE, (0.9, 0.89, 0.85))
+    ribbon(b, [(xa, zb)] + [(xa - 30 - 4 * k, zb + 26 * k + 8 * math.sin(k)) for k in range(1, 11)], 5, ground, PAINT,
+           (0.66, 0.6, 0.48), lift=0.4)
+    # Trees: pines on the heights, beeches and oaks in the valley and the gardens.
+    placed = 0
+    for _ in range(400):
+        if placed >= 78:
+            break
+        x, z = rng.uniform(-300, 300), rng.uniform(-300, 300)
         y = ground(x, z)
-        if abs(x + 30) < 16:
+        if abs(x - xr(z)) < 18:
             continue
-        kind = "cone" if y > 90 or rng.random() < 0.45 else "round"
+        if -16 < x < 182 and -114 < z < 114 and not (-8 < x < 34 and rng.random() < 0.6):
+            continue                                                                # only the high garden
+        if -125 < x < -100 or 176 < x < 196:
+            continue
+        high = y > 90
+        if high and rng.random() < 0.3:
+            continue
+        kind = "cone" if high else rng.choice(["round", "round", "tall"])
         col = rng.choice(CONIFER) if kind == "cone" else rng.choice(GREENS)
-        tree(b, x, y, z, rng.uniform(18, 28), rng.uniform(6, 10), col, kind=kind)
+        tree(b, x, y + LIFT, z, rng.uniform(18, 26), rng.uniform(6, 9), col, kind=kind)
+        placed += 1
     return b, (640, 640), 190
 
 
+def mallorn(b, x, y, z, h, rng, flets=(0.34, 0.5), stair=True, great=False, crown=0.0):
+    """A mallorn: a tall smooth silver-grey trunk, golden leaves in wide tiers, white flets in
+    its branches and a white stair winding up to them."""
+    tr = h * (0.062 if great else 0.05)
+    bark = (0.8, 0.8, 0.78)
+    cyl(b, x, z, tr, y - 4, y + h * 0.42, 8, PAINT, bark, top=False)
+    cyl(b, x, z, tr * 0.68, y + h * 0.42, y + h * 0.8, 7, PAINT, mul(bark, 1.03), top=False)
+    for k in range(4):                                                     # boughs under the first flet
+        a = k * math.pi / 2 + rng.uniform(-0.3, 0.3)
+        beam(b, (x, y + h * 0.3, z), (x + h * 0.16 * math.cos(a), y + h * 0.4, z + h * 0.16 * math.sin(a)), tr * 0.25,
+             PAINT, bark)
+    golds = [(1.0, 0.74, 0.18), (0.98, 0.66, 0.12), (1.0, 0.82, 0.28), (0.88, 0.76, 0.22), (1.0, 0.7, 0.22)]
+    for k, (fy, fr, sq) in enumerate(((0.56, 0.3, 0.34), (0.7, 0.25, 0.36), (0.84, 0.18, 0.42), (0.95, 0.1, 0.6))):
+        ox, oz = rng.uniform(-0.05, 0.05) * h, rng.uniform(-0.05, 0.05) * h
+        ico(b, (x + ox, y + h * (fy + crown * (1 - 0.5 * k / 3)), z + oz), h * fr * rng.uniform(0.88, 1.08), PAINT,
+            mul(rng.choice(golds), 0.92 + 0.05 * k), squash=(1, sq, 1), sub=1 if k == 0 else 0, jitter=0.2)
+    for k in range(2):                                                     # side clusters on the long boughs
+        a = rng.uniform(0, math.tau)
+        ico(b, (x + h * 0.2 * math.cos(a), y + h * (0.64 + crown + 0.06 * k), z + h * 0.2 * math.sin(a)), h * 0.12, PAINT,
+            rng.choice(golds), squash=(1, 0.6, 1), jitter=0.2)
+    for i, fl in enumerate(flets):                                         # white flets
+        fy = y + h * fl
+        fr = tr + h * (0.09 - 0.015 * i)
+        prism(b, circle(x, z, fr, 12, phase=0.2 * i), fy - 0.9, fy, WHITE, (0.98, 0.97, 0.94))
+        for k in range(0, 12, 2 if great else 3):                          # a light rail
+            px_, pz_ = P(math.tau * k / 12 + 0.2 * i, fr - 0.5, x, z)
+            obox(b, Frame(px_, fy, pz_, math.tau * k / 12), -0.25, 0.25, 0, 1.6, -0.25, 0.25, WHITE, (0.98, 0.97, 0.94),
+                 top=False)
+    if stair:
+        top = y + h * flets[0]
+        n = int((top - y) / 4.0)
+        for k in range(n):
+            a = k * 0.7
+            sx, sz = P(a, tr + 2.4, x, z)
+            obox(b, Frame(sx, y + k * 4.0, sz, a), -1.6, 1.6, 0, 0.6, -1.2, 1.2, WHITE, (0.98, 0.97, 0.94))
+
+
 def caras_galadhon():
-    """FR II-7: a green hill thronged with mallorn-trees, ringed by a fosse and a green wall;
-    grey trunks, golden leaves, white flets; the greatest tree and its high hall."""
+    """FR II-7: beyond a deep fosse and a white bridge, a green wall encircling a green hill
+    thronged with mallorn-trees taller than any in the land, standing like living towers, with
+    many-tiered branches; the gates where the ends of the wall overlap; white paths and stairs
+    up to flets on many levels; on the hill-top a lawn with a fountain in a silver basin, and on
+    its south side the mightiest tree, a wide white ladder beside it, the high flet and the hall."""
     b = B(705)
     rng = b.rng
+    RW, RF = 282, 302                                                        # the green wall, the fosse
 
     def hill(x, z):
         r = math.hypot(x, z)
-        y = 34 * (1 - smooth(0, 270, r) ** 1.3)
-        y += 9 * math.exp(-((r - 282) / 7) ** 2)                 # the green wall
-        y -= 8 * math.exp(-((r - 300) / 8) ** 2)                 # the fosse
+        y = 52 * (1 - smooth(20, 268, r) ** 1.25)
+        y += 12 * math.exp(-((r - RW) / 8) ** 2)                             # the green wall's bank
+        y -= 11 * math.exp(-((r - RF) / 8) ** 2)                             # the fosse
         return y + 1.5 * fbm(x, z, 50) - 1
 
     def paint(x, z, y, nrm):
         r = math.hypot(x, z)
-        if 274 < r < 290:
-            return TURF, (0.62, 0.82, 0.55)
-        v = 0.92 + 0.12 * fbm(x, z, 40)
-        return TURF, (v * 0.95, v * 1.05, v * 0.85)
-    radial(b, 0, 0, 318, 16, 48, hill, paint)
-    # A white bridge across the fosse to the gate.
-    obox(b, Frame(0, hill(0, 300) + 2, 300, 0), -6, 6, -2, 1.5, -20, 20, WHITE, (0.97, 0.97, 0.94))
-    gold_c = [(0.94, 0.75, 0.3), (0.98, 0.82, 0.36), (0.9, 0.68, 0.25), (1.0, 0.86, 0.45)]
-    trunk = (0.72, 0.72, 0.7)
-    trees = [(0, -10, 130, True)]
-    for _ in range(26):
-        for _ in range(40):
-            r, th = rng.uniform(60, 250), rng.uniform(-math.pi, math.pi)
-            x, z = P(th, r)
-            if all(math.hypot(x - t[0], z - t[1]) > 50 for t in trees):
-                trees.append((x, z, rng.uniform(90, 120), False))
-                break
-    for x, z, h, great in trees:
+        if r < 34:
+            return GRASSP, (1.05, 1.08, 0.9)                                  # the lawn
+        if RF - 7 < r < RF + 7:
+            return GRASSP, (0.6, 0.7, 0.55)
+        v = 0.9 + 0.12 * fbm(x, z, 40)
+        return GRASSP, (v * 0.95, v * 1.02, v * 0.85)
+    radial(b, 0, 0, 330, 18, 56, hill, paint)
+    # The green wall, its two ends overlapping at the gate; the white bridge over the fosse.
+    wy = hill(0, RW) - 6
+    ring_wall(b, 0, 0, RW, 0.16, math.tau - 0.02, wy, wy + 20, 10, GRASSP, (0.75, 0.88, 0.62), seg=16,
+              inner_y0=wy + 8, inner_col=(0.66, 0.8, 0.56))
+    ring_wall(b, 0, 0, RW + 16, -0.24, 0.1, wy - 2, wy + 20, 10, GRASSP, (0.75, 0.88, 0.62), seg=16,
+              inner_y0=wy + 6, inner_col=(0.66, 0.8, 0.56))
+    bx, bz = P(0.13, RF)
+    bridge = Frame(bx, 0, bz, 0.13)
+    for k in range(8):
+        t0, t1 = k / 8, (k + 1) / 8
+        p0 = bridge(0, hill(*P(0.13, RF - 22)) + 2.2 + 3 * math.sin(math.pi * t0), -22 + 44 * t0)
+        p1 = bridge(0, hill(*P(0.13, RF - 22)) + 2.2 + 3 * math.sin(math.pi * t1), -22 + 44 * t1)
+        beam(b, p0, p1, 3.4, WHITE, (0.97, 0.97, 0.94))
+    # The white paved way up through the overlapping gate to the lawn; a fountain in a silver basin.
+    way = [P(0.13, RF + 26), P(0.13, RF - 26), P(0.04, RW + 8), P(-0.1, RW), P(-0.16, RW - 14), P(-0.02, 230),
+           P(0.25, 180), P(0.35, 130), P(0.18, 90), P(0.0, 52), P(0.0, 36)]
+    ribbon(b, way, 6, hill, WHITE, (0.96, 0.95, 0.9), lift=0.3, step=6)
+    wayd = [(ax + (ex - ax) * t / 6, az + (ez - az) * t / 6) for (ax, az), (ex, ez) in zip(way[:-1], way[1:])
+            for t in range(6)]
+    fy = hill(0, 0)
+    cyl(b, 0, -8, 7, fy - 1, fy + 2.4, 14, WHITE, (0.9, 0.92, 0.95), top=False)
+    b.face([(x, fy + 2.0, z) for x, z in circle(0, -8, 6.4, 14)], PAINT, (0.6, 0.76, 0.9), d=(0, 1, 0))
+    # The mallorns: few and very great, standing like towers; flets on many levels.
+    trees = [(0.0, 64.0, 190.0)]
+    for _ in range(600):
+        if len(trees) >= 15:
+            break
+        r, th = rng.uniform(70, 250), rng.uniform(-math.pi, math.pi)
+        x, z = P(th, r)
+        if min(math.hypot(x - px, z - pz) for px, pz in wayd) < 24:
+            continue
+        if all(math.hypot(x - t[0], z - t[1]) > 74 for t in trees):
+            trees.append((x, z, rng.uniform(118, 148)))
+    for i, (x, z, h) in enumerate(trees):
         y = hill(x, z)
-        tr = 8.5 if great else rng.uniform(4.5, 6)
-        cyl(b, x, z, tr, y - 4, y + h * 0.72, 7, PAINT, trunk, top=False)
-        cyl(b, x, z, tr * 0.6, y + h * 0.72, y + h * 0.9, 6, PAINT, trunk, top=False)
-        for k in range(4 if great else 3):
-            ang = rng.uniform(0, math.tau)
-            off = h * 0.12
-            cy = y + h * rng.uniform(0.66, 0.9)
-            ico(b, (x + off * math.cos(ang), cy, z + off * math.sin(ang)), h * (0.21 if not great else 0.24), PAINT,
-                rng.choice(gold_c), squash=(1, 0.72, 1), sub=1)
-        flets = (0.36, 0.5, 0.62) if great else ((0.48,) if rng.random() < 0.6 else (0.38, 0.56))
-        for fl in flets:
-            fy = y + h * fl
-            fr = tr + (13 if great else 8)
-            cyl(b, x, z, fr, fy - 0.8, fy, 10, WHITE, (0.98, 0.97, 0.93))
-        if great:
-            fy = y + h * 0.7
-            gable(b, Frame(x + 4, fy, z, 0.4), 12, 16, 6, 35, WHITE, WHITE, (0.98, 0.97, 0.93), (0.9, 0.9, 0.86), base=0)
-    # A white stair winding up the greatest tree.
-    x, z, h, _ = trees[0]
+        if i == 0:
+            mallorn(b, x, y, z, h, rng, flets=(0.22, 0.34, 0.48), stair=False, great=True, crown=0.09)
+        else:
+            mallorn(b, x, y, z, h, rng, flets=(0.3, 0.44) if rng.random() < 0.6 else (0.26, 0.38, 0.5))
+    # The mightiest tree: the wide white ladder to its first flet, the hall on the high flet.
+    x, z, h = trees[0]
     y = hill(x, z)
-    for k in range(18):
-        a = k * 0.9
-        obox(b, Frame(x + 8 * math.cos(a), y + 2 + k * h * 0.021, z + 8 * math.sin(a), a), -1.4, 1.4, 0, 0.5, -2.2, 2.2,
-             WHITE, (0.98, 0.97, 0.93))
-    return b, (636, 636), 140
+    tr = h * 0.062
+    for s in (-1, 1):
+        beam(b, (x + s * 3.2, y, z - tr - 2), (x + s * 3.2, y + h * 0.22, z - tr - 0.6), 0.6, WHITE, (0.98, 0.97, 0.94))
+    for k in range(int(h * 0.22 / 4)):
+        obox(b, Frame(x, y + 2 + k * 4, z - tr - 1.6, 0), -3.2, 3.2, -0.3, 0.3, -0.4, 0.4, WHITE, (0.98, 0.97, 0.94),
+             top=False)
+    hy = y + h * 0.48
+    house2(b, Frame(x + 3, hy, z + 2, 0.3), 16, 22, 7, 32, WHITE, WHITE, (0.98, 0.97, 0.93), (0.9, 0.92, 0.86),
+           base=0, hipped=True)
+    return b, (660, 660), 200
 
 
 def grey_havens():
@@ -965,88 +1469,169 @@ def grey_havens():
     return b, (520, 520), 50
 
 
+def hobbit_hole(b, x, z, yaw, yb, w, door_r, door_col, wins, garden=True, rng=None):
+    """A hobbit-hole: a whitewashed face cut into the hillside with a perfectly round door
+    (brass knob in the middle) and deep-set round windows; flower beds and a hedge before it.
+    wins: list of window offsets (local x) on the face."""
+    f = Frame(x, yb, z, yaw)
+    h = door_r * 2 + 3.2
+    obox(b, f, -w / 2, w / 2, -3, h, -6, 0.6, PAINT, (0.93, 0.9, 0.82), top=False)          # the face, into the hill
+    ico(b, f(0, h * 0.25, -w * 0.42), w * 0.56, GRASSP, (0.95, 1.0, 0.9), squash=(1, 0.62, 0.78), jitter=0.06)  # turf
+    ring = [f(door_r * 1.22 * math.cos(a), 0.4 + door_r + door_r * 1.22 * math.sin(a), 0.7) for a in
+            [math.tau * k / 14 for k in range(14)]]
+    b.face(ring, TIMBER, (0.72, 0.55, 0.38), d=f(0, 0, 1) - f(0, 0, 0))
+    door = [f(door_r * math.cos(a), 0.4 + door_r + door_r * math.sin(a), 0.85) for a in
+            [math.tau * k / 14 for k in range(14)]]
+    b.face(door, PAINT, door_col, d=f(0, 0, 1) - f(0, 0, 0))
+    kr = max(0.35, door_r * 0.12)
+    b.face([f(-kr, 0.4 + door_r - kr, 0.95), f(kr, 0.4 + door_r - kr, 0.95), f(kr, 0.4 + door_r + kr, 0.95),
+            f(-kr, 0.4 + door_r + kr, 0.95)], PAINT, (1.0, 0.86, 0.3), d=f(0, 0, 1) - f(0, 0, 0))     # brass knob
+    wr = door_r * 0.55
+    for wx in wins:
+        win = [f(wx + wr * 1.2 * math.cos(a), 0.4 + door_r * 1.15 + wr * 1.2 * math.sin(a), 0.7) for a in
+               [math.tau * k / 10 for k in range(10)]]
+        b.face(win, TIMBER, (0.7, 0.54, 0.38), d=f(0, 0, 1) - f(0, 0, 0))
+        win = [f(wx + wr * math.cos(a), 0.4 + door_r * 1.15 + wr * math.sin(a), 0.85) for a in
+               [math.tau * k / 10 for k in range(10)]]
+        b.face(win, PAINT, (0.98, 0.86, 0.5), d=f(0, 0, 1) - f(0, 0, 0))
+    if garden:
+        cols = [(0.95, 0.3, 0.32), (1.0, 0.85, 0.3), (0.7, 0.42, 0.85), (1.0, 1.0, 0.95), (1.0, 0.55, 0.25)]
+        d = 10 + w * 0.2
+        b.face([f(-1.6, 0.35, 0.8), f(1.6, 0.35, 0.8), f(1.6, 0.35, d), f(-1.6, 0.35, d)], PAINT, (0.8, 0.72, 0.56),
+               d=(0, 1, 0))                                                                         # the path
+        for s in (-1, 1):
+            for k in range(2):
+                c = rng.choice(cols)
+                u0 = s * (2.6 + k * (w / 4))
+                u1 = u0 + s * (w / 4 - 1)
+                b.face([f(u0, 0.4, 2.5), f(u1, 0.4, 2.5), f(u1, 0.4, d - 2), f(u0, 0.4, d - 2)], PAINT, c, d=(0, 1, 0))
+            obox(b, f, s * 2.2, s * (w / 2 + 2), -1, 2.2, d, d + 1.8, PAINT, (0.3, 0.46, 0.22))       # hedge
+    return f
+
+
 def hobbiton():
-    """FR I-1: the Hill with Bag End under it (round green door, garden), the hobbit-holes
-    of Bagshot Row, gardens and hedges, the mill by the Pool, the Party Field's great tree."""
+    """FR I-1, Hobbit ch. 1, Prologue: the Hill with Bag End under its brow, the perfectly round
+    green door with a brass knob in the middle and deep-set round windows on the left-hand side
+    looking over the garden and the meadows sloping to the Water; the holes of Bagshot Row below;
+    the Party Field with the Party Tree (RotK VI-9); the mill by the Water and the bridge; long low
+    thatched houses with round windows; gardens, hedges and fields."""
     b = B(707)
     rng = b.rng
+    HC = (0, -70)
 
     def bell(r):
-        return 46 * math.exp(-(r / 88) ** 2)
+        return 72 * math.exp(-(r / 92) ** 2)
+
+    def wz(x):                                                       # the Water's course
+        return 170 + 12 * math.sin(x / 60) + 5 * math.sin(x / 23)
+
+    BE = (0, -14)                                                    # Bag End's door
+    be_y = bell(math.hypot(BE[0] - HC[0], BE[1] - HC[1]))
 
     def hill(x, z):
-        r = math.hypot(x, z + 20)
-        y = bell(r) + 1.2 * fbm(x, z, 30)
-        if -30 < x < 30 and 12 < z < 32:
-            y = max(y, bell(34))                                 # Bag End's garden terrace
+        r = math.hypot(x - HC[0], z - HC[1])
+        y = bell(r) + 0.9 * fbm(x, z, 30)
+        if -34 < x < 34 and BE[1] - 2 < z < BE[1] + 30:                 # Bag End's garden, levelled
+            t = smooth(34, 25, abs(x)) * smooth(BE[1] + 30, BE[1] + 20, z)
+            y = y + (be_y - 1.2 - y) * t
+        y -= 4.5 * math.exp(-((z - wz(x)) / 7) ** 2)
         return y - 0.6
 
     def paint(x, z, y, nrm):
+        if abs(z - wz(x)) < 6:
+            return PAINT, (0.36, 0.56, 0.68)
         v = 0.95 + 0.12 * fbm(x, z, 25)
-        if 150 < z < 190 and -170 < x < -60:
-            return TURF, (0.7, 0.85, 1.05)
-        return TURF, (v, v * 1.04, v * 0.9)
-    field(b, -230, 230, -220, 230, 34, 34, hill, paint)
-    # Round doors and windows set into the hill's flanks.
-    doors = [(0, 13, 1.25, (0.18, 0.42, 0.2))]                    # Bag End: the round green door
-    for th in (-1.25, -0.95, -0.65, -0.35, 0.35, 0.65, 0.95, 1.25, 1.9, -1.9, 2.4, -2.4):
-        doors.append((th, None, 0.75, rng.choice([(0.6, 0.18, 0.12), (0.85, 0.7, 0.2), (0.2, 0.32, 0.6), (0.2, 0.45, 0.25)])))
-    for th, rr, sc, col in doors:
-        if rr is None:
-            x, z = P(th, 66, 0, -20)
-        else:
-            x, z = 0, rr
-            th = 0.0
-        y = hill(*P(th, math.hypot(x, z + 20) + 4, 0, -20)) - 0.5
-        f = Frame(x, y, z, th)
-        rad = 2.6 * sc * 2.2
-        ring = [f(rad * math.cos(a), rad + rad * math.sin(a), 0.5) for a in [math.tau * k / 14 for k in range(14)]]
-        b.face(ring, PAINT, col, away=f(0, rad, -3))
-        frame = [f(rad * 1.3 * math.cos(a), rad + rad * 1.3 * math.sin(a), 0.2) for a in [math.tau * k / 14 for k in range(14)]]
-        b.face(frame, TIMBER, (0.75, 0.6, 0.45), away=f(0, rad, -3))
-        for s in (-1, 1):
-            wx = s * rad * 2.4
-            win = [f(wx + rad * 0.55 * math.cos(a), rad * 1.2 + rad * 0.55 * math.sin(a), 0.5)
-                   for a in [math.tau * k / 10 for k in range(10)]]
-            b.face(win, PAINT, (0.95, 0.85, 0.5), away=f(0, rad, -3))
-        # Garden patch and a hedge in front of each door.
-        g = Frame(x, hill(x, z + 11) + LIFT + 0.3, z + 11, th)
-        b.face([g(-10, 0, -5), g(10, 0, -5), g(10, 0, 5), g(-10, 0, 5)], PAINT, rng.choice([(0.55, 0.62, 0.3), (0.75, 0.55, 0.6),
-                                                                                         (0.85, 0.8, 0.45)]), d=(0, 1, 0))
-        obox(b, g, -12, 12, -1, 2.6, 6, 8, TURF, (0.55, 0.72, 0.45))
-    # Bag End's garden terrace hedge and path.
-    ty = bell(34) - 0.6 + LIFT
-    obox(b, Frame(0, ty, 31, 0), -31, 31, -2, 2.4, 0, 1.6, TURF, (0.5, 0.68, 0.42))
-    for k in range(12):
-        z = 34 + k * 6
-        obox(b, Frame(0, hill(0, z) + LIFT - 0.3, z, 0), -2.4, 2.4, -1, 0.5, -3, 3, PAINT, (0.72, 0.62, 0.46))
-    # Hobbit houses on the lower ground, thatched, with round windows.
-    for x, z, yaw in ((-120, 90, 0.4), (-60, 140, 0.1), (60, 150, -0.2), (120, 100, -0.5), (150, 30, -1.2),
-                      (-150, 20, 1.1), (-30, 175, 0.0), (95, 185, -0.3), (175, 120, -0.8), (-180, 120, 0.7),
-                      (185, -40, -1.4), (-190, -60, 1.5)):
-        f = Frame(x, hill(x, z), z, yaw)
-        gable(b, f, 11, 15, 3.4, 52, PAINT, THATCH, (0.9, 0.84, 0.72), (1.05, 0.98, 0.84))
-        b.face([f(1.8 * math.cos(a), 1.8 + 1.4 * math.sin(a), 6.6) for a in [math.tau * k / 10 for k in range(10)]],
-               PAINT, (0.2, 0.45, 0.25), away=f(0, 2, 0))
-    # The mill by the Pool, with its wheel.
-    b.face([(x, 0.4, z) for x, z in circle(-115, 170, 36, 16)], PAINT, (0.36, 0.58, 0.7), d=(0, 1, 0))
-    mf = Frame(-62, hill(-62, 150), 150, -0.5)
-    gable(b, mf, 12, 16, 7, 45, TIMBER, THATCH, (0.8, 0.68, 0.55), (0.92, 0.86, 0.72))
-    wheel = Frame(*mf(-7.5, 0, 0), -0.5 + math.pi / 2)
-    b.face([wheel(4.5 * math.cos(a), 4 + 4.5 * math.sin(a), 0) for a in [math.tau * k / 12 for k in range(12)]],
-           TIMBER, (0.55, 0.42, 0.3), away=mf(0, 4, 0))
-    # The Party Field's great tree.
-    tree(b, 150, hill(150, -120), -120, 26, 13, (0.32, 0.5, 0.24))
-    for _ in range(26):
-        x, z = rng.uniform(-220, 220), rng.uniform(-210, 220)
-        if math.hypot(x, z + 20) < 130:
+        return GRASSP, (v, v * 1.02, v * 0.9)
+    field(b, -230, 230, -225, 225, 36, 36, hill, paint, jitter=0.25)
+    # The Water, the bridge, the mill and its wheel.
+    ribbon(b, [(x, wz(x)) for x in range(-230, 231, 10)], 13, hill, PAINT, (0.34, 0.56, 0.72), lift=0.3)
+    bx = 22
+    for k in range(6):
+        t0, t1 = k / 6, (k + 1) / 6
+        z0, z1 = wz(bx) - 14 + 28 * t0, wz(bx) - 14 + 28 * t1
+        beam(b, (bx, hill(bx, wz(bx) - 14) + 1.2 + 2.6 * math.sin(math.pi * t0), z0),
+             (bx, hill(bx, wz(bx) - 14) + 1.2 + 2.6 * math.sin(math.pi * t1), z1), 3.0, PAINT, (0.78, 0.74, 0.66))
+    mx, mz = -64, wz(-64) - 14
+    mf = Frame(mx, hill(mx, mz), mz, 0.08)
+    house2(b, mf, 15, 20, 8, 48, TIMBER, THATCH, (0.86, 0.72, 0.56), (0.98, 0.9, 0.76), base=-3)
+    wheel = Frame(*mf(0, 0, 13.5), math.pi / 2 + 0.08)
+    b.face([wheel(5.5 * math.cos(a), 5 + 5.5 * math.sin(a), 0) for a in [math.tau * k / 12 for k in range(12)]],
+           TIMBER, (0.5, 0.38, 0.27), d=(1, 0, 0))
+    b.face([wheel(5.5 * math.cos(a), 5 + 5.5 * math.sin(a), 0) for a in [math.tau * k / 12 for k in range(12)]],
+           TIMBER, (0.5, 0.38, 0.27), d=(-1, 0, 0))
+    # Lanes: from Bag End down the Hill past Bagshot Row to the bridge, and along the Water.
+    lane = [(0, BE[1] + 28), (0, 58), (8, 90), (16, 120), (22, 150)]
+    ribbon(b, lane, 4.5, hill, PAINT, (0.78, 0.68, 0.5), lift=0.3, step=4)
+    ribbon(b, [P(t / 10, 128, *HC) for t in range(-7, 8)], 4, hill, PAINT, (0.78, 0.68, 0.5), lift=0.3, step=4)  # the Row
+    ribbon(b, [(x, wz(x) - 20 + 4 * math.sin(x / 40)) for x in range(-220, 221, 10)], 4, hill, PAINT,
+           (0.78, 0.68, 0.5), lift=0.3)
+    # Bag End: the great round green door and the round windows on its left-hand side.
+    hobbit_hole(b, BE[0], BE[1], 0.0, be_y - 1.2, 48, 6.2, (0.16, 0.46, 0.22), (-13.0, -21.0), rng=rng)
+    # Bagshot Row and other holes on the Hill's flanks.
+    cols = [(0.62, 0.16, 0.12), (0.86, 0.68, 0.16), (0.16, 0.3, 0.6), (0.2, 0.45, 0.24), (0.5, 0.24, 0.5)]
+    for th, rr in ((-0.5, 108), (-0.3, 104), (-0.12, 110), (0.12, 106), (0.3, 110), (0.5, 104), (-0.85, 84),
+                   (0.85, 86), (-1.2, 76), (1.2, 78), (-1.6, 72), (1.6, 70), (-2.2, 74), (2.2, 72)):
+        x, z = P(th, rr, *HC)
+        if abs(x) < 40 and z < 22:
             continue
-        tree(b, x, hill(x, z), z, rng.uniform(9, 15), rng.uniform(4, 6), rng.choice(GREENS))
-    for k in range(10):                                         # hedgerows
-        a = rng.uniform(0, math.tau)
-        x, z = P(a, rng.uniform(150, 210))
-        obox(b, Frame(x, hill(x, z), z, a), -18, 18, -1, 2.6, -1.4, 1.4, TURF, (0.5, 0.66, 0.4))
-    return b, (460, 450), 40
+        yb = hill(*P(th, rr + 3, *HC)) - 0.4
+        hobbit_hole(b, x, z, th, yb, rng.uniform(19, 23), 3.6, rng.choice(cols),
+                    rng.choice([(-8.0,), (8.0,), (-8.0, 8.0)]), rng=rng)
+    # Long low thatched houses with round windows and doors along the lane and the Water.
+    for x, z, yaw in ((-46, 128, 0.15), (54, 118, -0.2), (-96, 120, 0.35), (90, 142, -0.1), (-130, 150, 0.0),
+                      (130, 120, -0.3), (64, 205, 0.1), (-30, 210, -0.05), (-110, 205, 0.2), (150, 198, -0.15),
+                      (-170, 110, 0.6), (172, 88, -0.6)):
+        y = hill(x, z)
+        f = Frame(x, y, z, yaw)
+        house2(b, f, 15, 26, 5.2, 50, PAINT, THATCH, (0.9, 0.84, 0.72), (1.0, 0.93, 0.8), base=-3)
+        for zc in (-8.0, 8.0):                                                              # round windows
+            b.face([f(7.6, 2.7 + 2.0 * math.sin(a), zc + 2.0 * math.cos(a)) for a in [math.tau * k / 8 for k in range(8)]],
+                   PAINT, (0.98, 0.86, 0.5), d=f(1, 0, 0) - f(0, 0, 0))
+        b.face([f(7.6, 2.3 + 2.3 * math.sin(a), 2.3 * math.cos(a)) for a in [math.tau * k / 10 for k in range(10)]],
+               PAINT, rng.choice(cols), d=f(1, 0, 0) - f(0, 0, 0))
+        g = Frame(*f(16, 0, 0), yaw)                                                       # a garden plot
+        b.face([g(-5, 0.4 + LIFT, -10), g(5, 0.4 + LIFT, -10), g(5, 0.4 + LIFT, 10), g(-5, 0.4 + LIFT, 10)], PAINT,
+               rng.choice([(0.95, 0.4, 0.35), (1.0, 0.85, 0.35), (0.75, 0.5, 0.85), (0.55, 0.72, 0.3)]), d=(0, 1, 0))
+    # The Party Field and the Party Tree, a broad tree standing alone.
+    px, pz = 112, 58
+    py = hill(px, pz)
+    cyl(b, px, pz, 4.0, py - 2, py + 22, 7, TIMBER, (0.5, 0.4, 0.3), top=False)
+    for k in range(7):
+        a = math.tau * k / 7
+        rr = 0 if k == 0 else 15
+        ico(b, (px + rr * math.cos(a), py + 31 + (6 if k == 0 else rng.uniform(-3, 3)), pz + rr * math.sin(a)),
+            17 if k == 0 else 13, PAINT, rng.choice([(0.34, 0.54, 0.24), (0.3, 0.5, 0.22), (0.4, 0.58, 0.28)]),
+            squash=(1, 0.75, 1), sub=1 if k == 0 else 0)
+    for s in (-1, 1):                                                                       # the field's hedges
+        obox(b, Frame(px + s * 42, hill(px + s * 42, pz), pz, 0), -1.4, 1.4, -1, 3, -34, 34, PAINT, (0.3, 0.46, 0.22))
+        obox(b, Frame(px, hill(px, pz + s * 34), pz + s * 34, 0), -42, 42, -1, 3, -1.4, 1.4, PAINT, (0.3, 0.46, 0.22))
+    # Fields beyond the Water: a patchwork of crops and pasture, with hedgerows.
+    crops = [(0.86, 0.74, 0.36), (0.64, 0.72, 0.3), (0.9, 0.82, 0.48), (0.5, 0.66, 0.3), (0.76, 0.6, 0.36)]
+    for i in range(6):
+        x0, x1 = -220 + i * 74, -220 + (i + 1) * 74 - 6
+        z0, z1 = 194 + (6 if i % 2 else 0), 222
+        q = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
+        b.face([(x, hill(x, z) + LIFT + 0.35, z) for x, z in q], PAINT, rng.choice(crops), d=(0, 1, 0))
+    for zz in (-150, -110):
+        for i in range(5):
+            x0 = -200 + i * 84
+            q = [(x0, zz), (x0 + 70, zz), (x0 + 70, zz + 34), (x0, zz + 34)]
+            if abs(x0 + 35) < 110:
+                continue
+            b.face([(x, hill(x, z) + LIFT + 0.35, z) for x, z in q], PAINT, rng.choice(crops), d=(0, 1, 0))
+    # Orchards and hedgerow trees.
+    n = 0
+    for _ in range(300):
+        if n >= 30:
+            break
+        x, z = rng.uniform(-220, 220), rng.uniform(-215, 215)
+        if abs(z - wz(x)) < 12 or math.hypot(x - px, z - pz) < 44 or (abs(x) < 40 and -30 < z < 160):
+            continue
+        if math.hypot(x - HC[0], z - HC[1]) < 70:
+            continue
+        tree(b, x, hill(x, z), z, rng.uniform(9, 14), rng.uniform(4, 6), rng.choice(GREENS))
+        n += 1
+    return b, (460, 450), 60
 
 
 def bree():
@@ -1110,61 +1695,127 @@ def bree():
 
 
 def lake_town():
-    """Hobbit ch. 10: a town on great piles in the lake, joined to the shore by a long wooden
-    bridge; a market-pool in the middle; the Master's great house."""
+    """Hobbit ch. 10 and 14: Esgaroth, built out on the lake on huge piles of forest trees in a
+    calm bay, joined to the shore by a great wooden bridge with a gate at the town's end; in the
+    middle the market-pool, a wide circle of quiet water ringed by tall piles bearing the greater
+    houses and by long wooden quays with steps and ladders down to the water; the Master's great
+    house; boats. Timber decks over canals, houses crowded together, piles everywhere."""
     b = B(709)
     rng = b.rng
-    deck_y = 2.2
-    W2, D2 = 140, 105
+    DY = 6.0                                                         # deck top
+    RP = 36.0                                                        # the market-pool
+    NS = 7
+    CAN = [math.tau * k / NS + 0.22 for k in range(NS)]              # radial canals between the quarters
+    WOOD, DARK = (0.78, 0.64, 0.5), (0.42, 0.33, 0.25)
 
-    def inside(x, z):
-        return (x / W2) ** 2 + (z / D2) ** 2 < 1 and not (abs(x) < 34 and abs(z) < 24)
-    for j in range(16):
-        for i in range(20):
-            x0, x1 = -W2 + 2 * W2 * i / 20, -W2 + 2 * W2 * (i + 1) / 20
-            z0, z1 = -D2 + 2 * D2 * j / 16, -D2 + 2 * D2 * (j + 1) / 16
-            if not inside((x0 + x1) / 2, (z0 + z1) / 2):
+    def r_out(th):
+        return 116 + 13 * math.sin(3 * th + 1.0) + 7 * math.sin(5 * th + 0.4)
+
+    def canal_dist(x, z):
+        best = 1e9
+        for c in CAN:
+            ux, uz = math.sin(c), math.cos(c)
+            t = x * ux + z * uz
+            if t > 0:
+                best = min(best, abs(x * uz - z * ux))
+        return best
+
+    # The quarters: timber decks on piles, a skirt of planking, piles along every edge.
+    for k in range(NS):
+        a0, a1 = CAN[k], CAN[(k + 1) % NS] + (math.tau if k == NS - 1 else 0)
+        inner = [P(a0 + 4.5 / RP + (a1 - a0 - 9 / RP) * i / 8, RP) for i in range(9)]
+        outer = []
+        for i in range(13):
+            th = a0 + 4.5 / 110 + (a1 - a0 - 9 / 110) * (12 - i) / 12
+            outer.append(P(th, r_out(th)))
+        poly = inner + outer
+        b.face([(x, DY, z) for x, z in poly], TIMBER, mul(WOOD, rng.uniform(0.92, 1.04)), d=(0, 1, 0))
+        n = len(poly)
+        cx = sum(p[0] for p in poly) / n
+        cz = sum(p[1] for p in poly) / n
+        for i in range(n):
+            p0, p1 = poly[i], poly[(i + 1) % n]
+            b.face([(p0[0], DY - 1.4, p0[1]), (p1[0], DY - 1.4, p1[1]), (p1[0], DY, p1[1]), (p0[0], DY, p0[1])], TIMBER,
+                   mul(WOOD, 0.8), away=(cx, DY, cz))
+            L = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+            for j in range(max(1, int(L / 6.5))):
+                t = (j + 0.5) / max(1, int(L / 6.5))
+                x, z = p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t
+                obox(b, Frame(x, 0, z, 0), -0.8, 0.8, -10, DY - 1.4, -0.8, 0.8, TIMBER, DARK, top=False)
+    # Walkways over the canals: at the quay ring and further out.
+    for c in CAN:
+        for r in (RP + 5, 78):
+            x, z = P(c, r)
+            obox(b, Frame(x, DY - 0.5, z, c + math.pi / 2), -2.2, 2.2, -0.6, 0.5, -6.5, 6.5, TIMBER, mul(WOOD, 0.95))
+            for s in (-1, 1):
+                obox(b, Frame(x, DY - 0.5, z, c + math.pi / 2), s * 2.2 - 0.25, s * 2.2 + 0.25, 0.5, 1.6, -6.5, 6.5,
+                     TIMBER, DARK, top=False)
+    # The quays round the pool: steps and ladders down to the water.
+    for k in range(14):
+        th = math.tau * (k + 0.5) / 14
+        if min(abs(math.atan2(math.sin(th - c), math.cos(th - c))) for c in CAN) * RP < 9:
+            continue
+        x, z = P(th, RP - 2)
+        f = Frame(x, 0, z, th)
+        for s in range(3):
+            obox(b, f, -2.4, 2.4, LIFT, DY - 1.5 - s * 1.6, -s * 1.6 - 1.6, -s * 1.6, TIMBER, mul(WOOD, 0.9))
+    # The greater houses on tall piles round the market-pool.
+    big = []
+    for k in range(NS):
+        th = (CAN[k] + CAN[(k + 1) % NS] + (math.tau if k == NS - 1 else 0)) / 2
+        if abs(math.atan2(math.sin(th - math.pi), math.cos(th - math.pi))) < 0.5:
+            continue                                                  # the Master's side
+        x, z = P(th, RP + 13)
+        big.append((x, z))
+        f = Frame(x, DY + 4, z, th)
+        for u, w in ((-6, -7), (6, -7), (-6, 7), (6, 7)):
+            obox(b, f, u - 0.9, u + 0.9, -(DY + 14), 0, w - 0.9, w + 0.9, TIMBER, DARK, top=False)
+        obox(b, f, -7.5, 7.5, -0.8, 0, -8.5, 8.5, TIMBER, mul(WOOD, 0.9))
+        house2(b, Frame(x, DY + 4, z, th + math.pi / 2), 13, 16, 7.5, 46, TIMBER, SLATE,
+               mul(WOOD, rng.uniform(0.9, 1.05)), (0.62, 0.54, 0.46), base=-0.5)
+    # The Master's great house on the landward side of the pool, its porch on the quay.
+    mx, mz = P(math.pi, RP + 22)
+    mf = Frame(mx, DY, mz, 0)
+    house2(b, mf, 30, 22, 11, 44, TIMBER, SLATE, (0.84, 0.7, 0.56), (0.56, 0.5, 0.46), base=-1)
+    house2(b, Frame(mx, DY + 11, mz - 2, math.pi / 2), 10, 16, 5, 48, TIMBER, SLATE, (0.84, 0.7, 0.56),
+           (0.6, 0.53, 0.48), base=0)
+    house2(b, Frame(mx, DY, mz + 14, math.pi / 2), 8, 18, 6, 30, TIMBER, SLATE, (0.84, 0.7, 0.56), (0.56, 0.5, 0.46),
+           base=-1)
+    # Houses crowded on the quarters, ridges along the lanes, thatch and shingles.
+    placed = [(mx, mz, 22)] + [(x, z, 13) for x, z in big]
+    for ring_r in (55, 68, 81, 94, 107, 120, 132):
+        th = rng.uniform(0, 0.3)
+        while th < math.tau:
+            w, d = rng.uniform(9, 12), rng.uniform(11, 16)
+            th += (w + rng.uniform(2.0, 4.0)) / ring_r
+            x, z = P(th, ring_r + rng.uniform(-1.5, 1.5))
+            if ring_r > r_out(th) - 8 or canal_dist(x, z) < 9.5:
                 continue
-            b.face([(x0, deck_y, z0), (x1, deck_y, z0), (x1, deck_y, z1), (x0, deck_y, z1)], TIMBER,
-                   mul((0.85, 0.75, 0.62), 0.9 + 0.15 * rng.random()), d=(0, 1, 0))
-    for k in range(64):                                               # piles round the edge
-        a = math.tau * k / 64
-        x, z = W2 * 0.985 * math.sin(a), D2 * 0.985 * math.cos(a)
-        cyl(b, x, z, 1.3, -10, deck_y + 1.2, 5, TIMBER, (0.45, 0.36, 0.28))
-    for x in (-34, 34):                                               # piles round the market-pool
-        for z in (-24, -8, 8, 24):
-            cyl(b, x, z, 1.1, -10, deck_y + 0.8, 5, TIMBER, (0.45, 0.36, 0.28))
-    # Houses packed on the deck; the Master's great house by the pool.
-    placed = []
-    for _ in range(400):
-        if len(placed) >= 72:
-            break
-        x, z = rng.uniform(-W2 + 12, W2 - 12), rng.uniform(-D2 + 12, D2 - 12)
-        if not inside(x, z) or (x / (W2 - 14)) ** 2 + (z / (D2 - 14)) ** 2 > 1:
-            continue
-        if abs(x) < 46 and abs(z) < 36:
-            continue
-        if any(abs(x - px) < 13 and abs(z - pz) < 13 for px, pz in placed):
-            continue
-        placed.append((x, z))
-        yaw = round(rng.uniform(-1, 1)) * math.pi / 2 + rng.uniform(-0.06, 0.06)
-        f = Frame(x, deck_y, z, yaw)
-        roof, rc = (THATCH, (0.92, 0.84, 0.66)) if rng.random() < 0.6 else (TIMBER, (0.6, 0.46, 0.34))
-        gable(b, f, rng.uniform(7, 10), rng.uniform(9, 13), rng.uniform(4, 7), rng.uniform(42, 52), TIMBER, roof,
-              mul((0.82, 0.68, 0.52), rng.uniform(0.85, 1.05)), rc, base=-1)
-    mf = Frame(0, deck_y, -40, 0)
-    gable(b, mf, 24, 18, 10, 40, TIMBER, SLATE, (0.85, 0.72, 0.58), (0.68, 0.7, 0.76), base=-1)
-    obox(b, Frame(0, deck_y, -40, 0), -3, 3, 10, 18, -3, 3, TIMBER, (0.8, 0.68, 0.55))
-    # The long bridge to the shore.
-    for k in range(40):
-        z = -D2 - 4 - k * 8
-        obox(b, Frame(0, deck_y, z, 0), -3.5, 3.5, -0.6, 0, -4, 4, TIMBER, (0.75, 0.62, 0.48))
+            if any(math.hypot(x - px, z - pz) < pr + 5.5 for px, pz, pr in placed):
+                continue
+            placed.append((x, z, 6))
+            thatch = rng.random() < 0.55
+            house2(b, Frame(x, DY, z, th + (0 if rng.random() < 0.7 else math.pi / 2)), w, d, rng.uniform(5.5, 9.0),
+                   rng.uniform(44, 54), TIMBER, THATCH if thatch else SLATE, mul(WOOD, rng.uniform(0.82, 1.06)),
+                   mul((0.98, 0.88, 0.7), rng.uniform(0.85, 1.05)) if thatch else
+                   mul((0.62, 0.52, 0.44), rng.uniform(0.85, 1.1)), base=-0.5)
+    # The great bridge to the shore, the gate at the town's end.
+    z0 = -r_out(math.pi) + 2
+    for k in range(42):                                                  # out to the shore, as long as v1's
+        z = z0 - 4 - k * 8
+        obox(b, Frame(0, DY - 0.6, z, 0), -4, 4, -0.8, 0, -4, 4, TIMBER, mul(WOOD, 0.92))
         if k % 2 == 0:
             for s in (-1, 1):
-                cyl(b, s * 3.2, z, 0.9, -10, deck_y, 4, TIMBER, (0.45, 0.36, 0.28))
-    for x, z, yaw in ((-60, 130, 0.3), (40, 140, -0.4), (110, 115, 0.9)):                       # boats
-        ship(b, x, -0.5, z, yaw, 14, hull_col=(0.55, 0.42, 0.3), sail_col=(0.85, 0.78, 0.62), mat=PAINT)
-    return b, (290, 540), 25
+                obox(b, Frame(s * 3.6, 0, z, 0), -0.8, 0.8, -10, DY - 1.4, -0.8, 0.8, TIMBER, DARK, top=False)
+    for s in (-1, 1):
+        obox(b, Frame(s * 8.5, DY, z0 - 6, 0), -3.5, 3.5, -1, 12, -3.5, 3.5, TIMBER, mul(WOOD, 0.85), top=False)
+        house2(b, Frame(s * 8.5, DY + 12, z0 - 6, 0), 7, 7, 0.2, 50, TIMBER, SLATE, WOOD, (0.6, 0.52, 0.46), base=0)
+    house2(b, Frame(0, DY + 8, z0 - 6, math.pi / 2), 6, 22, 3, 45, TIMBER, SLATE, WOOD, (0.6, 0.52, 0.46), base=0)
+    # Boats on the pool and about the town.
+    for x, z, yaw, L in ((10, 6, 0.6, 12), (-14, -8, 2.2, 10), (150, 40, 0.4, 16), (-120, 120, 1.0, 14),
+                         (60, 150, -0.3, 15), (-150, -30, 1.8, 13), (40, -150, 2.6, 12)):
+        ship(b, x, LIFT - 0.6, z, yaw, L, hull_col=(0.5, 0.38, 0.28), sail_col=(0.86, 0.8, 0.64), mat=PAINT)
+    return b, (360, 640), 30
 
 
 def dol_amroth():
@@ -1585,32 +2236,52 @@ def haven_gondor():
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
-     "RotK V-1: seven circles on the knee of Mindolluin, each with a wall and a gate set to and fro; the rock pier "
-     "dividing all circles but the first; the Citadel with the Court of the Fountain, the withered White Tree and the "
-     "white Tower of Ecthelion (fifty fathoms). Outer wall in darker stone. Original layout."),
+     "v2. RotK V-1: seven circles delved into the knee of Mindolluin, each wall with a gate set to and fro (staggered "
+     "south and north), round towers on the walls, the first wall's face black; the rock pier like a ship's keel "
+     "dividing every circle but the first, its top level with the Citadel and crowned with a battlement (drawn as "
+     "pale stepped strata); houses in rows on every terrace; the Citadel with the Court of the Fountain, the withered "
+     "White Tree, the Tower Hall and the white Tower of Ecthelion (fifty fathoms) with its silver pinnacle and the "
+     "Stewards' banner; Mindolluin's layered shoulder behind, snow above. Rock texture from CC0 Poly Haven "
+     "rock_face_03 (re-toned). Original layout."),
     ("edoras", edoras, "rohan", "city", "place/edoras",
-     "TT III-6: green hill, dike, high wall and thorny fence, houses, and on a green terrace the hall Meduseld, its roof "
-     "seemingly thatched with gold; golden door-posts, porch and stone stair. Original design."),
+     "v2. TT III-6: a green hill girdled by a dike, a mighty green wall and a thorny fence, the gate between timber "
+     "towers; a broad way paved with hewn stones winding up past many wooden houses in short flights of steps, a "
+     "stream in a stone channel beside it; at the crown a green terrace under a high platform, the spring and basin "
+     "at its foot, a high broad stair with stone seats at the top; Meduseld on the platform, its roof seeming "
+     "thatched with gold, gilded door-posts, carved gables. Terraced hill with house rows on the ledges. Grass from "
+     "CC0 ambientCG Grass004 (re-toned). Original design."),
     ("helms-deep", helms_deep, "rohan", "fortress", "place/helms-deep",
      "TT III-7: the Hornburg on a spur at the mouth of the gorge with a lofty tower, the Deeping Wall across the coomb "
      "with the Deeping-stream culvert, Helm's Dike further out. Original design."),
     ("rivendell", rivendell, "elf", "town", "place/rivendell",
-     "FR II-1: Elrond's house above the river in a deep valley: halls with many windows, terraces, balconies, slender "
-     "towers, falls and trees. Original design."),
+     "v2. FR II-1 'Many Meetings', Hobbit ch. 3 'A Short Rest': the Last Homely House in a deep hidden valley above "
+     "the Bruinen; halls with long windows and a colonnade on terraces stepping down to a high garden over the "
+     "river's steep bank, the east porch, a belvedere; layered valley walls with green ledges, falls from the walls "
+     "and the valley head, a stream falling over each terrace wall; pines on the heights; the narrow stone bridge "
+     "without a parapet. Rock texture from CC0 Poly Haven rock_face_03. Original design."),
     ("caras-galadhon", caras_galadhon, "elf", "city", "place/caras-galadhon",
-     "FR II-7: a hill of mallorn-trees (grey trunks, golden leaves) within a green wall and fosse; white flets; the "
-     "greatest tree with its hall and a white stair. Original design."),
+     "v2. FR II-7 'The Mirror of Galadriel': beyond a fosse and a white bridge a green wall whose ends overlap at the "
+     "gate, round a green hill thronged with mallorns standing like living towers: few and very great, silver-grey "
+     "trunks, golden leaves in many tiers, white flets on several levels with white stairs; a white paved way up to "
+     "the lawn and its fountain; on the lawn's south side the mightiest tree, a wide white ladder beside it, the high "
+     "flet and the hall. Grass from CC0 ambientCG Grass004. Original design."),
     ("grey-havens", grey_havens, "elf", "haven", "place/grey-havens",
      "RotK VI-9: white quays, halls and a tower at the Havens; white ships with swan prows waiting. Original design."),
     ("hobbiton", hobbiton, "hobbit", "village", "place/hobbiton",
-     "FR I-1: the Hill with Bag End (round green door, garden terrace), hobbit-holes with round doors and windows, "
-     "gardens and hedges, the mill by the Pool, the Party Field's great tree. Original design."),
+     "v2. Hobbit ch. 1, FR I-1, Prologue, RotK VI-9: the Hill with Bag End under its brow, the perfectly round green "
+     "door with a brass knob in the middle and deep-set round windows on the left-hand side over the garden; the "
+     "holes of Bagshot Row along their lane, coloured round doors, flower beds and hedges; the Party Field and the "
+     "Party Tree; long low thatched houses with round windows; the Water with the mill and its wheel and the bridge; "
+     "fields beyond. Grass from CC0 ambientCG Grass004. Original design."),
     ("bree", bree, "northmen", "town", "place/bree",
      "FR I-9: about a hundred stone houses on the hill's western side, a deep dike with a thick hedge round more than "
      "half a circle, gates on the Road, the three-storey Prancing Pony. Original design."),
     ("lake-town", lake_town, "northmen", "town", "place/lake-town",
-     "Hobbit ch. 10: a town on piles in the lake, a long wooden bridge to the shore, the market-pool in the middle and "
-     "the Master's great house; boats. Original design."),
+     "v2. Hobbit ch. 10 'A Warm Welcome', ch. 14: Esgaroth out on the lake on great piles of forest trees, quarters of "
+     "timber decking parted by canals and joined by walkways, piles along every edge; the market-pool in the middle, "
+     "ringed by the greater houses on tall piles and by quays with steps down to the water; the Master's great house; "
+     "the great wooden bridge to the shore with a gate at the town's end; boats. No water surface in the model: it "
+     "stands in the map's lake. Original design."),
     ("dol-amroth", dol_amroth, "gondor", "fortress", "place/dol-amroth",
      "RotK V-1, V-9: the Prince's castle on a promontory over the sea, white walls and towers, a haven with swan-prowed "
      "ships below. Original design."),

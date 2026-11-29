@@ -607,14 +607,18 @@ def drape_ribbon(b, path, width_fn, hfn, mat, lift=6.0, shade=1.0):
 
 # ============================================================ HERO PIECES
 def orthanc_isengard(M):
+    """TT III-8, III-10. Drawn ~1.6x the 500 ft of the text so the tower reads on the map."""
     b = A.Builder(201)
     rng = random.Random(201)
     R_in, R_out = 760.0, 820.0
     gate_a = math.pi / 2                        # the southern arch faces the front (+Z)
 
+    def top_at(a):
+        return 62 + 16 * nz(math.cos(a) * 3, math.sin(a) * 3, 1.0) + 8 * nz(a * 11, 0, 2.0)
+
     def wall_h(r, a):
         da = abs((a - gate_a + math.pi) % TAU - math.pi)
-        top = 58 + 16 * nz(math.cos(a) * 3, math.sin(a) * 3, 1.0) + 8 * nz(a * 11, 0, 2.0)
+        top = top_at(a)
         if da < 0.03:
             top = 0.4
         if r <= R_in - 6:
@@ -624,72 +628,128 @@ def orthanc_isengard(M):
         if r > R_out + 6:
             return top * (1 - (r - R_out - 6) / 64) ** 1.4 * 0.75          # outer talus of the rock
         return top
-    polar_field(b, 0, 0, [R_in - 6, R_in, R_in + 10, R_out - 12, R_out + 6, R_out + 30, R_out + 70], 200, wall_h,
+    polar_field(b, 0, 0, [R_in - 6, R_in, R_in + 10, R_out - 12, R_out + 6, R_out + 30, R_out + 70], 220, wall_h,
                 lambda c, n: "isengard_rock" if c.y > 1.0 else "pavement",
-                shade_fn=lambda c, n: (0.35 + 0.65 * min(c.y / 70, 1)) * (0.7 + 0.3 * max(n.y, 0)))
-    # the plain: paved disc, pitted with shafts (Saruman's delvings)
+                shade_fn=lambda c, n: (0.42 + 0.58 * min(c.y / 70, 1)) * (0.7 + 0.3 * max(n.y, 0)))
+    # Chambers and halls tunnelled into the inner face: countless windows and dark doors.
+    for row, (yw, hh, ww, step) in enumerate(((4.0, 8.0, 6.0, 46.0), (16.0, 5.0, 3.2, 30.0), (28.0, 5.0, 3.2, 30.0),
+                                              (40.0, 4.0, 3.0, 38.0))):
+        n_ = int(TAU * R_in / step)
+        for k in range(n_):
+            a = TAU * (k + 0.5 * (row % 2)) / n_
+            if abs((a - gate_a + math.pi) % TAU - math.pi) < 0.06:
+                continue
+            top = top_at(a)
+            if yw + hh > top - 6:
+                continue
+            ym = yw + hh / 2
+            r = R_in - 6 + 6 * (ym - 0.4) / (top - 0.4) - 0.7
+            ca, sa = math.cos(a), math.sin(a)
+            tx, tz = -sa * ww / 2, ca * ww / 2
+            cx, cz = r * ca, r * sa
+            b.face([(cx - tx, yw, cz - tz), (cx + tx, yw, cz + tz), (cx + tx, yw + hh, cz + tz), (cx - tx, yw + hh, cz - tz)],
+                   "shadow_iron", 0.12, d=(-ca, 0, -sa))
+    # The plain: dark hard flags, roads to the centre between lines of pillars joined by chains.
     polar_field(b, 0, 0, [0, 140, 420, R_in - 6], 72, lambda r, a: 0.4, lambda c, n: "pavement", skirt=None,
-                centre_h=0.4, shade_fn=lambda c, n: 0.72)
-    for k in range(18):
-        a, r = rng.uniform(0, TAU), rng.uniform(220, 680)
-        if min(abs((a - TAU * s / 8 - math.pi / 2 + math.pi) % TAU - math.pi) for s in range(8)) < 0.08:
-            continue
-        x, z = r * math.cos(a), r * math.sin(a)
-        prism(b, ngon(x, z, rng.uniform(9, 16), 10, rng.random()), 0.2, 2.2, "isengard_rock", 0.6,
-              top_mat="isengard_rock", top_shade=0.08)
+                centre_h=0.4, shade_fn=lambda c, n: 0.66)
     spokes = 8
     for s_ in range(spokes):
         a = TAU * s_ / spokes + math.pi / 2
         ca, sa = math.cos(a), math.sin(a)
-        obox(b, (400 * ca, 0.6, 400 * sa), (22, 0.6, 520), "pavement", 1.15, yaw=-a + math.pi / 2)
+        obox(b, (400 * ca, 0.6, 400 * sa), (24, 0.6, 520), "pavement", 1.2, yaw=-a + math.pi / 2)
         for side in (-1, 1):
-            for k in range(11):
-                rr = 150 + k * 54
-                px, pz = rr * ca - side * 15 * sa, rr * sa + side * 15 * ca
-                prism(b, ngon(px, pz, 2.6, 6), 0.4, 18.0, "shadow_iron", 0.95)
+            for k in range(12):
+                rr = 130 + k * 50
+                px, pz = rr * ca - side * 16 * sa, rr * sa + side * 16 * ca
+                marble = (k + s_) % 3 == 0
+                prism(b, ngon(px, pz, 2.8, 5, a), 0.4, 19.0, "pavement" if marble else "shadow_iron",
+                      1.5 if marble else 0.95)
                 if k:
-                    q = rr - 54
-                    qx, qz = q * ca - side * 15 * sa, q * sa + side * 15 * ca
-                    chain(b, (qx, 15.0, qz), (px, 15.0, pz), "shadow_iron", 0.5)
-    # the great arch in the southern wall
+                    q = rr - 50
+                    qx, qz = q * ca - side * 16 * sa, q * sa + side * 16 * ca
+                    chain(b, (qx, 16.0, qz), (px, 16.0, pz), "shadow_iron", 0.5)
+    # Shafts bored in the plain under low mounds and domes of stone; iron wheels; dark vents.
+    spots = []
+    for _ in range(400):
+        if len(spots) >= 26:
+            break
+        a, r = rng.uniform(0, TAU), rng.uniform(200, 700)
+        if min(abs((a - TAU * s / 8 - math.pi / 2 + math.pi) % TAU - math.pi) for s in range(8)) * r < 40:
+            continue
+        x, z = r * math.cos(a), r * math.sin(a)
+        if any(math.hypot(x - p, z - q) < 70 for p, q in spots):
+            continue
+        spots.append((x, z))
+        rad = rng.uniform(12, 22)
+        if len(spots) % 3:
+            dome(b, x, 0.2, z, rad, 2, 9, "isengard_rock", 0.55)
+            prism(b, ngon(x, z, rad * 0.28, 6, rng.random()), rad * 0.62, rad * 0.62 + 2.0, "shadow_iron", 0.3,
+                  top_shade=0.04)
+        else:
+            prism(b, ngon(x, z, rad, 10, rng.random()), 0.2, 2.6, "isengard_rock", 0.6, top=False)
+            prism(b, ngon(x, z, rad * 0.8, 10, rng.random()), 0.2, 0.6, "shadow_iron", 0.05)     # an open pit
+            if len(spots) % 2:                                                                  # a wheel over it
+                wn = 10
+                for i in range(wn):
+                    a0_, a1_ = TAU * i / wn, TAU * (i + 1) / wn
+                    tube(b, (x + rad * 0.7 * math.cos(a0_), 2 + rad * 0.7 * (1 + math.sin(a0_)), z),
+                         (x + rad * 0.7 * math.cos(a1_), 2 + rad * 0.7 * (1 + math.sin(a1_)), z), 1.2, 1.2, 4,
+                         "shadow_iron", 0.6, caps=False)
+    # The great arch in the southern wall: a long tunnel with iron doors at either end.
     gz = (R_in + R_out) / 2
-    for x0, x1 in ((-46, -16), (16, 46)):
-        prism(b, [(x0, gz - 40), (x1, gz - 40), (x1, gz + 40), (x0, gz + 40)], 0, 66, "isengard_rock", 0.7)
-    obox(b, (0, 52, gz), (34, 28, 80), "isengard_rock", 0.65)
-    obox(b, (0, 19, gz + 38), (30, 38, 3), "shadow_iron", 0.5)
-    # ORTHANC (drawn ~1.8x the 500 ft of the text so it reads on the map)
-    for k, (r, h) in enumerate([(70, 4), (60, 9), (50, 14)]):
-        prism(b, ngon(0, 0, r, 14, 0.1), 0, h, "orthanc_black", 0.7 + 0.08 * k)
-    for k in range(27):                                                     # the stair
-        obox(b, (0, 0.4 + k * 0.5, 70 - k * 0.8), (16, 0.5, 1.2), "orthanc_black", 0.8)
-    piers = [(14, 14), (-14, 14), (-14, -14), (14, -14)]
-    TOP = 232.0
+    for x0, x1 in ((-48, -17), (17, 48)):
+        prism(b, [(x0, gz - 40), (x1, gz - 40), (x1, gz + 40), (x0, gz + 40)], 0, 70, "isengard_rock", 0.7)
+    obox(b, (0, 54, gz), (36, 32, 80), "isengard_rock", 0.62)
+    for zz in (gz + 38.5, gz - 38.5):
+        obox(b, (0, 19, zz), (32, 38, 3), "shadow_iron", 0.5)
+    # ORTHANC: four many-sided piers welded into one, opening near the summit into horns with
+    # knife-edged pinnacles; between them a floor of polished stone; the stair of 27 steps.
+    for k, (r, h) in enumerate([(78, 4), (66, 9), (54, 14)]):
+        prism(b, ngon(0, 0, r, 16, 0.1), 0, h, "orthanc_black", 0.62 + 0.08 * k)
+    for k in range(27):
+        obox(b, (0, 0.5 + k * 0.5, 78 - k * 0.9), (18, 1.0, 1.4), "orthanc_black", 0.78)
+    H1, TOP = 206.0, 246.0
+    prism(b, ngon(0, 0, 25, 16, 0.2), 14, H1 + 14, "orthanc_black", 0.9, top=False)                 # the welded core
+    piers = [(16, 16), (-16, 16), (-16, -16), (16, -16)]
     for i, (px, pz) in enumerate(piers):
-        a0 = 0.2 + i * 0.7
-        prism(b, ngon(px, pz, 19, 9, a0), 14, TOP, "orthanc_black", 1.0, top=False,
-              poly_top=ngon(px * 0.9, pz * 0.9, 15, 9, a0))
+        a0 = 0.15 + i * 0.4
         out = Vector((px, 0, pz)).normalized()
-        segs = [(TOP, 15.0, 0.0), (TOP + 18, 11.5, 6.0), (TOP + 34, 8.0, 13.0), (TOP + 46, 4.5, 20.0)]
+        tang = Vector((-out.z, 0, out.x))
+        prism(b, ngon(px, pz, 21, 12, a0), 14, H1, "orthanc_black", 1.0, top=False,
+              poly_top=ngon(px * 0.94, pz * 0.94, 18, 12, a0))
+        segs = [(H1, 18.0, -1.0), (TOP, 15.0, 9.0), (TOP + 20, 11.0, 17.0), (TOP + 38, 7.5, 25.0), (TOP + 52, 4.6, 32.0)]
         for (ya, ra, oa), (yb, rb, ob) in zip(segs[:-1], segs[1:]):
-            prism(b, ngon(px * 0.9 + out.x * oa, pz * 0.9 + out.z * oa, ra, 9, a0), ya, yb, "orthanc_black", 1.0,
-                  top=False, poly_top=ngon(px * 0.9 + out.x * ob, pz * 0.9 + out.z * ob, rb, 9, a0))
-        pyramid(b, ngon(px * 0.9 + out.x * 20, pz * 0.9 + out.z * 20, 4.5, 9, a0), TOP + 46,
-                (px * 0.9 + out.x * 27, TOP + 70, pz * 0.9 + out.z * 27), "orthanc_black")
-    for k in range(8):                                                      # welded ridges
-        a = TAU * k / 8 + math.pi / 8
-        obox(b, (31 * math.cos(a), (14 + TOP) / 2, 31 * math.sin(a)), (3.5, TOP - 14, 8), "orthanc_black", 0.8,
-             yaw=-a + math.pi / 2)
-    prism(b, ngon(0, 0, 24, 14), TOP - 6, TOP - 1, "orthanc_black", 0.95)   # the platform between the horns
-    obox(b, (0, 40, 33), (12, 26, 2), "shadow_iron", 0.45)                  # the door
-    for k in range(6):                                                      # high windows
-        obox(b, (0, 80 + k * 24, 31.5), (4, 9, 1.0), "shadow_iron", 0.3)
-    b.dark_fn = lambda p: 0.72 + 0.28 * min(max(p.y, 0) / 300, 1) if abs(p.x) < 80 and abs(p.z) < 80 else 1.0
-    return b, [2 * (R_out + 70), 2 * (R_out + 70)], TOP + 70
+            prism(b, ngon(px * 0.94 + out.x * oa, pz * 0.94 + out.z * oa, ra, 12, a0), ya, yb, "orthanc_black",
+                  1.0 + 0.04 * (yb > TOP), top=False,
+                  poly_top=ngon(px * 0.94 + out.x * ob, pz * 0.94 + out.z * ob, rb, 12, a0))
+        cx_, cz_ = px * 0.94 + out.x * 32, pz * 0.94 + out.z * 32                                 # the knife-edged pinnacle
+        blade = [(cx_ + out.x * 6, cz_ + out.z * 6), (cx_ + tang.x * 2.2, cz_ + tang.z * 2.2),
+                 (cx_ - out.x * 6, cz_ - out.z * 6), (cx_ - tang.x * 2.2, cz_ - tang.z * 2.2)]
+        pyramid(b, blade, TOP + 52, (cx_ + out.x * 9, TOP + 92, cz_ + out.z * 9), "orthanc_black", 1.1)
+        b.face([(p[0], TOP + 52, p[1]) for p in ngon(px * 0.94 + out.x * 32, pz * 0.94 + out.z * 32, 4.6, 12, a0)],
+               "orthanc_black", 1.0, d=(0, 1, 0))
+        for f_ in range(3):                                                    # many-sided: knife ridges on each pier
+            a = math.atan2(out.z, out.x) + (f_ - 1) * 0.75
+            rx, rz = px + 20.5 * math.cos(a), pz + 20.5 * math.sin(a)
+            obox(b, (rx, (14 + H1) / 2, rz), (2.2, H1 - 14, 6.5), "orthanc_black", 0.86, yaw=-a + math.pi / 2)
+    prism(b, ngon(0, 0, 30, 16), TOP - 8, TOP - 2, "orthanc_black", 0.95, top_shade=1.25)          # the polished floor
+    obox(b, (0, 29, 25.6), (13, 30, 2.5), "shadow_iron", 0.4)                                     # the door
+    obox(b, (0, 70, 28.0), (22, 1.4, 6), "orthanc_black", 0.9)                                    # the balcony
+    obox(b, (0, 72.5, 30.7), (22, 3.4, 0.6), "shadow_iron", 0.6)                                  # its iron rail
+    obox(b, (0, 79, 25.3), (6, 14, 1.0), "shadow_iron", 0.2)                                      # the window
+    for k in range(6):                                                                            # high windows
+        obox(b, (0, 104 + k * 18, 25.3), (4, 8, 1.0), "shadow_iron", 0.25)
+    b.dark_fn = lambda p: 0.72 + 0.28 * min(max(p.y, 0) / 300, 1) if abs(p.x) < 90 and abs(p.z) < 90 else 1.0
+    return b, [2 * (R_out + 70), 2 * (R_out + 70)], TOP + 92
 
 
 def barad_dur(M):
+    """RotK VI-3, VI-2 (and the vision in VI-3): on a spur of the Ash Mountains, a mountain-throne
+    above immeasurable pits; tower upon tower, battlement upon battlement, great courts and gates
+    of steel and adamant; the cruel pinnacles and iron crown of the topmost tower, and the window."""
     b = A.Builder(202)
     rng = random.Random(202)
+    gate_a = math.pi / 2                                                   # the gate faces the front (+Z)
 
     def spur(r, a):
         x, z = r * math.cos(a), r * math.sin(a)
@@ -700,67 +760,102 @@ def barad_dur(M):
         ridges = 30 * abs(math.sin(a * 7 + 2 * nz(x, z, 0.003, 3.1))) * min(t * 2, 1) * max(0.0, 1 - t)
         n = 18 * nz(x, z, 0.008, 3.0) + 7 * nz(x, z, 0.03, 4.0)
         v = h + ridges + n * min(t * 1.5, 1)
+        da = abs((a - gate_a + math.pi) % TAU - math.pi)
+        if 428 < r < 478 and da > 0.06:                                        # the pits about the throne
+            return 2.0 + 6 * nz(x, z, 0.02, 6.0)
         return min(v, 168) if r < 420 else max(v, 0.0)
-    polar_field(b, 0, 0, [0, 220, 420, 470, 540, 620, 700, 780, 860], 80, spur, lambda c, n: "ash_rock",
-                shade_fn=lambda c, n: 0.35 + 0.65 * max(n.y, 0) ** 1.2, centre_h=168)
+    polar_field(b, 0, 0, [0, 220, 420, 428, 440, 466, 478, 540, 620, 700, 780, 860], 88, spur,
+                lambda c, n: "ash_rock",
+                shade_fn=lambda c, n: (0.2 if c.y < 12 and 425 < math.hypot(c.x, c.z) < 482 else 1.0) *
+                (0.35 + 0.65 * max(n.y, 0) ** 1.2), centre_h=168)
     Y0 = 166.0
-    # outer curtain with spiked towers, inner curtain higher
-    for (rad, n_, h, tr, th, jit) in [(400, 14, 34, 18, 64, 0.04), (300, 10, 62, 26, 110, 0.03)]:
-        poly = ngon(0, 0, rad, n_, 0.25, jitter=jit, rng=rng)
-        curtain(b, poly, 14 if rad > 350 else 20, Y0 - 30, Y0 + h, "shadow_basalt", merlon=(7, 8))
+    # The causeway over the pits to the gates of steel.
+    obox(b, (0, Y0 - 6, 520), (46, 16, 190), "shadow_basalt", 0.7)
+    for k in range(5):
+        obox(b, (0, Y0 - 60, 450 + k * 22), (40, 100, 8), "shadow_basalt", 0.55)             # its piers
+    # Outer and middle curtains with spiked towers; the court between them.
+    for (rad, n_, h, tr, th, jit, merl) in [(400, 16, 40, 20, 78, 0.04, (10, 10)), (300, 12, 72, 28, 128, 0.03, (12, 12))]:
+        poly = ngon(0, 0, rad, n_, 0.25 if n_ == 16 else 0.1, jitter=jit, rng=rng)
+        curtain(b, poly, 16 if rad > 350 else 22, Y0 - 30, Y0 + h, "shadow_basalt", merlon=merl)
         for (x, z) in poly:
-            tower(b, x, z, tr, Y0 - 30, Y0 + th, "shadow_basalt", n=8, taper=0.8, crown=(3, 8), roof="shadow_iron",
-                  roof_h=th * 0.55, spikes=4, spike_mat="shadow_iron")
-    obox(b, (0, Y0 + 40, 400), (90, 80, 40), "shadow_basalt", 0.8)           # gate-house
-    obox(b, (0, Y0 + 20, 420.5), (30, 40, 2), "shadow_iron", 0.5)
-    obox(b, (0, Y0 + 2, 560), (40, 6, 260), "shadow_basalt", 0.7)            # causeway to the gate
-    # the keep: four stepped tiers with buttresses, battlements and slit windows
-    tiers = [(250, 0, 150), (190, 150, 280), (140, 280, 400), (98, 400, 510)]
+            tower(b, x, z, tr, Y0 - 30, Y0 + th + rng.uniform(-8, 14), "shadow_basalt", n=8, taper=0.8, crown=(3, 9),
+                  roof="shadow_iron", roof_h=th * 0.6, spikes=4, spike_mat="shadow_iron", a0=rng.random())
+    prism(b, ngon(0, 0, 392, 16, 0.25), Y0 - 2, Y0 + 1, "shadow_basalt", 0.42)                 # the great court
+    # The gate-house: twin towers, the gates of steel.
+    obox(b, (0, Y0 + 46, 402), (100, 92, 44), "shadow_basalt", 0.78)
+    for s in (-1, 1):
+        tower(b, s * 62, 410, 30, Y0 - 30, Y0 + 150, "shadow_basalt", n=8, taper=0.78, crown=(4, 10),
+              roof="shadow_iron", roof_h=90, spikes=6, spike_mat="shadow_iron")
+    obox(b, (0, Y0 + 26, 424.6), (36, 52, 2.4), "shadow_iron", 0.55)
+    obox(b, (0, Y0 + 54, 425.2), (40, 4, 2.0), "eye_glow", 0.4)
+    # The keep: five stepped tiers, buttressed and battlemented, slit windows faintly lit.
+    tiers = [(250, 0, 150), (196, 150, 290), (150, 290, 420), (112, 420, 540), (88, 540, 640)]
     for k, (r, ya, yb) in enumerate(tiers):
         ya, yb = Y0 + ya, Y0 + yb
         pol = ngon(0, 0, r, 8, math.pi / 8)
-        prism(b, pol, ya, yb, "shadow_basalt", 0.7 + 0.07 * k, poly_top=ngon(0, 0, r * 0.95, 8, math.pi / 8))
+        prism(b, pol, ya, yb, "shadow_basalt", 0.66 + 0.06 * k, poly_top=ngon(0, 0, r * 0.95, 8, math.pi / 8))
         for q in range(8):
             a = math.pi / 4 + TAU * q / 8
             bx, bz = r * 0.92 * math.cos(a), r * 0.92 * math.sin(a)
-            obox(b, (bx, (ya + yb) / 2 - 8, bz), (20, yb - ya + 16, 40), "shadow_basalt", 0.62, yaw=-a + math.pi / 2)
-            spike(b, bx * 1.06, yb + 8, bz * 1.06, 6, 50, "shadow_iron", lean=(bx * 0.05, bz * 0.05))
-        for q in range(24):
-            a = TAU * q / 24
+            obox(b, (bx, (ya + yb) / 2 - 8, bz), (22, yb - ya + 16, 44), "shadow_basalt", 0.58, yaw=-a + math.pi / 2)
+            spike(b, bx * 1.06, yb + 8, bz * 1.06, 6, 56, "shadow_iron", lean=(bx * 0.05, bz * 0.05))
+        for q in range(16):
+            a = TAU * (q + 0.5) / 16
             rr = r * 0.95 - 5
-            obox(b, (rr * math.cos(a), yb + 6, rr * math.sin(a)), (13, 12, 8), "shadow_basalt", 0.8, yaw=-a + math.pi / 2)
-        for q in range(8):                                                    # slit windows, faintly lit
+            obox(b, (rr * math.cos(a), yb + 7, rr * math.sin(a)), (16, 14, 9), "shadow_basalt", 0.8, yaw=-a + math.pi / 2)
+        for q in range(8):
             a = math.pi / 2 + TAU * q / 8
-            if q % 2:
-                continue
             ap = r * 0.95 * math.cos(math.pi / 8) + 0.8
-            obox(b, (ap * math.cos(a), (ya + yb) / 2, ap * math.sin(a)), (4, 14, 1.4), "eye_glow", 0.35,
-                 yaw=-a + math.pi / 2)
-    for q in range(4):                                                        # four great towers on tier 1
-        a = math.pi / 4 + TAU * q / 4
-        tx, tz = 215 * math.cos(a), 215 * math.sin(a)
-        tower(b, tx, tz, 36, Y0 + 150, Y0 + 520, "shadow_basalt", n=6, taper=0.68, crown=(5, 14), roof="shadow_iron",
-              roof_h=110, spikes=6, spike_mat="shadow_iron", a0=a)
-    # the great spire with flying ribs, an iron crown and the window
-    ys, ye = Y0 + 510, Y0 + 930
-    prism(b, ngon(0, 0, 80, 8, math.pi / 8), ys, ye, "shadow_basalt", 0.92, poly_top=ngon(0, 0, 40, 8, math.pi / 8),
-          top=False)
+            for row in range(2 if yb - ya > 110 else 1):
+                obox(b, (ap * math.cos(a), ya + (yb - ya) * (0.35 + 0.3 * row), ap * math.sin(a)), (4, 16, 1.4),
+                     "eye_glow", 0.28, yaw=-a + math.pi / 2)
+    # Tower upon tower: rings of lesser towers rising from the tiers, of many heights.
+    for (rr, n_, r_t, y_a, y_b, ph) in ((222, 8, 30, 150, 560, 0.0), (172, 6, 24, 290, 700, 0.5), (130, 4, 20, 420, 820, 0.2)):
+        for q in range(n_):
+            a = ph + math.pi / 4 + TAU * q / n_
+            tx, tz = rr * math.cos(a), rr * math.sin(a)
+            top = Y0 + y_b * rng.uniform(0.82, 1.0)
+            tower(b, tx, tz, r_t, Y0 + y_a, top, "shadow_basalt", n=6, taper=0.7, crown=(4, 12), roof="shadow_iron",
+                  roof_h=r_t * 3.2, spikes=6, spike_mat="shadow_iron", a0=a)
+            if q % 2 == 0:                                                 # a bridge from the tower to the keep
+                yb_ = top - 70
+                inner = [tr_ for tr_ in tiers if Y0 + tr_[1] < yb_ < Y0 + tr_[2]]
+                if inner:
+                    ri = inner[0][0] * 0.9
+                    p0 = (tx * (1 - r_t * 0.7 / rr), yb_, tz * (1 - r_t * 0.7 / rr))
+                    p1 = (ri * math.cos(a), yb_ - 20, ri * math.sin(a))
+                    obox(b, ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2),
+                         (10, 8, math.hypot(p1[0] - p0[0], p1[2] - p0[2]) + 6), "shadow_basalt", 0.7,
+                         yaw=math.pi / 2 - a, pitch=-math.atan2(20, math.hypot(p1[0] - p0[0], p1[2] - p0[2])))
+    # The topmost tower: setbacks and galleries, flying ribs, the iron crown, the window.
+    ys = Y0 + 640
+    stages = [(76, ys, ys + 150), (62, ys + 150, ys + 290), (48, ys + 290, ys + 410)]
+    for k, (r, ya, yb) in enumerate(stages):
+        prism(b, ngon(0, 0, r, 8, math.pi / 8), ya, yb, "shadow_basalt", 0.84 + 0.04 * k,
+              poly_top=ngon(0, 0, r * 0.9, 8, math.pi / 8))
+        prism(b, ngon(0, 0, r * 0.9 + 6, 8, math.pi / 8), yb - 10, yb, "shadow_basalt", 0.92)        # a gallery
+        for q in range(8):
+            a = TAU * q / 8
+            spike(b, (r * 0.9 + 4) * math.cos(a), yb, (r * 0.9 + 4) * math.sin(a), 4, 34, "shadow_iron",
+                  lean=(8 * math.cos(a), 8 * math.sin(a)))
     for q in range(8):
         a = TAU * q / 8 + math.pi / 8
-        tube(b, (132 * math.cos(a), ys - 100, 132 * math.sin(a)), (44 * math.cos(a), ye - 60, 44 * math.sin(a)), 9, 5, 4,
-             "shadow_basalt", 0.75)
-    prism(b, ngon(0, 0, 56, 8, math.pi / 8), ye - 18, ye + 14, "shadow_iron", 0.85)
-    for q in range(12):
-        a = TAU * q / 12
-        spike(b, 52 * math.cos(a), ye + 14, 52 * math.sin(a), 6, 110 + 40 * (q % 2), "shadow_iron",
-              lean=(22 * math.cos(a), 22 * math.sin(a)))
-    pyramid(b, ngon(0, 0, 38, 8, math.pi / 8), ye + 14, (0, ye + 160, 0), "shadow_basalt", 0.9)
-    wy = ye - 90
-    rw = (80 - 40 * (wy - ys) / (ye - ys)) * math.cos(math.pi / 8)
-    obox(b, (0, wy, rw + 1.5), (26, 40, 3), "shadow_iron", 0.6)
-    obox(b, (0, wy, rw + 3.0), (12, 26, 1.5), "eye_glow", 1.0)
-    b.dark_fn = lambda p: 0.6 + 0.4 * min(max((p.y - 120) / 900, 0), 1)
-    return b, [1760, 1760], ye + 160
+        tube(b, (150 * math.cos(a), ys - 80, 150 * math.sin(a)), (50 * math.cos(a), ys + 330, 50 * math.sin(a)), 10, 5, 4,
+             "shadow_basalt", 0.72)
+    ye = ys + 410
+    prism(b, ngon(0, 0, 58, 8, math.pi / 8), ye - 6, ye + 22, "shadow_iron", 0.85)               # the iron crown
+    for q in range(14):
+        a = TAU * q / 14
+        spike(b, 54 * math.cos(a), ye + 22, 54 * math.sin(a), 6.5, 120 + 50 * (q % 2), "shadow_iron",
+              lean=(26 * math.cos(a), 26 * math.sin(a)))
+    pyramid(b, ngon(0, 0, 40, 8, math.pi / 8), ye + 22, (0, ye + 190, 0), "shadow_basalt", 0.9)
+    wy = ye - 60
+    rw = 48 * 0.9 * math.cos(math.pi / 8) + 1.0
+    obox(b, (0, wy, rw + 1.5), (34, 54, 3), "shadow_iron", 0.6)                                   # the window
+    obox(b, (0, wy, rw + 3.2), (16, 36, 1.5), "eye_glow", 1.0)
+    obox(b, (0, wy, rw + 4.2), (5, 30, 1.0), "shadow_iron", 0.08)                                 # its slit
+    b.dark_fn = lambda p: 0.6 + 0.4 * min(max((p.y - 120) / 1000, 0), 1)
+    return b, [1760, 1760], ye + 190
 
 
 def minas_morgul(M):
@@ -1389,13 +1484,20 @@ def fortress_numenorean(M):
 CAT = [
     # id, fn, culture, kind, hero_for, extra, notes
     ("orthanc-isengard", orthanc_isengard, "isengard", "fortress", "place/isengard", None,
-     "TT III-8 'The Road to Isengard': a great ring-wall of rock about a mile across round a level plain paved with "
-     "flags, roads lined with pillars joined by chains; at the centre Orthanc, black and hard, four many-sided piers "
-     "welded into one that open near the summit into horns sharp as spear-points, with a platform between."),
+     "v2. TT III-8 'The Road to Isengard', III-10 'The Voice of Saruman': a ring-wall like towering cliffs about a "
+     "mile across, one entrance, a long tunnel through the southern wall with iron doors at either end; chambers "
+     "cut into its inner face, countless windows and dark doors; the plain paved with dark hard flags, roads to the "
+     "centre between lines of pillars of marble and iron joined by chains; shafts under low mounds and domes of "
+     "stone, open pits, iron wheels; at the centre Orthanc, black and gleaming, four many-sided piers welded into "
+     "one, opening near the summit into horns with knife-edged pinnacles, a polished floor between them, a stair of "
+     "27 steps to the door, a railed balcony above it. Tower drawn ~1.6x the text's 500 ft so it reads on the map."),
     ("barad-dur", barad_dur, "dark", "fortress", "place/barad-dur", None,
-     "RotK VI-3 'Mount Doom' and VI-2: the Dark Tower, fortress of iron and black stone on a spur of the Ash "
-     "Mountains. Original layered design: curtain with spiked towers, three stepped tiers with buttresses, a ribbed "
-     "spire crowned with iron spikes and a faintly glowing high window."),
+     "v2. RotK VI-2 'The Land of Shadow', VI-3 'Mount Doom': the Dark Tower on a spur of the Ash Mountains, a "
+     "mountain-throne above pits; tower upon tower and battlement upon battlement: two curtains with spiked towers "
+     "about a great court, a gate-house with gates of steel over a causeway across the pits, five stepped buttressed "
+     "tiers with lit slit windows, rings of lesser towers rising from the tiers with bridges to the keep, and the "
+     "topmost tower with galleries and flying ribs under the iron crown of cruel pinnacles, the glowing window high "
+     "below it. Original design."),
     ("minas-morgul", minas_morgul, "dark", "city", "place/minas-morgul", None,
      "TT IV-8 'The Stairs of Cirith Ungol': walled city on a shelf in the vale, pale light in walls and windows, a "
      "tower whose top revolved slowly, the white bridge over the stream to the gate."),

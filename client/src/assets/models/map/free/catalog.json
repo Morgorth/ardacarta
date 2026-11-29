@@ -6,12 +6,12 @@
   "kind": "city",
   "hero_for": "place/minas-tirith",
   "size_m": [
-   1317,
-   1359
+   1334,
+   1358
   ],
-  "height_m": 641.9,
+  "height_m": 640.0,
   "tris": 29377,
-  "notes": "RotK V-1: seven circles on the knee of Mindolluin, each with a wall and a gate set to and fro; the rock pier dividing all circles but the first; the Citadel with the Court of the Fountain, the withered White Tree and the white Tower of Ecthelion (fifty fathoms). Outer wall in darker stone. Original layout."
+  "notes": "v2. RotK V-1: seven circles delved into the knee of Mindolluin, each wall with a gate set to and fro (staggered south and north), round towers on the walls, the first wall's face black; the rock pier like a ship's keel dividing every circle but the first, its top level with the Citadel and crowned with a battlement (drawn as pale stepped strata); houses in rows on every terrace; the Citadel with the Court of the Fountain, the withered White Tree, the Tower Hall and the white Tower of Ecthelion (fifty fathoms) with its silver pinnacle and the Stewards' banner; Mindolluin's layered shoulder behind, snow above. Rock texture from CC0 Poly Haven rock_face_03 (re-toned). Original layout."
  },
  {
   "id": "edoras",
@@ -24,8 +24,8 @@
    532
   ],
   "height_m": 142.2,
-  "tris": 10562,
-  "notes": "TT III-6: green hill, dike, high wall and thorny fence, houses, and on a green terrace the hall Meduseld, its roof seemingly thatched with gold; golden door-posts, porch and stone stair. Original design."
+  "tris": 10924,
+  "notes": "v2. TT III-6: a green hill girdled by a dike, a mighty green wall and a thorny fence, the gate between timber towers; a broad way paved with hewn stones winding up past many wooden houses in short flights of steps, a stream in a stone channel beside it; at the crown a green terrace under a high platform, the spring and basin at its foot, a high broad stair with stone seats at the top; Meduseld on the platform, its roof seeming thatched with gold, gilded door-posts, carved gables. Terraced hill with house rows on the ledges. Grass from CC0 ambientCG Grass004 (re-toned). Original design."
  },
  {
   "id": "helms-deep",
@@ -48,12 +48,12 @@
   "kind": "town",
   "hero_for": "place/rivendell",
   "size_m": [
-   608,
-   608
+   638,
+   706
   ],
-  "height_m": 195.6,
-  "tris": 9512,
-  "notes": "FR II-1: Elrond's house above the river in a deep valley: halls with many windows, terraces, balconies, slender towers, falls and trees. Original design."
+  "height_m": 188.0,
+  "tris": 9158,
+  "notes": "v2. FR II-1 'Many Meetings', Hobbit ch. 3 'A Short Rest': the Last Homely House in a deep hidden valley above the Bruinen; halls with long windows and a colonnade on terraces stepping down to a high garden over the river's steep bank, the east porch, a belvedere; layered valley walls with green ledges, falls from the walls and the valley head, a stream falling over each terrace wall; pines on the heights; the narrow stone bridge without a parapet. Rock texture from CC0 Poly Haven rock_face_03. Original design."
  },
  {
   "id": "caras-galadhon",
@@ -62,12 +62,12 @@
   "kind": "city",
   "hero_for": "place/caras-galadhon",
   "size_m": [
-   568,
-   568
+   574,
+   609
   ],
-  "height_m": 173.0,
-  "tris": 10174,
-  "notes": "FR II-7: a hill of mallorn-trees (grey trunks, golden leaves) within a green wall and fosse; white flets; the greatest tree with its hall and a white stair. Original design."
+  "height_m": 247.8,
+  "tris": 10574,
+  "notes": "v2. FR II-7 'The Mirror of Galadriel': beyond a fosse and a white bridge a green wall whose ends overlap at the gate, round a green hill thronged with mallorns standing like living towers: few and very great, silver-grey trunks, golden leaves in many tiers, white flets on several levels with white stairs; a white paved way up to the lawn and its fountain; on the lawn's south side the mightiest tree, a wide white ladder beside it, the high flet and the hall. Grass from CC0 ambientCG Grass004. Original design."
  },
  {
   "id": "grey-havens",
@@ -90,12 +90,12 @@
   "kind": "village",
   "hero_for": "place/hobbiton",
   "size_m": [
-   435,
-   430
+   441,
+   449
   ],
-  "height_m": 54.7,
-  "tris": 4894,
-  "notes": "FR I-1: the Hill with Bag End (round green door, garden terrace), hobbit-holes with round doors and windows, gardens and hedges, the mill by the Pool, the Party Field's great tree. Original design."
+  "height_m": 72.0,
+  "tris": 7106,
+  "notes": "v2. Hobbit ch. 1, FR I-1, Prologue, RotK VI-9: the Hill with Bag End under its brow, the perfectly round green door with a brass knob in the middle and deep-set round windows on the left-hand side over the garden; the holes of Bagshot Row along their lane, coloured round doors, flower beds and hedges; the Party Field and the Party Tree; long low thatched houses with round windows; the Water with the mill and its wheel and the bridge; fields beyond. Grass from CC0 ambientCG Grass004. Original design."
  },
  {
   "id": "bree",
@@ -118,12 +118,12 @@
   "kind": "town",
   "hero_for": "place/lake-town",
   "size_m": [
-   280,
-   571
+   310,
+   593
   ],
-  "height_m": 22.3,
-  "tris": 3578,
-  "notes": "Hobbit ch. 10: a town on piles in the lake, a long wooden bridge to the shore, the market-pool in the middle and the Master's great house; boats. Original design."
+  "height_m": 31.5,
+  "tris": 6210,
+  "notes": "v2. Hobbit ch. 10 'A Warm Welcome', ch. 14: Esgaroth out on the lake on great piles of forest trees, quarters of timber decking parted by canals and joined by walkways, piles along every edge; the market-pool in the middle, ringed by the greater houses on tall piles and by quays with steps down to the water; the Master's great house; the great wooden bridge to the shore with a gate at the town's end; boats. No water surface in the model: it stands in the map's lake. Original design."
  },
  {
   "id": "dol-amroth",

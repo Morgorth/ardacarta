@@ -9,9 +9,9 @@
    1780,
    1780
   ],
-  "height_m": 302,
-  "tris": 8456,
-  "notes": "TT III-8 'The Road to Isengard': a great ring-wall of rock about a mile across round a level plain paved with flags, roads lined with pillars joined by chains; at the centre Orthanc, black and hard, four many-sided piers welded into one that open near the summit into horns sharp as spear-points, with a platform between."
+  "height_m": 338,
+  "tris": 11034,
+  "notes": "v2. TT III-8 'The Road to Isengard', III-10 'The Voice of Saruman': a ring-wall like towering cliffs about a mile across, one entrance, a long tunnel through the southern wall with iron doors at either end; chambers cut into its inner face, countless windows and dark doors; the plain paved with dark hard flags, roads to the centre between lines of pillars of marble and iron joined by chains; shafts under low mounds and domes of stone, open pits, iron wheels; at the centre Orthanc, black and gleaming, four many-sided piers welded into one, opening near the summit into horns with knife-edged pinnacles, a polished floor between them, a stair of 27 steps to the door, a railed balcony above it. Tower drawn ~1.6x the text's 500 ft so it reads on the map."
  },
  {
   "id": "barad-dur",
@@ -23,9 +23,9 @@
    1760,
    1760
   ],
-  "height_m": 1256,
-  "tris": 8930,
-  "notes": "RotK VI-3 'Mount Doom' and VI-2: the Dark Tower, fortress of iron and black stone on a spur of the Ash Mountains. Original layered design: curtain with spiked towers, three stepped tiers with buttresses, a ribbed spire crowned with iron spikes and a faintly glowing high window."
+  "height_m": 1406,
+  "tris": 10470,
+  "notes": "v2. RotK VI-2 'The Land of Shadow', VI-3 'Mount Doom': the Dark Tower on a spur of the Ash Mountains, a mountain-throne above pits; tower upon tower and battlement upon battlement: two curtains with spiked towers about a great court, a gate-house with gates of steel over a causeway across the pits, five stepped buttressed tiers with lit slit windows, rings of lesser towers rising from the tiers with bridges to the keep, and the topmost tower with galleries and flying ribs under the iron crown of cruel pinnacles, the glowing window high below it. Original design."
  },
  {
   "id": "minas-morgul",
