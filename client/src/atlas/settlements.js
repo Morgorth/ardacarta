@@ -18,7 +18,7 @@ const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras"
   "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 180, "place/front-gate": 180,
   "place/dale": 180, "place/dale-ruins": 180, "place/ravenhill": 180,
   "place/osgiliath-ruins": 90, "place/osgiliath": 90, "place/dunharrow": 0, "place/erech": 180,
-  "place/cair-andros": 143, "place/rauros": 180, "place/minas-morgul": 270 };
+  "place/cair-andros": 143, "place/rauros": 180, "place/minas-morgul": 270, "place/morannon": 0 };
 
 function kitFor(pl, byId) {
   const c = pl.culture, t = pl.type;
