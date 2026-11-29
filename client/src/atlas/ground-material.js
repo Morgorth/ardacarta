@@ -96,7 +96,9 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // Unwarped: the pad must match the levelled ground exactly.
   const padW = texture(atlas.padTex, p.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5)).r;
   const unpad = float(1).sub(padW);
-  const paint = mix(texture(atlas.paintTex, uvA).rgb, color(0xc2c96f), padW);
+  const paintRaw = mix(texture(atlas.paintTex, uvA).rgb, color(0xc2c96f), padW);
+  // High country: deeper, cooler turf and rock (the painted alpine tone is chalk-pale up close).
+  const paint = mix(paintRaw, paintRaw.mul(vec3(0.72, 0.74, 0.7)), smoothstep(1500, 2600, sampler.heightM(p)));
   const sdf = texture(atlas.sdfTex, uvA);
   const coast = sdf.r.mul(255).sub(128).div(4);
   const riverD = sdf.b.mul(255).div(16);
@@ -108,7 +110,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // Screen derivatives of the world position, taken once in uniform control flow.
   const dPx = dFdx(positionWorld), dPy = dFdy(positionWorld);
   // Bare rock reads mid-grey-brown under a strong sun, not white.
-  const DIM = { "rock-crag": 0.72, cliff: 0.72, scree: 0.7, sand: 0.88 };
+  const DIM = { "rock-crag": 0.3, cliff: 0.28, scree: 0.38, sand: 0.88 };
   /** One land layer, built where it is used (inside the branch that needs it). */
   const lay = (id) => {
     const set = sets.byId?.[id];
@@ -132,13 +134,17 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const cliffW = smoothstep(rockT.add(0.2), rockT.add(0.38), slope).mul(unpad);
   const screeW = smoothstep(0.06, 0.14, slope).mul(smoothstep(1300, 1900, hM)).mul(float(1).sub(rockW)).mul(unpad);
   // Summer snow caps only the highest peaks (snowline ~3400-3950 m), never steep faces.
-  const snowW = smoothstep(3400, 3950, hM.add(nM.sub(0.5).mul(500)).add(masks.b.mul(120)))
-    .mul(float(1).sub(smoothstep(0.24, 0.42, slope)));
+  // Snow lies in hollows and on gentle tops; ridges and faces stay windswept rock, and
+  // the snowline breaks into patches rather than a sheet.
+  const snowNoise = nM.sub(0.5).mul(650).add(nF.sub(0.5).mul(220));
+  let snowW = smoothstep(3500, 4100, hM.add(snowNoise).add(masks.b.mul(120)))
+    .mul(float(1).sub(smoothstep(0.18, 0.36, slope)));
 
   // Terrain curvature (precomputed): valleys concave, ridges convex, at two scales.
   const c1 = nc.b.sub(128 / 255).mul(255 / 60), c2 = nc.a.sub(128 / 255).mul(255 / 60);
   const valley = clamp(c1.mul(1.6).add(c2.mul(0.9)), 0, 1);
   const ridge = clamp(c1.mul(-1.6).add(c2.mul(-0.9)), 0, 1);
+  snowW = snowW.mul(float(1).sub(ridge.mul(0.65))).mul(float(0.75).add(valley.mul(0.5)).min(1));
 
   // ---- albedo, normal, roughness: layered from grass up, each layer sampled only where
   // its weight is above zero (most pixels need two or three of the thirteen sets).
@@ -164,7 +170,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const g = { albedo: stacked("albedo", "vec3"), rough: stacked("rough", "float"), normal: stacked("normal", "vec3") };
 
   // Tint by the painted colour map so regions keep their identity (rock and snow less so).
-  const tintAmt = float(0.55).mul(float(1).sub(rockW.mul(0.6))).mul(float(1).sub(snowW));
+  const tintAmt = float(0.55).mul(float(1).sub(rockW.add(screeW).min(1).mul(0.6))).mul(float(1).sub(snowW));
   let albedo = mix(g.albedo, g.albedo.mul(paint).mul(1.65), tintAmt);
   albedo = albedo.mul(mix(float(0.82), float(1.14), nL));
   // Continent-scale hue drift: no two regions share exactly the same green.
@@ -172,7 +178,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   albedo = albedo.mul(mix(vec3(0.93, 1.02, 0.9), vec3(1.07, 0.98, 0.9), nH));
   // Valleys darker and lusher, ridges lighter and barer: reads the erosion at any zoom.
   albedo = mix(albedo, albedo.mul(vec3(0.78, 0.86, 0.74)), valley.mul(0.8));
-  albedo = mix(albedo, albedo.mul(1.18).add(0.02), ridge.mul(0.7).mul(float(1).sub(snowW)));
+  albedo = mix(albedo, albedo.mul(1.18).add(0.02), ridge.mul(0.7).mul(float(1).sub(snowW)).mul(float(1).sub(rockW.mul(0.7))));
 
   // Water: lakes (water below the coast line but above sea level) and rivers.
   const lake = float(1).sub(smoothstep(-0.4, 0.4, coast)).mul(smoothstep(2, 8, hM));
