@@ -15,14 +15,19 @@ stop investing in it. New top priority:
 - [x] F1 Terrain under the heroes: Edoras at the mountains' feet (White Mountains crest and widths, the Snowbourn and Harrowdale); then check that every hero sits on sensible ground.
 - [x] F2 Hero art pass 2 (C1) checked in the Atlas and committed.
 - [x] F3 Close-zoom terrain: gullies without swirls, triplanar rock, rock at real albedo, snow in patches; zoom to 7 km; trees to scale near towns.
-- [ ] F4 Erebor close-up: the Mountain, the Front Gate, Dale, the River Running, Ravenhill, the Long Lake and Lake-town read well as miniatures.
-- [ ] F5 Missing heroes (C2): Dunharrow, Erech, Cair Andros, Rauros, Amon Hen and Amon Lhaw.
+- [x] F4 Erebor close-up: the Mountain, the Front Gate, Dale, the River Running, Ravenhill, the Long Lake and Lake-town read well as miniatures.
+- [x] F5 Missing heroes (C2): Dunharrow, Erech, Cair Andros, Rauros, Amon Hen and Amon Lhaw.
 - [x] F6 Rivers (shallows, whitewater, width by length) and roads (new routes layer; worn tracks close in, dashed red ink on the parchment).
 
 ## Backlog (priority order)
 
 - [x] F7 Performance: the ground shader samples only the layers a pixel needs (mid zoom 33 -> 55 fps).
 - [x] F8 Data fixes found on the way: the Anduin ran 4 km from Minas Tirith (now ~22 km, through Osgiliath); Moria's Doors stood on the snowy crest (new West-gate place); river channels painted as lakes; Erebor a spire (wider base).
+
+- [x] F9 Journeys: guided flights through the stories (data/journeys), route lit as travelled.
+- [x] F10 Click a place to fly in to its miniature; no automatic dive into the region.
+- [x] F11 Hobbit places: the Stone Trolls, the Carrock (the Front Porch is parked).
+- [x] F12 Life: smoke (Mount Doom, Smaug, Isengard, chimneys) and birds (eagles, ravens, crebain).
 
 ### A. Ground textures
 - [x] A1 Download CC0 photo-scanned PBR sets (rock, cliff, scree, snow, sand, grass, forest floor, dirt, mud, ash).
