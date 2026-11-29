@@ -1,5 +1,6 @@
 // Terrain mesh + physically based, data-driven ground material (TSL).
 import * as THREE from "three/webgpu";
+import { groundLayer, groundTriplanar } from "./ground-kit.js";
 import {
   texture, vec2, vec3, float, color, positionWorld, normalWorld, mix, smoothstep, clamp, sin, step,
   mx_fractal_noise_float, mx_cell_noise_float, transformNormalToView, normalize, uniform,
@@ -10,7 +11,7 @@ import {
  * normalTex, maskTex }. Options: stride (vertex step in pixels), hole (skip triangles inside
  * |x|<hole.x, |z|<hole.z, used by the context ring), skirt (metres of wall hung from the edges).
  */
-export function buildTerrainMesh(t, { stride = 2, hole = null, holes = [], skirt = 0, geomNormals = false } = {}) {
+export function buildTerrainMesh(t, { stride = 2, hole = null, holes = [], skirt = 0, geomNormals = false, kit = null } = {}) {
   const { heights, width: W, height: H, res, sizeX, sizeZ, offsetX = 0, offsetZ = 0 } = t;
   const nx = Math.floor((W - 1) / stride) + 1;
   const nz = Math.floor((H - 1) / stride) + 1;
@@ -57,26 +58,26 @@ export function buildTerrainMesh(t, { stride = 2, hole = null, holes = [], skirt
   geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
-  const mesh = new THREE.Mesh(geo, terrainMaterial(t, geomNormals));
+  const mesh = new THREE.Mesh(geo, terrainMaterial(t, geomNormals, kit));
   mesh.receiveShadow = true;
   mesh.castShadow = true;
   return mesh;
 }
 
-export function buildTerrain(region, holes = []) {
+export function buildTerrain(region, holes = [], kit = null) {
   const { meta } = region;
   const group = new THREE.Group();
   group.add(buildTerrainMesh({
     heights: region.heights, width: meta.width, height: meta.height, res: meta.res_m,
     sizeX: region.sizeX, sizeZ: region.sizeZ, normalTex: region.normalTex, maskTex: region.maskTex,
     mask2Tex: region.mask2Tex,
-  }, { stride: 2, skirt: 150, holes }));
+  }, { stride: 2, skirt: 150, holes, kit }));
   const c = region.context;
   if (c) {
     const ring = buildTerrainMesh({
       heights: c.heights, width: c.width, height: c.height, res: c.res_m, sizeX: c.sizeX, sizeZ: c.sizeZ,
       offsetX: c.offset[0], offsetZ: c.offset[1], normalTex: c.normalTex, maskTex: c.maskTex, mask2Tex: c.mask2Tex,
-    }, { stride: 1, hole: { x: region.sizeX / 2 - c.res_m, z: region.sizeZ / 2 - c.res_m } });
+    }, { stride: 1, hole: { x: region.sizeX / 2 - c.res_m, z: region.sizeZ / 2 - c.res_m }, kit });
     ring.castShadow = false;
     group.add(ring);
   }
@@ -87,7 +88,7 @@ export const terrainUniforms = {
   snowLine: uniform(0.0), // reserved for seasons
 };
 
-export function terrainMaterial(t, geomNormals = false) {
+export function terrainMaterial(t, geomNormals = false, kit = null) {
   const { sizeX, sizeZ, normalTex, maskTex, mask2Tex, offsetX = 0, offsetZ = 0 } = t;
   const m = new THREE.MeshStandardNodeMaterial();
 
@@ -156,11 +157,43 @@ export function terrainMaterial(t, geomNormals = false) {
   albedo = mix(albedo, snow, snowW);
   albedo = albedo.mul(mix(float(0.82), float(1.12), nL));
 
+  if (kit) return photoMaterial(m, kit, { p, nW, h, slope, forestW, farmW, wetW, builtW, burntW, barrenW, snowW, rockW, screeW, nL, nM, nF, cellId });
   m.colorNode = albedo;
   m.roughnessNode = mix(mix(float(0.95), float(0.82), rockW), float(0.42), snowW);
   m.metalnessNode = float(0);
   // Per-pixel normal from the 38 m normal map, plus a little fine relief noise.
   const fine = vec3(nF.sub(0.5).mul(0.25), 0, nM.sub(0.5).mul(0.25)).mul(float(1).sub(snowW.mul(0.7)));
   m.normalNode = transformNormalToView(normalize(nW.add(fine)));
+  return m;
+}
+
+/** The photo-scanned ground (CC0): same weights as the procedural look, real materials. */
+function photoMaterial(m, kit, w) {
+  const { p, nW, h, slope, forestW, farmW, wetW, builtW, burntW, barrenW, snowW, rockW, screeW, nL, nM, nF, cellId } = w;
+  const L = (id, o) => groundLayer(kit, id, p, o);
+  const blend = (a, b, k) => (!b ? a : !a ? b : {
+    albedo: mix(a.albedo, b.albedo, k), rough: mix(a.rough, b.rough, k), normal: mix(a.normal, b.normal, k), ao: mix(a.ao, b.ao, k),
+  });
+  let g = blend(L("grass-lush"), L("meadow"), smoothstep(0.35, 0.75, nM).mul(0.7));
+  g = blend(g, L("grass-dry"), smoothstep(0.55, 0.85, nL).mul(0.6));
+  // Fields: each plot ploughed, ripening or in pasture.
+  const plot = blend(blend(L("grass-dry"), L("dirt", { scale: 3 }), step(0.62, cellId)), L("meadow"), step(0.86, cellId));
+  g = blend(g, plot, clamp(farmW.mul(0.9).sub(nL.mul(0.15)), 0, 0.85));
+  g = blend(g, L("mud"), wetW.mul(0.55));
+  g = blend(g, L("grass-dry"), barrenW.mul(0.7));
+  g = blend(g, L("ash"), clamp(burntW.mul(1.2).add(nM.sub(0.5).mul(0.4)), 0, 1));
+  g = blend(g, L("dirt", { scale: 3 }), builtW.mul(0.9));
+  g = blend(g, blend(L("forest-floor"), L("needles"), smoothstep(600, 900, h)), clamp(forestW.mul(1.2), 0, 1));
+  g = blend(g, L("scree"), screeW);
+  const rock = blend(L("rock-granite", { scale: 1.2 }), L("moss-rock"), clamp(forestW.add(wetW).mul(0.8), 0, 0.8));
+  g = blend(g, rock, rockW);
+  g = blend(g, groundTriplanar(kit, "cliff", positionWorld, nW), smoothstep(0.42, 0.6, slope));
+  g = blend(g, L("snow"), snowW);
+
+  let albedo = g.albedo.mul(mix(float(0.86), float(1.1), nL)).mul(mix(float(0.55), float(1.0), g.ao));
+  m.colorNode = albedo;
+  m.roughnessNode = g.rough;
+  m.metalnessNode = float(0);
+  m.normalNode = transformNormalToView(normalize(nW.add(vec3(g.normal.x, 0, g.normal.y.negate()).mul(0.9))));
   return m;
 }

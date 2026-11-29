@@ -71,7 +71,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const L = {};
   for (const id of Object.keys(FALLBACK)) L[id] = layer(sets.arrays, sets.byId?.[id], id, p);
   // Bare rock reads mid-grey-brown under a strong sun, not white.
-  for (const [id, k] of [["rock-crag", 0.58], ["cliff", 0.6], ["scree", 0.62], ["sand", 0.85]]) {
+  for (const [id, k] of [["rock-crag", 0.72], ["cliff", 0.72], ["scree", 0.7], ["sand", 0.88]]) {
     L[id] = { ...L[id], albedo: L[id].albedo.mul(k) };
   }
 
@@ -85,9 +85,9 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const rockW = smoothstep(0.10, 0.26, slope.add(nF.sub(0.5).mul(0.08)));
   const cliffW = smoothstep(0.32, 0.5, slope);
   const screeW = smoothstep(0.06, 0.14, slope).mul(smoothstep(900, 1500, hM)).mul(float(1).sub(rockW));
-  // Summer snow caps only the highest peaks (snowline ~3100-3700 m), never steep faces.
-  const snowW = smoothstep(3100, 3700, hM.add(nM.sub(0.5).mul(500)).add(masks.b.mul(150)))
-    .mul(float(1).sub(smoothstep(0.32, 0.55, slope)));
+  // Summer snow caps only the highest peaks (snowline ~3400-3950 m), never steep faces.
+  const snowW = smoothstep(3400, 3950, hM.add(nM.sub(0.5).mul(500)).add(masks.b.mul(120)))
+    .mul(float(1).sub(smoothstep(0.24, 0.42, slope)));
 
   // Terrain curvature (precomputed): valleys concave, ridges convex, at two scales.
   const c1 = nc.b.sub(128 / 255).mul(255 / 60), c2 = nc.a.sub(128 / 255).mul(255 / 60);

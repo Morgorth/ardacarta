@@ -44,7 +44,7 @@ export function patchHoles(specs) {
   return specs.map(({ s, size }) => ({ x0: s.x - size / 2 + 80, x1: s.x + size / 2 - 80, z0: s.z - size / 2 + 80, z1: s.z + size / 2 - 80 }));
 }
 
-export function buildPatches(region, specs) {
+export function buildPatches(region, specs, kit = null) {
   const group = new THREE.Group();
   for (const { key, s, size, step } of specs) {
     const n = Math.round(size / step) + 1;
@@ -64,10 +64,10 @@ export function buildPatches(region, specs) {
     const mesh = buildTerrainMesh({
       heights, width: n, height: n, res: step, sizeX: n * step, sizeZ: n * step, offsetX: s.x, offsetZ: s.z,
       normalTex: region.normalTex, maskTex: region.maskTex, mask2Tex: region.mask2Tex,
-    }, { stride: 1, skirt: 40, geomNormals: true });
+    }, { stride: 1, skirt: 40, geomNormals: true, kit });
     // The material samples the region's masks: give it the region's frame, not the patch's.
     mesh.material = terrainMaterial({ sizeX: region.sizeX, sizeZ: region.sizeZ, normalTex: region.normalTex,
-      maskTex: region.maskTex, mask2Tex: region.mask2Tex }, true);
+      maskTex: region.maskTex, mask2Tex: region.mask2Tex }, true, kit);
     group.add(mesh);
   }
   return group;

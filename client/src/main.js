@@ -11,6 +11,7 @@ import { buildWater } from "./water.js";
 import { buildVegetation } from "./vegetation.js";
 import { buildStructures } from "./structures.js";
 import { patchSpecs, patchHoles, buildPatches } from "./patches.js";
+import { loadGroundKit } from "./ground-kit.js";
 import { buildLabels, showPlace } from "./labels.js";
 
 const params = new URLSearchParams(location.search);
@@ -60,9 +61,10 @@ for (const d of index.dates) {
   eras.append(b);
 }
 
+const kit = await loadGroundKit();
 const patches = patchSpecs(region);
-scene.add(buildTerrain(region, patchHoles(patches)));
-scene.add(buildPatches(region, patches));
+scene.add(buildTerrain(region, patchHoles(patches), kit));
+scene.add(buildPatches(region, patches, kit));
 
 // ------------------------------------------------------------- sky & sun
 const sky = new SkyMesh();

@@ -1,0 +1,287 @@
+[
+ {
+  "id": "grass-lush",
+  "albedo": "grass-lush_albedo.webp",
+  "normal": "grass-lush_normal.webp",
+  "rough": "grass-lush_rough.webp",
+  "ao": "grass-lush_ao.webp",
+  "tile_m": 1.4,
+  "size": 1024,
+  "source": "ambientCG",
+  "asset": "Grass004",
+  "url": "https://ambientcg.com/a/Grass004",
+  "license": "CC0 1.0",
+  "mean_albedo": [
+   0.378,
+   0.426,
+   0.19
+  ],
+  "notes": "Dense green grass. Seam ratio 1.14."
+ },
+ {
+  "id": "grass-dry",
+  "albedo": "grass-dry_albedo.webp",
+  "normal": "grass-dry_normal.webp",
+  "rough": "grass-dry_rough.webp",
+  "ao": "grass-dry_ao.webp",
+  "tile_m": 2.51,
+  "size": 1024,
+  "source": "Poly Haven",
+  "asset": "grass_ground",
+  "url": "https://polyhaven.com/a/grass_ground",
+  "license": "CC0 1.0",
+  "mean_albedo": [
+   0.431,
+   0.378,
+   0.243
+  ],
+  "notes": "Dry grass and dead turf over dirt. Seam ratio 1.03."
+ },
+ {
+  "id": "meadow",
+  "albedo": "meadow_albedo.webp",
+  "normal": "meadow_normal.webp",
+  "rough": "meadow_rough.webp",
+  "ao": "meadow_ao.webp",
+  "tile_m": 2.1,
+  "size": 1024,
+  "source": "ambientCG",
+  "asset": "Ground037",
+  "url": "https://ambientcg.com/a/Ground037",
+  "license": "CC0 1.0",
+  "mean_albedo": [
+   0.598,
+   0.575,
+   0.344
+  ],
+  "notes": "Rough pasture: damp earth, grass and moss, overgrown. Seam ratio 1.02."
+ },
+ {
+  "id": "forest-floor",
+  "albedo": "forest-floor_albedo.webp",
+  "normal": "forest-floor_normal.webp",
+  "rough": "forest-floor_rough.webp",
+  "ao": "forest-floor_ao.webp",
+  "tile_m": 3.0,
+  "size": 1024,
+  "source": "Poly Haven",
+  "asset": "forest_leaves_02",
+  "url": "https://polyhaven.com/a/forest_leaves_02",
+  "license": "CC0 1.0",
+  "mean_albedo": [
+   0.556,
+   0.44,
+   0.23
+  ],
+  "notes": "Broadleaf leaf litter with moss and twigs. Seam ratio 1.07."
+ },
+ {
+  "id": "needles",
+  "albedo": "needles_albedo.webp",
+  "normal": "needles_normal.webp",
+  "rough": "needles_rough.webp",
+  "ao": "needles_ao.webp",
+  "tile_m": 2.0,
+  "size": 1024,
+  "source": "Poly Haven",
+  "asset": "forrest_ground_03",
+  "url": "https://polyhaven.com/a/forrest_ground_03",
+  "license": "CC0 1.0",
+  "mean_albedo": [
+   0.616,
+   0.503,
+   0.398
+  ],
+  "notes": "Conifer floor: pine needles and debris. Seam ratio 1.00."
+ },
+ {
+  "id": "dirt",
+  "albedo": "dirt_albedo.webp",
+  "normal": "dirt_normal.webp",
+  "rough": "dirt_rough.webp",
+  "ao": "dirt_ao.webp",
+  "tile_m": 2.07,
+  "size": 1024,
+  "source": "Poly Haven",
+  "asset": "dirt_floor",
+  "url": "https://polyhaven.com/a/dirt_floor",
+  "license": "CC0 1.0",
+  "mean_albedo": [
+   0.714,
+   0.547,
+   0.391
+  ],
+  "notes": "Bare earth / path. Seam ratio 0.99."
+ },
+ {
+  "id": "mud",
+  "albedo": "mud_albedo.webp",
+  "normal": "mud_normal.webp",
+  "rough": "mud_rough.webp",
+  "ao": "mud_ao.webp",
+  "tile_m": 1.3,
+  "size": 1024,
+  "source": "Poly Haven",
+  "asset": "brown_mud_leaves_01",
+  "url": "https://polyhaven.com/a/brown_mud_leaves_01",
+  "license": "CC0 1.0",
+  "mean_albedo": [
+   0.396,
+   0.329,
+   0.201
+  ],
+  "notes": "Wet mud with leaves and stones (marsh edges). Seam ratio 0.96."
+ },
+ {
+  "id": "rock-granite",
+  "albedo": "rock-granite_albedo.webp",
+  "normal": "rock-granite_normal.webp",
+  "rough": "rock-granite_rough.webp",
+  "ao": "rock-granite_ao.webp",
+  "tile_m": 2.7,
+  "size": 2048,
+  "source": "Poly Haven",
+  "asset": "rock_face_03",
+  "url": "https://polyhaven.com/a/rock_face_03",
+  "license": "CC0 1.0",
+  "mean_albedo": [
+   0.513,
+   0.412,
+   0.315
+  ],
+  "notes": "Grey weathered rock face (granite-like). Seam ratio 0.89."
+ },
+ {
+  "id": "rock-dark",
+  "albedo": "rock-dark_albedo.webp",
+  "normal": "rock-dark_normal.webp",
+  "rough": "rock-dark_rough.webp",
+  "ao": "rock-dark_ao.webp",
+  "tile_m": 2.42,
+  "size": 2048,
+  "source": "Poly Haven",
+  "asset": "dark_rock",
+  "url": "https://polyhaven.com/a/dark_rock",
+  "license": "CC0 1.0",
+  "mean_albedo": [
+   0.131,
+   0.111,
+   0.093
+  ],
+  "notes": "Dark fissured rock (basalt-like; Mordor, Ered Lithui). Seam ratio 0.88."
+ },
+ {
+  "id": "cliff",
+  "albedo": "cliff_albedo.webp",
+  "normal": "cliff_normal.webp",
+  "rough": "cliff_rough.webp",
+  "ao": "cliff_ao.webp",
+  "tile_m": 2.0,
+  "size": 2048,
+  "source": "Poly Haven",
+  "asset": "dark_rock_02",
+  "url": "https://polyhaven.com/a/dark_rock_02",
+  "license": "CC0 1.0",
+  "mean_albedo": [
+   0.23,
+   0.203,
+   0.175
+  ],
+  "notes": "Stratified, fractured rock face for steep cliffs. Seam ratio 0.99."
+ },
+ {
+  "id": "scree",
+  "albedo": "scree_albedo.webp",
+  "normal": "scree_normal.webp",
+  "rough": "scree_rough.webp",
+  "ao": "scree_ao.webp",
+  "tile_m": 3.0,
+  "size": 1024,
+  "source": "Poly Haven",
+  "asset": "rocks_ground_06",
+  "url": "https://polyhaven.com/a/rocks_ground_06",
+  "license": "CC0 1.0",
+  "mean_albedo": [
+   0.569,
+   0.514,
+   0.449
+  ],
+  "notes": "Broken rock and gravel. Seam ratio 1.01."
+ },
+ {
+  "id": "snow",
+  "albedo": "snow_albedo.webp",
+  "normal": "snow_normal.webp",
+  "rough": "snow_rough.webp",
+  "ao": "snow_ao.webp",
+  "tile_m": 2.0,
+  "size": 1024,
+  "source": "Poly Haven",
+  "asset": "snow_02",
+  "url": "https://polyhaven.com/a/snow_02",
+  "license": "CC0 1.0",
+  "mean_albedo": [
+   0.648,
+   0.647,
+   0.656
+  ],
+  "notes": "Smooth powdery snowfield. Seam ratio 1.14."
+ },
+ {
+  "id": "sand",
+  "albedo": "sand_albedo.webp",
+  "normal": "sand_normal.webp",
+  "rough": "sand_rough.webp",
+  "ao": "sand_ao.webp",
+  "tile_m": 1.5,
+  "size": 1024,
+  "source": "Poly Haven",
+  "asset": "sand_01",
+  "url": "https://polyhaven.com/a/sand_01",
+  "license": "CC0 1.0",
+  "mean_albedo": [
+   0.647,
+   0.585,
+   0.436
+  ],
+  "notes": "Dry trampled sand. Seam ratio 1.28."
+ },
+ {
+  "id": "ash",
+  "albedo": "ash_albedo.webp",
+  "normal": "ash_normal.webp",
+  "rough": "ash_rough.webp",
+  "ao": "ash_ao.webp",
+  "tile_m": 1.0,
+  "size": 1024,
+  "source": "Poly Haven",
+  "asset": "burned_ground_01",
+  "url": "https://polyhaven.com/a/burned_ground_01",
+  "license": "CC0 1.0",
+  "mean_albedo": [
+   0.385,
+   0.336,
+   0.286
+  ],
+  "notes": "Burnt ground and ash (the Desolation, Mordor). Seam ratio 1.07."
+ },
+ {
+  "id": "moss-rock",
+  "albedo": "moss-rock_albedo.webp",
+  "normal": "moss-rock_normal.webp",
+  "rough": "moss-rock_rough.webp",
+  "ao": "moss-rock_ao.webp",
+  "tile_m": 3.0,
+  "size": 1024,
+  "source": "Poly Haven",
+  "asset": "mossy_rock",
+  "url": "https://polyhaven.com/a/mossy_rock",
+  "license": "CC0 1.0",
+  "mean_albedo": [
+   0.425,
+   0.418,
+   0.34
+  ],
+  "notes": "Rock with moss and lichen. Seam ratio 1.04."
+ }
+]
