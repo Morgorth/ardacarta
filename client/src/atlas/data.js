@@ -1,7 +1,8 @@
 // Loads one atlas date: layers, the high-resolution eroded terrain, catalogs.
 import * as THREE from "three/webgpu";
 
-export async function loadAtlas(atlasId, slug) {
+/** `padsFor(meta)` may return level pads [{x, z, rIn, rOut}] (km) to flatten under hero models. */
+export async function loadAtlas(atlasId, slug, padsFor = null) {
   const base = `/atlas/${atlasId}/${slug}`;
   const [meta, terrainBuf, treesBuf, paintTex, sdfTex, masksTex, masks2Tex, biomePx] = await Promise.all([
     fetch(`${base}/meta.json`).then((r) => r.json()),
@@ -15,6 +16,9 @@ export async function loadAtlas(atlasId, slug) {
   const heightsM = new Float32Array(q.length);                    // metres, sea floor negative
   const k = (T.hmax - T.hmin) / 65535;
   for (let i = 0; i < q.length; i++) heightsM[i] = T.hmin + q[i] * k;
+  const pads = padsFor ? padsFor(meta) : [];
+  levelPads(heightsM, T, pads);
+  const padTex = padGroundTexture(meta, pads);
   const heightTex = new THREE.DataTexture(heightsM, T.width, T.height, THREE.RedFormat, THREE.FloatType);
   heightTex.minFilter = heightTex.magFilter = THREE.NearestFilter;
   heightTex.generateMipmaps = false;
@@ -65,10 +69,63 @@ export async function loadAtlas(atlasId, slug) {
     return biomePx.data[(r * biomePx.width + c) * 4];
   }
   return {
-    meta, base, heightTex, normalCurvTex, heightsM, heightAt, biomeAt, biomeNames, sizeX, sizeZ, EX,
+    meta, base, heightTex, normalCurvTex, padTex, heightsM, heightAt, biomeAt, biomeNames, sizeX, sizeZ, EX,
     terrain: { ...T, sizeX: tW, sizeZ: tH },
     paintTex, sdfTex, masksTex, masks2Tex, trees: new Float32Array(treesBuf),
   };
+}
+
+/**
+ * Level the terrain under hero models that carry their own landform: flat at the
+ * height of the hero's centre inside rIn, blending smoothly back to the land by rOut.
+ */
+function levelPads(h, T, pads) {
+  const W = T.width, H = T.height, res = T.res_km;
+  const x0 = T.offset_km[0] - (W * res) / 2, z0 = T.offset_km[1] - (H * res) / 2;
+  const sample = (x, z) => {
+    const c = Math.min(Math.max((x - x0) / res - 0.5, 0), W - 1.001), r = Math.min(Math.max((z - z0) / res - 0.5, 0), H - 1.001);
+    const c0 = Math.floor(c), r0 = Math.floor(r), fc = c - c0, fr = r - r0, i = r0 * W + c0;
+    return (h[i] * (1 - fc) + h[i + 1] * fc) * (1 - fr) + (h[i + W] * (1 - fc) + h[i + W + 1] * fc) * fr;
+  };
+  for (const p of pads) {
+    const level = sample(p.x, p.z);
+    if (!(level > 0)) continue;                     // never level the sea
+    const c0 = Math.max(0, Math.floor((p.x - p.rOut - x0) / res)), c1 = Math.min(W - 1, Math.ceil((p.x + p.rOut - x0) / res));
+    const r0 = Math.max(0, Math.floor((p.z - p.rOut - z0) / res)), r1 = Math.min(H - 1, Math.ceil((p.z + p.rOut - z0) / res));
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const d = Math.hypot(x0 + (c + 0.5) * res - p.x, z0 + (r + 0.5) * res - p.z);
+        if (d >= p.rOut) continue;
+        const t = Math.min(Math.max((d - p.rIn) / (p.rOut - p.rIn), 0), 1);
+        const w = 1 - t * t * (3 - 2 * t);
+        const i = r * W + c;
+        if (h[i] > 0) h[i] = h[i] * (1 - w) + level * w;
+      }
+    }
+  }
+}
+
+/** R8 map on the 1.2 km land grid: how much a pad lays grass over the painted land. */
+function padGroundTexture(meta, pads) {
+  const W = meta.width, H = meta.height, res = meta.res_km, [sx, sz] = meta.size_km;
+  const out = new Uint8Array(W * H);
+  for (const p of pads) {
+    if (p.ground !== "grass") continue;
+    const r1 = p.rOut * 0.95, r0 = p.rIn;
+    const c0 = Math.max(0, Math.floor((p.x - r1 + sx / 2) / res)), c1 = Math.min(W - 1, Math.ceil((p.x + r1 + sx / 2) / res));
+    const q0 = Math.max(0, Math.floor((p.z - r1 + sz / 2) / res)), q1 = Math.min(H - 1, Math.ceil((p.z + r1 + sz / 2) / res));
+    for (let r = q0; r <= q1; r++) for (let c = c0; c <= c1; c++) {
+      const d = Math.hypot(-sx / 2 + (c + 0.5) * res - p.x, -sz / 2 + (r + 0.5) * res - p.z);
+      const t = Math.min(Math.max((d - r0) / (r1 - r0), 0), 1);
+      out[r * W + c] = Math.max(out[r * W + c], Math.round(255 * (1 - t * t * (3 - 2 * t))));
+    }
+  }
+  const t = new THREE.DataTexture(out, W, H, THREE.RedFormat, THREE.UnsignedByteType);
+  t.colorSpace = THREE.NoColorSpace;
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
 }
 
 export async function loadJSON(url, fallback = null) {

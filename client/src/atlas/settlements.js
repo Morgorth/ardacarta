@@ -2,14 +2,17 @@
 // place, otherwise the town kit of the place's culture, scaled up as miniatures.
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { SCALE, HERO_SCALE } from "./heroes.js";
 
-const SCALE = 0.012;          // scene units (km) per metre: miniatures ~12x life size
-const HERO_SCALE = 0.018;    // hero pieces read as landmarks
 // Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
 const SCALE_OVERRIDE = { "place/mount-doom": [0.0016, 0.0075, 0.0016] };
+// Places drawn by the terrain itself: Erebor is the terrain's Mountain; its Front Gate
+// (a place of its own) carries the miniature.
+const NO_MODEL = new Set(["place/erebor"]);
 // Which way a hero's front (+Z) faces, as a compass bearing (180 = south).
 const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 180, "place/isengard": 180,
-  "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/argonath": 180 };
+  "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/argonath": 180, "place/front-gate": 180,
+  "place/dale": 180, "place/dale-ruins": 180, "place/ravenhill": 180 };
 
 function kitFor(pl, byId) {
   const c = pl.culture, t = pl.type;
@@ -28,21 +31,13 @@ function kitFor(pl, byId) {
   return id && byId[id] ? id : null;
 }
 
-export async function buildSettlements(atlas) {
+export async function buildSettlements(atlas, catalog) {
   const group = new THREE.Group();
-  const catalogs = await Promise.all(["free", "shadow"].map(async (k) => {
-    try {
-      const r = await fetch(new URL(`../assets/models/map/${k}/catalog.json`, import.meta.url));
-      return r.ok ? (await r.json()).map((e) => ({ ...e, dir: k })) : [];
-    } catch { return []; }
-  }));
-  const all = catalogs.flat();
-  const byId = Object.fromEntries(all.map((e) => [e.id, e]));
-  const heroFor = Object.fromEntries(all.filter((e) => e.hero_for).flatMap((e) =>
-    (Array.isArray(e.hero_for) ? e.hero_for : [e.hero_for]).map((h) => [h, e.id])));
+  const { all, byId, heroFor } = catalog;
 
   const want = {};
   for (const pl of atlas.meta.places) {
+    if (NO_MODEL.has(pl.id)) continue;
     if (["realm", "range", "forest", "water", "peak", "pass", "crossing"].includes(pl.type) && !heroFor[pl.id]) continue;
     const id = heroFor[pl.id] || kitFor(pl, byId);
     if (id) (want[id] ||= []).push(pl);

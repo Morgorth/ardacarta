@@ -17,6 +17,7 @@ import { buildOcean, oceanUniforms } from "./ocean.js";
 import { buildClouds, cloudUniforms } from "./clouds.js";
 import { buildForest } from "./forest.js";
 import { buildSettlements } from "./settlements.js";
+import { loadHeroCatalog, heroPads } from "./heroes.js";
 import { buildRivers } from "./rivers.js";
 import { buildPost, postUniforms } from "./post.js";
 import { mapUniforms } from "./map-material.js";
@@ -28,7 +29,8 @@ const index = await fetch(`/atlas/${ATLAS}/index.json`).then((r) => r.json());
 const slug = params.get("when") || index.dates.find((d) => d.when === index.default)?.slug || index.dates[0].slug;
 const loadingEl = document.getElementById("loading");
 
-const atlas = await loadAtlas(ATLAS, slug);
+const heroCatalog = await loadHeroCatalog();
+const atlas = await loadAtlas(ATLAS, slug, (meta) => heroPads(meta.places, heroCatalog));
 const { meta } = atlas;
 document.getElementById("atlas-title").textContent = meta.label.replace(/ of Middle-earth$/, "");
 document.getElementById("atlas-sub").textContent = `of Middle-earth · Third Age ${meta.when.replace("TA ", "")}`;
@@ -109,7 +111,7 @@ const sampler = terrainSampler(atlas);
 const clouds = buildClouds();
 const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds), sampler);
 scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler), clouds.group, buildRivers(atlas));
-const [forest, settlements] = await Promise.all([buildForest(atlas), buildSettlements(atlas)]);
+const [forest, settlements] = await Promise.all([buildForest(atlas), buildSettlements(atlas, heroCatalog)]);
 scene.add(forest.group, settlements.group);
 
 // Portals to detailed 3D regions: a golden frame on the map.

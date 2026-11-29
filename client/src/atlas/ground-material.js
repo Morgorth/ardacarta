@@ -66,7 +66,11 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const hM = sampler.heightM(p);
   const slope = float(1).sub(n.y);
   const masks = texture(atlas.masksTex, uvA), masks2 = texture(atlas.masks2Tex, uvA);
-  const paint = texture(atlas.paintTex, uvA).rgb;
+  // Pads under hero models lay grass over whatever the land was (see heroes.js).
+  // Unwarped: the pad must match the levelled ground exactly.
+  const padW = texture(atlas.padTex, p.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5)).r;
+  const unpad = float(1).sub(padW);
+  const paint = mix(texture(atlas.paintTex, uvA).rgb, color(0xc2c96f), padW);
   const sdf = texture(atlas.sdfTex, uvA);
   const coast = sdf.r.mul(255).sub(128).div(4);
   const riverD = sdf.b.mul(255).div(16);
@@ -89,9 +93,12 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const wetW = smoothstep(0.45, 0.85, masks.a);
   const builtW = masks2.r, burntW = masks2.g, barrenW = masks2.b, dryW = masks2.a;
   const steppeW = clamp(smoothstep(0.1, 0.22, paint.r.sub(paint.g.mul(0.9))).mul(0.8).add(dryW.mul(0.5)), 0, 1);
-  const rockW = smoothstep(0.10, 0.26, slope.add(nF.sub(0.5).mul(0.08)));
-  const cliffW = smoothstep(0.32, 0.5, slope);
-  const screeW = smoothstep(0.06, 0.14, slope).mul(smoothstep(900, 1500, hM)).mul(float(1).sub(rockW));
+  // Slopes look ~9x steeper than they are (vertical exaggeration): low hills keep their
+  // grass on all but the steepest faces; bare rock belongs to the high mountains.
+  const rockT = mix(float(0.3), float(0.11), smoothstep(500, 1800, hM));
+  const rockW = smoothstep(rockT, rockT.add(0.16), slope.add(nF.sub(0.5).mul(0.08))).mul(unpad);
+  const cliffW = smoothstep(rockT.add(0.2), rockT.add(0.38), slope).mul(unpad);
+  const screeW = smoothstep(0.06, 0.14, slope).mul(smoothstep(1300, 1900, hM)).mul(float(1).sub(rockW)).mul(unpad);
   // Summer snow caps only the highest peaks (snowline ~3400-3950 m), never steep faces.
   const snowW = smoothstep(3400, 3950, hM.add(nM.sub(0.5).mul(500)).add(masks.b.mul(120)))
     .mul(float(1).sub(smoothstep(0.24, 0.42, slope)));
