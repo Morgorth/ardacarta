@@ -223,23 +223,37 @@ function updateLabels(dist) {
 }
 
 // ------------------------------------------------------------ place panel
+// Where a click on a place takes the camera: close enough to see its miniature.
+const FRAME_AT = { "place/erebor": "place/front-gate", "place/moria": "place/west-gate" };
+function closeUp(pl) {
+  if (["realm", "range", "forest", "water"].includes(pl.type)) return { pl, dist: Math.min(camera.position.distanceTo(controls.target), 420) };
+  const at = meta.places.find((p) => p.id === FRAME_AT[pl.id]) || pl;
+  const hero = heroCatalog.heroFor[at.id];
+  const R = hero ? Math.max(...(heroCatalog.byId[hero].size_m || [400, 400])) / 2 * 0.018 : 3;
+  return { pl: at, dist: THREE.MathUtils.clamp(R * 3.6, 16, 75) * (FRAME_AT[pl.id] ? 1.8 : 1) };
+}
 async function openPlace(pl) {
   await showPlace(pl);
   const pt = portalAt[pl.id];
   if (pt) {
+    // The real-scale region stays available, but the atlas close-up is the main view.
     const btn = document.createElement("button");
     btn.className = "enter";
     btn.textContent = "Explore in 3D ▸";
     btn.onclick = () => dive(pt);
     document.getElementById("panel-body").querySelector("h2").after(btn);
-    dive(pt);
-  } else {
-    flyTo(pl.x, pl.z, Math.min(camera.position.distanceTo(controls.target), 260));
   }
+  const c = closeUp(pl);
+  flyTo(c.pl.x, c.pl.z, c.dist, 2200, null, ["realm", "range", "forest", "water"].includes(pl.type) ? null : 32);
 }
 let flight = null;
-function flyTo(x, z, dist, dur = 1800, then) {
-  const dir = camera.position.clone().sub(controls.target).normalize();
+/** Fly the view to (x, z) at `dist`; with `pitch` (degrees) keep the heading but settle at that tilt. */
+function flyTo(x, z, dist, dur = 1800, then, pitch = null) {
+  let dir = camera.position.clone().sub(controls.target).normalize();
+  if (pitch !== null) {
+    const h = Math.atan2(dir.x, dir.z), pr = THREE.MathUtils.degToRad(pitch);
+    dir = new THREE.Vector3(Math.sin(h) * Math.cos(pr), Math.sin(pr), Math.cos(h) * Math.cos(pr));
+  }
   const to = new THREE.Vector3(x, atlas.heightAt(x, z), z);
   flight = { t0: performance.now(), dur, fromT: controls.target.clone(), toT: to,
     fromP: camera.position.clone(), toP: to.clone().add(dir.multiplyScalar(dist)), then };
