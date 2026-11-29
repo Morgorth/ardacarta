@@ -26,7 +26,7 @@ const FLOCKS = [
   { near: "place/ravenhill", offset: [0, 0], when: () => true, n: 9, span: 0.9, radius: 3.6, height: 9, speed: 0.22, col: 0x141414, flap: 1.4 },
   { near: "place/dunland", offset: [8, -6], when: (y) => y >= 7040, n: 22, span: 0.6, radius: 5, height: 7, speed: 0.3, col: 0x111111, flap: 2.2 },
   // Smaug, flying round the Mountain in the year of the Quest (Hobbit ch. 12): TA 2770-2941.
-  { near: "place/erebor", offset: [0, 9], when: (y) => y >= 6801 && y < 6973, n: 1, span: 5.5, radius: 11, height: -2, speed: 0.07,
+  { near: "place/erebor", offset: [0, 9], when: (y) => y >= 6801 && y < 6973, n: 1, span: 5.5, radius: 11, height: 4, speed: 0.07,
     col: 0x5e1a10, flap: 0.22, geom: "dragon" },
 ];
 
@@ -96,7 +96,7 @@ function dragonGeometry() {
   return g;
 }
 
-function flock(f, centre) {
+function flock(f, centre, groundAt) {
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, color: f.col, roughness: 0.9 });
   if (f.geom === "dragon") { m.metalness = 0.55; m.roughness = 0.38; m.emissive = new THREE.Color(0x160401); }   // red-gold scales
   const phase = hash(instanceIndex).mul(6.283);
@@ -111,7 +111,8 @@ function flock(f, centre) {
       const [a, b] = seeds[k];
       const r = f.radius * (0.55 + 0.6 * a), w = f.speed * (0.8 + 0.4 * b) * (k % 3 === 0 ? -1 : 1);
       const ang = t * w + a * 6.283, y = centre.y + f.height * (0.75 + 0.4 * b) + Math.sin(t * 0.3 + k) * 0.6;
-      obj.position.set(centre.x + Math.cos(ang) * r, y, centre.z + Math.sin(ang) * r);
+      const px = centre.x + Math.cos(ang) * r, pz = centre.z + Math.sin(ang) * r;
+      obj.position.set(px, Math.max(y, groundAt(px, pz) + f.span * 0.9 + 1), pz);   // never through a mountain
       // Face along the circle, banking into the turn.
       obj.rotation.set(0, -ang + (w > 0 ? Math.PI : 0), (w > 0 ? 1 : -1) * 0.35);
       obj.scale.setScalar(f.span * (0.85 + 0.3 * b));
@@ -137,7 +138,7 @@ export function buildEffects(atlas, ys) {
     const pl = byId[f.near];
     if (!pl || !f.when(ys)) continue;
     const x = pl.x + f.offset[0], z = pl.z + f.offset[1];
-    const fl = flock(f, { x, y: atlas.heightAt(x, z), z });
+    const fl = flock(f, { x, y: atlas.heightAt(x, z), z }, atlas.heightAt);
     flocks.push(fl);
     group.add(fl.mesh);
   }
