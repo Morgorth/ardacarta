@@ -58,6 +58,24 @@ One feature per line, sorted by id, so diffs stay readable. Common properties:
 | | `lake` | Polygon | `surface_m` (optional) |
 | `cover` | `cover` | Polygon | `biome` (from `reference/biomes.json`), `character` (e.g. `mallorn`, `dark`). Smaller polygons win over larger ones. |
 | `places` | — | Point (or Polygon/Line) | `type` (from `reference/place-types.json`), `names`, `links.tolkien_gateway`, `links.wikidata`, `featured` |
+| `routes` | `road` | LineString, drawn through the places the text names | `name`. Shown as worn tracks close in and dashed red ink on the parchment map. |
+
+### Journeys (`data/journeys/*.json`)
+
+Journeys through the stories are not geometry but ordered stops:
+
+```json
+{ "id": "journey/there-and-back-again", "title": "There and Back Again", "subtitle": "…",
+  "when": ["TA 2941"], "colour": "#b8862b",
+  "stops": [ { "place": "place/hobbiton", "caption": "…", "sources": ["Hobbit: ch. 1"] }, … ] }
+```
+
+- `place` refers to an id in the `places` layer. A stop whose place doesn't exist on that date is skipped.
+- `caption` is a short sentence **in our own words**: never quoted text.
+- `sources` cite the chapters, as everywhere else.
+- `when` lists the atlas dates the journey is offered on.
+
+The atlas build exports the journeys of each date in `meta.json`. The client offers them under the era seals and flies from stop to stop.
 
 ## 4. Derived layers (`build/<snapshot>/`)
 
