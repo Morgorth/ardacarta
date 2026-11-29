@@ -183,6 +183,26 @@ def build_materials(s):
     M["corsair_stone"] = make_mat("corsair_stone", *A.ashlar(s, 7, 1124, (0.7, 0.6, 0.45), 3), 0.84, 18.0)
     M["hide"] = make_mat("hide", *tex_flat(s, 1125, (0.29, 0.21, 0.15), 0.2, 10), 0.92, 10.0)
     M["roof_dark"] = make_mat("roof_dark", *A.slate(s, 1126), 0.7, 14.0)
+    # C2 (the Erebor set): CC0 photo-scanned sets from textures/ground (sources in its catalog.json),
+    # re-toned with make_map_free.cc0, plus a neutral paint and light stone / roof slate that take
+    # vertex tints. Appended last and used only by the C2 pieces, so older pieces are unchanged.
+    from make_map_free import cc0, paint as _paint
+
+    def photo(tid, tone, fallback, contrast=1.0, sat=0.35):
+        return cc0(tid, s, tone, contrast, sat) or fallback
+    rk = A.rock(s, 1127)
+    M["erebor_rock"] = make_mat("erebor_rock", *photo("rock-granite", (0.55, 0.5, 0.45), (rk[0] * 1.2, rk[1]), 1.2),
+                                0.9, 38.0, nstr=1.3)
+    M["erebor_scree"] = make_mat("erebor_scree", *photo("scree", (0.47, 0.45, 0.41), (rk[0], rk[1]), 0.8), 0.95, 64.0)
+    M["map_heath"] = make_mat("map_heath", *photo("grass-dry", (0.44, 0.43, 0.27), tex_heath(s, 1128), 0.9, 0.45),
+                              0.96, 28.0)
+    M["map_grass"] = make_mat("map_grass", *photo("grass-lush", (0.4, 0.5, 0.24), tex_heath(s, 1129), 0.85, 0.5),
+                              0.97, 30.0)
+    M["dale_ash"] = make_mat("dale_ash", *photo("ash", (0.3, 0.28, 0.26), tex_ash(s, 1130), 0.5, 0.2), 0.95, 58.0)
+    M["map_paint"] = make_mat("map_paint", *_paint(s, 1131), 0.8, 24.0, nstr=0.5)
+    M["dale_stone"] = make_mat("dale_stone", *A.ashlar(s, 7, 1132, (0.8, 0.76, 0.68), 3, (1.3, 2.6)), 0.84, 9.0)
+    sl = A.slate(s, 1133)
+    M["dale_roof"] = make_mat("dale_roof", np.clip(sl[0] * 2.3, 0, 1), sl[1], 0.66, 7.0)
     return M
 
 
@@ -1373,6 +1393,787 @@ def umbar(M):
     return b, [1100, 1050], 180
 
 
+# ============================================================ C2: the Erebor set
+class RGB(tuple):
+    """An RGB vertex tint that scales like A.Builder's grey shade factors (k * RGB, RGB * RGB)."""
+
+    def __new__(cls, r, g=None, b=None):
+        if g is None:
+            g = b = r
+        return super().__new__(cls, (float(r), float(g), float(b)))
+
+    def __mul__(self, k):
+        if isinstance(k, tuple):
+            return RGB(self[0] * k[0], self[1] * k[1], self[2] * k[2])
+        return RGB(self[0] * k, self[1] * k, self[2] * k)
+    __rmul__ = __mul__
+
+    def __add__(self, o):
+        return RGB(self[0] + o[0], self[1] + o[1], self[2] + o[2])
+
+
+class TintBuilder(A.Builder):
+    """A.Builder whose shade may also be an RGB tint, so one textured material serves several
+    colours (roofs, water, banners) within the 4-material budget. No automatic ground grime:
+    the C2 pieces stand on their own ground plates and are tinted explicitly."""
+
+    def face(self, pts, mat, shade=1.0, away=None, to=None, d=None, uv=("box", None)):
+        n0 = len(self.verts)
+        super().face(pts, mat, 1.0, away=away, to=to, d=d, uv=uv)
+        c = shade if isinstance(shade, RGB) else RGB(shade)
+        for i in range(n0, len(self.verts)):
+            self.shade[i] = c
+
+    def finish(self, name, mats):
+        rgb, dark = self.shade, self.dark_fn
+        self.shade, self.dark_fn = [1.0] * len(rgb), None
+        obj = A.Builder.finish(self, name, mats)            # geometry, materials and UVs
+        self.shade, self.dark_fn = rgb, dark
+        cols = []
+        for p, c in zip(self.verts, rgb):
+            k = dark(p) if dark is not None else 1.0
+            cols.append((max(0.03, min(1.0, c[0] * k)), max(0.03, min(1.0, c[1] * k)), max(0.03, min(1.0, c[2] * k))))
+        me = obj.data
+        loop_v = [0] * len(me.loops)
+        me.loops.foreach_get("vertex_index", loop_v)
+        me.color_attributes[A.COL].data.foreach_set("color", [x for vi in loop_v for x in (*cols[vi], 1.0)])
+        me.update()
+        return obj
+
+
+def sheet(b, rows, matfn, shade_fn, dfn, skip=None):
+    """Quads over a grid of points rows[j][i] (Vectors); dfn(i, j) is the outward direction."""
+    for j in range(len(rows) - 1):
+        for i in range(len(rows[0]) - 1):
+            if skip is not None and skip(i, j):
+                continue
+            q = [rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]]
+            n = A.newell(q)
+            if n.length < 1e-9:
+                continue
+            want = Vector(dfn(i, j))
+            n = n.normalized()
+            if n.dot(want) < 0:
+                n = -n
+            c = sum(q, Vector()) / 4
+            b.face(q, matfn(c, n), shade_fn(c, n), d=want)
+
+
+def seg_dist(x, z, pts):
+    best = 1e9
+    for (ax, az), (bx, bz) in zip(pts[:-1], pts[1:]):
+        dx, dz = bx - ax, bz - az
+        t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
+        best = min(best, math.hypot(x - ax - t * dx, z - az - t * dz))
+    return best
+
+
+def resample(pts, step):
+    out = [pts[0]]
+    for (ax, az), (bx, bz) in zip(pts[:-1], pts[1:]):
+        n = max(1, int(math.hypot(bx - ax, bz - az) / step))
+        out += [(ax + (bx - ax) * k / n, az + (bz - az) * k / n) for k in range(1, n + 1)]
+    return out
+
+
+def strip(b, pts, width, yfn, mat, shade, lift=0.4):
+    """A flat strip (water, road) following [(x, z)] at height yfn(x, z) + lift, mitred at the bends."""
+    side = []
+    for i, (x, z) in enumerate(pts):
+        (ax, az), (bx, bz) = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+        L = math.hypot(bx - ax, bz - az) or 1
+        nx_, nz_ = -(bz - az) / L * width / 2, (bx - ax) / L * width / 2
+        side.append(((x + nx_, z + nz_), (x - nx_, z - nz_)))
+    for (l0, r0), (l1, r1) in zip(side[:-1], side[1:]):
+        q = [(l0[0], yfn(*l0) + lift, l0[1]), (l1[0], yfn(*l1) + lift, l1[1]), (r1[0], yfn(*r1) + lift, r1[1]),
+             (r0[0], yfn(*r0) + lift, r0[1])]
+        b.face(q, mat, shade, d=(0, 1, 0))
+
+
+WATER_C = RGB(0.36, 0.56, 0.66)
+FOAM_C = RGB(0.95, 0.97, 1.0)
+DARK_C = RGB(0.05, 0.045, 0.045)
+
+
+def front_gate(M):
+    """The Hobbit ch. 11 'On the Doorstep', ch. 13 'Not at Home', Thror's map (ch. 1): at the head of
+    the valley between the Mountain's southern arms, a great dark opening in the cliff-wall, the
+    River Running issuing from it and running south. A section of cliff to set into the terrain's
+    Mountain (its back is meant to be buried); a dressed bay with a plain doorway (original design)."""
+    b = TintBuilder(221)
+    rng = random.Random(221)
+    W2, ZB = 250.0, -215.0                       # half width; the back edge, buried in the Mountain
+    BX, BY, T0 = 52.0, 142.0, 6.0                # the bay round the gate; terrace level
+    DW, DH = 19.0, 76.0                          # door half width, height
+    ROCK = RGB(0.9, 0.84, 0.76)
+    STONE = RGB(0.98, 0.95, 0.9)
+    GULLY = (-178.0, -96.0, 88.0, 162.0, 214.0)  # clefts down the face
+    BUTT = ((-212.0, 16.0), (-134.0, 22.0), (126.0, 20.0), (192.0, 15.0))   # buttresses (centre, half width)
+
+    def gully(x):
+        return max(max(0.0, 1 - abs(x - g) / 10.0) for g in GULLY)
+
+    def butt(x):
+        return max(max(0.0, 1 - abs(x - c) / w) ** 0.5 for c, w in BUTT)
+
+    def zf(x):                                   # cliff foot: a shallow bay, the arms swinging forward
+        t = x / W2
+        return -46 + 30 * t * t + 4 * nz(x, 0, 0.03, 3.0) + 12 * butt(x) - 7 * gully(x)
+
+    def top(x):
+        ax = abs(x)
+        base = 226 - 36 * smooth(96, 160, ax) - 74 * smooth(168, 214, ax) - 116 * smooth(214, 250, ax)
+        rag = 13 * (1 - 2 * abs(nz(x, 0, 0.024, 5.0))) + 7 * nz(x, 0, 0.09, 6.0) - 30 * gully(x)
+        return max(2.0, base + rag * (1 - smooth(214, 250, ax)))
+
+    def face_z(x, y):
+        t = max(y, 0.0) / max(top(x), 1.0)
+        rough = 4.5 * nz(x, y, 0.045, 7.0) + 2.4 * math.sin(x * 0.31 + 3 * nz(x, y, 0.012, 8.0))
+        return zf(x) - 0.05 * max(y, 0.0) - 9 * butt(x) * t + rough * smooth(-10, 8, y)
+
+    xs = sorted(set([round(v, 3) for v in lin(-W2, W2, 64)] + [-BX, BX]))
+    NV = 9
+    cols = []
+    for x in xs:
+        t = top(x)
+        ys = (lin(FOUND, BY, NV) + lin(BY, t, NV)[1:]) if t > BY + 30 else lin(FOUND, t, 2 * NV)
+        cols.append([Vector((x, y, face_z(x, y))) for y in ys])
+    # the crown behind the face: rising a little, ragged, then the back skirt
+    S = [0.05, 0.12, 0.22, 0.36, 0.52, 0.7, 0.86, 1.0]
+    for x, col in zip(xs, cols):
+        f = col[-1]
+        for s_ in S:
+            z = f.z + (ZB - f.z) * s_
+            fade = 1 - smooth(150, 250, abs(x))
+            y = f.y + (14 * s_ ** 0.7 + 7 * nz(x, z, 0.03, 9.0) + (5 if s_ < 0.1 else 0)) * fade
+            col.append(Vector((x, max(y, 1.0), z)))
+    rows = [[cols[i][j] for i in range(len(xs))] for j in range(len(cols[0]))]
+    nface = 2 * NV
+
+    def shade(c, n):
+        up = max(n.y, 0.0)
+        var = 0.84 + 0.22 * nz(c.x, c.y + c.z, 0.011, 10.0) + 0.06 * nz(c.x, c.y, 0.05, 10.5)
+        return ROCK * ((0.64 + 0.36 * up ** 1.4) * (0.78 + 0.22 * smooth(0, 90, c.y)) * var * (1 - 0.25 * gully(c.x)))
+    sheet(b, rows, lambda c, n: "erebor_rock", shade, lambda i, j: (0, 0.15, 1) if j < nface else (0, 1, 0.1),
+          skip=lambda i, j: j < NV and -BX <= xs[i] and xs[i + 1] <= BX)
+    for j in range(len(rows) - 1):                                         # sides and back down to the foundation
+        for e, sx in ((0, -1), (len(xs) - 1, 1)):
+            a, c = rows[j][e], rows[j + 1][e]
+            if j >= nface:
+                b.face([a, c, Vector((c.x, FOUND, c.z)), Vector((a.x, FOUND, a.z))], "erebor_rock", ROCK * 0.6, d=(sx, 0, 0))
+    for i in range(len(xs) - 1):
+        a, c = rows[-1][i], rows[-1][i + 1]
+        b.face([a, c, Vector((c.x, FOUND, c.z)), Vector((a.x, FOUND, a.z))], "erebor_rock", ROCK * 0.55, d=(0, 0, -1))
+    # The dressed bay cut into the cliff: jambs, soffit and the panel the doorway is set in.
+    ib = [xs.index(-BX), xs.index(BX)]
+    zp = min(cols[i][j].z for i in ib for j in range(NV + 1)) - 7.0
+    for i, sx in zip(ib, (-1, 1)):
+        for j in range(NV):
+            a, c = cols[i][j], cols[i][j + 1]
+            b.face([(a.x, a.y, zp), (c.x, c.y, zp), c, a], "dwarf_stone", STONE * 0.72, d=(-sx, 0, 0))
+    for i in range(ib[0], ib[1]):
+        a, c = cols[i][NV], cols[i + 1][NV]
+        b.face([(a.x, BY, zp), (c.x, BY, zp), c, a], "dwarf_stone", STONE * 0.5, d=(0, -1, 0))
+    PAN = STONE * 0.86
+    for (x0, x1, y0, y1) in ((-BX, -DW, T0 - 2, BY), (DW, BX, T0 - 2, BY), (-DW, DW, T0 + DH, BY)):
+        b.face([(x0, y0, zp), (x1, y0, zp), (x1, y1, zp), (x0, y1, zp)], "dwarf_stone", PAN, d=(0, 0, 1))
+    for sx in (-1, 1):                                                     # border bands of the bay
+        obox(b, (sx * (BX - 2.5), (T0 + BY) / 2, zp + 1.2), (5, BY - T0, 2.4), "dwarf_stone", STONE * 0.95)
+    obox(b, (0, BY - 2.5, zp + 1.2), (2 * BX, 5, 2.4), "dwarf_stone", STONE * 0.95)
+    # The doorway: tall, plain and dark, between square pilasters under a massive lintel, a stepped
+    # mountain carved above it; a tunnel running back into the dark.
+    TD = 48.0
+    b.face([(-DW, T0, zp - TD), (DW, T0, zp - TD), (DW, T0 + DH, zp - TD), (-DW, T0 + DH, zp - TD)], "map_paint", DARK_C,
+           d=(0, 0, 1))
+    for sx in (-1, 1):
+        b.face([(sx * DW, T0 - 3, zp), (sx * DW, T0 - 3, zp - TD), (sx * DW, T0 + DH, zp - TD), (sx * DW, T0 + DH, zp)],
+               "map_paint", DARK_C * 2.2, d=(-sx, 0, 0))
+    b.face([(-DW, T0 + DH, zp), (DW, T0 + DH, zp), (DW, T0 + DH, zp - TD), (-DW, T0 + DH, zp - TD)], "map_paint",
+           DARK_C, d=(0, -1, 0))
+    for sx in (-1, 1):
+        obox(b, (sx * (DW + 6), T0 + 37, zp + 3), (12, 74, 6), "dwarf_stone", STONE)                 # pilasters
+        obox(b, (sx * (DW + 6), T0 + 77, zp + 3.6), (16, 6, 7.2), "dwarf_stone", STONE * 1.02)        # capitals
+        obox(b, (sx * 36.5, T0 + 46, zp + 0.3), (3.2, 34, 0.8), "map_paint", DARK_C)                  # slits
+    obox(b, (0, T0 + 86, zp + 3.4), (64, 12, 6.8), "dwarf_stone", STONE * 1.04)                       # lintel
+    for k, w in enumerate((50, 34, 18)):                                                            # the stepped mountain
+        obox(b, (0, T0 + 96 + k * 8, zp + 2.4), (w, 8, 4.8), "dwarf_stone", STONE * (1.0 - 0.04 * k))
+    # The terrace and its ledge, split by the river's channel; a slab bridge; a stair down.
+    ZT = zp + 92
+    CX0, CX1 = 3.0, 15.0
+    WL = T0 - 2.2
+    prism(b, [(-94, zp - TD), (CX0, zp - TD), (CX0, ZT), (-94, ZT)], FOUND, T0, "dwarf_stone", STONE * 0.8,
+          top_shade=STONE * 0.92)
+    prism(b, [(CX1, zp - 2), (94, zp - 2), (94, ZT), (CX1, ZT)], FOUND, T0, "dwarf_stone", STONE * 0.8,
+          top_shade=STONE * 0.92)
+    b.face([(CX0, WL, zp - TD), (CX1, WL, zp - TD), (CX1, WL, ZT), (CX0, WL, ZT)], "map_paint", WATER_C * 0.8, d=(0, 1, 0))
+    obox(b, (9, T0 + 0.5, zp + 34), (CX1 - CX0 + 6, 1.8, 11), "dwarf_stone", STONE)
+    for (x0, x1) in ((-94, -62), (-34, CX0), (CX1, 94)):
+        obox(b, ((x0 + x1) / 2, T0 + 1.3, ZT - 1.3), (x1 - x0, 2.6, 2.6), "dwarf_stone", STONE * 0.95)
+    for sx in (-1, 1):
+        obox(b, (sx * 92.7, T0 + 1.3, (zp + ZT) / 2), (2.6, 2.6, ZT - zp), "dwarf_stone", STONE * 0.95)
+
+    # The valley floor falling away south; the river in a rocky channel, cascading; a path beside it.
+    river = resample([((CX0 + CX1) / 2, ZT), (10, ZT + 26), (4, 92), (-12, 132), (-15, 172), (-5, 215)], 8)
+    path = resample([(-48, ZT + 15), (-36, 66), (-34, 100), (-44, 138), (-42, 176), (-30, 215)], 8)
+
+    def apron(x, z):
+        y = 0.8 - 34 * smooth(70, 215, z) - 14 * smooth(110, 250, abs(x)) * smooth(-30, 90, z)
+        y += (3 * nz(x, z, 0.02, 11.0) + 1.2 * nz(x, z, 0.08, 12.0)) * (0.4 + 0.6 * smooth(30, 120, z))
+        d = seg_dist(x, z, river)
+        return y - 5.5 * (1 - smooth(5, 17, d)) - 1.5 * (1 - smooth(4, 10, seg_dist(x, z, path)))
+
+    axs = lin(-W2, W2, 40)
+    azs = lin(-62, 215, 26)
+
+    def ap_mat(c, n):
+        return "erebor_rock" if n.y < 0.72 else "erebor_scree"
+
+    def ap_shade(c, n):
+        if n.y < 0.72:
+            return ROCK * (0.55 + 0.4 * n.y)
+        g = smooth(-0.25, 0.35, nz(c.x, c.z, 0.014, 13.0))          # heathy patches among the stones
+        v = 0.84 + 0.16 * nz(c.x, c.z, 0.05, 14.0)
+        return (RGB(0.84, 0.8, 0.74) * (1 - g) + RGB(0.7, 0.78, 0.5) * g) * (v * (0.9 + 0.1 * n.y))
+    P = [[Vector((x, apron(x, z), z)) for x in axs] for z in azs]
+    for j in range(len(azs) - 1):
+        for i in range(len(axs) - 1):
+            q = [P[j][i], P[j + 1][i], P[j + 1][i + 1], P[j][i + 1]]
+            c = sum(q, Vector()) / 4
+            if c.z < zf(c.x) - 14:
+                continue
+            n = A.newell(q).normalized()
+            if n.y < 0:
+                n = -n
+            b.face(q, ap_mat(c, n), ap_shade(c, n), d=(0, 1, 0))
+    for e, d_ in ((P[-1], (0, 0, 1)),):
+        for a, c in zip(e[:-1], e[1:]):
+            b.face([a, c, Vector((c.x, a.y - 40, c.z)), Vector((a.x, a.y - 40, a.z))], "erebor_rock", ROCK * 0.5, d=d_)
+    for j in range(len(azs) - 1):
+        for i, sx in ((0, -1), (len(axs) - 1, 1)):
+            a, c = P[j][i], P[j + 1][i]
+            b.face([a, c, Vector((c.x, c.y - 40, c.z)), Vector((a.x, a.y - 40, a.z))], "erebor_rock", ROCK * 0.5,
+                   d=(sx, 0, 0))
+    # the water: down the channel in pools and cascades
+    prev = None
+    for k, (x, z) in enumerate(river):
+        y = apron(x, z) + 2.6
+        if prev is not None:
+            px, py, pz = prev
+            L = math.hypot(x - px, z - pz) or 1
+            nx_, nz_ = -(z - pz) / L * 6.5, (x - px) / L * 6.5
+            steep = (py - y) / L > 0.18
+            b.face([(px + nx_, py, pz + nz_), (x + nx_, y, z + nz_), (x - nx_, y, z - nz_), (px - nx_, py, pz - nz_)],
+                   "map_paint", FOAM_C * 0.92 if steep else WATER_C, d=(0, 1, 0))
+        prev = (x, y, z)
+    b.face([(CX0, WL, ZT), (CX1, WL, ZT), (CX1 + 1, apron(CX1, ZT + 4) + 2.6, ZT + 6),
+            (CX0 - 1, apron(CX0, ZT + 4) + 2.6, ZT + 6)], "map_paint", FOAM_C, d=(0, 0.4, 1))
+    strip(b, path, 9, lambda x, z: apron(x, z), "dwarf_stone", RGB(1.0, 0.93, 0.8), lift=0.6)
+    for k in range(4, len(path) - 1, 3):                                  # steps where it drops
+        (ax, az), (bx_, bz) = path[k], path[k + 1]
+        if apron(ax, az) - apron(bx_, bz) > 1.4:
+            obox(b, (ax, apron(ax, az) + 0.4, az), (10, 1.6, 1.4), "dwarf_stone", RGB(0.9, 0.84, 0.72),
+                 yaw=math.atan2(bx_ - ax, bz - az))
+    for k in range(5):                                                     # the stair from the terrace
+        y1 = T0 - 1.2 * (k + 1) + 1.2
+        obox(b, (-48, (FOUND + y1) / 2, ZT + 1.6 + 3.2 * k), (24, y1 - FOUND, 3.2), "dwarf_stone", STONE * 0.9)
+    # talus at the cliff foot, boulders along the banks, crags on the crest
+    for k in range(30):
+        x = rng.uniform(-235, 235)
+        if abs(x) < 104:
+            continue
+        z = zf(x) + rng.uniform(2, 22)
+        b.boulder((x, apron(x, z) - 3, z), rng.uniform(7, 17), "erebor_rock", ROCK * rng.uniform(0.7, 0.92))
+    for k in range(22):
+        x, z = river[rng.randrange(6, len(river))]
+        s_ = rng.choice((-1, 1))
+        b.boulder((x + s_ * rng.uniform(9, 14), apron(x, z) - 1, z + rng.uniform(-4, 4)), rng.uniform(3, 6.5),
+                  "erebor_rock", ROCK * rng.uniform(0.75, 0.95))
+    for k in range(46):                                                   # stones strewn over the valley floor
+        x, z = rng.uniform(-235, 235), rng.uniform(40, 205)
+        if (abs(x) < 100 and z < ZT + 22) or seg_dist(x, z, river) < 16 or seg_dist(x, z, path) < 9:
+            continue
+        b.boulder((x, apron(x, z) - 1.5, z), rng.uniform(3, 9), "erebor_rock", ROCK * rng.uniform(0.72, 0.95))
+    for k in range(9):
+        x = rng.uniform(-170, 170)
+        col = cols[min(range(len(xs)), key=lambda i: abs(xs[i] - x))]
+        p = col[2 * NV + 2]
+        b.boulder((p.x, p.y - 4, p.z), rng.uniform(14, 24), "erebor_rock", ROCK * rng.uniform(0.85, 1.0))
+    return b, [2 * W2, 215 - ZB], max(v.y for v in b.verts)
+
+
+def gable_house(b, x, z, y0, w, d, h, pitch, yaw, wall_c, roof_c, wall_mat="dale_stone", roof_mat="dale_roof",
+                over=0.8):
+    """A stone house with a steep gabled roof, ridge along local z (length d). Returns the ridge height."""
+    cy, sy = math.cos(yaw), math.sin(yaw)
+
+    def P(u, y, v):
+        return (x + u * cy + v * sy, y, z - u * sy + v * cy)
+    c = P(0, h / 2, 0)
+    for (ua, va), (ub, vb) in (((-w / 2, -d / 2), (w / 2, -d / 2)), ((w / 2, -d / 2), (w / 2, d / 2)),
+                               ((w / 2, d / 2), (-w / 2, d / 2)), ((-w / 2, d / 2), (-w / 2, -d / 2))):
+        b.face([P(ua, y0 - 4, va), P(ub, y0 - 4, vb), P(ub, y0 + h, vb), P(ua, y0 + h, va)], wall_mat,
+               wall_c * (0.86 if abs(va - vb) > 0.1 else 1.0), away=c)
+    t = math.tan(math.radians(pitch))
+    ry = y0 + h + w / 2 * t
+    for s in (-1, 1):
+        b.face([P(-w / 2, y0 + h, s * d / 2), P(w / 2, y0 + h, s * d / 2), P(0, ry, s * d / 2)], wall_mat, wall_c * 0.95,
+               away=c)
+    ey = y0 + h - over * t
+    for s in (-1, 1):
+        b.face([P(s * (w / 2 + over), ey, -d / 2 - over), P(s * (w / 2 + over), ey, d / 2 + over),
+                P(0, ry, d / 2 + over), P(0, ry, -d / 2 - over)], roof_mat, roof_c * (0.84 if s < 0 else 1.0), away=c)
+    return ry
+
+
+def broken_house(b, rng, x, z, y0, w, d, h, yaw, c, gable=False, pitch=55):
+    """A roofless shell: four broken walls, perhaps one gable end still standing."""
+    cy, sy = math.cos(yaw), math.sin(yaw)
+
+    def P(u, v):
+        return (x + u * cy + v * sy, z - u * sy + v * cy)
+    poly = [P(-w / 2, -d / 2), P(w / 2, -d / 2), P(w / 2, d / 2), P(-w / 2, d / 2)]
+    ph = rng.random() * 10
+    lo = rng.uniform(0.15, 0.45)
+
+    def hf(s, px, pz):
+        v = 0.55 + 0.45 * math.sin(s * 17 + ph) * math.cos(s * 6 + ph) + rng.uniform(-0.15, 0.15)
+        return y0 + max(1.2, h * min(max(v, lo), 1.0))
+    A.ring_wall(b, poly, 0.9, y0 - 3, hf, "dale_stone", seg=max(w, d) / 2.2, shade=c)
+    if gable:
+        s = rng.choice((-1, 1))
+        t = math.tan(math.radians(pitch))
+        ry = y0 + h + w / 2 * t
+
+        def Q(u, y, v):
+            return (x + u * cy + v * sy, y, z - u * sy + v * cy)
+        for k, off in enumerate((0.45, -0.45)):
+            pts = [Q(-w / 2, y0 + h * 0.6, s * d / 2 + off), Q(w / 2, y0 + h * 0.6, s * d / 2 + off),
+                   Q(w / 2, y0 + h, s * d / 2 + off), Q(w * 0.1, ry - 1.5, s * d / 2 + off), Q(-w / 2, y0 + h, s * d / 2 + off)]
+            b.face(pts, "dale_stone", c * (1.0 if k == 0 else 0.8), away=Q(0, y0 + h, 0))
+
+
+def dale(M, ruined=False):
+    """Dale in the valley between the Mountain's southern arms, inside the eastward loop of the River
+    Running: walls and towers, a stone bridge, steep roofs, the market square and a great house.
+    The same streets and houses serve the town whole (TA 3018) and ruined (TA 2941)."""
+    b = TintBuilder(232 if ruined else 231)
+    L = random.Random(230)                       # the layout: identical whole or ruined
+    R = random.Random(233)                       # how each piece is broken
+    E, MARGIN = 225.0, 50.0
+    river = [(28, -232), (90, -180), (146, -106), (170, -14), (158, 76), (114, 146), (36, 190), (-72, 232)]
+    for _ in range(3):                                                    # round the bends (Chaikin)
+        river = [river[0]] + [q for a_, c_ in zip(river[:-1], river[1:]) for q in
+                              ((0.75 * a_[0] + 0.25 * c_[0], 0.75 * a_[1] + 0.25 * c_[1]),
+                               (0.25 * a_[0] + 0.75 * c_[0], 0.25 * a_[1] + 0.75 * c_[1]))] + [river[-1]]
+    TC = (-16.0, 4.0)
+    NW = 16
+    wall = []
+    for k in range(NW):
+        a = TAU * (k + 0.5) / NW
+        wall.append((TC[0] + 128 * math.cos(a) * (1 + 0.04 * math.sin(3 * a + 1.0)),
+                     TC[1] + 116 * math.sin(a) * (1 + 0.04 * math.cos(2 * a + 0.4))))
+
+    def wmid(k):
+        (ax, az), (bx_, bz) = wall[k], wall[(k + 1) % NW]
+        return ((ax + bx_) / 2, (az + bz) / 2)
+    GATES = {NW - 1: wmid(NW - 1), 11: wmid(11)}  # east (to the bridge) and north (to the Mountain)
+    EG, NG = GATES[NW - 1], GATES[11]
+    SQX, SQZ, SQW, SQD = -8.0, 16.0, 30.0, 23.0   # the market square
+    HALL = (-60.0, 14.0, 24.0, 50.0)              # the great house: centre, width (x), length (z)
+    TWR = (-50.0, -28.0)                          # its tower
+    streets = [resample([NG, (NG[0] + 3, -50), (SQX - 6, SQZ - SQD)], 6),
+               resample([EG, (74, 8), (SQX + SQW, SQZ + 2)], 6),
+               resample([(SQX + 4, SQZ + SQD), (0, 76), (12, TC[1] + 108)], 6)]
+    BZ = EG[1] + 1                                # the bridge line, across the river east of the gate
+    BX0, BX1, DY = 142.0, 194.0, 8.6
+    roads = [resample([NG, (NG[0] - 4, -172), (NG[0] - 18, -E)], 10),
+             resample([(EG[0], EG[1]), (BX0 - 6, BZ)], 10), resample([(BX1 + 6, BZ), (E, BZ + 6)], 10)]
+
+    def edge(x, z):
+        return smooth(0, MARGIN, min(E - abs(x), E - abs(z)))
+
+    def town_r(x, z):
+        return math.hypot((x - TC[0]) / 1.1, z - TC[1])
+
+    def ground(x, z):
+        lvl = 2.7 + 0.9 * (1 - smooth(96, 150, town_r(x, z))) + 0.45 * nz(x, z, 0.02, 21.0)
+        lvl -= 2.0 * (1 - smooth(11, 21, seg_dist(x, z, river)))
+        return lvl * edge(x, z)
+
+    def wy(x, z):
+        return 2.0 * edge(x, z)
+
+    # ---- the ground plate, tapering to the base level at its edges
+    def g_mat(c, n):
+        return "dale_ash" if ruined else "map_grass"
+
+    def g_shade(c, n):
+        v = 0.9 + 0.12 * nz(c.x, c.z, 0.03, 22.0)
+        ins = 1 - smooth(100, 150, town_r(c.x, c.z))
+        if ruined:                         # the Desolation of the Dragon: burnt black in the town, grey-brown beyond
+            far = smooth(-0.3, 0.4, nz(c.x, c.z, 0.012, 23.0)) * (1 - ins)
+            return (RGB(1.0, 0.95, 0.86) * (1 - far) + RGB(1.0, 1.0, 0.8) * 1.25 * far) * v * (1.12 - 0.42 * ins)
+        return (RGB(0.95, 1.0, 0.82) * (1 - ins) + RGB(0.88, 0.88, 0.7) * ins) * v
+    gx = lin(-E, E, 30)
+    field(b, gx, gx, ground, g_mat, shade_fn=g_shade)
+    strip(b, river, 26, wy, "map_paint", RGB(0.3, 0.38, 0.42) if ruined else WATER_C, lift=0.0)
+    PAVE = RGB(0.86, 0.84, 0.8) * (0.56 if ruined else 1.0)
+    for st in streets:
+        strip(b, st, 8, ground, "dale_stone", PAVE, lift=0.3)
+    for rd in roads:
+        strip(b, rd, 7, ground, "dale_stone", PAVE * 0.92, lift=0.3)
+    sq = [(SQX - SQW, SQZ - SQD), (SQX + SQW, SQZ - SQD), (SQX + SQW, SQZ + SQD), (SQX - SQW, SQZ + SQD)]
+    b.face([(px, ground(SQX, SQZ) + 0.35, pz) for px, pz in sq], "dale_stone", PAVE * 1.04, d=(0, 1, 0))
+    gy = ground(SQX, SQZ)
+
+    # ---- the town wall, its towers and two gates
+    STONE_W = RGB(0.93, 0.9, 0.84)
+    ROOF_B = RGB(0.5, 0.57, 0.7)
+    for k in range(NW):
+        a, c = wall[k], wall[(k + 1) % NW]
+        pieces = [(a, c)]
+        if k in GATES:
+            g = GATES[k]
+            L_ = math.hypot(c[0] - a[0], c[1] - a[1])
+            ux, uz = (c[0] - a[0]) / L_, (c[1] - a[1]) / L_
+            pieces = [(a, (g[0] - ux * 9, g[1] - uz * 9)), ((g[0] + ux * 9, g[1] + uz * 9), c)]
+        for (pa, pc) in pieces:
+            L_ = math.hypot(pc[0] - pa[0], pc[1] - pa[1])
+            yaw = math.atan2(pc[0] - pa[0], pc[1] - pa[1])
+            yb = min(ground(*pa), ground(*pc)) - 4
+            if not ruined:
+                obox(b, ((pa[0] + pc[0]) / 2, (yb + 18) / 2, (pa[1] + pc[1]) / 2), (5, 18 - yb, L_ + 2.5), "dale_stone",
+                     STONE_W, yaw=yaw)
+                nm = max(1, int(L_ / 7.5))
+                ox, oz = math.cos(yaw), -math.sin(yaw)               # local +x: outward or inward
+                cx_, cz_ = (pa[0] + pc[0]) / 2, (pa[1] + pc[1]) / 2
+                if (cx_ - TC[0]) * ox + (cz_ - TC[1]) * oz < 0:
+                    ox, oz = -ox, -oz
+                for q in range(nm):
+                    t = (q + 0.5) / nm
+                    mx, mz = pa[0] + (pc[0] - pa[0]) * t + ox * 1.6, pa[1] + (pc[1] - pa[1]) * t + oz * 1.6
+                    obox(b, (mx, 19.6, mz), (1.8, 3.2, 3.4), "dale_stone", STONE_W, yaw=yaw)
+            else:
+                nps = max(1, int(L_ / 7))
+                for q in range(nps):
+                    t0, t1 = q / nps, (q + 1) / nps
+                    hh = R.random()
+                    if hh < 0.16:
+                        continue                                   # a breach
+                    top = max(ground(*pa), ground(*pc)) + 1.0 + 13 * min(1.0, hh * 1.2) * R.uniform(0.5, 1.0)
+                    qa = (pa[0] + (pc[0] - pa[0]) * t0, pa[1] + (pc[1] - pa[1]) * t0)
+                    qc = (pa[0] + (pc[0] - pa[0]) * t1, pa[1] + (pc[1] - pa[1]) * t1)
+                    obox(b, ((qa[0] + qc[0]) / 2, (yb + top) / 2, (qa[1] + qc[1]) / 2), (5, top - yb, L_ / nps + 0.2),
+                         "dale_stone", RGB(0.62, 0.6, 0.57) * R.uniform(0.45, 0.95), yaw=yaw)
+                    if hh < 0.3:
+                        b.rubble((qa[0] + qc[0]) / 2, (qa[1] + qc[1]) / 2, 7, 3, ground(*qa), "dale_stone", (2, 4.5),
+                                 RGB(0.6, 0.58, 0.55))
+    towers = [wall[k] for k in range(0, NW, 2)]
+    for g_k, g in GATES.items():
+        a, c = wall[g_k], wall[(g_k + 1) % NW]
+        L_ = math.hypot(c[0] - a[0], c[1] - a[1])
+        for s in (-1, 1):
+            towers.append((g[0] + s * (c[0] - a[0]) / L_ * 11, g[1] + s * (c[1] - a[1]) / L_ * 11))
+    for i, (tx, tz) in enumerate(towers):
+        ty = ground(tx, tz)
+        r = 7.5 if i < NW // 2 else 6.5
+        if not ruined:
+            prism(b, ngon(tx, tz, r, 10, 0.2), ty - 6, ty + 25, "dale_stone", STONE_W * 1.02, top=False)
+            prism(b, ngon(tx, tz, r + 1.0, 10, 0.2), ty + 23, ty + 26, "dale_stone", STONE_W, top=False)
+            pyramid(b, ngon(tx, tz, r + 1.6, 10, 0.2), ty + 26, (tx, ty + 26 + r * 2.6, tz), "dale_roof", ROOF_B)
+        else:
+            ph = R.random() * 9
+            hgt = R.uniform(9, 24)
+            A.ring_wall(b, ngon(tx, tz, r, 10, 0.2), 2.2, ty - 5,
+                        lambda s, x_, z_, ph=ph, hgt=hgt: ty + max(3.0, hgt * (0.55 + 0.45 * math.sin(s * 11 + ph))),
+                        "dale_stone", seg=r * 0.7, shade=RGB(0.62, 0.6, 0.56) * R.uniform(0.55, 0.95))
+            b.rubble(tx + R.uniform(-8, 8), tz + R.uniform(-8, 8), 9, 4, ty, "dale_stone", (2, 5), RGB(0.6, 0.58, 0.55))
+    for g in GATES.values():                                                # gate arches / their broken stumps
+        k = [kk for kk, gg in GATES.items() if gg == g][0]
+        a, c = wall[k], wall[(k + 1) % NW]
+        yaw = math.atan2(c[0] - a[0], c[1] - a[1])
+        if not ruined:
+            obox(b, (g[0], ground(*g) + 17, g[1]), (8, 6, 20), "dale_stone", STONE_W, yaw=yaw)
+            obox(b, (g[0], ground(*g) + 6, g[1]), (5.6, 11, 9.5), "map_paint", RGB(0.42, 0.28, 0.18), yaw=yaw)
+
+    # ---- the bridge over the river east of the gate (the middle arch fallen in the ruin)
+    spans = [(BX0, BX0 + 17.3), (BX0 + 17.3, BX0 + 34.7), (BX0 + 34.7, BX1)]
+    BC = RGB(0.9, 0.87, 0.8) if not ruined else RGB(0.62, 0.6, 0.56)
+    for k, (xa, xb) in enumerate(spans):
+        if ruined and k == 1:
+            continue
+        obox(b, ((xa + xb) / 2, DY - 1.3, BZ), (xb - xa + 0.6, 2.6, 10), "dale_stone", BC * 1.05)
+        for sz in (-1, 1):
+            if not (ruined and R.random() < 0.5):
+                obox(b, ((xa + xb) / 2, DY + 0.8, BZ + sz * 4.4), (xb - xa, 1.6, 1.0), "dale_stone", BC)
+            arc = [(xa + (xb - xa) * i / 8, 2.4 + 3.2 * math.sin(math.pi * i / 8)) for i in range(9)]
+            for (u0, v0), (u1, v1) in zip(arc[:-1], arc[1:]):
+                b.face([(u0, v0, BZ + sz * 5), (u1, v1, BZ + sz * 5), (u1, DY - 2.6, BZ + sz * 5),
+                        (u0, DY - 2.6, BZ + sz * 5)], "dale_stone", BC * 0.86, d=(0, 0, sz))
+    for k, px in enumerate((BX0 + 17.3, BX0 + 34.7)):
+        top = DY - 2.6 if not ruined else DY - R.uniform(4.5, 6.0)
+        obox(b, (px, (top - 2) / 2, BZ), (4.2, top + 2, 11), "dale_stone", BC * 0.92)
+        prism(b, [(px - 2.1, BZ - 5.5), (px + 2.1, BZ - 5.5), (px, BZ - 9.5)], -2, top - 1.5, "dale_stone", BC * 0.9)
+    for xe in (BX0 - 5, BX1 + 5):
+        obox(b, (xe, (ground(xe, BZ) - 4 + DY) / 2, BZ), (10, DY - ground(xe, BZ) + 4, 11), "dale_stone", BC)
+    if ruined:
+        for k in range(6):
+            obox(b, (BX0 + 26 + R.uniform(-7, 7), 1.2, BZ + R.uniform(-6, 6)), (R.uniform(3, 6), 2.6, R.uniform(3, 6)),
+                 "dale_stone", BC * 0.8, yaw=R.uniform(0, 3), pitch=R.uniform(-0.4, 0.4))
+
+    # ---- the market square: fountain and stalls; the great house and its tower
+    prism(b, ngon(SQX, SQZ, 6.5, 12), gy - 1, gy + 1.6, "dale_stone", PAVE * 0.95, top=False)
+    b.face([(px, gy + 1.3, pz) for px, pz in ngon(SQX, SQZ, 5.6, 12)], "map_paint",
+           WATER_C if not ruined else RGB(0.3, 0.3, 0.3), d=(0, 1, 0))
+    if not ruined:
+        tube(b, (SQX, gy, SQZ), (SQX, gy + 6, SQZ), 1.0, 0.8, 6, "dale_stone", PAVE)
+        AWN = [RGB(0.85, 0.25, 0.2), RGB(0.95, 0.78, 0.25), RGB(0.25, 0.45, 0.8), RGB(0.3, 0.62, 0.3), RGB(0.95, 0.94, 0.9)]
+        k = 0
+        for side, (ax, az, bx_, bz, nx_, nz_) in enumerate(((SQX - SQW + 4, SQZ - SQD + 4, SQX + SQW - 4, SQZ - SQD + 4, 0, 1),
+                                                            (SQX - SQW + 4, SQZ + SQD - 4, SQX + SQW - 4, SQZ + SQD - 4, 0, -1),
+                                                            (SQX + SQW - 4, SQZ - SQD + 10, SQX + SQW - 4, SQZ + SQD - 10, -1, 0))):
+            n_ = 6 if side < 2 else 3
+            for q in range(n_):
+                t = (q + 0.5) / n_
+                x_, z_ = ax + (bx_ - ax) * t, az + (bz - az) * t
+                if any(seg_dist(x_, z_, st) < 7 for st in streets):
+                    continue
+                yaw = math.atan2(nx_, nz_)
+                obox(b, (x_, gy + 1.4, z_), (5.6, 2.8, 3.2), "map_paint", RGB(0.55, 0.4, 0.28), yaw=yaw)
+                cyw, syw = math.cos(yaw), math.sin(yaw)
+                pts = [(-3.4, 5.4, -2.8), (3.4, 5.4, -2.8), (3.4, 3.6, 2.6), (-3.4, 3.6, 2.6)]
+                b.face([(x_ + u * cyw + v * syw, gy + yy, z_ - u * syw + v * cyw) for u, yy, v in pts], "map_paint",
+                       AWN[k % len(AWN)], d=(0, 1, 0))
+                k += 1
+    hx, hz, hw, hd = HALL
+    hy = ground(hx, hz)
+    if not ruined:
+        prism(b, [(hx - hw / 2 - 2, hz - hd / 2 - 2), (hx + hw / 2 + 2, hz - hd / 2 - 2), (hx + hw / 2 + 2, hz + hd / 2 + 2),
+                  (hx - hw / 2 - 2, hz + hd / 2 + 2)], hy - 3, hy + 1.2, "dale_stone", PAVE * 0.95)
+        ry = gable_house(b, hx, hz, hy + 1.2, hw, hd, 15, 56, 0.0, RGB(1.0, 0.96, 0.88), RGB(0.78, 0.3, 0.22))
+        obox(b, (hx, ry + 0.4, hz), (1.4, 1.2, hd + 1.6), "map_paint", RGB(0.95, 0.75, 0.3))           # gilded ridge
+        gable_house(b, hx + hw / 2 + 5, hz + 4, hy + 1.2, 12, 14, 9, 50, math.pi / 2, RGB(1.0, 0.96, 0.88),
+                    RGB(0.78, 0.3, 0.22))                                                                # porch
+        tx, tz = TWR
+        obox(b, (tx, hy + 22, tz), (15, 48, 15), "dale_stone", RGB(0.97, 0.93, 0.86))
+        obox(b, (tx, hy + 45.5, tz), (17.5, 3, 17.5), "dale_stone", RGB(0.97, 0.93, 0.86))
+        pyramid(b, [(tx - 9, tz - 9), (tx + 9, tz - 9), (tx + 9, tz + 9), (tx - 9, tz + 9)], hy + 47,
+                (tx, hy + 74, tz), "dale_roof", RGB(0.78, 0.3, 0.22))
+        for s in (-1, 1):
+            obox(b, (tx + s * 7.6, hy + 34, tz), (0.6, 7, 2.2), "map_paint", DARK_C)
+            obox(b, (tx, hy + 34, tz + s * 7.6), (2.2, 7, 0.6), "map_paint", DARK_C)
+    else:
+        broken_house(b, R, hx, hz, hy, hw, hd, 13, 0.0, RGB(0.6, 0.58, 0.55), gable=True, pitch=56)
+        tx, tz = TWR
+        A.ring_wall(b, [(tx - 7, tz - 7), (tx + 7, tz - 7), (tx + 7, tz + 7), (tx - 7, tz + 7)], 2.4, hy - 4,
+                    lambda s, x_, z_: hy + 14 + 18 * abs(math.sin(s * 9 + 1.3)), "dale_stone", seg=3.5,
+                    shade=RGB(0.55, 0.53, 0.5))
+        b.rubble(tx + 14, tz + 6, 14, 7, hy, "dale_stone", (3, 6), RGB(0.6, 0.58, 0.55))
+
+    # ---- houses: steep roofs along the streets, a few outside the walls by the roads
+    def inside(x, z, inset):
+        a = math.atan2(z - TC[1], (x - TC[0]))
+        rr = math.hypot(x - TC[0], z - TC[1])
+        lim = math.hypot(128 * math.cos(a), 116 * math.sin(a))
+        return rr < lim - inset
+
+    def free(x, z, rad):
+        if abs(x - SQX) < SQW + rad and abs(z - SQZ) < SQD + rad:
+            return False
+        if abs(x - hx) < hw / 2 + rad + 3 and abs(z - hz) < hd / 2 + rad + 2:
+            return False
+        if math.hypot(x - TWR[0], z - TWR[1]) < 12 + rad:
+            return False
+        if any(seg_dist(x, z, st) < rad + 4 for st in streets):
+            return False
+        return all(math.hypot(x - tx, z - tz) > rad + 8 for tx, tz in towers)
+    houses = []
+    for _ in range(4000):
+        if len(houses) >= 104:
+            break
+        x, z = L.uniform(-150, 120), L.uniform(-115, 125)
+        if not inside(x, z, 14) or not free(x, z, 6):
+            continue
+        if any(math.hypot(x - px, z - pz) < 15.5 for px, pz, *_ in houses):
+            continue
+        near = min(streets, key=lambda st: seg_dist(x, z, st))
+        k = min(range(len(near) - 1), key=lambda i: seg_dist(x, z, near[i:i + 2]))
+        yaw = math.atan2(near[k + 1][0] - near[k][0], near[k + 1][1] - near[k][1])
+        if seg_dist(x, z, near) > 34:
+            yaw = math.atan2(x - TC[0], z - TC[1]) + math.pi / 2
+        houses.append((x, z, L.uniform(9, 11.5), L.uniform(12, 17), L.uniform(6.5, 9.5), L.uniform(52, 58),
+                       yaw + L.uniform(-0.06, 0.06), L.random()))
+    for rd in roads:
+        for p in rd[2:-2:2]:
+            x, z = p[0] + L.choice((-1, 1)) * L.uniform(13, 17), p[1] + L.uniform(-4, 4)
+            if inside(x, z, -16) or seg_dist(x, z, river) < 24 or abs(x) > E - 30 or abs(z) > E - 30:
+                continue
+            if any(math.hypot(x - px, z - pz) < 15 for px, pz, *_ in houses):
+                continue
+            houses.append((x, z, L.uniform(9, 11), L.uniform(12, 15), L.uniform(5.5, 7.5), L.uniform(52, 58),
+                           math.atan2(rd[-1][0] - rd[0][0], rd[-1][1] - rd[0][1]), L.random()))
+    ROOFS = [RGB(0.5, 0.57, 0.7), RGB(0.8, 0.4, 0.28), RGB(0.62, 0.45, 0.32), RGB(0.5, 0.57, 0.7)]
+    for (x, z, w, d, h, pitch, yaw, u) in houses:
+        y0 = ground(x, z)
+        if not ruined:
+            gable_house(b, x, z, y0, w, d, h, pitch, yaw, RGB(1.0, 0.95, 0.86) * (0.92 + 0.08 * u),
+                        ROOFS[int(u * 4) % 4] * (0.92 + 0.1 * u))
+        else:
+            fate = R.random()
+            sc = RGB(0.6, 0.58, 0.55) * R.uniform(0.38, 0.9)
+            if fate < 0.6:
+                broken_house(b, R, x, z, y0, w, d, h, yaw, sc, gable=R.random() < 0.3, pitch=pitch)
+            elif fate < 0.88:
+                broken_house(b, R, x, z, y0, w, d, h * 0.35, yaw, sc)
+                b.rubble(x, z, 7, 2, y0, "dale_stone", (2, 4), sc)
+            else:
+                b.rubble(x, z, 8, 4, y0, "dale_stone", (2.5, 5), sc)
+            if R.random() < 0.35:                                          # a charred beam
+                obox(b, (x + R.uniform(-4, 4), y0 + 0.8, z + R.uniform(-4, 4)), (0.9, 0.9, R.uniform(7, 12)),
+                     "map_paint", RGB(0.1, 0.08, 0.07), yaw=R.uniform(0, 3), pitch=R.uniform(-0.25, 0.25))
+    # ---- outside the walls: fields and orchards in the loop (whole), weeds and dead trees (ruined)
+    if not ruined:
+        FIELDS = [RGB(0.86, 0.76, 0.42), RGB(0.62, 0.7, 0.36), RGB(0.78, 0.66, 0.4), RGB(0.7, 0.74, 0.38)]
+        k = 0
+        for _ in range(300):
+            if k >= 14:
+                break
+            x, z = L.uniform(-205, 205), L.uniform(-205, 205)
+            if inside(x, z, -20) or seg_dist(x, z, river) < 34 or any(seg_dist(x, z, rd) < 22 for rd in roads):
+                continue
+            if abs(x) > E - 60 or abs(z) > E - 60:
+                continue
+            yaw = L.uniform(-0.4, 0.4)
+            w, d = L.uniform(26, 40), L.uniform(40, 60)
+            cyw, syw = math.cos(yaw), math.sin(yaw)
+            pts = [(x + u * cyw + v * syw, z - u * syw + v * cyw) for u, v in ((-w / 2, -d / 2), (w / 2, -d / 2),
+                                                                               (w / 2, d / 2), (-w / 2, d / 2))]
+            b.face([(px, ground(px, pz) + 0.9, pz) for px, pz in pts], "map_paint", FIELDS[k % 4], d=(0, 1, 0))
+            k += 1
+    for _ in range(400 if not ruined else 120):
+        x, z = L.uniform(-210, 210), L.uniform(-210, 210)
+        if inside(x, z, -14) or seg_dist(x, z, river) < 20 or any(seg_dist(x, z, rd) < 10 for rd in roads):
+            continue
+        if abs(x) > E - 22 or abs(z) > E - 22 or L.random() < 0.55:
+            continue
+        y = ground(x, z)
+        hgt = L.uniform(8, 12)
+        if not ruined:
+            tube(b, (x, y - 1, z), (x, y + hgt * 0.5, z), 0.9, 0.7, 4, "map_paint", RGB(0.4, 0.3, 0.22), caps=False)
+            b.boulder((x, y + hgt * 0.55, z), hgt * 0.62, "map_paint", RGB(0.3, 0.52, 0.26) * L.uniform(0.85, 1.15))
+        elif L.random() < 0.5:
+            tube(b, (x, y - 1, z), (x + L.uniform(-1, 1), y + hgt * 0.7, z), 0.8, 0.3, 4, "map_paint",
+                 RGB(0.16, 0.13, 0.11), caps=False)
+    return b, [2 * E, 2 * E], max(v.y for v in b.verts)
+
+
+def dale_town(M):
+    return dale(M, ruined=False)
+
+
+def dale_ruins(M):
+    return dale(M, ruined=True)
+
+
+def ravenhill(M):
+    """The Hobbit ch. 11 'On the Doorstep', ch. 15 'The Gathering of the Clouds': the high rocky hill at
+    the end of the southern spur, with the Dwarves' old look-out post on its top: chambers cut in the
+    rock, steps, and a small guard-house. The spur runs back north (-Z) toward the Mountain."""
+    b = TintBuilder(241)
+    rng = random.Random(241)
+    E = 200.0
+    LEDGE, CTOP, FZ = 114.0, 150.0, 14.0         # ledge before the chambers; crag top; the crag's south face
+    ROCK = RGB(0.88, 0.83, 0.76)
+    STONE = RGB(0.97, 0.93, 0.86)
+
+    def hill(x, z):
+        r = math.hypot(x * 1.04, z)
+        u = min(r / 198.0, 1.0)
+        h = 70 * (1 - u) ** 1.2 + 62 * (1 - smooth(10, 82, r))
+        dx_, dz_ = max(0.0, abs(x) - 38), max(0.0, FZ - z, z - (FZ + 18))      # the shelf before the chambers
+        h = max(h, LEDGE - 1.1 * math.hypot(dx_, dz_)) if z > FZ - 30 else h
+        spur = 56 * math.exp(-((x + 0.1 * z) / 46) ** 2) * smooth(-10, -70, z) * (1 - smooth(110, 198, -z))
+        h = max(h, spur)
+        h += (1 - abs(nz(x, z, 0.014, 31.0))) ** 3 * 13 * smooth(36, 70, r) * (1 - smooth(130, 175, r))
+        h += 2.5 * nz(x, z, 0.045, 32.0) * (1 - smooth(160, 196, r))
+        return max(0.0, h) * (1 - smooth(186, 199, r))
+
+    def h_mat(c, n):
+        r = math.hypot(c.x, c.z)
+        return "erebor_rock" if n.y < 0.8 - 0.08 * nz(c.x, c.z, 0.03, 34.0) or r < 50 else "map_heath"
+
+    def h_shade(c, n):
+        if h_mat(c, n) == "erebor_rock":
+            return ROCK * (0.6 + 0.4 * max(n.y, 0) ** 1.2)
+        v = 0.88 + 0.14 * nz(c.x, c.z, 0.03, 33.0)
+        return RGB(0.96, 0.96, 0.84) * v * (0.82 + 0.18 * n.y)
+    radii = [0, 12, 24, 34, 44, 54, 64, 76, 90, 106, 124, 144, 164, 182, 199]
+    polar_field(b, 0, 0, radii, 56, lambda r, a: hill(r * math.cos(a), r * math.sin(a)), h_mat, shade_fn=h_shade,
+                centre_h=hill(0, 0))
+    # The summit crag: a knob of rock on the hill top, its south face cut sheer for the chambers.
+    foot, topp = [], []
+    for k in range(16):
+        a = TAU * k / 16
+        rr = 44 * (1 + rng.uniform(-0.12, 0.12))
+        x, z = rr * math.cos(a) * 1.1, rr * math.sin(a) * 0.82
+        foot.append((x, min(z, FZ)))
+        topp.append((x * 0.78 + rng.uniform(-2, 2), min(z * 0.78 + rng.uniform(-2, 2), FZ)))
+    prism(b, foot, LEDGE - 14, CTOP - 12, "erebor_rock", ROCK * 0.82, poly_top=[(x * 0.94, z if z >= FZ else z * 0.94)
+                                                                                  for x, z in topp], top=False)
+    prism(b, [(x * 0.94, z if z >= FZ else z * 0.94) for x, z in topp], CTOP - 12, CTOP, "erebor_rock", ROCK * 0.9,
+          poly_top=[(x * 0.86, z if z >= FZ else z * 0.86) for x, z in topp], top_shade=ROCK * 1.0)
+    for k in range(10):
+        a = rng.uniform(math.pi * 1.05, math.pi * 1.95)
+        b.boulder((52 * math.cos(a), hill(52 * math.cos(a), 44 * math.sin(a)) - 2, 44 * math.sin(a)),
+                  rng.uniform(7, 13), "erebor_rock", ROCK * rng.uniform(0.75, 0.92))
+    # the paved ledge before the chambers, and a low parapet along its edge
+    b.face([(-37, LEDGE + 0.5, FZ), (37, LEDGE + 0.5, FZ), (37, LEDGE + 0.5, FZ + 17), (-37, LEDGE + 0.5, FZ + 17)],
+           "dwarf_stone", STONE * 0.9, d=(0, 1, 0))
+    for (x0, x1) in ((-37, -9), (9, 37)):
+        obox(b, ((x0 + x1) / 2, LEDGE + 1.4, FZ + 16.4), (x1 - x0, 2.4, 1.6), "dwarf_stone", STONE * 0.9)
+    # chambers cut in the rock: three doorways under lintels, windows above
+    for x, w, h in ((-21, 7, 11), (0, 9, 15), (21, 7, 11)):
+        obox(b, (x, LEDGE + h / 2, FZ + 0.2), (w, h, 0.6), "map_paint", DARK_C)
+        for sx in (-1, 1):
+            obox(b, (x + sx * (w / 2 + 1.2), LEDGE + h / 2 + 0.5, FZ + 0.8), (2.4, h + 1, 1.6), "dwarf_stone", STONE)
+        obox(b, (x, LEDGE + h + 1.6, FZ + 0.9), (w + 6, 2.4, 1.8), "dwarf_stone", STONE * 1.03)
+    for x in (-29, -10.5, 10.5, 29):
+        obox(b, (x, LEDGE + 21, FZ + 0.2), (2.2, 3.2, 0.6), "map_paint", DARK_C)
+    # the stair cut up the crag's east flank to the top
+    for k in range(14):
+        y1 = LEDGE + (k + 1) * (CTOP - LEDGE) / 14
+        obox(b, (44, (LEDGE - 4 + y1) / 2, FZ - 1 - k * 2.6), (8, y1 - LEDGE + 4, 2.6), "dwarf_stone", STONE * 0.88)
+    # the guard-house on top: square, stone, a parapet, a dark door; a low wall round the look-out
+    gx_, gz_ = -6.0, -8.0
+    obox(b, (gx_, CTOP + 5.5, gz_), (24, 11, 19), "dwarf_stone", STONE)
+    for px, pz in ([(gx_ + u, gz_ + sz * 8.4) for u in (-10.6, -5.3, 0.0, 5.3, 10.6) for sz in (-1, 1)]
+                   + [(gx_ + sx * 10.6, gz_ + v) for v in (-4.2, 0.0, 4.2) for sx in (-1, 1)]):
+        obox(b, (px, CTOP + 12.2, pz), (2.6, 2.6, 2.6), "dwarf_stone", STONE * 0.96)
+    obox(b, (gx_, CTOP + 3.8, gz_ + 9.6), (4.4, 7.6, 0.6), "map_paint", DARK_C)
+    for sx in (-1, 1):
+        obox(b, (gx_ + sx * 12.1, CTOP + 6.5, gz_), (0.6, 3.2, 1.8), "map_paint", DARK_C)
+    rim = offset_poly([(x * 0.86, z if z >= FZ else z * 0.86) for x, z in topp], -2.0)
+    for (ax, az), (cx_, cz_) in zip(rim, rim[1:] + rim[:1]):
+        L_ = math.hypot(cx_ - ax, cz_ - az)
+        if L_ > 0.5:
+            obox(b, ((ax + cx_) / 2, CTOP + 1.0, (az + cz_) / 2), (1.6, 2.0, L_ + 0.8), "dwarf_stone", STONE * 0.9,
+                 yaw=math.atan2(cx_ - ax, cz_ - az))
+    # the climbing path with steps, up the south-west slope to the ledge
+    path = resample([(-104, 172), (-58, 140), (-92, 108), (-44, 84), (-66, 58), (-24, 44), (-12, FZ + 22)], 6)
+    strip(b, path, 7, hill, "dwarf_stone", STONE * 0.85, lift=2.2)
+    for (ax, az), (cx_, cz_) in zip(path[:-1], path[1:]):
+        if hill(ax, az) - hill(cx_, cz_) < -2.5:
+            obox(b, (cx_, hill(cx_, cz_) + 2.2, cz_), (8, 1.6, 1.6), "dwarf_stone", STONE * 0.95,
+                 yaw=math.atan2(cx_ - ax, cz_ - az))
+    for k in range(40):
+        a, r = rng.uniform(0, TAU), rng.uniform(60, 180)
+        x, z = r * math.cos(a), r * math.sin(a)
+        if seg_dist(x, z, path) < 10:
+            continue
+        b.boulder((x, hill(x, z) - 2, z), rng.uniform(4, 11), "erebor_rock", ROCK * rng.uniform(0.75, 0.95))
+    return b, [2 * E, 2 * E], max(v.y for v in b.verts)
+
+
 # ============================================================ generic kits
 def delving_dwarf(M):
     b = A.Builder(301)
@@ -1522,6 +2323,35 @@ CAT = [
      "trees beside them, a stair, and a stream and dark pool before the walls."),
     ("iron-hills-hall", iron_hills_hall, "dwarf", "delving", "place/iron-hills", None,
      "LotR Appendix A III: a Dwarf mountain-hall of the Iron Hills with forges, chimneys and smoke."),
+    ("front-gate", front_gate, "dwarf", "delving", "place/front-gate", None,
+     "The Hobbit ch. 1 (Thror's map), ch. 11 'On the Doorstep', ch. 13 'Not at Home': at the head of the valley "
+     "between the Mountain's southern arms, a great dark opening in the cliff-wall with the River Running issuing "
+     "from it. A cliff section (no mountain cone) to set into the terrain's south face, its back buried in the slope: "
+     "ragged grey-brown rock, a dressed bay with a tall plain doorway between square pilasters under a heavy lintel "
+     "and a carved stepped mountain, a terrace and ledge split by the river's channel, a slab bridge and a stair; "
+     "the river runs south in a rocky channel in pools and cascades with a paved path beside it. Rock and scree "
+     "from CC0 Poly Haven rock_face_03 / rocks_ground_06 (re-toned). Original design."),
+    ("dale-town", dale_town, "northmen", "town", "place/dale", None,
+     "The Hobbit ch. 1 (the merry town of Dale, its toy-market), ch. 11 'On the Doorstep', ch. 17, ch. 19; LotR "
+     "Appendix A III, Appendix B (rebuilt by Bard from TA 2944): Dale in the valley between the Mountain's southern "
+     "arms, inside the eastward loop of the River Running. A stone ring-wall with round towers under steep blue-grey "
+     "roofs, a north gate on the road to the Mountain and an east gate to a three-arched stone bridge; stone houses "
+     "with steep gabled roofs (slate and red tile) along paved streets; the market square with a fountain and "
+     "bright stalls; the great house with a gilded ridge and its tall square tower; fields and orchards in the loop. "
+     "Grass from CC0 ambientCG Grass004 (re-toned). Original design."),
+    ("dale-ruins", dale_ruins, "northmen", "ruin", "place/dale-ruins", None,
+     "The Hobbit ch. 11 'On the Doorstep' (TA 2941): the ruins of Dale as the Dwarves saw them, grey and broken in "
+     "the Desolation of the Dragon. The same layout as dale-town: the ring-wall breached and broken, towers reduced "
+     "to jagged shells, houses roofless or fallen to rubble with a few gable ends standing, charred beams, the great "
+     "house gutted and its tower broken, the bridge's middle arch fallen into the river, the ground scorched. Burnt "
+     "ground from CC0 Poly Haven burned_ground_01 (re-toned). Original design."),
+    ("ravenhill", ravenhill, "dwarf", "landmark", "place/ravenhill", None,
+     "The Hobbit ch. 11 'On the Doorstep', ch. 15 'The Gathering of the Clouds', ch. 17: the high rocky hill at the "
+     "end of the Mountain's southern spur, with the Dwarves' old look-out post on its top: a summit crag with "
+     "chambers cut into its sheer south face (doorways under lintels, windows), a ledge with a parapet before them, "
+     "steps cut up the crag to the top, a small square guard-house with a parapet and a low wall round the "
+     "look-out; a stepped path climbing the heathy slope; the spur running back north toward the Mountain. Rock "
+     "and heath from CC0 Poly Haven rock_face_03 / grass_ground (re-toned). Original design."),
     ("argonath", argonath, "numenorean", "landmark", "place/argonath", None,
      "FR II-9 'The Great River': two colossal stone kings on pinnacles either side of the Anduin, helmed, left hand "
      "raised palm outward, an axe in the right. Stylised original figures facing upstream (+Z), ~90 m tall."),

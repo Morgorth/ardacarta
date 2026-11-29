@@ -154,6 +154,62 @@
   "notes": "LotR Appendix A III: a Dwarf mountain-hall of the Iron Hills with forges, chimneys and smoke."
  },
  {
+  "id": "front-gate",
+  "file": "front-gate.glb",
+  "culture": "dwarf",
+  "kind": "delving",
+  "hero_for": "place/front-gate",
+  "size_m": [
+   500,
+   430
+  ],
+  "height_m": 256,
+  "tris": 7804,
+  "notes": "The Hobbit ch. 1 (Thror's map), ch. 11 'On the Doorstep', ch. 13 'Not at Home': at the head of the valley between the Mountain's southern arms, a great dark opening in the cliff-wall with the River Running issuing from it. A cliff section (no mountain cone) to set into the terrain's south face, its back buried in the slope: ragged grey-brown rock, a dressed bay with a tall plain doorway between square pilasters under a heavy lintel and a carved stepped mountain, a terrace and ledge split by the river's channel, a slab bridge and a stair; the river runs south in a rocky channel in pools and cascades with a paved path beside it. Rock and scree from CC0 Poly Haven rock_face_03 / rocks_ground_06 (re-toned). Original design."
+ },
+ {
+  "id": "dale-town",
+  "file": "dale-town.glb",
+  "culture": "northmen",
+  "kind": "town",
+  "hero_for": "place/dale",
+  "size_m": [
+   450,
+   450
+  ],
+  "height_m": 77,
+  "tris": 8440,
+  "notes": "The Hobbit ch. 1 (the merry town of Dale, its toy-market), ch. 11 'On the Doorstep', ch. 17, ch. 19; LotR Appendix A III, Appendix B (rebuilt by Bard from TA 2944): Dale in the valley between the Mountain's southern arms, inside the eastward loop of the River Running. A stone ring-wall with round towers under steep blue-grey roofs, a north gate on the road to the Mountain and an east gate to a three-arched stone bridge; stone houses with steep gabled roofs (slate and red tile) along paved streets; the market square with a fountain and bright stalls; the great house with a gilded ridge and its tall square tower; fields and orchards in the loop. Grass from CC0 ambientCG Grass004 (re-toned). Original design."
+ },
+ {
+  "id": "dale-ruins",
+  "file": "dale-ruins.glb",
+  "culture": "northmen",
+  "kind": "ruin",
+  "hero_for": "place/dale-ruins",
+  "size_m": [
+   450,
+   450
+  ],
+  "height_m": 35,
+  "tris": 10984,
+  "notes": "The Hobbit ch. 11 'On the Doorstep' (TA 2941): the ruins of Dale as the Dwarves saw them, grey and broken in the Desolation of the Dragon. The same layout as dale-town: the ring-wall breached and broken, towers reduced to jagged shells, houses roofless or fallen to rubble with a few gable ends standing, charred beams, the great house gutted and its tower broken, the bridge's middle arch fallen into the river, the ground scorched. Burnt ground from CC0 Poly Haven burned_ground_01 (re-toned). Original design."
+ },
+ {
+  "id": "ravenhill",
+  "file": "ravenhill.glb",
+  "culture": "dwarf",
+  "kind": "landmark",
+  "hero_for": "place/ravenhill",
+  "size_m": [
+   400,
+   400
+  ],
+  "height_m": 164,
+  "tris": 3796,
+  "notes": "The Hobbit ch. 11 'On the Doorstep', ch. 15 'The Gathering of the Clouds', ch. 17: the high rocky hill at the end of the Mountain's southern spur, with the Dwarves' old look-out post on its top: a summit crag with chambers cut into its sheer south face (doorways under lintels, windows), a ledge with a parapet before them, steps cut up the crag to the top, a small square guard-house with a parapet and a low wall round the look-out; a stepped path climbing the heathy slope; the spur running back north toward the Mountain. Rock and heath from CC0 Poly Haven rock_face_03 / grass_ground (re-toned). Original design."
+ },
+ {
   "id": "argonath",
   "file": "argonath.glb",
   "culture": "numenorean",

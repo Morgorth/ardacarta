@@ -334,5 +334,61 @@
   "height_m": 49.0,
   "tris": 1428,
   "notes": "Harbour of Gondor: quays, ships, tower and houses."
+ },
+ {
+  "id": "dunharrow",
+  "file": "dunharrow.glb",
+  "culture": "rohan",
+  "kind": "fortress",
+  "hero_for": "place/dunharrow",
+  "size_m": [
+   600,
+   510
+  ],
+  "height_m": 229.3,
+  "tris": 9684,
+  "notes": "RotK V-3 'The Muster of Rohan': at the head of Harrowdale the road climbs the cliff in seven zig-zag legs, now on the left hand, now on the right, with a low kerb; at every turn a squat carved P\u00fakel-man sitting cross-legged, stumpy arms folded on a fat belly, dark eye-holes. Above, the Firienfeld, a high green field with heather, divided by a double line of unshapen standing stones that dwindle into the dark pines of the Dimholt under the black wall of the Dwimorberg, with the Dark Door at its foot and the pillar of stone before it; the muster's tents and booths in rows on both halves of the field, the king's pavilion with a green banner; the Snowbourn on the valley floor. The field is at the origin, the valley floor ~96 m below. Rock and grass from CC0 Poly Haven rock_face_03 / ambientCG Grass004 (re-toned). Original design."
+ },
+ {
+  "id": "erech",
+  "file": "erech.glb",
+  "culture": "gondor",
+  "kind": "landmark",
+  "hero_for": "place/erech",
+  "size_m": [
+   500,
+   512
+  ],
+  "height_m": 83.0,
+  "tris": 6230,
+  "notes": "RotK V-2 'The Passing of the Grey Company': the Hill of Erech, a rounded green hill in the vale at the mountains' foot, and on its top the black Stone, round as a great globe, the height of a man though half buried (drawn about four times life so it reads), with a ring of worn ground about it and a path winding up; the Morthond springing from a dark cleft in the rocky foot of the mountains behind and running down the vale past the hill; the empty houses of the folk who fled, and trees. Grass and rock from CC0 ambientCG Grass004 / Poly Haven rock_face_03 (re-toned). Original design."
+ },
+ {
+  "id": "cair-andros",
+  "file": "cair-andros.glb",
+  "culture": "gondor",
+  "kind": "fortress",
+  "hero_for": "place/cair-andros",
+  "size_m": [
+   596,
+   1400
+  ],
+  "height_m": 169.3,
+  "tris": 5870,
+  "notes": "RotK V-1, V-10 'The Black Gate Opens'; LotR Appendix A (refortified by T\u00farin II); the ship-shape from Unfinished Tales, 'Cirion and Eorl': the isle in the Anduin shaped like a great ship, its high rocky prow pointing north (-Z, upstream) and the white foam breaking on sharp rocks at its point and trailing long down both sides; white walls with merlons along the cliff-tops and towers under slate cones, a fort at the prow with an inner ward, a tall keep and a white flag, barracks along the deck, a water-gate and quay with boats at the stern. River water about the isle at 8.5 m, just above the map's own river ribbon. Rock from CC0 Poly Haven rock_face_03 (re-toned). Original design."
+ },
+ {
+  "id": "rauros",
+  "file": "rauros.glb",
+  "culture": "gondor",
+  "kind": "landmark",
+  "hero_for": "place/rauros",
+  "size_m": [
+   1600,
+   1600
+  ],
+  "height_m": 330.0,
+  "tris": 10237,
+  "notes": "FR II-9 'The Great River', II-10 'The Breaking of the Fellowship': the southern end of Nen Hithoel and Tol Brandir, a tall sheer-sided island-rock with trees in its clefts and a stone spire on its crown; below it the falls of Rauros, a broad cascade with foam and spray, the river running on south in a gorge; on the west shore the bright lawn of Parth Galen with three grey boats drawn up, a path climbing the wooded Amon Hen (Hill of Sight) to the paved circle on its top and the high seat upon four pillars reached by a stair; Amon Lhaw (Hill of Hearing) opposite with a lesser seat; the North Stair down the west bank beside the falls. Origin at the foot of the falls; the lake lies 41 m higher, north (-Z). Rock and grass from CC0 Poly Haven rock_face_03 / ambientCG Grass004 (re-toned). Original design."
  }
 ]

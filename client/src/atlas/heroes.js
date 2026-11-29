@@ -9,7 +9,8 @@ export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
 export const PADDED = new Set([
   "place/edoras", "place/minas-tirith", "place/hobbiton", "place/bree", "place/caras-galadhon",
   "place/beorns-hall", "place/isengard", "place/dol-guldur", "place/weathertop", "place/fornost",
-  "place/barad-dur", "place/rivendell", "place/dale", "place/dale-ruins", "place/ravenhill", "place/erech",
+  "place/barad-dur", "place/rivendell", "place/dale", "place/dale-ruins", "place/ravenhill", "place/erech", "place/dunharrow",
+  "place/front-gate",
 ]);
 
 // Heroes that show a gate rather than the whole realm: the model belongs at the gate.
@@ -36,10 +37,13 @@ export async function loadHeroCatalog() {
 
 // Heroes that sit in a hollow of their own (a hidden valley): the pad is sunk by this
 // many scene units, so the model's rim meets the surrounding land.
-const SINK = { "place/rivendell": 2.0 };
+const SINK = { "place/rivendell": 2.0, "place/front-gate": 1.6 };
+// Heroes set into a mountainside: only the ground in front of them (towards this compass
+// bearing) is levelled, as a valley-head floor; the mountain behind rises as it is.
+const FRONT_ONLY = { "place/front-gate": 180 };
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
 const OWN_RIVER = new Set(["place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
-  "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/cair-andros", "place/rauros", "place/tharbad"]);
+  "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad"]);
 
 /** River ribbons are cut where a hero model covers the ground (its own water shows). */
 export function riverCuts(places, catalog) {
@@ -56,7 +60,7 @@ export function riverCuts(places, catalog) {
 // Ground laid under a pad (default: the land as it is).
 const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "place/bree", "place/caras-galadhon",
   "place/beorns-hall", "place/weathertop", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",
-  "place/ravenhill", "place/erech"]);
+  "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate"]);
 
 const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delving", "ruin", "dwelling", "tower", "landmark"]);
 
@@ -82,7 +86,9 @@ export function heroPads(places, catalog) {
     const size = catalog.byId[id].size_m || [400, 400];
     const R = Math.max(size[0], size[1]) / 2 * HERO_SCALE;
     // A wide shoulder: a short blend cuts a steep, dark ring into hillsides.
-    pads.push({ id: pl.id, x: pl.x, z: pl.z, rIn: R * 0.6, rOut: R * 1.9, sink: SINK[pl.id] || 0, ground: GRASS.has(pl.id) ? "grass" : null });
+    const b = FRONT_ONLY[pl.id], front = b === undefined ? null : [Math.sin(b * Math.PI / 180), -Math.cos(b * Math.PI / 180)];
+    pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * 0.6, rOut: R * 1.9, sink: SINK[pl.id] || 0, front,
+      ground: GRASS.has(pl.id) ? "grass" : null });
   }
   return pads;
 }

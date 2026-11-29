@@ -98,7 +98,12 @@ function levelPads(h, T, pads, EXAG = 9) {
         const d = Math.hypot(x0 + (c + 0.5) * res - p.x, z0 + (r + 0.5) * res - p.z);
         if (d >= p.rOut) continue;
         const t = Math.min(Math.max((d - p.rIn) / (p.rOut - p.rIn), 0), 1);
-        const w = 1 - t * t * (3 - 2 * t);
+        let w = 1 - t * t * (3 - 2 * t);
+        if (p.front) {                              // only in front of a hero set into a slope
+          const fw = (x0 + (c + 0.5) * res - p.x) * p.front[0] + (z0 + (r + 0.5) * res - p.z) * p.front[1];
+          const u = Math.min(Math.max((fw + 0.62 * p.R) / (0.3 * p.R), 0), 1);   // reach behind the cliff face
+          w *= u * u * (3 - 2 * u);
+        }
         const i = r * W + c;
         if (h[i] > 0) h[i] = h[i] * (1 - w) + level * w;
       }

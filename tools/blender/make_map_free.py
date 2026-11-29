@@ -2232,7 +2232,587 @@ def haven_gondor():
     return b, (380, 380), 40
 
 
-# ============================================================ catalogue
+# ============================================================ C2 heroes
+def grid_xy(b, xs, zs, fn, paint_fn, floor=-10.0):
+    """Heightfield y = fn(x, z) + LIFT over explicit sample lists (dense only where detail is needed),
+    flat-shaded; each cell is split along its flatter diagonal so shelves and ridges stay crisp.
+    paint_fn(x, z, y, nrm) -> (mat, col). A skirt hangs from the outer edge down to `floor`."""
+    Y = [[fn(x, z) + LIFT for x in xs] for z in zs]
+    nx, nz_ = len(xs) - 1, len(zs) - 1
+    for j in range(nz_):
+        for i in range(nx):
+            p00, p10 = (xs[i], Y[j][i], zs[j]), (xs[i + 1], Y[j][i + 1], zs[j])
+            p01, p11 = (xs[i], Y[j + 1][i], zs[j + 1]), (xs[i + 1], Y[j + 1][i + 1], zs[j + 1])
+            if abs(p00[1] - p11[1]) <= abs(p10[1] - p01[1]):
+                tris = ((p00, p01, p11), (p00, p11, p10))
+            else:
+                tris = ((p00, p01, p10), (p10, p01, p11))
+            for tri in tris:
+                nrm = arch.newell([Vector(q) for q in tri])
+                if nrm.length < 1e-9:
+                    continue
+                nrm = nrm.normalized()
+                if nrm.y < 0:
+                    nrm = -nrm
+                c = (Vector(tri[0]) + Vector(tri[1]) + Vector(tri[2])) / 3
+                mat, col = paint_fn(c.x, c.z, c.y, nrm)
+                b.face(tri, mat, col, d=(0, 1, 0))
+    if floor is not None:
+        edges = [[(xs[i], Y[0][i], zs[0]) for i in range(nx + 1)], [(xs[nx], Y[j][nx], zs[j]) for j in range(nz_ + 1)],
+                 [(xs[i], Y[nz_][i], zs[nz_]) for i in range(nx, -1, -1)],
+                 [(xs[0], Y[j][0], zs[j]) for j in range(nz_, -1, -1)]]
+        cen = ((xs[0] + xs[-1]) / 2, floor, (zs[0] + zs[-1]) / 2)
+        for e in edges:
+            for a, c in zip(e[:-1], e[1:]):
+                b.face([a, c, (c[0], floor, c[2]), (a[0], floor, a[2])], ROCKP, (0.42, 0.41, 0.4), away=cen)
+    return Y
+
+
+def pine(b, x, y, z, h, r, col, n=6):
+    """A cheap dark conifer: two stacked open cones (no trunk, no undersides)."""
+    for (r0, y0, y1, k) in ((r, 0.12, 0.72, 1.0), (r * 0.68, 0.45, 1.0, 1.1)):
+        pts = circle(x, z, r0, n, 0.3)
+        for i in range(n):
+            a, e = pts[i], pts[(i + 1) % n]
+            b.face([(a[0], y + h * y0, a[1]), (e[0], y + h * y0, e[1]), (x, y + h * y1, z)], PAINT,
+                   mul(col, k * (0.86 + 0.16 * math.cos(i * 2.1))), away=(x, y + h * y0, z))
+    cyl(b, x, z, max(0.5, r * 0.12), y - 1.5, y + h * 0.14, 4, PAINT, (0.28, 0.2, 0.15), top=False)
+
+
+def ridge_tent(b, x, y, z, yaw, w, d, h, col, mat=PAINT):
+    f = Frame(x, y, z, yaw)
+    c = f(0, h * 0.3, 0)
+    for s in (-1, 1):
+        b.face([f(s * w / 2, -0.5, -d / 2), f(s * w / 2, -0.5, d / 2), f(0, h, d / 2), f(0, h, -d / 2)], mat,
+               mul(col, 0.84 if s < 0 else 1.0), away=c)
+        b.face([f(-w / 2, -0.5, s * d / 2), f(w / 2, -0.5, s * d / 2), f(0, h, s * d / 2)], mat, mul(col, 0.92), away=c)
+
+
+def pukel(b, x, y, z, yaw, s=1.0, mat=ROCKP, col=(0.74, 0.7, 0.64)):
+    """A Púkel-man (RotK V-3): a squat carved figure sitting cross-legged, stumpy arms folded on a fat
+    belly, a round head with dark eye-holes. Faces local +Z. Original stylisation."""
+    f = Frame(x, y, z, yaw)
+    obox(b, f, -4.4 * s, 4.4 * s, -1.5, 2.2 * s, -2.8 * s, 3.6 * s, mat, mul(col, 0.88))          # crossed legs
+    ring0 = [(3.5 * s * math.cos(a), 3.2 * s * math.sin(a) + 0.4 * s) for a in [math.tau * k / 8 + 0.39 for k in range(8)]]
+    ring1 = [(2.5 * s * math.cos(a), 2.3 * s * math.sin(a) + 0.2 * s) for a in [math.tau * k / 8 + 0.39 for k in range(8)]]
+    c = f(0, 4.6 * s, 0)
+    for i in range(8):
+        j = (i + 1) % 8
+        b.face([f(ring0[i][0], 2.0 * s, ring0[i][1]), f(ring0[j][0], 2.0 * s, ring0[j][1]),
+                f(ring1[j][0], 7.4 * s, ring1[j][1]), f(ring1[i][0], 7.4 * s, ring1[i][1])], mat,
+               mul(col, 0.8 + 0.2 * max(0.0, math.sin(math.tau * (i + 0.5) / 8 + 0.39))), away=c)      # fat belly
+    b.face([f(px, 7.4 * s, pz) for px, pz in ring1], mat, col, d=(0, 1, 0))
+    obox(b, f, -3.7 * s, 3.7 * s, 4.2 * s, 5.6 * s, 1.6 * s, 3.9 * s, mat, mul(col, 0.95))          # folded arms
+    ico(b, f(0, 9.2 * s, 0.3 * s), 2.4 * s, mat, col, squash=(1.0, 0.92, 1.0), jitter=0.05)          # head
+    for sx in (-1, 1):
+        obox(b, f, sx * 0.95 * s - 0.4 * s, sx * 0.95 * s + 0.4 * s, 9.3 * s, 9.9 * s, 1.9 * s, 2.7 * s, PAINT,
+             (0.06, 0.05, 0.05))                                                                     # eye-holes
+
+
+def dunharrow():
+    """RotK V-3 'The Muster of Rohan': at the head of Harrowdale the road climbs the cliff in zig-zags,
+    now on the left hand, now on the right; at every turn a squat carved man (the Púkel-men). Above,
+    the Firienfeld, a high green upland on the lap of the mountains, divided by a double line of
+    unshapen standing stones that dwindle into the dark Dimholt under the black wall of the
+    Dwimorberg, the Dark Door at its foot with the pillar before it; the camp's tents and booths in
+    rows on the field. Front (+Z) is the valley; the field sits at the origin."""
+    b = B(721)
+    rng = b.rng
+    NL, ZF, ZT, Y0, XT = 7, 200.0, 102.0, -96.0, 92.0
+    D, DY = (ZF - ZT) / NL, -Y0 / NL
+
+    def leg_y(k, x):
+        s = 1 if k % 2 == 0 else -1
+        return Y0 + DY * (k + (max(-XT, min(XT, x)) * s + XT) / (2 * XT))
+
+    def top_w(x):                                                    # the Dwimorberg's ragged crest
+        return 190 + 30 * fbm(x, 0, 60, 3, 4.0) - 34 * smooth(150, 300, abs(x)) + 22 * abs(fbm(x, 9, 20, 2, 5.0))
+
+    def zw(x):                                                       # its foot, buttressed and gullied
+        return -290 - 7 * fbm(x, 0, 30, 2, 5.5) - 5 * math.sin(x / 13.0)
+
+    def field_h(x, z):
+        return 0.035 * (ZT - z) + 1.6 * fbm(x, z, 60, 3, 1.0) + 30 * smooth(200, 300, abs(x))
+
+    def fn(x, z):
+        if z >= ZF:                                                  # Harrowdale's floor
+            return Y0 + 1.2 * fbm(x, z, 50, 3, 2.0)
+        if z > ZT:                                                   # the cliff and its road
+            plain = Y0 + (field_h(x, ZT) - Y0) * smooth(ZF + 4, ZT - 4, z) + 5 * fbm(x, z, 26, 3, 3.0)
+            k = min(NL - 1, int((ZF - z) / D))
+            t = (ZF - z) / D - k
+            y0 = leg_y(k, x)
+            nxt = leg_y(k + 1, x) if k < NL - 1 else field_h(x, ZT)
+            shelf = y0 if t <= 0.5 else y0 + (nxt - y0) * smooth(0.5, 1.0, t)
+            w = smooth(100, 114, abs(x))
+            return shelf * (1 - w) + plain * w
+        y = field_h(x, z)
+        z0 = zw(x)
+        if z < z0:                                                   # the Dwimorberg, rising on behind its wall
+            y += (top_w(x) - y) * smooth(z0, z0 - 52, z) ** 0.7 + 8 * fbm(x, z, 16, 2, 6.0) * smooth(z0, z0 - 14, z)
+            y += 34 * smooth(z0 - 50, -380, z) * (0.5 + fbm(x, z, 40, 2, 6.5))
+        return y
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 40, 3, 7.0)
+        if z > ZF + 1:
+            return GRASSP, mul((0.95, 1.0, 0.84), v)
+        if z > ZT - 1:
+            if n.y > 0.95 and abs(x) < 104:
+                return PAINT, mul((0.9, 0.8, 0.58), v)                      # the road on its shelves
+            return ROCKP, mul((0.66, 0.65, 0.63), (0.62 + 0.38 * max(n.y, 0)) * v)
+        if z < zw(x) - 2 or (z < -286 and n.y < 0.8):
+            return ROCKP, mul((0.34, 0.34, 0.38), (0.7 + 0.3 * max(n.y, 0)) * v)   # black wall of the Dwimorberg
+        if n.y < 0.72:
+            return ROCKP, mul((0.8, 0.79, 0.76), 0.65 + 0.35 * n.y)
+        if z < -226:
+            return GRASSP, mul((0.52, 0.56, 0.42), v)                       # the Dimholt's floor
+        heather = smooth(0.25, 0.55, fbm(x, z, 45, 2, 8.0))
+        return GRASSP, mul((1.0 - 0.06 * heather, 1.0 - 0.22 * heather, 0.82 + 0.1 * heather), v)
+    xs = [-300, -262, -226, -192, -162, -136, -114, -104] + [-96 + 8 * i for i in range(25)] + [104, 114, 136, 162, 192,
+                                                                                              226, 262, 300]
+    zs = [-380, -366, -352, -340, -328, -316, -304, -296, -288] + [-268 + 26 * i for i in range(14)] + [ZT]
+    for k in range(NL):
+        zs += [ZF - (NL - 1 - k) * D - 0.5 * D, ZF - (NL - 1 - k) * D]
+    zs = sorted(set(round(v, 3) for v in zs + [ZF + 6, 222, 244, 262, 280, 300]))
+    grid_xy(b, xs, zs, fn, paint, floor=Y0 - 30)
+
+    def gy(x, z):
+        return fn(x, z) + LIFT
+    # kerbs along the outer edge of each leg, and the Púkel-men at the turns
+    for k in range(NL):
+        ze = ZF - k * D - 0.6
+        for q in range(8):
+            xa, xb = -XT + 2 * XT * q / 8, -XT + 2 * XT * (q + 1) / 8
+            beam(b, (xa, leg_y(k, xa) + LIFT + 0.9, ze), (xb, leg_y(k, xb) + LIFT + 0.9, ze), 0.8, ROCKP,
+                 (0.7, 0.68, 0.64))
+    spots = [(-XT - 5, ZF - 0.3 * D)] + [((1 if k % 2 == 0 else -1) * (XT + 5), ZF - (k + 1) * D + 0.5)
+                                       for k in range(NL - 1)] + [(XT + 5, ZT + 1.5)]
+    for x, z in spots:
+        pukel(b, x, gy(min(max(x, -XT), XT), z) - 0.3, z, math.copysign(0.45, x), s=1.7)
+    # the road on: across the valley floor to the cliff foot, and on the field into the avenue of stones
+    ribbon(b, [(-150, 300), (-130, 262), (-112, 226), (-XT - 2, ZF + 2)], 9, fn, PAINT, (0.76, 0.68, 0.52), lift=0.4,
+           step=8)
+    obox(b, Frame(-130, fn(-130, 262) + LIFT, 262, 0.35), -6, 6, 0, 1.6, -9, 9, ROCKP, (0.8, 0.78, 0.74))   # a bridge
+    ribbon(b, [(-300, 256), (-210, 262), (-120, 262), (-30, 258), (60, 266), (160, 262), (300, 268)], 12, fn, PAINT,
+           (0.36, 0.58, 0.76), lift=0.3, step=10)                                                            # Snowbourn
+    ribbon(b, [(XT + 4, ZT - 2), (70, 86), (28, 70), (0, 56), (0, -286)], 9, fn, PAINT, (0.78, 0.7, 0.54), lift=0.35,
+           step=10)
+    for side in (-1, 1):                                            # the double line of unshapen standing stones
+        for q in range(22):
+            z = 50 - q * 15.5
+            x = side * 12 + rng.uniform(-1.2, 1.2)
+            h = rng.uniform(5.5, 9.0) * (1 - 0.25 * q / 22)
+            obox(b, Frame(x, gy(x, z) - 1, z, rng.uniform(-0.5, 0.5)), -rng.uniform(1.2, 1.9), rng.uniform(1.2, 1.9), 0,
+                 h, -rng.uniform(1.0, 1.6), rng.uniform(1.0, 1.6), ROCKP, mul((0.62, 0.61, 0.6), rng.uniform(0.85, 1.05)))
+    # the camp: tents and booths in rows on both halves of the field; the king's pavilion and banner
+    TENTS = [(0.96, 0.94, 0.86), (0.93, 0.9, 0.8), (0.5, 0.68, 0.42), (0.86, 0.8, 0.62), (0.96, 0.94, 0.86)]
+    for side in (-1, 1):
+        for r_ in range(7):
+            z = 56 - r_ * 34
+            for c_ in range(7):
+                x = side * (52 + c_ * 27) + rng.uniform(-3, 3)
+                if rng.random() < 0.22 or abs(x) > 236:
+                    continue
+                if (r_ + c_) % 5 == 0:
+                    house2(b, Frame(x, gy(x, z), z, 0), 10, 13, 3.2, 40, PAINT, THATCH, (0.56, 0.42, 0.3),
+                           (0.98, 0.86, 0.6), base=-2)                                               # a booth
+                else:
+                    ridge_tent(b, x, gy(x, z), z, rng.uniform(-0.12, 0.12), 8, 11, 6.5, rng.choice(TENTS))
+    kx, kz = 40, 18
+    ridge_tent(b, kx, gy(kx, kz), kz, math.pi / 2, 16, 26, 12.5, (0.34, 0.58, 0.32))
+    beam(b, (kx + 15, gy(kx, kz), kz), (kx + 15, gy(kx, kz) + 26, kz), 0.5, PAINT, (0.4, 0.3, 0.22))
+    b.face([(kx + 15, gy(kx, kz) + 25.5, kz), (kx + 15, gy(kx, kz) + 17.5, kz), (kx + 29, gy(kx, kz) + 18.5, kz + 1.5),
+            (kx + 29, gy(kx, kz) + 25.0, kz + 1.5)], PAINT, (0.2, 0.52, 0.26), d=(0, 0, 1))                  # green banner
+    b.face([(kx + 19, gy(kx, kz) + 23.6, kz + 0.45), (kx + 19, gy(kx, kz) + 19.6, kz + 0.45),
+            (kx + 25, gy(kx, kz) + 20.2, kz + 1.1), (kx + 25, gy(kx, kz) + 23.2, kz + 1.1)], PAINT, (0.98, 0.98, 0.96),
+           d=(0, 0, 1))                                                                                  # its white horse
+    # the Dimholt: dark pines under the Dwimorberg, the stone lines vanishing into it
+    for _ in range(260):
+        x, z = rng.uniform(-286, 286), rng.uniform(-290, -224)
+        if abs(x) < 15 or rng.random() < 0.35:
+            continue
+        pine(b, x, gy(x, z) - 0.5, z, rng.uniform(17, 26), rng.uniform(5.5, 7.5), mul(rng.choice(CONIFER), 0.62))
+    # the Dark Door in the mountain wall at the avenue's end, and the pillar of stone before it
+    zd0, zd1 = -297.0, -306.0
+    q = [(-10, gy(-10, zd0) + 1.0, zd0 + 1.2), (10, gy(10, zd0) + 1.0, zd0 + 1.2), (10, gy(10, zd1) + 22, zd1 + 1.2),
+         (-10, gy(-10, zd1) + 22, zd1 + 1.2)]
+    b.face(q, PAINT, (0.04, 0.035, 0.035), d=(0, 0.3, 1))
+    obox(b, Frame(0, gy(0, -282) - 1, -282, 0.2), -2.2, 2.2, 0, 17, -2.0, 2.0, ROCKP, (0.5, 0.5, 0.52))
+    return b, (600, 680), 220
+
+
+def chaikin(pts, n=3):
+    for _ in range(n):
+        pts = [pts[0]] + [q for a, c in zip(pts[:-1], pts[1:]) for q in
+                          ((0.75 * a[0] + 0.25 * c[0], 0.75 * a[1] + 0.25 * c[1]),
+                           (0.25 * a[0] + 0.75 * c[0], 0.25 * a[1] + 0.75 * c[1]))] + [pts[-1]]
+    return pts
+
+
+def seg_dist(x, z, pts):
+    best = 1e9
+    for (ax, az), (bx, bz) in zip(pts[:-1], pts[1:]):
+        dx, dz = bx - ax, bz - az
+        t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz or 1)))
+        best = min(best, math.hypot(x - ax - t * dx, z - az - t * dz))
+    return best
+
+
+def frustum(b, poly0, poly1, y0, y1, mat, col, top=True, top_col=None):
+    """Sides between two matching rings (a tapering, jittered rock tier); optional flat top."""
+    n = len(poly0)
+    cx = sum(p[0] for p in poly0) / n
+    cz = sum(p[1] for p in poly0) / n
+    for i in range(n):
+        j = (i + 1) % n
+        a, c = poly0[i], poly0[j]
+        a1, c1 = poly1[i], poly1[j]
+        sh = 0.8 + 0.2 * math.cos(math.atan2(a[1] + c[1] - 2 * cz, a[0] + c[0] - 2 * cx) + 2.2)
+        b.face([(a[0], y0, a[1]), (c[0], y0, c[1]), (c1[0], y1, c1[1]), (a1[0], y1, a1[1])], mat, mul(col, sh),
+               away=(cx, (y0 + y1) / 2, cz))
+    if top:
+        b.face([(p[0], y1, p[1]) for p in poly1], mat, top_col if top_col is not None else col, d=(0, 1, 0))
+
+
+def erech():
+    """RotK V-2 'The Passing of the Grey Company': the Hill of Erech in the vale at the mountains' foot;
+    on its top the black Stone, round as a great globe, the height of a man though half buried in the
+    ground, brought out of Númenor by Isildur; the Morthond springing from a dark cleft in the rock
+    behind and running down the vale past the hill; the empty houses of the folk who fled."""
+    b = B(722)
+    rng = b.rng
+    E, HC = 260.0, (-10.0, 22.0)
+    stream = chaikin([(78, -226), (88, -186), (112, -140), (130, -84), (124, -16), (138, 54), (124, 126),
+                      (146, 196), (136, 262)])
+
+    def raw(x, z):
+        y = 1.5 + 0.7 * fbm(x, z, 50, 3, 1.0)
+        r = math.hypot(x - HC[0], (z - HC[1]) * 1.12)
+        y += 60 * math.cos(min(r / 132, 1.0) * math.pi / 2) ** 1.25 + 1.5 * fbm(x, z, 30, 2, 2.0) * smooth(20, 60, r)
+        back = (30 + 56 * smooth(-150, -232, z) + 16 * fbm(x, z, 38, 3, 3.0)) * smooth(-118, -172, z)
+        y = max(y, back)
+        d = seg_dist(x, z, stream)
+        return y - 2.2 * (1 - smooth(5, 18, d)) * (1 - smooth(-150, -200, z)) - 9 * (1 - smooth(6, 24, d)) * smooth(-150, -200, z)
+    ground = faded(raw, -E, E, -E, E, 48)
+
+    def paint(x, z, y, n):
+        r = math.hypot(x - HC[0], z - HC[1])
+        v = 0.9 + 0.14 * fbm(x, z, 40, 3, 4.0)
+        if r < 21 and y > 50:
+            return PAINT, mul((0.74, 0.68, 0.54), v)                    # worn bare ground about the Stone
+        if seg_dist(x, z, stream) < 16 and z > -160:
+            return GRASSP, mul((0.8, 0.92, 0.7), v)
+        if z < -158 + 14 * fbm(x, z, 60, 2, 3.5) or n.y < 0.7:
+            return ROCKP, mul((0.62, 0.61, 0.6), (0.62 + 0.38 * n.y) * v)
+        if z < -130:
+            return GRASSP, mul((0.8, 0.86, 0.66), v)
+        return GRASSP, mul((0.95, 1.0, 0.82), v * (1.04 if r < 125 else 1.0))
+    field(b, -E, E, -E, E, 40, 40, ground, paint, jitter=0.25)
+    # the Stone of Erech: a black globe, half buried in the hill-top
+    top = ground(*HC) + LIFT
+    ico(b, (HC[0], top - 1.0, HC[1]), 12.5, PAINT, (0.1, 0.1, 0.13), squash=(1, 1, 1), sub=2, jitter=0.0)
+    # a path winding up the hill from the vale
+    path = [(HC[0] + 10 + (132 - 108 * t) * math.sin(-0.4 + 4.2 * t), HC[1] + (132 - 108 * t) * math.cos(-0.4 + 4.2 * t) * 0.9)
+            for t in [k / 24 for k in range(25)]]
+    ribbon(b, [(30, 262), (24, 190)] + path, 6, ground, PAINT, (0.8, 0.72, 0.56), lift=0.4, step=6)
+    # the Morthond: springing from a dark cleft in the mountains' foot, falling, running down the vale
+    sx, sz = stream[0]
+    obox(b, Frame(sx, ground(sx, sz - 6), sz - 6, 0.25), -7, 7, -2, 18, -1.5, 1.5, PAINT, (0.05, 0.045, 0.045))
+    fall(b, (sx + 1, ground(sx, sz - 4) + 15, sz - 3), ground(sx, sz + 10) + LIFT + 0.4, 6, (0.1, 1))
+    ribbon(b, stream, 10, ground, PAINT, (0.36, 0.6, 0.8), lift=0.5, step=6)
+    for k in range(12):
+        x, z = rng.uniform(-200, 200), rng.uniform(-200, -150)
+        if seg_dist(x, z, stream) < 18:
+            continue
+        ico(b, (x, ground(x, z) + 1, z), rng.uniform(4, 9), ROCKP, mul((0.72, 0.71, 0.68), rng.uniform(0.85, 1.0)),
+            squash=(1, 0.7, 1))
+    # the empty houses of the vale-folk, and trees
+    for (x, z, yaw) in ((-180, 120, 0.3), (-206, 84, 0.2), (-160, 170, -0.4), (-214, 150, 0.5), (196, -40, -0.2),
+                        (214, 10, 0.1), (60, 196, 1.2)):
+        house2(b, Frame(x, ground(x, z), z, yaw), 10, 15, 5.5, 44, PAINT, SLATE, (0.9, 0.88, 0.82), (0.56, 0.6, 0.68))
+    placed = 0
+    for _ in range(300):
+        if placed >= 44:
+            break
+        x, z = rng.uniform(-235, 235), rng.uniform(-150, 235)
+        r = math.hypot(x - HC[0], z - HC[1])
+        if r < 145 or seg_dist(x, z, stream) < 16 or seg_dist(x, z, [(30, 262), (24, 190)]) < 10:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(13, 19), rng.uniform(4.5, 6.5), rng.choice(GREENS),
+             kind=rng.choice(["round", "tall"]))
+        placed += 1
+    return b, (520, 520), 60
+
+
+def cair_andros():
+    """Cair Andros, 'ship of long foam': the fortified isle in the Anduin, shaped like a great ship with a
+    high prow pointing north (-Z, upstream), the white foam breaking on sharp rocks at its point; its
+    walls, towers and fort (RotK V-1, V-10; LotR Appendix A; the ship-shape and foam in Unfinished
+    Tales, 'Cirion and Eorl')."""
+    b = B(723)
+    rng = b.rng
+    WL, Z0, Z1 = 8.5, -560.0, 470.0                  # water level (just above the map's Anduin); prow tip; stern
+
+    def half_w(z):
+        t = (z - Z0) / (Z1 - Z0)
+        if t < 0.34:
+            return 122 * math.sin(t / 0.34 * math.pi / 2) ** 0.85
+        if t < 0.84:
+            return 122 - 14 * (t - 0.34) / 0.5
+        return 108 * max(0.0, math.cos((t - 0.84) / 0.16 * math.pi / 2)) ** 0.45
+
+    def deck(z):
+        t = (z - Z0) / (Z1 - Z0)
+        return WL + 12 + 70 * (1 - smooth(0.0, 0.6, t)) ** 1.7
+
+    S = [-1.0, -0.97, -0.9, -0.82, -0.6, -0.3, 0.0, 0.3, 0.6, 0.82, 0.9, 0.97, 1.0]
+
+    def surf(s, z):
+        w = half_w(z)
+        top = deck(z) + 3.5 * (1 - s * s) + 1.2 * fbm(s * w, z, 40, 2, 3.0)
+        return WL - 5 + (top - (WL - 5)) * smooth(1.0, 0.86, abs(s)) + 2.5 * fbm(s * w, z, 18, 2, 4.0) * smooth(1.0, 0.9, abs(s)) * smooth(0.82, 0.9, abs(s))
+    zs = [Z0 + 4] + [Z0 + 4 + (Z1 - 4 - Z0 - 4) * (k / 52) ** 1.0 for k in range(1, 53)]
+    rows = [[(s * half_w(z), surf(s, z), z) for s in S] for z in zs]
+    for j in range(len(rows) - 1):
+        for i in range(len(S) - 1):
+            for tri in ((rows[j][i], rows[j + 1][i], rows[j + 1][i + 1]), (rows[j][i], rows[j + 1][i + 1], rows[j][i + 1])):
+                nrm = arch.newell([Vector(q) for q in tri])
+                if nrm.length < 1e-6:
+                    continue
+                nrm = nrm.normalized()
+                if nrm.y < 0:
+                    nrm = -nrm
+                c = (Vector(tri[0]) + Vector(tri[1]) + Vector(tri[2])) / 3
+                if nrm.y < 0.7:
+                    m, col = ROCKP, mul((0.78, 0.76, 0.72), 0.62 + 0.38 * nrm.y)
+                else:
+                    m, col = PAINT, mul((0.42, 0.6, 0.3), 0.92 + 0.12 * fbm(c.x, c.z, 30, 2, 5.0))
+                b.face(tri, m, col, d=(0, 1, 0))
+    for e in (rows[0], rows[-1]):                                        # close the ends
+        c = Vector((0, WL, e[0][2]))
+        for a, q in zip(e[:-1], e[1:]):
+            b.face([a, q, (q[0], WL - 6, q[2]), (a[0], WL - 6, a[2])], ROCKP, (0.6, 0.58, 0.55), away=(0, WL, 0))
+    # the river: broad water about the isle, foam breaking on the sharp rocks at the prow and trailing
+    # long along both sides
+    wpoly = ([(290 + 8 * math.sin(z / 90), z) for z in range(-420, 421, 60)] +
+             [(290 * math.cos(a), 420 + 280 * math.sin(a)) for a in [math.pi * k / 8 for k in range(1, 8)]] +
+             [(-290 - 8 * math.sin(z / 70), z) for z in range(420, -421, -60)] +
+             [(-290 * math.cos(a), -420 - 280 * math.sin(a)) for a in [math.pi * k / 8 for k in range(1, 8)]])
+    b.face([(x, WL, z) for x, z in wpoly], PAINT, (0.32, 0.54, 0.68), d=(0, 1, 0))
+    for k in range(9):
+        a = math.pi * (0.15 + 0.7 * k / 8)
+        x, z = 26 * math.cos(a) * (1 if k % 2 else 1.3), Z0 - 6 - 22 * math.sin(a)
+        cone(b, x, z, rng.uniform(4, 7), WL - 3, WL + rng.uniform(6, 14), 5, ROCKP, (0.6, 0.58, 0.56))
+    FOAM = (0.97, 0.98, 1.0)
+    b.face([(0, WL + 0.4, Z0 - 46), (34, WL + 0.4, Z0 - 10), (0, WL + 0.4, Z0 + 2), (-34, WL + 0.4, Z0 - 10)], PAINT, FOAM,
+           d=(0, 1, 0))
+    for side in (-1, 1):
+        prev = None
+        for k in range(26):
+            z = Z0 + 2 + k * 26
+            off = half_w(z) + 4 + 10 * smooth(Z0, Z0 + 300, z)
+            wdt = 18 * (1 - k / 26) + 4 + 3 * math.sin(k * 1.7)
+            cur = ((side * off, z), (side * (off + wdt), z))
+            if prev is not None and (k < 15 or k % 2):
+                b.face([(prev[0][0], WL + 0.35, prev[0][1]), (cur[0][0], WL + 0.35, cur[0][1]),
+                        (cur[1][0], WL + 0.35, cur[1][1]), (prev[1][0], WL + 0.35, prev[1][1])], PAINT,
+                       mul(FOAM, 0.96 if k % 2 else 1.0), d=(0, 1, 0))
+            prev = cur
+    # the walls along the cliff-tops, towers on them, the fort at the prow, barracks, the water-gate
+    W_ = (0.94, 0.93, 0.89)
+    RC = (0.56, 0.6, 0.7)
+    loop = ([(0.8 * half_w(z), z) for z in range(int(Z0) + 110, int(Z1) - 30, 38)] +
+            [(0.8 * half_w(z), z) for z in (Z1 - 20,)] + [(0.0, Z1 - 6)] + [(-0.8 * half_w(z), z) for z in (Z1 - 20,)] +
+            [(-0.8 * half_w(z), z) for z in range(int(Z1) - 30, int(Z0) + 110, -38)][::1] + [(0.0, Z0 + 70)])
+    loop = [(x, z) for x, z in loop]
+
+    def ground(x, z):
+        w = max(half_w(z), 1.0)
+        return surf(max(-1.0, min(1.0, x / w)), z) + 0.0
+    yb = lambda x, z: ground(x, z)
+    path_wall(b, loop, yb, 9, 4.5, WHITE, W_, closed=True)
+    for k, (x, z) in enumerate(loop):
+        mx, mz = (x + loop[(k + 1) % len(loop)][0]) / 2, (z + loop[(k + 1) % len(loop)][1]) / 2
+        L = math.hypot(loop[(k + 1) % len(loop)][0] - x, loop[(k + 1) % len(loop)][1] - z)
+        yaw = math.atan2(loop[(k + 1) % len(loop)][0] - x, loop[(k + 1) % len(loop)][1] - z)
+        f = Frame(mx, ground(mx, mz) + 9, mz, yaw)
+        sgn = 1 if (mx * math.cos(yaw)) >= 0 else -1                  # merlons on the outer edge only
+        for q in range(max(1, int(L / 10))):
+            w0 = -L / 2 + (q + 0.5) * L / max(1, int(L / 10))
+            obox(b, f, sgn * 2.25 - 0.6, sgn * 2.25 + 0.6, 0, 2.6, w0 - 1.6, w0 + 1.6, WHITE, W_)
+        if k % 3 == 0:
+            tower(b, x, z, 7.5, ground(x, z) - 4, 21, WHITE, SLATE, W_, RC, n=10, roof_h=15)
+    kz = Z0 + 150                                                     # the keep and inner ward at the prow
+    ky = ground(0, kz)
+    path_wall(b, [(-46, kz - 62), (46, kz - 62), (56, kz + 40), (-56, kz + 40)], lambda x, z: ground(x, z), 11, 5,
+              WHITE, W_, closed=True, merlon=9)
+    obox(b, Frame(0, ky - 4, kz - 14, 0), -17, 17, 0, 58, -17, 17, WHITE, W_, top=False)
+    hip(b, Frame(0, ky - 4, kz - 14, 0), 34, 34, 58, 52, SLATE, RC)
+    house2(b, Frame(-24, ky, kz + 18, 0), 16, 30, 9, 45, WHITE, SLATE, W_, RC)
+    beam(b, (0, ky + 70, kz - 14), (0, ky + 92, kz - 14), 0.6, PAINT, (0.4, 0.32, 0.25))
+    b.face([(0, ky + 91.5, kz - 14), (0, ky + 83.5, kz - 14), (15, ky + 84.5, kz - 12.5), (15, ky + 91, kz - 12.5)],
+           PAINT, (0.96, 0.96, 0.95), d=(1, 0, 0))                                                        # a white flag
+    for (x, z, yaw) in ((-40, 40, 0.0), (40, 60, 0.0), (-38, 150, 0.0), (38, 170, 0.0), (0, 250, math.pi / 2),
+                        (-36, 300, 0.0), (36, 320, 0.0)):
+        house2(b, Frame(x, ground(x, z), z, yaw), 12, 26, 6.5, 42, WHITE, SLATE, mul(W_, 0.96), RC)
+    for (x, z) in ((-50, -90), (50, -60), (-20, 100), (20, 380), (-50, 230), (55, 260), (-10, 420)):
+        tree(b, x, ground(x, z) + 0.5, z, rng.uniform(12, 16), rng.uniform(4.5, 6), rng.choice(GREENS))
+    qz = Z1 - 30                                                         # the water-gate and quay at the stern
+    obox(b, Frame(-70, WL - 3, qz, 0.0), -30, 6, 0, 6.5, -20, 20, WHITE, mul(W_, 0.9))
+    ship(b, -122, WL - 0.2, qz - 8, 0.0, 30)
+    ship(b, -124, WL - 0.2, qz + 30, 0.15, 26)
+    return b, (600, 1400), 80
+
+
+def rauros():
+    """FR II-9 'The Great River', II-10 'The Breaking of the Fellowship': the southern end of Nen
+    Hithoel; Tol Brandir, a tall island-rock with sheer sides, trees clinging to its cliffs and a spire
+    on its crown; the falls of Rauros below it; on the west shore the green lawn of Parth Galen at the
+    feet of Amon Hen, the Hill of Sight, with the paved circle on its top and the high seat upon four
+    pillars reached by a stair; Amon Lhaw, the Hill of Hearing, opposite; the North Stair beside the
+    falls. Origin at the foot of the falls; the lake and hills lie north (-Z)."""
+    b = B(724)
+    rng = b.rng
+    LAKE, RIV = 50.0, 9.0
+    AH, AL, PG, TB = (-470.0, -390.0), (470.0, -340.0), (-372.0, -670.0), (0.0, -190.0)
+
+    def xc(z):
+        return 18 * math.sin(z / 260) if z > 0 else 0.0
+
+    def hw(z):
+        if z < 0:
+            return 170 + 140 * smooth(-200, -560, z)
+        return 150 - 55 * smooth(20, 170, z)
+
+    def raw(x, z):
+        land = 70 + 6 * fbm(x, z, 130, 3, 1.0) - 26 * smooth(480, 800, abs(x))
+        d = abs(x - xc(z)) - hw(z)
+        if z < 0:
+            y = land + (LAKE - 9 - land) * (1 - smooth(-22, 46, d))
+        else:
+            y = land + (RIV - 7 - land) * (1 - smooth(-12, 22, d))
+        for (cx, cz), R, H in ((AH, 330.0, 196.0), (AL, 300.0, 168.0)):
+            r = math.hypot(x - cx, z - cz)
+            if r < R:
+                hill = H * (1 - smooth(0, R, r)) ** 1.25 + 4 * fbm(x, z, 40, 2, 2.0) * smooth(30, 90, r)
+                top = (70 + H) * (1 - smooth(34, 40, r))
+                y = max(y, land + hill if r > 38 else max(land + hill, top))
+        pr = math.hypot((x - PG[0]) / 1.25, z - PG[1])                       # Parth Galen, a lawn down to the water
+        if pr < 130 and z < 0:
+            lawn = LAKE - 3 + 0.16 * max(d + 10, 0.0) + 0.02 * max(0.0, -(x - PG[0]) + 40)
+            y = y + (min(lawn, y + 6) - y) * (1 - smooth(80, 130, pr))
+        return y
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 50, 3, 5.0)
+        if n.y < 0.62:
+            return ROCKP, mul((0.6, 0.59, 0.57), 0.62 + 0.38 * max(n.y, 0))
+        if math.hypot((x - PG[0]) / 1.25, z - PG[1]) < 105 and LAKE - 1 < y < LAKE + 18:
+            return GRASSP, mul((1.25, 1.3, 0.72), v)                      # the bright lawn of Parth Galen
+        for (cx, cz), R in ((AH, 300.0), (AL, 270.0)):
+            if math.hypot(x - cx, z - cz) < R:
+                return GRASSP, mul((0.68, 0.84, 0.58), v)                 # wooded hill-sides
+        if y < LAKE - 2 and z < 0 or y < RIV + 2:
+            return ROCKP, mul((0.6, 0.6, 0.58), v)
+        return GRASSP, mul((0.92, 0.96, 0.76), v)
+    xs = sorted(set([-800 + 40 * i for i in range(41)] + [-176, -156, -136, -116, 116, 136, 156, 176]))
+    zs = sorted(set([-1100 + 40 * i for i in range(41)] + [-14, -6, 6, 14]))
+    grid_xy(b, xs, zs, raw, paint, floor=-30.0)
+    gy = lambda x, z: raw(x, z) + LIFT
+    # the water: the lake above the falls, the river below; edges hidden by the banks, closed at the ends
+    WC = (0.3, 0.55, 0.72)
+    b.face([(-330, LAKE, -1100), (330, LAKE, -1100), (330, LAKE, -4), (-330, LAKE, -4)], PAINT, WC, d=(0, 1, 0))
+    b.face([(-170, RIV, -8), (170, RIV, -8), (170, RIV, 500), (-170, RIV, 500)], PAINT, mul(WC, 0.92), d=(0, 1, 0))
+    b.face([(-300, LAKE, -1100), (300, LAKE, -1100), (300, -30, -1100), (-300, -30, -1100)], PAINT, mul(WC, 0.7),
+           d=(0, 0, -1))
+    b.face([(-140, RIV, 500), (140, RIV, 500), (140, -30, 500), (-140, -30, 500)], PAINT, mul(WC, 0.7), d=(0, 0, 1))
+    # Rauros: the river pouring over its lip in a broad cascade, foam and spray below
+    for k in range(5):
+        x = -128 + k * 64
+        fall(b, (x, LAKE + 0.4, -4), RIV + 0.5, 52, (0, 1), col=(0.86, 0.93, 1.0))
+    for k in range(4):
+        x = -96 + k * 64
+        cone(b, x, -6, 7, RIV, LAKE + 4, 5, ROCKP, (0.62, 0.6, 0.58))
+    for k, (x, z, r) in enumerate(((-70, 34, 30), (10, 40, 36), (88, 30, 28), (-20, 70, 22), (56, 74, 20))):
+        ico(b, (x, RIV + r * 0.35, z), r, PAINT, (0.95, 0.97, 1.0), squash=(1.3, 0.55, 1.0), jitter=0.08)
+    for k in range(12):                                                  # foam and eddies below the falls
+        z = 70 + k * 30 + rng.uniform(-8, 8)
+        x = xc(z) + rng.uniform(-60, 60) * (1 - k / 16)
+        r = rng.uniform(9, 16) * (1.2 - k / 14)
+        pts = [(x + r * math.cos(a) * rng.uniform(0.7, 1.3) * 1.6, z + r * math.sin(a) * rng.uniform(0.7, 1.2))
+               for a in [math.tau * q / 7 for q in range(7)]]
+        b.face([(px, RIV + 0.3, pz) for px, pz in pts], PAINT, (0.92, 0.95, 0.98), d=(0, 1, 0))
+    # Tol Brandir: a tall island-rock, sheer-sided, trees in its clefts, a spire on its crown
+    tiers = [(LAKE - 6, LAKE + 58, 1.0, 0.94, (0, 0)), (LAKE + 58, LAKE + 112, 0.84, 0.78, (6, -8)),
+             (LAKE + 112, LAKE + 160, 0.68, 0.6, (-4, -12)), (LAKE + 160, LAKE + 196, 0.5, 0.42, (2, -6))]
+    base = [(TB[0] + 62 * math.cos(a) * (1 + rng.uniform(-0.2, 0.2)), TB[1] + 104 * math.sin(a) * (1 + rng.uniform(-0.15, 0.15)))
+            for a in [math.tau * k / 14 for k in range(14)]]
+    for k, (y0, y1, s0, s1, (ox, oz)) in enumerate(tiers):
+        p0 = [(TB[0] + ox + (x - TB[0]) * s0, TB[1] + oz + (z - TB[1]) * s0) for x, z in base]
+        p1 = [(TB[0] + ox + (x - TB[0]) * s1 + rng.uniform(-4, 4), TB[1] + oz + (z - TB[1]) * s1 + rng.uniform(-4, 4))
+              for x, z in base]
+        frustum(b, p0, p1, y0, y1, ROCKP, (0.78, 0.76, 0.73), top_col=(0.5, 0.66, 0.4))
+        for q in range(5 if k < 3 else 2):
+            i = rng.randrange(14)
+            px, pz = p1[i]
+            px, pz = TB[0] + (px - TB[0]) * 0.93, TB[1] + (pz - TB[1]) * 0.93
+            pine(b, px, y1, pz, rng.uniform(16, 22), rng.uniform(5, 7), rng.choice(CONIFER))
+    spire = [(TB[0] + 2 + (x - TB[0]) * 0.3, TB[1] - 6 + (z - TB[1]) * 0.24) for x, z in base[::2]]
+    for i in range(len(spire)):
+        a, c = spire[i], spire[(i + 1) % len(spire)]
+        b.face([(a[0], LAKE + 194, a[1]), (c[0], LAKE + 194, c[1]), (TB[0] + 5, LAKE + 280, TB[1] - 2)], ROCKP,
+               mul((0.82, 0.8, 0.77), 0.85 + 0.15 * math.cos(i * 1.3)), away=(TB[0], LAKE + 210, TB[1] - 6))
+    # the hills' crowns: on Amon Hen the paved circle and the high seat on four pillars with its stair;
+    # on Amon Lhaw a lesser seat
+    W_ = (0.95, 0.94, 0.9)
+    for (cx, cz), H, big in ((AH, 196.0, True), (AL, 168.0, False)):
+        ty = 70 + H + LIFT
+        prism(b, circle(cx, cz, 38, 20), ty - 3, ty + 0.4, WHITE, mul(W_, 0.92))
+        ph = 24 if big else 13
+        sq = 9.0 if big else 6.5
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                obox(b, Frame(cx + sx * sq, ty, cz + sz * sq, 0), -2.2, 2.2, 0, ph, -2.2, 2.2, WHITE, W_)
+        obox(b, Frame(cx, ty + ph, cz, 0), -sq - 3, sq + 3, 0, 2.4, -sq - 3, sq + 3, WHITE, W_)
+        obox(b, Frame(cx, ty + ph + 2.4, cz - sq + 1, 0), -6, 6, 0, 4.4, -2, 2, WHITE, W_)                    # the seat
+        obox(b, Frame(cx, ty + ph + 2.4, cz - sq - 1.2, 0), -6.5, 6.5, 0, 12, -1.1, 1.1, WHITE, W_)          # its back
+        if big:
+            for k in range(12):                                                                             # the stair
+                obox(b, Frame(cx, ty, cz + sq + 3 + k * 2.8, 0), -4, 4, 0, ph + 2.4 - (k + 1) * (ph + 2.4) / 12.5,
+                     -1.4, 1.4, WHITE, mul(W_, 0.96))
+    # the path up from Parth Galen; three grey boats drawn up on its shore
+    ribbon(b, [(PG[0] + 30, PG[1] + 20), (-400, -560), (-436, -486), (-452, -436), (AH[0], AH[1] - 38)], 7, raw, PAINT,
+           (0.82, 0.76, 0.6), lift=0.6, step=8)
+    for k in range(3):
+        z = PG[1] - 36 + k * 30
+        x = -hw(z) - 2
+        obox(b, Frame(x, LAKE - 0.4, z, math.pi / 2 + 0.15 * (k - 1)), -3.4, 3.4, 0, 3.0, -15, 15, PAINT, (0.7, 0.74, 0.76))
+    # the North Stair: down the west bank beside the falls to the river below
+    for k in range(16):
+        z = -36 + k * 6.5
+        x = -166 - 4 + (k * 1.2)
+        obox(b, Frame(x, 0, z, 0.0), -6, 6, RIV, LAKE + 14 - k * (LAKE + 10 - RIV) / 16, -3.3, 3.3, WHITE, mul(W_, 0.88))
+    # woods on the hills and along the shores
+    placed = 0
+    for _ in range(900):
+        if placed >= 165:
+            break
+        x, z = rng.uniform(-780, 780), rng.uniform(-1080, 480)
+        y = raw(x, z)
+        nearh = [math.hypot(x - cx, z - cz) for cx, cz in (AH, AL)]
+        if min(nearh) < 48 or abs(x - xc(z)) < hw(z) + 30 or math.hypot((x - PG[0]) / 1.25, z - PG[1]) < 100:
+            continue
+        if min(nearh) > 300 and rng.random() < 0.8:
+            continue
+        if seg_dist(x, z, [(PG[0] + 30, PG[1] + 20), (-400, -560), (-436, -486), (-452, -436), (AH[0], AH[1] - 38)]) < 12:
+            continue
+        if rng.random() < 0.5:
+            pine(b, x, y + LIFT, z, rng.uniform(26, 36), rng.uniform(8, 11), rng.choice(CONIFER))
+        else:
+            tree(b, x, y + LIFT, z, rng.uniform(24, 32), rng.uniform(9, 12), rng.choice(GREENS), kind="tall")
+        placed += 1
+    return b, (1600, 1600), 330
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -2303,6 +2883,39 @@ CATALOG = [
     ("haven-elven", haven_elven, "elf", "haven", None, "White quays, elven halls, a tower and a swan-prowed ship."),
     ("town-elven", town_elven, "elf", "town", None, "White halls and slender towers among tall trees."),
     ("haven-gondor", haven_gondor, "gondor", "haven", None, "Harbour of Gondor: quays, ships, tower and houses."),
+    ("dunharrow", dunharrow, "rohan", "fortress", "place/dunharrow",
+     "RotK V-3 'The Muster of Rohan': at the head of Harrowdale the road climbs the cliff in seven zig-zag legs, now "
+     "on the left hand, now on the right, with a low kerb; at every turn a squat carved Púkel-man sitting "
+     "cross-legged, stumpy arms folded on a fat belly, dark eye-holes. Above, the Firienfeld, a high green field "
+     "with heather, divided by a double line of unshapen standing stones that dwindle into the dark pines of the "
+     "Dimholt under the black wall of the Dwimorberg, with the Dark Door at its foot and the pillar of stone before "
+     "it; the muster's tents and booths in rows on both halves of the field, the king's pavilion with a green "
+     "banner; the Snowbourn on the valley floor. The field is at the origin, the valley floor ~96 m below. Rock and "
+     "grass from CC0 Poly Haven rock_face_03 / ambientCG Grass004 (re-toned). Original design."),
+    ("erech", erech, "gondor", "landmark", "place/erech",
+     "RotK V-2 'The Passing of the Grey Company': the Hill of Erech, a rounded green hill in the vale at the "
+     "mountains' foot, and on its top the black Stone, round as a great globe, the height of a man though half "
+     "buried (drawn about four times life so it reads), with a ring of worn ground about it and a path winding up; "
+     "the Morthond springing from a dark cleft in the rocky foot of the mountains behind and running down the vale "
+     "past the hill; the empty houses of the folk who fled, and trees. Grass and rock from CC0 ambientCG Grass004 / "
+     "Poly Haven rock_face_03 (re-toned). Original design."),
+    ("cair-andros", cair_andros, "gondor", "fortress", "place/cair-andros",
+     "RotK V-1, V-10 'The Black Gate Opens'; LotR Appendix A (refortified by Túrin II); the ship-shape from "
+     "Unfinished Tales, 'Cirion and Eorl': the isle in the Anduin shaped like a great ship, its high rocky prow "
+     "pointing north (-Z, upstream) and the white foam breaking on sharp rocks at its point and trailing long down "
+     "both sides; white walls with merlons along the cliff-tops and towers under slate cones, a fort at the prow "
+     "with an inner ward, a tall keep and a white flag, barracks along the deck, a water-gate and quay with boats "
+     "at the stern. River water about the isle at 8.5 m, just above the map's own river ribbon. Rock from CC0 Poly "
+     "Haven rock_face_03 (re-toned). Original design."),
+    ("rauros", rauros, "gondor", "landmark", "place/rauros",
+     "FR II-9 'The Great River', II-10 'The Breaking of the Fellowship': the southern end of Nen Hithoel and Tol "
+     "Brandir, a tall sheer-sided island-rock with trees in its clefts and a stone spire on its crown; below it the "
+     "falls of Rauros, a broad cascade with foam and spray, the river running on south in a gorge; on the west shore "
+     "the bright lawn of Parth Galen with three grey boats drawn up, a path climbing the wooded Amon Hen (Hill of "
+     "Sight) to the paved circle on its top and the high seat upon four pillars reached by a stair; Amon Lhaw (Hill "
+     "of Hearing) opposite with a lesser seat; the North Stair down the west bank beside the falls. Origin at the "
+     "foot of the falls; the lake lies 41 m higher, north (-Z). Rock and grass from CC0 Poly Haven rock_face_03 / "
+     "ambientCG Grass004 (re-toned). Original design."),
 ]
 
 
