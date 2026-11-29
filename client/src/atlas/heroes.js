@@ -10,7 +10,7 @@ export const PADDED = new Set([
   "place/edoras", "place/minas-tirith", "place/hobbiton", "place/bree", "place/caras-galadhon",
   "place/beorns-hall", "place/isengard", "place/dol-guldur", "place/weathertop", "place/fornost",
   "place/barad-dur", "place/rivendell", "place/dale", "place/dale-ruins", "place/ravenhill", "place/erech", "place/dunharrow",
-  "place/front-gate", "place/stone-trolls",
+  "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/minas-morgul",
 ]);
 
 // Heroes that show a gate rather than the whole realm: the model belongs at the gate.
@@ -37,10 +37,12 @@ export async function loadHeroCatalog() {
 
 // Heroes that sit in a hollow of their own (a hidden valley): the pad is sunk by this
 // many scene units, so the model's rim meets the surrounding land.
-const SINK = { "place/rivendell": 2.0, "place/front-gate": 1.6, "place/front-porch": 0.5 };
+const SINK = { "place/rivendell": 2.0, "place/front-gate": 1.6, "place/front-porch": 0.5, "place/helms-deep": 0.6,
+  "place/minas-morgul": 0.6 };
 // Heroes set into a mountainside: only the ground in front of them (towards this compass
 // bearing) is levelled, as a valley-head floor; the mountain behind rises as it is.
-const FRONT_ONLY = { "place/front-gate": 180, "place/front-porch": 180 };
+// Helm's Deep opens north onto the Deeping-coomb (TT III-7); Minas Morgul looks west down its vale (TT IV-8).
+const FRONT_ONLY = { "place/front-gate": 180, "place/front-porch": 180, "place/helms-deep": 0, "place/minas-morgul": 270 };
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
 const OWN_RIVER = new Set(["place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
   "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad"]);
@@ -60,7 +62,7 @@ export function riverCuts(places, catalog) {
 // Ground laid under a pad (default: the land as it is).
 const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "place/bree", "place/caras-galadhon",
   "place/beorns-hall", "place/weathertop", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",
-  "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls"]);
+  "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/helms-deep"]);
 
 const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delving", "ruin", "dwelling", "tower", "landmark"]);
 
