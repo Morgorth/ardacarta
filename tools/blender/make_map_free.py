@@ -1551,7 +1551,15 @@ def hobbit_hole(b, x, z, yaw, yb, w, door_r, door_col, wins, garden=True, rng=No
     wins: list of window offsets (local x) on the face."""
     f = Frame(x, yb, z, yaw)
     h = door_r * 2 + 3.2
-    obox(b, f, -w / 2, w / 2, -3, h, -6, 0.6, PAINT, (0.93, 0.9, 0.82), top=False)          # the face, into the hill
+    # the face, into the hill: arched over the top, a warm whitewash (a stark white box read as a board on the hill)
+    h1 = h * 0.5
+    outline = [(-w / 2, -3.0), (w / 2, -3.0)] + [(w / 2 * math.cos(a), h1 + (h - h1) * math.sin(a))
+                                                 for a in [math.pi * k / 12 for k in range(13)]]
+    FACE = (0.86, 0.8, 0.68)
+    b.face([f(u, v, 0.6) for u, v in outline], PAINT, FACE, d=f(0, 0, 1) - f(0, 0, 0))
+    for (u0, v0), (u1, v1) in zip(outline[1:], outline[2:] + outline[:1]):
+        b.face([f(u0, v0, 0.6), f(u1, v1, 0.6), f(u1, v1, -6), f(u0, v0, -6)], PAINT, mul(FACE, 0.9),
+               d=f(u0 + u1, v0 + v1 - h1 * 2, 0) - f(0, 0, 0))
     ico(b, f(0, h * 0.25, -w * 0.42), w * 0.56, GRASSP, (0.95, 1.0, 0.9), squash=(1, 0.62, 0.78), jitter=0.06)  # turf
     ring = [f(door_r * 1.22 * math.cos(a), 0.4 + door_r + door_r * 1.22 * math.sin(a), 0.7) for a in
             [math.tau * k / 14 for k in range(14)]]
