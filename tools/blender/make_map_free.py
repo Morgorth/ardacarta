@@ -3517,8 +3517,8 @@ def dimrill_gate():
 
     def paint(x, z, y, n):
         v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
-        if n.y < 0.72:
-            return ROCKP, mul((0.6, 0.58, 0.55), (0.62 + 0.38 * n.y) * v)
+        if n.y < 0.72:                                   # (dark rock, like the mountains': pale, it read as holes)
+            return ROCKP, mul((0.36, 0.35, 0.33), (0.62 + 0.38 * n.y) * v)
         return GRASSP, mul((0.72, 0.8, 0.56), v)
     field(b, -W, W, Z0, Z1, 56, 64, ground, paint, jitter=0.2)
     # the Great Gates: a dark doorway between pillars under a lintel, cut in the cliff at the dale's head

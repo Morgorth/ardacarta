@@ -1351,8 +1351,29 @@ def moria_gate(M):
         tube(b, (x, 4, 2), (x, 14, 2), 1.4, 1.0, 5, "holly", 0.45)
         for k, (r, y) in enumerate([(9, 13), (7, 21), (4.5, 28)]):
             pyramid(b, ngon(x, 2, r, 7, k * 0.4), y, (x, y + 11, 2), "holly", 0.8 + 0.1 * k)
-    polar_field(b, 10, 120, [0, 28, 56, 78], 24, lambda r, a: 0.6, lambda c, n: "water", skirt=None, centre_h=0.6)
-    obox(b, (70, 0.5, 100), (14, 1.0, 120), "water", 1.0, yaw=0.5)
+    # The dark still lake before the Doors where the Sirannon was dammed (FR II-4): a rough-edged black water, and out
+    # of it the Watcher's arms, long and sinuous, pale-green and glowing, reaching for the Doors.
+    rng = random.Random(210)
+    rim = []
+    for k in range(28):
+        a = TAU * k / 28
+        r = 74 * (1 + 0.13 * math.sin(3 * a + 1.0) + 0.08 * math.sin(5 * a + 2.2) + 0.05 * math.sin(9 * a + 0.4))
+        rim.append((10 + r * 1.15 * math.cos(a), 0.7, 122 + r * 0.82 * math.sin(a)))
+    for k in range(len(rim)):
+        b.face([(10, 0.7, 122), rim[(k + 1) % len(rim)], rim[k]], "mountain_rock", 0.07, d=(0, 1, 0))
+    for q in range(9):
+        x0, z0 = rng.uniform(-50, 60), rng.uniform(70, 140)
+        h = rng.uniform(18, 34)
+        tx, tz = rng.uniform(-24, 24), rng.uniform(-6, 30)                 # where it reaches, toward the Doors
+        pts = []
+        for k in range(9):
+            t = k / 8
+            lift = math.sin(math.pi * min(t * 1.3, 1.0)) * h                 # up out of the water, over, and down
+            curl = 9 * math.sin(t * 7 + q)
+            pts.append((x0 + (tx - x0) * t + curl * 0.4, 0.4 + lift, z0 + (tz - z0) * t + curl * 0.3))
+        for k in range(8):
+            r0, r1 = 2.0 * (1 - k / 9) + 0.35, 2.0 * (1 - (k + 1) / 9) + 0.35
+            tube(b, pts[k], pts[k + 1], r0, r1, 6, "morgul_glow", 0.42)
     return b, [520, 380], 250
 
 
