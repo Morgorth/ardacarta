@@ -153,6 +153,9 @@ function kitFor(pl, byId) {
   return id && byId[id] ? id : null;
 }
 
+/** The way a piece faces (compass bearing of its front), where it has one. */
+export const facingOf = (id) => FACING[id] ?? null;
+
 export async function buildSettlements(atlas, catalog) {
   const group = new THREE.Group();
   const { all, byId, heroFor } = catalog;

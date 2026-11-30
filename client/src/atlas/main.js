@@ -16,14 +16,14 @@ import { groundMaterial, groundUniforms, loadTextureSets } from "./ground-materi
 import { buildOcean, oceanUniforms } from "./ocean.js";
 import { buildClouds, cloudUniforms } from "./clouds.js";
 import { buildForest } from "./forest.js";
-import { buildSettlements } from "./settlements.js";
+import { buildSettlements, facingOf } from "./settlements.js";
 import { buildHills } from "./hills.js";
 import { placePriority as priority } from "./heroes.js";
 import { buildRoads, roadUniforms } from "./roads.js";
 import { buildEffects } from "./effects.js";
 import { buildWalls } from "./walls.js";
 import { buildJourneys, journeyUniforms } from "./journeys.js";
-import { loadHeroCatalog, heroPads, areaGround, placeLandforms, extraRoutes, clearings, riverCuts,
+import { loadHeroCatalog, heroPads, areaGround, placeLandforms, extraRoutes, extraJourneys, clearings, riverCuts,
   snapToRivers } from "./heroes.js";
 import { buildRivers, riverUniforms } from "./rivers.js";
 import { buildPost, postUniforms } from "./post.js";
@@ -40,6 +40,7 @@ const heroCatalog = await loadHeroCatalog();
 const atlas = await loadAtlas(ATLAS, slug, (meta) => {
   snapToRivers(meta, heroCatalog);
   extraRoutes(meta, heroCatalog);
+  extraJourneys(meta);
   return [...heroPads(meta.places, heroCatalog, meta), ...areaGround(meta.areas), ...placeLandforms(meta.places, meta.areas)];
 });
 const { meta } = atlas;
@@ -139,7 +140,7 @@ scene.add(walls.group);
 const journeys = buildJourneys(atlas, { goTo: (pl, arrived) => {
   const c = closeUp(pl);
   const hop = Math.hypot(c.pl.x - controls.target.x, c.pl.z - controls.target.z);
-  flyTo(c.pl.x, c.pl.z, c.dist, THREE.MathUtils.clamp(2000 + hop * 6, 2400, 6500), arrived, 32, Math.min(700, hop * 0.45));
+  flyTo(c.pl.x, c.pl.z, c.dist, THREE.MathUtils.clamp(2000 + hop * 6, 2400, 6500), arrived, 32, Math.min(700, hop * 0.45), c.heading);
 } });
 scene.add(journeys.group);
 const [forest, settlements] = await Promise.all([buildForest(atlas, [...clearings(atlas.meta.places, heroCatalog), ...areaGround(meta.areas).map((p) => ({ x: p.x, z: p.z, r: p.rOut * 0.9 }))]), buildSettlements(atlas, heroCatalog)]);
@@ -454,7 +455,9 @@ function closeUp(pl) {
   const at = meta.places.find((p) => p.id === FRAME_AT[pl.id]) || pl;
   const hero = heroCatalog.heroFor[at.id];
   const R = hero ? Math.max(...(heroCatalog.byId[hero].size_m || [400, 400])) / 2 * 0.018 : 3;
-  return { pl: at, dist: THREE.MathUtils.clamp(R * 3.6, 16, 75) * (FRAME_AT[pl.id] ? 1.8 : 1) };
+  const f = facingOf(at.id);
+  return { pl: at, dist: THREE.MathUtils.clamp(R * 3.6, 16, 75) * (FRAME_AT[pl.id] ? 1.8 : 1),
+    heading: f === null ? null : Math.PI - THREE.MathUtils.degToRad(f) };
 }
 async function openPlace(pl) {
   await showPlace(pl);
@@ -468,14 +471,15 @@ async function openPlace(pl) {
     document.getElementById("panel-body").querySelector("h2").after(btn);
   }
   const c = closeUp(pl);
-  flyTo(c.pl.x, c.pl.z, c.dist, 2200, null, ["realm", "range", "forest", "water"].includes(pl.type) ? null : 32);
+  flyTo(c.pl.x, c.pl.z, c.dist, 2200, null, ["realm", "range", "forest", "water"].includes(pl.type) ? null : 32, 0, c.heading);
 }
 let flight = null;
 /** Fly the view to (x, z) at `dist`; with `pitch` (degrees) keep the heading but settle at that tilt. */
-function flyTo(x, z, dist, dur = 1800, then, pitch = null, arc = 0) {
+function flyTo(x, z, dist, dur = 1800, then, pitch = null, arc = 0, heading = null) {
   let dir = camera.position.clone().sub(controls.target).normalize();
   if (pitch !== null) {
-    const h = Math.atan2(dir.x, dir.z), pr = THREE.MathUtils.degToRad(pitch);
+    // (a piece with a front is seen from in front of it: up the Deeping-coomb to Helm's Deep, up the vale to Minas Morgul)
+    const h = heading ?? Math.atan2(dir.x, dir.z), pr = THREE.MathUtils.degToRad(pitch);
     dir = new THREE.Vector3(Math.sin(h) * Math.cos(pr), Math.sin(pr), Math.cos(h) * Math.cos(pr));
   }
   const to = new THREE.Vector3(x, atlas.heightAt(x, z), z);

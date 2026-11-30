@@ -258,6 +258,32 @@ const ROUTES = [
   { id: "route/sauron-road", name: "Sauron's Road", needs: "place/mount-doom",
     points: [[662.5, 385.6], [655, 389.4], [647, 392.9], [639.5, 396], [633.6, 398.4], [631.1, 399.4]] },
 ];
+// Journeys the text gives that the data lacks (captions in our own words; dates from RotK Appendix B).
+const JOURNEYS = [
+  { id: "journey/paths-of-the-dead", title: "The Paths of the Dead", subtitle: "Aragorn and the Grey Company to Pelargir",
+    colour: "#3f6f5a", when: "TA 3018", stops: [
+      { place: "place/helms-deep", date: "TA 3019, 6 March", sources: ["RotK V-2", "RotK Appendix B"],
+        caption: "The Grey Company finds Aragorn at Helm's Deep. Aragorn chooses the darkest road: the Paths of the Dead." },
+      { place: "place/dunharrow", date: "TA 3019, 7 March", sources: ["RotK V-2", "RotK V-3"],
+        caption: "At Dunharrow, past the stone figures of the Púkel-men, they come to the Dark Door under the Dwimorberg." },
+      { place: "place/erech", date: "TA 3019, 8 March", sources: ["RotK V-2", "RotK Appendix B"],
+        caption: "Through the mountain and out at the Stone of Erech at midnight, where the Dead of the oath gather to follow him." },
+      { place: "place/pelargir", date: "TA 3019, 13 March", sources: ["RotK V-9", "RotK Appendix B"],
+        caption: "The Shadow Host drives the Corsairs from their ships at Pelargir; Aragorn takes the black fleet." },
+      { place: "place/minas-tirith", date: "TA 3019, 15 March", sources: ["RotK V-6", "RotK Appendix B"],
+        caption: "The black ships come up the Anduin to the Harlond with Aragorn's banner, and the battle of the Pelennor turns." },
+    ] },
+];
+export function extraJourneys(meta) {
+  if (!String(meta.when || "").startsWith("TA 3018")) return;
+  const has = new Set(meta.places.map((p) => p.id));
+  for (const j of JOURNEYS) {
+    if ((meta.journeys || []).some((q) => q.id === j.id) || !j.stops.every((st) => has.has(st.place))) continue;
+    const { when, ...rest } = j;
+    (meta.journeys ||= []).push(rest);
+  }
+}
+
 export function extraRoutes(meta, catalog) {
   for (const r of ROUTES) {
     if (!catalog.heroFor[r.needs || "place/minas-morgul"]) continue;
