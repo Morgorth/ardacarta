@@ -3276,9 +3276,27 @@ def henneth_annun():
         for (ux, uy, uz), (vx, vy, vz) in zip(pts[:-1], pts[1:]):
             b.face([(ux - w / 2, uy, uz), (ux + w / 2, uy, uz), (vx + w / 2, vy, vz), (vx - w / 2, vy, vz)], PAINT, col, d=(0, 0, 1))
     wy = ground(0, CZ + 24) + LIFT + 1.2
-    b.face([(x, wy, z) for x, z in circle(0, CZ + 24, 17, 16)], PAINT, WATER, d=(0, 1, 0))
-    ribbon(b, [(sx(z), z) for z in range(int(CZ + 40), int(E) - 12, 12)], 6, ground, PAINT, WATER, lift=1.6, step=4)
+    # the basin: a rough-edged pool, not a disc
+    pool = []
+    for k in range(24):
+        a = math.tau * k / 24
+        r = 17 * (1 + 0.16 * math.sin(3 * a + 1.0) + 0.1 * math.sin(5 * a + 2.3) + 0.06 * math.sin(7 * a + 0.4))
+        pool.append((r * math.sin(a), CZ + 24 + 1.25 * r * math.cos(a)))
+    b.face([(x, wy, z) for x, z in pool], PAINT, WATER, d=(0, 1, 0))
+    # the stream on westward among the trees, narrowing and ending before the plate's edge (no ragged fade)
+    for (z0, z1, w) in ((CZ + 40, 72, 6.0), (72, 92, 4.6), (92, 106, 3.2), (106, 116, 1.8)):
+        ribbon(b, [(sx(z), z) for z in range(int(z0), int(z1) + 1, 4)], w, ground, PAINT, WATER, lift=1.6, step=4)
     ribbon(b, [(sx(z), z) for z in range(-int(E) + 12, int(CZ - 8), 12)], 5, ground, PAINT, WATER, lift=1.6, step=4)
+    # grey crags breaking out of the wooded hill (the rocky lip runs on a little either side of the falls)
+    for _ in range(26):
+        x, z = rng.uniform(-120, 120), rng.uniform(CZ - 90, CZ - 6)
+        if abs(x) < 24 and z > CZ - 30:
+            continue
+        y = ground(x, z)
+        if y < 20:
+            continue
+        ico(b, (x, y + 1, z), rng.uniform(6, 13), ROCKP, mul((0.34, 0.32, 0.29), rng.uniform(0.85, 1.1)),
+            squash=(rng.uniform(0.8, 1.4), rng.uniform(0.6, 1.1), rng.uniform(0.8, 1.4)), sub=1, jitter=0.18)
     for _ in range(400):
         x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
         if abs(x - sx(z)) < 16 or (abs(x) < 40 and CZ - 30 < z < CZ + 50):
