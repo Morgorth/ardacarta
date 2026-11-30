@@ -23,11 +23,15 @@ const PLUMES = [
 ];
 
 // Flocks circling a point: Great Eagles near their eyrie east of the Misty Mountains
-// (Hobbit ch. 6), the ravens of Ravenhill (ch. 15), the crebain over Dunland (FR II-3).
+// (Hobbit ch. 6), the ravens of Ravenhill (ch. 15), the crebain over Dunland (FR II-3), the Nazgul.
 const FLOCKS = [
   { near: "place/carrock", offset: [-28, -8], when: () => true, n: 5, span: 2.4, radius: 7, height: 26, speed: 0.11, col: 0x5a4632, flap: 0.35 },
   { near: "place/ravenhill", offset: [0, 0], when: () => true, n: 9, span: 0.9, radius: 3.6, height: 9, speed: 0.22, col: 0x141414, flap: 1.4 },
   { near: "place/dunland", offset: [8, -6], when: (y) => y >= 7040, n: 22, span: 0.6, radius: 5, height: 7, speed: 0.3, col: 0x111111, flap: 2.2 },
+  // The Nazgul on their winged steeds in the War of the Ring, slow and dark over Minas Morgul and the Dark Tower
+  // (TT IV-8, RotK V-4, VI-3): great naked wings, high in the air.
+  { near: "place/minas-morgul", offset: [0, 0], when: (y) => y >= 7040, n: 3, span: 2.2, radius: 9, height: 15, speed: 0.07, col: 0x0b0a0a, flap: 0.45 },
+  { near: "place/barad-dur", offset: [0, 0], when: (y) => y >= 7040, n: 4, span: 2.6, radius: 15, height: 34, speed: 0.06, col: 0x0b0a0a, flap: 0.4 },
   // Smaug, flying round the Mountain in the year of the Quest (Hobbit ch. 12): TA 2770-2941.
   { near: "place/erebor", offset: [0, 9], when: (y) => y >= 6801 && y < 6973, n: 1, span: 4.2, radius: 11, height: 4, speed: 0.07, amp: 0.1,
     col: 0x9a2c16, flap: 0.22, geom: "dragon" },

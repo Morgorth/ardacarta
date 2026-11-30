@@ -253,10 +253,16 @@ const ROUTES = [
     points: [[526.8, 468.2], [531.5, 469.1], [537.5, 470.3], [542, 471.6], [547.5, 473], [554, 474.6]] },
   { id: "route/stairs-of-cirith-ungol", name: "The Stairs of Cirith Ungol",
     points: [[516.5, 462.4], [518.6, 460.6], [521.2, 461.2], [523.4, 459.4], [525.8, 459.9], [527.6, 458.3], [529.6, 458.0]] },
+  // Sauron's Road (RotK VI-3): from the Dark Tower's western gate over the plain to the Sammath Naur's door in the
+  // eastern side of Mount Doom
+  { id: "route/sauron-road", name: "Sauron's Road", needs: "place/mount-doom",
+    points: [[662.5, 385.6], [655, 389.4], [647, 392.9], [639.5, 396], [633.6, 398.4], [631.1, 399.4]] },
 ];
 export function extraRoutes(meta, catalog) {
-  if (!catalog.heroFor["place/minas-morgul"]) return;
-  for (const r of ROUTES) if (!(meta.roads || []).some((q) => q.id === r.id)) (meta.roads ||= []).push({ ...r });
+  for (const r of ROUTES) {
+    if (!catalog.heroFor[r.needs || "place/minas-morgul"]) continue;
+    if (!(meta.roads || []).some((q) => q.id === r.id)) (meta.roads ||= []).push({ ...r });
+  }
 }
 
 // The beacon-hills of Gondor (RotK V-1): each is raised to a crown of its own (landforms.js beaconHill).
