@@ -13,6 +13,7 @@ export const PADDED = new Set([
   "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/minas-morgul", "place/morannon",
   "place/carrock", "place/front-porch", "place/elvenking-halls",
   "place/argonath",   // its own gorge and pedestals in the river, not buried in the Emyn Muil
+  "place/grey-havens", "place/umbar",
 ]);
 
 // Heroes that show a gate rather than the whole realm: the model belongs at the gate.
@@ -39,7 +40,11 @@ export async function loadHeroCatalog() {
 
 // Heroes that sit in a hollow of their own (a hidden valley): the pad is sunk by this
 // many scene units, so the model's rim meets the surrounding land.
-const SINK = { "place/rivendell": 2.9, "place/front-gate": 1.6, "place/front-porch": 0.5, "place/helms-deep": 20.5,
+// Negative: raised, where a piece stands on a terrace or headland of its own, so the land rises to
+// meet it instead of the piece sitting on a block (the Grey Havens' terrace, Umbar's terraced hill,
+// the mound of Caras Galadhon).
+const SINK = { "place/grey-havens": -0.38, "place/umbar": -0.8, "place/caras-galadhon": -0.6,
+  "place/rivendell": 2.9, "place/front-gate": 1.6, "place/front-porch": 0.5, "place/helms-deep": 20.5,
   "place/minas-morgul": 0.6, "place/morannon": 0.8 };
 // Heroes set into a mountainside: only the ground in front of them (towards this compass
 // bearing) is levelled, as a valley-head floor; the mountain behind rises as it is.
@@ -74,7 +79,8 @@ export function riverCuts(places, catalog) {
 // Ground laid under a pad (default: the land as it is).
 const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "place/bree", "place/caras-galadhon",
   "place/beorns-hall", "place/weathertop", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",
-  "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/carrock"]);
+  "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/carrock",
+  "place/grey-havens"]);
 
 const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delving", "ruin", "dwelling", "tower", "landmark"]);
 
