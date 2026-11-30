@@ -4539,6 +4539,86 @@ def old_man_willow():
     return b, (2 * E, 2 * E), 240
 
 
+def treebeard_hill():
+    """TT III-4 'Treebeard': in Fangorn, a steep hill-side of rock rising from the trees, a great stair of broken
+    shelves up its face, and on a ledge there Treebeard: tall as a tree, with a tall head and hardly any neck,
+    clad in grey-green bark, long arms with seven-fingered hands, great feet; a sweeping grey beard, twiggy at the
+    roots and mossy at the ends; deep eyes with a green light in them. Drawn many times life to stand above the
+    Forest. Original design."""
+    b = B(801)
+    rng = b.rng
+    E = 140.0
+
+    def raw(x, z):
+        # a steep hill of rock with a flat-topped shoulder (the ledge) on its front (+Z)
+        d = math.hypot(x / 1.1, z + 20)
+        hill = 120 * (1 - smooth(30, 120, d)) ** 0.8
+        ledge = 70 * (1 - smooth(34, 52, math.hypot(x, z - 34)))
+        return 3 + max(hill, ledge) + 6 * fbm(x, z, 30, 3, 2.0) * smooth(20, 80, d)
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        if n.y < 0.75:
+            return ROCKP, mul((0.42, 0.4, 0.37), 0.75 + 0.25 * n.y)
+        return GRASSP, mul((0.55, 0.68, 0.42), 0.9 + 0.12 * fbm(x, z, 20, 3, 3.0))
+    field(b, -E, E, -E, E, 56, 56, ground, paint)
+    # the great stair: broken shelves up the front of the ledge
+    for k in range(9):
+        x = -18 + 4 * math.sin(k * 1.3)
+        z = 92 - k * 6.4
+        y = ground(x, z)
+        obox(b, Frame(x, y - 3, z, 0.15), -9, 9, 0, 3.4, -3.2, 3.2, ROCKP, (0.4, 0.38, 0.35))
+    # Treebeard on the ledge
+    BARK = (0.1, 0.11, 0.075)                     # grey-green bark (linear: dark, or it reads pale)
+    SKIN = (0.08, 0.06, 0.04)
+    BEARD = (0.14, 0.14, 0.12)
+    MOSS = (0.05, 0.09, 0.035)
+    fx, fz = 4.0, 34.0
+    fy = ground(fx, fz) - 2
+    for sx in (-1, 1):                                                      # great feet, seven toes
+        ico(b, (fx + sx * 16, fy + 4, fz + 6), 13, PAINT, SKIN, squash=(1.0, 0.45, 1.5))
+        for t in range(7):
+            a = -0.9 + t * 0.3
+            ico(b, (fx + sx * 16 + 11 * math.sin(a), fy + 2, fz + 16 + 6 * math.cos(a)), 3.2, PAINT, SKIN, squash=(0.8, 0.6, 1.4))
+        cyl(b, fx + sx * 14, fz + 1, 13, fy + 4, fy + 80, 10, PAINT, BARK)                       # legs like boles
+    # the body: a tall bole, tapering, ridged with bark
+    for k, (y0, y1, r) in enumerate([(70, 120, 30), (120, 168, 27), (168, 214, 22)]):
+        cyl(b, fx, fz, r, fy + y0, fy + y1, 12, PAINT, mul(BARK, 0.95 + 0.05 * k))
+        for q in range(8):                                                  # bark ridges
+            a = math.tau * q / 8 + k * 0.4
+            beam(b, (fx + r * 1.02 * math.cos(a), fy + y0 + 4, fz + r * 1.02 * math.sin(a)),
+                 (fx + r * 0.98 * math.cos(a), fy + y1 - 4, fz + r * 0.98 * math.sin(a)), 2.4, PAINT, mul(BARK, 0.75))
+    # the tall head, hardly any neck; leafy tufts on its crown
+    cyl(b, fx, fz - 1, 17, fy + 212, fy + 262, 12, PAINT, mul(BARK, 1.1))
+    for _ in range(9):
+        a = rng.uniform(0, math.tau)
+        ico(b, (fx + 12 * math.cos(a), fy + 262 + rng.uniform(0, 10), fz - 3 + 12 * math.sin(a)), rng.uniform(6, 9),
+            PAINT, mul((0.06, 0.12, 0.04), rng.uniform(0.9, 1.15)))
+    for sx in (-1, 1):                                                      # deep eyes, a green light in them
+        ico(b, (fx + sx * 6.5, fy + 246, fz + 13.5), 3.2, PAINT, (0.55, 0.62, 0.12))
+        ico(b, (fx + sx * 6.5, fy + 246, fz + 14.6), 1.4, PAINT, (0.02, 0.02, 0.01))
+    ico(b, (fx, fy + 236, fz + 16), 4.5, PAINT, mul(BARK, 1.2), squash=(0.7, 1.4, 0.8))                 # nose
+    # the beard: sweeping grey, twiggy at the roots, mossy at the ends
+    for k in range(16):
+        u = (k - 7.5) / 7.5
+        top = (fx + u * 11, fy + 230, fz + 15)
+        low = (fx + u * 15 + rng.uniform(-2, 2), fy + 150 + 22 * abs(u) + rng.uniform(-8, 6), fz + 26 + rng.uniform(0, 4))
+        beam(b, top, low, 3.0, PAINT, mul(BEARD, rng.uniform(0.9, 1.1)))
+        ico(b, low, 4.2, PAINT, mul(MOSS, rng.uniform(0.9, 1.2)), squash=(0.9, 1.4, 0.9))
+    # long arms, the hands with seven fingers, one raised in greeting
+    for sx in (-1, 1):
+        sh = (fx + sx * 26, fy + 200, fz)
+        el = (fx + sx * 44, fy + 150 + (40 if sx > 0 else 0), fz + 14)
+        ha = (fx + sx * 52, fy + 110 + (100 if sx > 0 else 0), fz + 22)
+        beam(b, sh, el, 8, PAINT, BARK)
+        beam(b, el, ha, 7, PAINT, BARK)
+        for t in range(7):
+            a = (t - 3) * 0.28
+            tip = (ha[0] + sx * 8 * math.cos(a), ha[1] + (14 if sx > 0 else -14) * math.cos(a), ha[2] + 14 * math.sin(a))
+            beam(b, ha, tip, 1.8, PAINT, mul(BARK, 1.15))
+    return b, (2 * E, 2 * E), 290
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -4742,6 +4822,10 @@ CATALOG = [
      "FR I-6 'The Old Forest': the huge, hoary willow by the slow brown Withywindle, its limbs like reaching arms "
      "with long-fingered hands, its trunk split by wide fissures, its roots in the water; lesser willows along the "
      "banks. Drawn many times life to stand above the Forest's trees. Original design."),
+    ("treebeard-hill", treebeard_hill, "wild", "landmark", "place/fangorn",
+     "TT III-4 'Treebeard': a steep hill of rock in Fangorn with a great stair of broken shelves, and on its ledge "
+     "Treebeard - tall as a tree, hardly any neck, grey-green bark, seven-toed feet, seven-fingered hands, a sweeping "
+     "grey beard mossy at the ends, deep eyes with a green light. Drawn many times life. Original design."),
 ]
 
 

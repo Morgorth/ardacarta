@@ -776,5 +776,19 @@
   "height_m": 216.9,
   "tris": 7700,
   "notes": "FR I-6 'The Old Forest': the huge, hoary willow by the slow brown Withywindle, its limbs like reaching arms with long-fingered hands, its trunk split by wide fissures, its roots in the water; lesser willows along the banks. Drawn many times life to stand above the Forest's trees. Original design."
+ },
+ {
+  "id": "treebeard-hill",
+  "file": "treebeard-hill.glb",
+  "culture": "wild",
+  "kind": "landmark",
+  "hero_for": "place/fangorn",
+  "size_m": [
+   270,
+   270
+  ],
+  "height_m": 384.1,
+  "tris": 8502,
+  "notes": "TT III-4 'Treebeard': a steep hill of rock in Fangorn with a great stair of broken shelves, and on its ledge Treebeard - tall as a tree, hardly any neck, grey-green bark, seven-toed feet, seven-fingered hands, a sweeping grey beard mossy at the ends, deep eyes with a green light. Drawn many times life. Original design."
  }
 ]
