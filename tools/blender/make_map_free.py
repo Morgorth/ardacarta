@@ -2360,7 +2360,8 @@ def dunharrow():
         return Y0 + DY * (k + (max(-XT, min(XT, x)) * s + XT) / (2 * XT))
 
     def top_w(x):                                                    # the Dwimorberg's ragged crest
-        return 190 + 30 * fbm(x, 0, 60, 3, 4.0) - 34 * smooth(150, 300, abs(x)) + 22 * abs(fbm(x, 9, 20, 2, 5.0))
+        # highest over the Dark Door, falling away to the sides so the piece doesn't end in a cut wall
+        return 40 + 150 * (1 - smooth(90, 280, abs(x))) + 30 * fbm(x, 0, 60, 3, 4.0) + 22 * abs(fbm(x, 9, 20, 2, 5.0))
 
     def zw(x):                                                       # its foot, buttressed and gullied
         return -290 - 7 * fbm(x, 0, 30, 2, 5.5) - 5 * math.sin(x / 13.0)
@@ -2384,7 +2385,7 @@ def dunharrow():
         z0 = zw(x)
         if z < z0:                                                   # the Dwimorberg, rising on behind its wall
             y += (top_w(x) - y) * smooth(z0, z0 - 52, z) ** 0.7 + 8 * fbm(x, z, 16, 2, 6.0) * smooth(z0, z0 - 14, z)
-            y += 34 * smooth(z0 - 50, -380, z) * (0.5 + fbm(x, z, 40, 2, 6.5))
+            y -= (y - field_h(x, z) - 20) * smooth(z0 - 40, -380, z) ** 1.3 * 0.75     # its shoulders fall away behind
         return y
 
     def paint(x, z, y, n):
