@@ -37,7 +37,7 @@ const loadingEl = document.getElementById("loading");
 const heroCatalog = await loadHeroCatalog();
 const atlas = await loadAtlas(ATLAS, slug, (meta) => {
   snapToRivers(meta, heroCatalog);
-  return [...heroPads(meta.places, heroCatalog), ...areaGround(meta.areas)];
+  return [...heroPads(meta.places, heroCatalog, meta.rivers || []), ...areaGround(meta.areas)];
 });
 const { meta } = atlas;
 { const lo = meta.places.find((p) => p.id === "place/lothlorien"); if (lo) groundUniforms.lorien.value.set(lo.x, lo.z); }

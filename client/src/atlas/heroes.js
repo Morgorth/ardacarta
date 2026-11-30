@@ -1,6 +1,6 @@
 // The map-scale model catalogues (free peoples, shadow) shared by the terrain, which
 // levels a pad under heroes that bring their own landform, and by the settlements.
-import { cirithGorgor, imladMorgul, amonLanc, amonSul, nanCurunir } from "./landforms.js";
+import { cirithGorgor, imladMorgul, amonLanc, amonSul, nanCurunir, imladris } from "./landforms.js";
 
 export const SCALE = 0.012;        // scene units (km) per metre: town kits, ~12x life size
 export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
@@ -49,7 +49,7 @@ export async function loadHeroCatalog() {
 // meet it instead of the piece sitting on a block (the Grey Havens' terrace, Umbar's terraced hill,
 // the mound of Caras Galadhon).
 const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/caras-galadhon": -0.92,
-  "place/rivendell": 2.9, "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/east-gate": 6.0, "place/west-gate": 1.5, "place/back-door": 0.3, "place/front-porch": 0.5, "place/helms-deep": 20.5,
+  "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/east-gate": 6.0, "place/west-gate": 1.5, "place/back-door": 0.3, "place/front-porch": 0.5, "place/helms-deep": 20.5,
   "place/ravenhill": 0.6 };
 // Heroes set into a mountainside: only the ground in front of them (towards this compass
 // bearing) is levelled, as a valley-head floor; the mountain behind rises as it is.
@@ -57,10 +57,8 @@ const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/car
 // How far behind the model's centre the levelled floor reaches (fraction of its radius): just
 // past its cliff face. The Front Porch's face is at its centre line; the Front Gate's lies deeper.
 const BEHIND = { "place/front-porch": 0.08, "place/back-door": 0.12 };   // the Back Door's bay is cut into the flank
-// Pads of another shape (fractions of the piece's radius): Rivendell's hollow is levelled only on
-// the valley floor, the land climbing back to the rim inside the valley walls, so the walls' outer
-// faces are buried and the house lies in a hidden valley, not on a block.
-const PAD_SHAPE = { "place/rivendell": [0.55, 1.0],
+// Pads of another shape (fractions of the piece's radius).
+const PAD_SHAPE = {
   // valley pads [kIn, kOut, across]: long toward the front, narrow across, the land closing at the sides
   "place/helms-deep": [0.8, 2.2, 0.38],     // the Deeping-coomb (TT III-7)
   "place/front-gate": [0.9, 2.4, 0.34],     // between the Mountain's southern arms, the river running south (Hobbit ch. 11)
@@ -111,7 +109,7 @@ const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur", "place/cirith-
   "place/morannon"]);   // the Desolation before the Morannon (TT IV-2)
 // Pads that only lay their ground, leaving the land's shape as it is (a high pass, a mountainside).
 const GROUND_ONLY = new Set(["place/cirith-ungol", "place/shelobs-lair", "place/morannon", "place/minas-morgul", "place/dol-guldur",
-  "place/weathertop", "place/isengard"]);   // (the Morannon's pass, the Morgul Vale, Amon Lanc and Weathertop are landforms of their own)
+  "place/weathertop", "place/isengard", "place/rivendell"]);   // (the Morannon's pass, the Morgul Vale, Amon Lanc and Weathertop are landforms of their own)
 
 const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delving", "ruin", "dwelling", "tower", "landmark"]);
 
@@ -147,7 +145,9 @@ const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [218, 3.25
 // along this bearing. The Black Gate: the data's point lies on the Ephel Dúath's eastern slope, inside the
 // pass; the gate stands across the pass's mouth, where the ends of the two ranges draw together over the
 // Dagorlad (TT IV-3).
-const MOVED = { "place/morannon": [22.8, 22.7] };
+const MOVED = { "place/morannon": [22.8, 22.7],
+  // Rivendell: the piece's own stream (0.72 km off its centre) laid on the map's Bruinen
+  "place/rivendell": [149, 0.72] };
 // ...and the roads that ended at the old point follow, by these waypoints. The Harad Road leaves the Gate
 // between the Towers of the Teeth, turns west round the northern end of the Ephel Dúath and runs south along
 // its western feet (TT IV-3).
@@ -161,7 +161,9 @@ const LANDFORM = { "place/morannon": (pl, sample) => cirithGorgor({ x: pl.x, z: 
   "place/minas-morgul": (pl, sample) => imladMorgul({ x: pl.x, z: pl.z, bearing: MORGUL_FACING, sample }),
   "place/dol-guldur": (pl, sample) => amonLanc({ x: pl.x, z: pl.z, sample }),
   "place/weathertop": (pl, sample) => amonSul({ x: pl.x, z: pl.z, sample }),
-  "place/isengard": (pl, sample) => nanCurunir({ x: pl.x, z: pl.z, bearing: 180, ring: 16.4, sample }) };
+  "place/isengard": (pl, sample) => nanCurunir({ x: pl.x, z: pl.z, bearing: 180, ring: 16.4, sample }),
+  "place/rivendell": (pl, sample, rivers) => imladris({ x: pl.x, z: pl.z, bearing: 239, sample,
+    river: (rivers.find((r) => r.id === "hydro/bruinen") || { points: [] }).points }) };
 // Roads that end at a piece's centre but should stop short of it, at its foot (km before, along its facing): the
 // Morgul Road comes up the vale floor to the white bridge, below the city's rocky seat.
 const ROAD_STOP = { "place/minas-morgul": { road: "route/morgul-road", km: 7.4, bearing: MORGUL_FACING } };
@@ -220,7 +222,7 @@ export function areaGround(areas = []) {
 }
 
 /** Level pads (km) under padded heroes: flat inside `rIn`, blending back by `rOut`. */
-export function heroPads(places, catalog) {
+export function heroPads(places, catalog, rivers = []) {
   const pads = [];
   for (const pl of places) {
     const id = catalog.heroFor[pl.id];
@@ -234,7 +236,7 @@ export function heroPads(places, catalog) {
     pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * kIn, rOut: R * kOut, across, sink: SINK[pl.id] || 0, front,
       behind: BEHIND[pl.id] ?? 0.62,
       ground: GRASS.has(pl.id) ? "grass" : BLIGHT.has(pl.id) ? "blight" : null, level: !GROUND_ONLY.has(pl.id),
-      shape: LANDFORM[pl.id] ? (sample) => LANDFORM[pl.id](pl, sample) : null });
+      shape: LANDFORM[pl.id] ? (sample) => LANDFORM[pl.id](pl, sample, rivers) : null });
   }
   return pads;
 }

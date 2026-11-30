@@ -207,3 +207,59 @@ export function nanCurunir({ x: cx, z: cz, bearing, ring: RING, sample }) {
     },
   };
 }
+
+/**
+ * Imladris (FR II-1; The Hobbit ch. 3): the hidden valley. The road climbs from the Ford onto high moors, and
+ * the land falls away suddenly at the edge of a deep, narrow valley; the Bruinen runs in its bottom, Elrond's
+ * house on terraces on its southern side. The map has a low plain here: the moors are raised about the house
+ * and the Bruinen's valley cut down through them along the map's own river, its walls matching the piece's
+ * (the steep northern wall close to the river, the house's terraces on the south side, a wall behind them).
+ * (x, z): the house; river: the Bruinen's points [[x, z], ...] (flowing downstream).
+ */
+export function imladris({ x: cx, z: cz, bearing, sample, river }) {
+  const pts = river.filter(([x, z]) => Math.hypot(x - cx, z - cz) < 45);
+  const segs = [];
+  let acc = 0;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az) || 1e-6;
+    segs.push({ ax, az, dx: (bx - ax) / L, dz: (bz - az) / L, L, s0: acc, h: sample(ax, az) });
+    acc += L;
+  }
+  /** The nearest point of the river: distance, side (+1 north of its westward flow), distance along it. */
+  function nearest(x, z) {
+    let best = null;
+    for (const g of segs) {
+      const t = Math.min(Math.max((x - g.ax) * g.dx + (z - g.az) * g.dz, 0), g.L);
+      const px = g.ax + g.dx * t, pz = g.az + g.dz * t, e = Math.hypot(x - px, z - pz);
+      if (!best || e < best.e) best = { e, side: Math.sign(g.dx * (z - pz) - g.dz * (x - px)) || 1, s: g.s0 + t, h: g.h };
+    }
+    return best;
+  }
+  const home = nearest(cx, cz);
+  const R = 26;
+  // Alongside the house the walls follow the piece's own stream (model x = -40 + 10 sin(z / 90), metres
+  // at 0.018 km each, +Z down the valley, +X to the south), set 0.12 km behind the piece's rock faces.
+  const b = (bearing * Math.PI) / 180, Fx = Math.sin(b), Fz = -Math.cos(b), Xx = -Math.cos(b), Xz = -Math.sin(b);
+  return {
+    box: [cx - R, cz - R, cx + R, cz + R],
+    fn(x, z, h) {
+      const d = Math.hypot(x - cx, z - cz);
+      if (d > R || !segs.length) return h;
+      const n = nearest(x, z);
+      const near = 1 - S(5.5, 8.5, Math.abs(n.s - home.s));                 // alongside the house
+      const north = n.side > 0;
+      // where each wall rises (km from the river) and how high (m): the piece's own walls near the house
+      const e0 = near * (north ? 1.45 : 4.1) + (1 - near) * 1.2;
+      const e1 = near * (north ? 2.45 : 5.1) + (1 - near) * (2.6 + 0.5 * fbm(x * 0.2, z * 0.2, 211));
+      const top = near * (north ? 280 : 220) + (1 - near) * (300 + 60 * fbm(x * 0.15, z * 0.15, 221));
+      const moor = 1 - S(13, 24, d);                                        // the high moors about the valley
+      let wall = n.h + top * S(e0, e1, n.e + 0.25 * fbm(x * 0.5, z * 0.5, 231)) + 25 * fbm(x * 0.25, z * 0.25, 241) * S(e1, e1 + 3, n.e);
+      const dx = x - cx, dz = z - cz, xm = (dx * Xx + dz * Xz) / 0.018, zm = (dx * Fx + dz * Fz) / 0.018;
+      const eM = (xm - (-40 + 10 * Math.sin(zm / 90))) * 0.018;            // km from the piece's stream, + south
+      const atHouse = (1 - S(4.6, 6.4, Math.abs(zm) * 0.018)) * (1 - S(6.5, 8.5, Math.abs(eM)));
+      const own = home.h + (eM < 0 ? 300 * S(1.52, 2.42, -eM) : 236 * S(4.17, 5.02, eM));
+      wall += (own - wall) * atHouse;
+      return wall > h ? h + (wall - h) * moor : h;
+    },
+  };
+}

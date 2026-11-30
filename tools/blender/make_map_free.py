@@ -1182,11 +1182,21 @@ def rivendell():
 
     TER = [(-12, 40, 12), (40, 100, 26), (100, 178, 42)]                 # (x0, x1, top) of the house terraces
 
+    N0, N1, S0, S1 = 78.0, 128.0, 225.0, 272.0      # the walls' feet and edges, metres from the stream (north, south)
+
+    def walls(x, z):
+        """The valley walls' rock faces only: from the foot up to the edge, then falling away under the atlas's own
+        moors (landforms.js imladris sets the land 0.12 km behind these faces, at the same heights)."""
+        e = x - xr(z)
+        taper = smooth(-318, -200, z) * smooth(318, 190, z)                 # the walls sink toward both ends
+        north = 150 * smooth(N0, N1, -e) * (1 - smooth(N1 + 4, N1 + 16, -e))
+        south = 118 * smooth(S0, S1, e) * (1 - smooth(S1 + 4, S1 + 16, e))
+        return (north + south) * taper * 0.0                               # (the land draws them: see the falls)
+
     def raw(x, z):
         y = 3 + 0.05 * abs(x - xr(z)) - 5 * math.exp(-((x - xr(z)) / 11) ** 2)
-        taper = smooth(-318, -200, z) * smooth(318, 190, z)                 # the walls sink toward both ends
-        y += (150 * smooth(-114, -165, x) + 118 * smooth(184, 232, x)) * taper
-        y += 130 * smooth(-236, -292, z) * smooth(-118, -100, x) * smooth(186, 170, x) * taper  # the valley head
+        y += walls(x, z)
+        # (the valley runs on beyond the piece both ways: the atlas's landform, imladris, carries it along the Bruinen)
         for x0, x1, top in TER:
             if x0 <= x < x1 and -112 < z < 112:
                 y = max(y, top - 2)
@@ -1196,8 +1206,8 @@ def rivendell():
     def paint(x, z, y, nrm):
         if abs(x - xr(z)) < 8 and y < 8:
             return PAINT, (0.34, 0.56, 0.7)
-        if nrm.y < 0.66:
-            return ROCKP, mul((0.78, 0.78, 0.74), 0.76 + 0.24 * nrm.y)
+        if nrm.y < 0.66:                                                # the walls' faces, in the land's own dark rock
+            return PAINT, mul((0.47, 0.45, 0.41), 0.72 + 0.28 * nrm.y + 0.08 * fbm(x, z, 12))
         v = 0.86 + 0.18 * fbm(x, z, 40)
         hi = smooth(60, 150, y)
         return PAINT, mul((0.38 - 0.08 * hi, 0.55 - 0.08 * hi, 0.27), v)
@@ -1237,16 +1247,25 @@ def rivendell():
         cliff([(xe(z), z) for z in zs], (56, 0), layers=(0.5,))
         cliff([(x, -250 + 6 * math.sin(x / 23)) for x in range(-118, 190, 34)], (0, -56), layers=(0.4, 0.72))
 
-    # The falls: from the valley head into the river's pool, from the west wall, and behind the house.
-    for (x, z, w, out) in ((xr(-252) + 6, -248, 18, (0, 1)), (max(xw(-122), xw(-102), xw(-136)) + 1, -120, 11, (1, 0)),
-                           (max(xw(126), xw(112), xw(140)) + 1, 126, 9, (1, 0)),
-                           (min(xe(-40), xe(-30), xe(-54)) - 1, -40, 10, (-1, 0)),
-                           (min(xe(78), xe(70), xe(90)) - 1, 78, 7, (-1, 0))):
-        top = ground(x - out[0] * 30, z - out[1] * 30) + 1.2
-        bottom = ground(x + out[0] * 14, z + out[1] * 14) + 0.4
-        fall(b, (x, top, z), bottom, w, out)
-        ribbon(b, [(x - out[0] * k, z - out[1] * k + 6 * math.sin(k / 9)) for k in range(40, 150, 10)], w * 0.6, ground,
-               PAINT, (0.42, 0.64, 0.8), lift=0.6)
+    # The falls: down the walls' faces into the river (the north wall's, and behind the house).
+    def face_fall(z, north, w):
+        # on the land's own walls, which stand 0.12 km (6.7 m here) behind these lines, at the same heights
+        e0, e1, top = (N0 + 6.7, N1 + 6.7, 150.0) if north else (S0 + 6.7, S1 + 6.7, 118.0)
+        sgn = -1 if north else 1
+        taper = smooth(-318, -200, z) * smooth(318, 190, z)
+        pts = []
+        for k in range(9):
+            t = k / 8
+            e = e1 + 2 - (e1 - e0 + 4) * t
+            x = xr(z) + sgn * e
+            pts.append((x, top * smooth(e0, e1, e) + 6.0))
+        for (xa, ya), (xb, yb) in zip(pts[:-1], pts[1:]):
+            wa, wb = w * (1 + 0.3 * (xa - pts[0][0]) / (pts[-1][0] - pts[0][0])), w
+            b.face([(xa, ya, z - wa / 2), (xa, ya, z + wa / 2), (xb, yb, z + wb / 2), (xb, yb, z - wb / 2)],
+                   PAINT, (0.9, 0.95, 1.0), d=(-sgn, 0.6, 0))
+        ico(b, (pts[-1][0] - sgn * 6, 3.5, z), w * 0.7, PAINT, (0.95, 0.98, 1.0), squash=(1.3, 0.35, 1.3))   # foam
+    for (z, north, w) in ((-120, True, 12), (126, True, 10), (-40, False, 10), (78, False, 8)):
+        face_fall(z, north, w)
     river = [(xr(z), z) for z in range(-246, 321, 12)]
     ribbon(b, river, 16, ground, PAINT, (0.36, 0.58, 0.74), lift=0.5)
     # A stream down through the terraces, falling over each terrace wall.
@@ -1320,7 +1339,7 @@ def rivendell():
             continue
         if -16 < x < 182 and -114 < z < 114 and not (-8 < x < 34 and rng.random() < 0.6):
             continue                                                                # only the high garden
-        if -125 < x < -100 or 176 < x < 196:
+        if walls(x, z) > 4 or x - xr(z) < -N0 + 6 or x - xr(z) > S0 - 6:
             continue
         high = y > 90
         if high and rng.random() < 0.3:

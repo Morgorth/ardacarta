@@ -48,11 +48,11 @@
   "kind": "town",
   "hero_for": "place/rivendell",
   "size_m": [
-   638,
-   706
+   616,
+   626
   ],
-  "height_m": 188.0,
-  "tris": 8330,
+  "height_m": 156.0,
+  "tris": 8418,
   "notes": "v2. FR II-1 'Many Meetings', Hobbit ch. 3 'A Short Rest': the Last Homely House in a deep hidden valley above the Bruinen; halls with long windows and a colonnade on terraces stepping down to a high garden over the river's steep bank, the east porch, a belvedere; layered valley walls with green ledges, falls from the walls and the valley head, a stream falling over each terrace wall; pines on the heights; the narrow stone bridge without a parapet. Rock texture from CC0 Poly Haven rock_face_03. Original design."
  },
  {
