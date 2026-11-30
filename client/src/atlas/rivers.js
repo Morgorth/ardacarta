@@ -19,9 +19,9 @@ export function buildRivers(atlas, cuts = []) {
   // (rank and how far along the river, packed: WebGPU allows only 8 vertex buffers)
   const half = attribute("rHalf", "float"), rf = attribute("rRank", "vec2"), rank = rf.x, side = attribute("rSide", "vec2");
   // Screen-space minimum width, tapering from source to mouth: ~1 px for a brook's springs
-  // up to ~3.5 px at the Anduin's mouth (a map's rivers thicken as they gather water).
+  // up to ~4 px at the Anduin's mouth (a map's rivers thicken as they gather water).
   const frac = rf.y;
-  const want = max(half, riverUniforms.px.mul(rank.mul(0.95).add(0.6)).mul(mix(float(0.5), float(1), frac.sqrt())));
+  const want = max(half, riverUniforms.px.mul(rank.mul(1.35).add(0.75)).mul(mix(float(0.5), float(1), frac.sqrt())));
   const grow = want.sub(half);                                    // edge -1 lies on +side
   m.positionNode = positionGeometry.sub(vec3(side.x, 0, side.y).mul(across).mul(grow))
     .add(vec3(0, max(riverUniforms.px.mul(0.9), 0.0), 0));
