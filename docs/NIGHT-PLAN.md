@@ -52,4 +52,4 @@ stop investing in it. New top priority:
 - [x] D2 Grass and flower instancing near the camera (done before the change of focus).
 
 ### E. Wrap-up
-- [ ] E1 Morning report: what changed, screenshots, what's next.
+- [x] E1 Morning report: `C:\Users\natha\Documents\ArdaMap\morning-report.md`.
