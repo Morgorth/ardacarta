@@ -804,5 +804,19 @@
   "height_m": 193.4,
   "tris": 7842,
   "notes": "The Hobbit ch. 6, 7: the Eagles' eyrie, a wide shelf of rock jutting from a mountain-side east of the Misty Mountains, a sheer drop below, the great nests of woven branches and the eagles at rest. Original design."
+ },
+ {
+  "id": "mirkwood-spiders",
+  "file": "mirkwood-spiders.glb",
+  "culture": "wild",
+  "kind": "landmark",
+  "hero_for": "place/mirkwood",
+  "size_m": [
+   242,
+   229
+  ],
+  "height_m": 184.2,
+  "tris": 8995,
+  "notes": "The Hobbit ch. 8 'Flies and Spiders': a glade among great dark trees of Mirkwood strung with grey webs, the dwarves hanging bound in silk from a bough, the great spiders on the glade floor. Drawn many times life. Original design."
  }
 ]

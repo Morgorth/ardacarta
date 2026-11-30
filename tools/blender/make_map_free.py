@@ -4698,6 +4698,93 @@ def eagles_eyrie():
     return b, (2 * E, 2 * E), 170
 
 
+def mirkwood_spiders():
+    """The Hobbit ch. 8 'Flies and Spiders': deep in Mirkwood off the elf-path, a glade among great dark trees
+    whose boughs are strung with the spiders' grey webs; the dwarves hang bound in silk from a high branch; the
+    great spiders crouch on the webs and in the boughs. Drawn many times life to stand above the Forest's own
+    trees. Original design."""
+    b = B(821)
+    rng = b.rng
+    E = 120.0
+
+    def raw(x, z):
+        return 2 + 2 * fbm(x, z, 30, 3, 2.0)
+    ground = faded(raw, -E, E, -E, E, 26)
+
+    def paint(x, z, y, n):
+        return GRASSP, mul((0.3, 0.36, 0.22), 0.85 + 0.15 * fbm(x, z, 20, 3, 4.0))
+    field(b, -E, E, -E, E, 30, 30, ground, paint)
+    BARK = (0.045, 0.04, 0.035)
+    LEAF = (0.03, 0.06, 0.03)
+    SILK = (0.6, 0.62, 0.64)
+    # the great dark trees about the glade
+    trees = []
+    for k in range(9):
+        a = math.tau * k / 9 + rng.uniform(-0.15, 0.15)
+        r = rng.uniform(62, 86)
+        x, z = r * math.cos(a), r * math.sin(a)
+        h = rng.uniform(150, 190)
+        y = ground(x, z) - 3
+        cyl(b, x, z, rng.uniform(7, 9), y, y + h * 0.75, 9, PAINT, mul(BARK, rng.uniform(0.9, 1.15)))
+        for q in range(4):                                                  # boughs
+            qa = rng.uniform(0, math.tau)
+            beam(b, (x, y + h * rng.uniform(0.45, 0.7), z), (x + 34 * math.cos(qa), y + h * rng.uniform(0.6, 0.78), z + 34 * math.sin(qa)),
+                 2.6, PAINT, BARK)
+        ox, oz = x / r, z / r                                               # crowns lean outward: the glade stays open
+        for q in range(3):
+            qa, qr = rng.uniform(-0.9, 0.9), rng.uniform(10, 26)
+            cxo, czo = ox * math.cos(qa) - oz * math.sin(qa), oz * math.cos(qa) + ox * math.sin(qa)
+            ico(b, (x + qr * cxo, y + h * rng.uniform(0.78, 0.95), z + qr * czo), rng.uniform(16, 21), PAINT,
+                mul(LEAF, rng.uniform(0.85, 1.2)), squash=(1.2, 0.7, 1.2))
+        trees.append((x, y, z, h))
+
+    # webs: radial threads and a spiral, slung between neighbouring trees
+    def web(p0, p1, sag, rings=6, spokes=12):
+        cx, cy, cz = (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 - sag, (p0[2] + p1[2]) / 2
+        span = math.dist(p0, p1) / 2
+        ux, uz = (p1[0] - p0[0]) / (2 * span), (p1[2] - p0[2]) / (2 * span)
+
+        def pt(r, t):
+            return (cx + ux * r * math.cos(t), cy + r * 0.8 * math.sin(t), cz + uz * r * math.cos(t))
+        for q in range(spokes):
+            t = math.tau * q / spokes
+            beam(b, (cx, cy, cz), pt(span, t), 0.35, PAINT, SILK)
+        for k in range(1, rings + 1):
+            r = span * k / rings
+            for q in range(spokes):
+                t0, t1 = math.tau * q / spokes, math.tau * (q + 1) / spokes
+                beam(b, pt(r, t0), pt(r, t1), 0.25, PAINT, mul(SILK, 0.9))
+    for k in range(len(trees)):
+        if k % 3 == 2:
+            continue
+        (x0, y0, z0, h0), (x1, y1, z1, h1) = trees[k], trees[(k + 1) % len(trees)]
+        hh = min(h0, h1) * 0.55
+        web((x0, y0 + hh, z0), (x1, y1 + hh, z1), 6)
+    # the dwarves hanging bound in silk from a high bough across the glade
+    (xa, ya, za, ha), (xb, yb, zb, hb) = trees[1], trees[5]
+    by = min(ya + ha * 0.68, yb + hb * 0.68)
+    beam(b, (xa, by, za), (xb, by, zb), 3.0, PAINT, BARK)
+    for k in range(6):
+        t = (k + 1) / 7
+        x, z = xa + (xb - xa) * t, za + (zb - za) * t
+        drop = rng.uniform(22, 34)
+        beam(b, (x, by, z), (x, by - drop, z), 0.35, PAINT, SILK)
+        ico(b, (x, by - drop - 7, z), 5.5, PAINT, mul(SILK, rng.uniform(0.85, 1.0)), squash=(0.7, 1.6, 0.7))
+    # the spiders: black bodies, long bent legs, on the webs and the glade floor
+    for (sx, sz, onweb) in ((10, -14, False), (-26, 18, False), (34, 30, False)):
+        sy = ground(sx, sz)
+        ico(b, (sx, sy + 9, sz), 8, PAINT, (0.02, 0.018, 0.016), squash=(1.0, 0.75, 1.3))              # body
+        ico(b, (sx, sy + 9, sz + 10), 4.5, PAINT, (0.025, 0.02, 0.018))                                # head
+        for q in range(8):
+            side = 1 if q < 4 else -1
+            fz = (q % 4 - 1.5) * 5
+            knee = (sx + side * 14, sy + 16, sz + fz * 1.4)
+            foot = (sx + side * 24, sy + 0.5, sz + fz * 2.2)
+            beam(b, (sx + side * 4, sy + 9, sz + fz * 0.5), knee, 1.0, PAINT, (0.025, 0.022, 0.02))
+            beam(b, knee, foot, 0.9, PAINT, (0.025, 0.022, 0.02))
+    return b, (2 * E, 2 * E), 200
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -4908,6 +4995,10 @@ CATALOG = [
     ("eagles-eyrie", eagles_eyrie, "wild", "landmark", "relief/eagles-eyrie",
      "The Hobbit ch. 6, 7: the Eagles' eyrie, a wide shelf of rock jutting from a mountain-side east of the Misty "
      "Mountains, a sheer drop below, the great nests of woven branches and the eagles at rest. Original design."),
+    ("mirkwood-spiders", mirkwood_spiders, "wild", "landmark", "place/mirkwood",
+     "The Hobbit ch. 8 'Flies and Spiders': a glade among great dark trees of Mirkwood strung with grey webs, the "
+     "dwarves hanging bound in silk from a bough, the great spiders on the glade floor. Drawn many times life. "
+     "Original design."),
 ]
 
 
