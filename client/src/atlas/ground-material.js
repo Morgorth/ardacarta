@@ -3,9 +3,9 @@
 // when zoomed far out.
 import * as THREE from "three/webgpu";
 import {
-  texture, vec2, vec3, float, color, uniform, positionWorld, mix, smoothstep, clamp, abs, normalize, max,
+  texture, vec2, vec3, vec4, float, color, uniform, positionWorld, mix, smoothstep, clamp, abs, normalize, max,
   mx_noise_float, mx_fractal_noise_float, transformNormalToView, dot, pow, fwidth, If, Fn, cameraPosition, dFdx, dFdy,
-  mx_cell_noise_float, select, fract, min, mx_worley_noise_float, log2, floor, exp2,
+  mx_cell_noise_float, select, fract, min, mx_worley_noise_float, log2, floor, exp2, sin, cos,
 } from "three/tsl";
 import { cloudUniforms } from "./clouds.js";
 import { detailHeight } from "./terrain-cdlod.js";
@@ -43,28 +43,46 @@ export function mapEdge(atlas, p) {
  * screen derivatives of `p`: sampling with explicit gradients lets a layer be skipped
  * (sampled inside a branch) wherever its weight is zero. Nodes are built lazily, so a
  * caller that reads only .albedo never samples the normal array, and vice versa. */
-function layer(arrays, set, id, p, gx, gy) {
+function layer(arrays, set, id, p, gx, gy, maxRung = 9) {
   if (!set) {
     return { albedo: color(FALLBACK[id] ?? 0x808080), normal: vec3(0, 0, 1), rough: float(0.9) };
   }
   const t = set.tile_km, li = set.layer;
-  const rot = (v) => vec2(v.x.mul(0.8).sub(v.y.mul(0.6)), v.x.mul(0.6).add(v.y.mul(0.8)));
-  const uv1 = p.div(t);
-  const uv2 = rot(p).div(t * 7.0).add(0.37);                          // a macro scale for mid zoom
-  const g1x = gx.div(t), g1y = gy.div(t), g2x = rot(gx).div(t * 7.0), g2y = rot(gy).div(t * 7.0);
-  const mixN = mx_noise_float(p.mul(0.35 / t)).mul(0.5).add(0.5);   // break up tiling
-  const a1 = texture(arrays.albedo, uv1).depth(li).grad(g1x, g1y);
-  const a2 = texture(arrays.albedo, uv2).depth(li).grad(g2x, g2y);
-  const avg = texture(arrays.albedo, uv1).depth(li).level(12);       // the set's average colour
-  // Texels per screen pixel decides which scales can still be resolved, so nothing
-  // repeats visibly from afar: fine tile -> macro tile -> plain average.
-  const tpp = abs(gx.x).add(abs(gy.x)).mul(1024 / t);               // = fwidth(p.x) in texels
+  // A ladder of scales: the photo is laid at its own size t, and again at 7t, 49t, 343t... Each
+  // pixel uses the two rungs around its footprint (1-7 texels per pixel), cross-faded, so there
+  // is photographic detail at every zoom instead of a flat average colour from afar. (Land
+  // from the air is roughly self-similar: bushes read as copses, drainage lines as streams.)
+  const tpp = abs(gx.x).add(abs(gy.x)).mul(1024 / t);               // texels per pixel at scale t
+  const L7 = Math.log2(7);
+  const lv = log2(tpp.max(1)).div(L7).min(maxRung);
+  const k = floor(lv), f = fract(lv);
+  const sA = exp2(k.mul(L7)).mul(t), sB = sA.mul(7);
+  // Each rung is turned differently, so the grain of the photo doesn't line up between scales.
+  const turn = (v, ang) => vec2(v.x.mul(cos(ang)).sub(v.y.mul(sin(ang))), v.x.mul(sin(ang)).add(v.y.mul(cos(ang))));
+  const rung = (sc, kk) => {
+    const ang = kk.mul(1.13).add(0.3);
+    const q = turn(p, ang).div(sc), qx = turn(gx, ang).div(sc), qy = turn(gy, ang).div(sc);
+    // No visible repeats: two copies at different offsets, chosen by a slow noise and blended
+    // (after I. Quilez, "texture repetition").
+    const nn = mx_noise_float(q.mul(0.37).add(kk.mul(3.1))).mul(0.5).add(0.5).mul(5);
+    const ia = floor(nn), fb = fract(nn);
+    const oa = sin(vec2(3, 7).mul(ia)), ob = sin(vec2(3, 7).mul(ia.add(1)));
+    const ca = texture(arrays.albedo, q.add(oa)).depth(li).grad(qx, qy);
+    const cb = texture(arrays.albedo, q.add(ob)).depth(li).grad(qx, qy);
+    return mix(ca, cb, smoothstep(0.25, 0.75, fb));
+  };
+  const A = rung(sA, k), B = rung(sB, k.add(1));
+  // Close in, the next rung up still shows through a little: large-scale variety under the detail.
+  const wB = max(smoothstep(0.15, 0.85, f), float(0.3).mul(float(1).sub(smoothstep(0.0, 1.0, lv))));
+  let c = mix(A, B, wB);
+  // Seen from afar a texture is averaged down and its lights and darks fade: lift its contrast
+  // about its own average there, so the detail still reads.
+  const avg = texture(arrays.albedo, vec2(0.5, 0.5)).depth(li).level(12);
+  const lift = mix(float(1), float(1.45), smoothstep(1.5, 40, tpp));
+  c = vec4(avg.rgb.add(c.rgb.sub(avg.rgb).mul(lift)).max(0), c.a);
   const fineW = float(1).sub(smoothstep(0.7, 2.6, tpp));
-  const macroW = float(1).sub(smoothstep(0.7, 2.6, tpp.div(7.0)));
-  const detail = mix(a1.rgb, a2.rgb, smoothstep(0.3, 0.7, mixN).mul(0.45));
-  const albedo = mix(avg.rgb, mix(a2.rgb, detail, fineW), macroW);
-  const nrm = texture(arrays.normal, uv1).depth(li).grad(g1x, g1y);
-  return { albedo, normal: vec3(nrm.r.mul(2).sub(1).mul(fineW), nrm.g.mul(2).sub(1).mul(fineW), 1), rough: mix(avg.a, a1.a, fineW) };
+  const nrm = texture(arrays.normal, p.div(t)).depth(li).grad(gx.div(t), gy.div(t));
+  return { albedo: c.rgb, normal: vec3(nrm.r.mul(2).sub(1).mul(fineW), nrm.g.mul(2).sub(1).mul(fineW), 1), rough: c.a };
 }
 
 /** Triplanar version for steep ground (crags, cliffs): with ~9x vertical exaggeration a
@@ -132,11 +150,15 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // Bare rock reads mid-grey-brown under a strong sun, not white.
   const DIM = { "rock-crag": 0.3, cliff: 0.28, scree: 0.38, sand: 0.88 };
   /** One land layer, built where it is used (inside the branch that needs it). */
+  // Ash's photo is cinders and burnt twigs: laid huge from afar it turns into giant sticks, so it
+  // stops climbing the scale ladder past 7x (then it is an even cinder plain).
+  const MAX_RUNG = { ash: 1 };
   const lay = (id) => {
-    const set = sets.byId?.[id];
+    const src = id === "barren" ? "steppe" : id;
+    const set = sets.byId?.[src];
     const l = id === "rock-crag" || id === "cliff"
       ? triLayer(sets.arrays, set, id, positionWorld, n, dPx, dPy)
-      : layer(sets.arrays, set, id, p, dPx.xz, dPy.xz);
+      : layer(sets.arrays, set, src, p, dPx.xz, dPy.xz, MAX_RUNG[id] ?? 9);
     return DIM[id] ? { ...l, albedo: l.albedo.mul(DIM[id]) } : l;
   };
 
@@ -170,7 +192,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // its weight is above zero (most pixels need two or three of the thirteen sets).
   const canopy = (k) => mix(lay("canopy-broadleaf")[k], lay("canopy-conifer")[k], coniferW);
   const STACK = [
-    ["steppe", steppeW], ["sand", smoothstep(0.85, 0.98, dryW)], ["heath", barrenW.mul(0.8)],
+    ["steppe", steppeW], ["sand", smoothstep(0.85, 0.98, dryW)], ["barren", barrenW.mul(0.8)],
     ["farmland", farmW.mul(0.9)], ["marsh", wetW.mul(0.7)], [canopy, forestW], ["ash", burntW],
     ["farmland", builtW.mul(0.6)], ["scree", screeW], ["rock-crag", rockW], ["cliff", cliffW], ["snow", snowW],
   ];
@@ -189,6 +211,9 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   })();
   const g = { albedo: stacked("albedo", "vec3"), rough: stacked("rough", "float"), normal: stacked("normal", "vec3") };
 
+  // Barren land (the Brown Lands, the Dagorlad, the wastes of Mordor) uses the dry steppe photo,
+  // dulled to dead brown ground (the heath photo is purple heather).
+  g.albedo = mix(g.albedo, g.albedo.mul(vec3(0.92, 0.8, 0.62)), barrenW.mul(0.8));
   // Tint by the painted colour map so regions keep their identity (rock and snow less so).
   const tintAmt = float(0.55).mul(float(1).sub(rockW.add(screeW).min(1).mul(0.6))).mul(float(1).sub(snowW));
   let albedo = mix(g.albedo, g.albedo.mul(paint).mul(1.65), tintAmt);
@@ -244,10 +269,9 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const lush = float(1).sub(steppeW).mul(float(1).sub(barrenW)).mul(float(1).sub(burntW)).mul(float(1).sub(smoothstep(0.4, 0.8, dryW)));
   albedo = mix(albedo, color(0x2c4424), copse.mul(grassMid).mul(lush).mul(0.7));   // no copses in dry or barren land
 
-  // ---- Open country from afar: a patchwork of grasses, not one flat green. Broad patches
-  // (tens of km, domain-warped so their edges wander) of lush green, olive, dry gold and sage,
-  // as open land looks from high up; then a painted grain of short strokes a few pixels long
-  // at any zoom, turning with the land. Multiplied in, so each region keeps its painted hue.
+  // ---- Open country from afar: broad, soft patches (tens of km, domain-warped so their edges
+  // wander) of lush green, olive, dry gold and sage over the photo texture, as open land varies
+  // from high up. Multiplied in, so each region keeps its painted hue.
   const openFar = grassMid.mul(smoothstep(120, 600, camD)).mul(float(1).sub(wetW));
   const patch = Fn(() => {
     const v = vec3(1).toVar();
@@ -258,21 +282,11 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
       let pal = mix(color(0x5a8a30), color(0x86904a), smoothstep(0.3, 0.7, n1));          // lush .. olive
       pal = mix(pal, color(0xb0a457), smoothstep(0.56, 0.86, n2).mul(smoothstep(0.35, 0.65, n1).mul(0.6).add(0.4)));   // dry gold
       pal = mix(pal, color(0x6c8c62), smoothstep(0.62, 0.82, float(1).sub(n2)).mul(0.55));                              // sage
-      // Grain: strokes ~3x1 px at any zoom (two sizes cross-fade per doubling of distance).
-      const lv = log2(camD.mul(0.0035).div(0.4)).max(0);
-      const l0 = floor(lv), t = fract(lv);
-      // (two fixed stroke directions, blended across the land: a turning direction would swirl)
-      const ra = vec2(p.x.mul(0.906).sub(p.y.mul(0.423)), p.x.mul(0.423).add(p.y.mul(0.906)));
-      const rb = vec2(p.x.mul(0.819).add(p.y.mul(0.574)), p.x.mul(-0.574).add(p.y.mul(0.819)));
-      const dirW = smoothstep(0.35, 0.65, n2);
-      const stroke = (sz) => mix(mx_noise_float(ra.div(vec2(sz.mul(3.2), sz))), mx_noise_float(rb.div(vec2(sz.mul(3.2), sz)).add(5.3)), dirW);
-      const s0 = exp2(l0).mul(0.4);
-      const grain = mix(stroke(s0), stroke(s0.mul(2)), t);
-      v.assign(pal.div(color(0x7a8d45)).mul(grain.mul(0.09).add(1)));
+      v.assign(pal.div(color(0x7a8d45)));
     });
     return v;
   })();
-  albedo = albedo.mul(mix(vec3(1), patch, openFar.mul(0.85)));
+  albedo = albedo.mul(mix(vec3(1), patch, openFar.mul(0.4)));     // light: the photo texture carries the detail now
   // The golden wood: mallorn canopy over Lothlórien (the forest draws its trees gold there too).
   const lorienW = float(1).sub(smoothstep(42, 58, p.sub(groundUniforms.lorien).length())).mul(forestW);
   albedo = mix(albedo, mix(color(0x8a6a14), color(0xb88a24), nM), lorienW.mul(0.75));
