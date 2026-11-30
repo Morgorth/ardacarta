@@ -47,7 +47,7 @@ export async function loadHeroCatalog() {
 // Negative: raised, where a piece stands on a terrace or headland of its own, so the land rises to
 // meet it instead of the piece sitting on a block (the Grey Havens' terrace, Umbar's terraced hill,
 // the mound of Caras Galadhon).
-const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/umbar": -0.8, "place/caras-galadhon": -0.92,
+const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/caras-galadhon": -0.92,
   "place/rivendell": 2.9, "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/east-gate": 6.0, "place/west-gate": 1.5, "place/back-door": 0.3, "place/front-porch": 0.5, "place/helms-deep": 20.5,
   "place/minas-morgul": -1.15, "place/morannon": 0.8 };
 // Heroes set into a mountainside: only the ground in front of them (towards this compass
@@ -128,7 +128,8 @@ const ON_RIVER = { "place/last-bridge": "hydro/mitheithel-gwathlo", "place/brand
 // Havens whose quays belong on the shore: moved this far (km) along this bearing, to where the map's coast is.
 // Pelargir upon Anduin: the walled city in the angle below the Sirith's mouth, its quays on the great river
 // (the data puts the place at the confluence itself).
-const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [218, 3.25] };
+// Umbar: the data's point lies out in its firth; the city's quays go on the firth's southern shore.
+const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [218, 3.25], "place/umbar": [205, 8.3] };
 
 /** Move river-crossing heroes onto the nearest point of their river, and havens onto their shore (before pads
  * and pieces are laid). */

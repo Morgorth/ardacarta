@@ -1414,16 +1414,42 @@ def umbar(M):
         tower(b, x, z, 14, 50, 104, "corsair_stone", n=8, taper=0.9, crown=(2, 5), merlon=(4, 4))
     tower(b, *cpos, 34, 60, 150, "corsair_stone", n=10, taper=0.88)
     dome(b, cpos[0], 150, cpos[1], 29, 4, 12, "corsair_stone", 1.0)
-    for k in range(46):
-        x, z = rng.uniform(-480, 160), rng.uniform(-480, -80)
-        h = rng.uniform(10, 22)
-        g = hdl(x, z)
-        obox(b, (x, g + h / 2 - 4, z), (rng.uniform(16, 28), h + 8, rng.uniform(14, 24)), "corsair_stone",
-             rng.uniform(0.72, 0.95), yaw=rng.uniform(-0.15, 0.15))
+    # The city: flat-roofed houses packed street by street from the harbour up to the citadel, a few domes,
+    # two avenues kept open (harbour to citadel gate, harbour inland), and a landward wall with towers.
+    def seg_d(x, z, a, c):
+        dx, dz = c[0] - a[0], c[1] - a[1]
+        t = max(0.0, min(1.0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)))
+        return math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)
+    avenues = [((-160, -40), (190, -215)), ((-160, -40), (-170, -500))]
+    for gx in range(-520, 200, 21):
+        for gz in range(-520, -44, 19):
+            x, z = gx + rng.uniform(-4, 4), gz + rng.uniform(-3, 3)
+            if not city(x, z) or math.hypot(x - 280, z + 230) < 128 or any(seg_d(x, z, *av) < 15 for av in avenues):
+                continue
+            if rng.random() < 0.12:
+                continue                                                          # a yard or a little square
+            w, d, h = rng.uniform(12, 18), rng.uniform(10, 15), rng.uniform(7, 16) + max(0.0, (-z - 200) * 0.02)
+            g = hdl(x, z)
+            yaw = rng.uniform(-0.08, 0.08)
+            obox(b, (x, g + h / 2 - 3, z), (w, h + 6, d), "corsair_stone", rng.uniform(0.7, 1.0), yaw=yaw)
+            if rng.random() < 0.08:
+                dome(b, x, g + h, z, min(w, d) * 0.42, 3, 8, "corsair_stone", rng.uniform(0.85, 1.0))
+            elif rng.random() < 0.3:
+                obox(b, (x + rng.uniform(-2, 2), g + h + 2.5, z + rng.uniform(-2, 2)), (w * 0.5, 5, d * 0.5),
+                     "corsair_stone", rng.uniform(0.7, 0.95), yaw=yaw)                # a roof-room
+    ts = [2.2 + (2 * math.pi - 2.2) * k / 22 for k in range(23)]
+    wall = [(-160 + 360 * math.cos(t_), -280 + 248 * math.sin(t_)) for t_ in ts]
+    for k, ((ax, az), (cx_, cz_)) in enumerate(zip(wall[:-1], wall[1:])):
+        L = math.hypot(cx_ - ax, cz_ - az)
+        mx, mz = (ax + cx_) / 2, (az + cz_) / 2
+        g = min(hdl(ax, az), hdl(cx_, cz_))
+        obox(b, (mx, g + 9, mz), (8, 26, L + 4), "corsair_stone", 0.78, yaw=math.atan2(cx_ - ax, cz_ - az))
+        if k % 3 == 0:
+            tower(b, ax, az, 11, g - 2, g + 30, "corsair_stone", n=8, taper=0.92, crown=(2, 4), merlon=(4, 4))
     for k in range(5):
         obox(b, (-300 + k * 120, 2, -10), (16, 3.4, 80), "sail_black", 0.8)
-    for k, (x, z, yaw) in enumerate([(-330, 70, 0.1), (-190, 110, -0.2), (-50, 170, 0.3), (100, 130, -0.1),
-                                     (230, 250, 0.6), (-420, 280, -0.4), (20, 320, 0.2)]):
+    for k, (x, z, yaw) in enumerate([(-90, 400, 0.1), (-190, 110, -0.2), (-50, 170, 0.3), (100, 130, -0.1),
+                                     (230, 250, 0.6), (150, 430, -0.4), (20, 320, 0.2)]):
         ship(b, x, z, yaw + math.pi / 2, 130, "sail_black", "sail_black", 0.95)
     return b, [1100, 1050], 180
 

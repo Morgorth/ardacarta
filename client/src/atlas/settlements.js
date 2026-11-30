@@ -35,7 +35,7 @@ const TINT = { "place/fornost": [0.86, 1.08, 0.74], "place/east-gate": [0.86, 0.
 // carry instead): Minas Morgul's dark rock disc.
 const GROUND_ALL = new Set(["place/minas-morgul", "place/isenmouthe"]);
 // Pieces whose own water always gives way: the map's river runs through them instead.
-const HIDE_WATER = new Set(["place/carrock", "place/elvenking-halls", "place/rivendell",
+const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-halls", "place/rivendell",
   "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry"]);   // bridges and fords: the map's river
 // Pieces kept only within this radius (model metres) of their centre: the rest (a pool and its banks
 // drawn as a square) is the map's to draw. The Carrock stands alone in the map's Anduin.
@@ -112,7 +112,7 @@ function edgeFaded(src, box, hero = null) {
     // Lawns: flat (and the plates' upright edges), below the piece's lawn height.
     // (upright faces only at the piece's outer rim, where a plate's skirt hangs: hedges and green walls inside stay)
     const flatOrSkirt = step(0.93, ny).add(float(1).sub(step(0.35, ny)).mul(smoothstep(0.86, 0.96, e))).min(1);
-    const lawn = flatOrSkirt.max(uniform(GROUND_ALL.has(id) ? 1 : 0)).mul(float(1).sub(step(uniform(LAWN_Y[id] ?? 12.0), g.y))).mul(uniform(/grass|turf|ash/.test(src.name) || ((HIDE_WATER.has(id) || GROUND_ALL.has(id)) && !/stone|white|slate|timber|thatch|roof/.test(src.name)) ? 1 : 0));   // (all ground, where the river runs through)
+    const lawn = flatOrSkirt.max(uniform(GROUND_ALL.has(id) ? 1 : 0)).mul(float(1).sub(step(uniform(LAWN_Y[id] ?? 12.0), g.y))).mul(uniform(/grass|turf|ash/.test(src.name) || ((HIDE_WATER.has(id) || GROUND_ALL.has(id)) && !/stone|white|slate|timber|thatch|roof|sail/.test(src.name)) ? 1 : 0));   // (all ground, where the river runs through)
     // Pieces kept only near their centre; Rauros's low shore in the map's lake and its gorge below the falls.
     const outside = step(uniform(CORE_ONLY[id] ?? 1e6), g.xz.length());
     const lakeCut = mapWater.mul(float(1).sub(step(LAKE_CUT_Y, g.y))).add(step(LAKE_CUT_BELOW_Z, g.z)).min(1)
