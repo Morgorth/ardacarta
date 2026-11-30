@@ -21,6 +21,7 @@ export const groundUniforms = {
   far: uniform(0),          // 0 = full 3D, 1 = parchment map
   cloudShadow: uniform(0.4),
   lorien: uniform(new THREE.Vector2(1e6, 1e6)),   // set from the place data (km)
+  redhorn: uniform(new THREE.Vector3(1e6, 1e6, 1)),   // Caradhras: x, z, radius (km)
 };
 
 /** 0 on the map, 1 past its edge: the edges dissolve into the parchment (with a slightly
@@ -188,6 +189,11 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const valley = clamp(c1.mul(1.6).add(c2.mul(0.9)), 0, 1);
   const ridge = clamp(c1.mul(-1.6).add(c2.mul(-0.9)), 0, 1);
   snowW = snowW.mul(float(1).sub(ridge.mul(0.65))).mul(float(0.75).add(valley.mul(0.5)).min(1));
+  // Caradhras the Redhorn (FR II-3): its bare sides dull red as if stained with blood, its head white with snow.
+  const redD = p.sub(groundUniforms.redhorn.xy).length();
+  const redhornW = float(1).sub(smoothstep(groundUniforms.redhorn.z.mul(0.6), groundUniforms.redhorn.z.mul(1.1),
+    redD.add(nM.sub(0.5).mul(3))));
+  snowW = snowW.max(smoothstep(4380, 4700, hM.add(snowNoise.mul(0.4))).mul(float(1).sub(smoothstep(0.55, 0.85, slope))).mul(redhornW));
 
   // ---- albedo, normal, roughness: layered from grass up, each layer sampled only where
   // its weight is above zero (most pixels need two or three of the thirteen sets).
@@ -288,6 +294,10 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
     return v;
   })();
   albedo = albedo.mul(mix(vec3(1), patch, openFar.mul(0.4)));     // light: the photo texture carries the detail now
+  // Caradhras's rock, scree and earth reddened (its snow stays white).
+  const redRock = redhornW.mul(rockW.add(cliffW).add(screeW).add(0.35).min(1)).mul(float(1).sub(snowW));
+  albedo = mix(albedo, dot(albedo, vec3(0.3, 0.55, 0.15)).mul(vec3(1.45, 0.6, 0.47)).add(vec3(0.025, 0.0, 0.0)),
+    redRock.mul(0.85));
   // The golden wood: mallorn canopy over Lothlórien (the forest draws its trees gold there too).
   const lorienW = float(1).sub(smoothstep(42, 58, p.sub(groundUniforms.lorien).length())).mul(forestW);
   albedo = mix(albedo, mix(color(0x8a6a14), color(0xb88a24), nM), lorienW.mul(0.75));

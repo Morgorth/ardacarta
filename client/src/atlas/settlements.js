@@ -16,7 +16,8 @@ const NO_MODEL = new Set(["place/erebor", "place/moria"]);
 // the front terrace meets the falling ground instead of overhanging it.
 // Pieces that are mostly landform (a hill, a cliff, a cave mouth): from afar they grow less
 // and are never stretched upward, or they turn into mushrooms. Towers and cities grow freely.
-const LANDFORM = new Set(["place/bree", "place/weathertop", "place/hobbiton", "place/carrock", "place/ravenhill",
+const LANDFORM = new Set(["relief/amon-din", "relief/eilenach", "relief/nardol", "relief/erelas", "relief/min-rimmon",
+  "relief/calenhad", "relief/halifirien", "place/bree", "place/weathertop", "place/hobbiton", "place/carrock", "place/ravenhill",
   "place/erech", "place/stone-trolls", "place/front-porch", "place/front-gate", "place/elvenking-halls",
   "place/dunharrow", "place/rauros", "place/fornost", "place/helms-deep", "place/amon-hen", "place/caras-galadhon"]);
 // Raised (scene units) where the piece's floor would otherwise sit just under the levelled ground
@@ -42,6 +43,7 @@ const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-hal
 const CORE_ONLY = { "place/carrock": 110, "place/ravenhill": 104 };
 // Which way a hero's front (+Z) faces, as a compass bearing (180 = south).
 const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flowing west-south-west (FR II-1)
+  "place/cirith-ungol": 90,   // the tower looks east into Mordor, its back to the cleft (TT IV-10)
   "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 180, "place/isengard": 180,
   "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 170, "place/front-gate": 180,
   "place/dale": 180, "place/dale-ruins": 180, "place/ravenhill": 180,
@@ -158,6 +160,11 @@ export async function buildSettlements(atlas, catalog) {
     if (["realm", "range", "forest", "water", "peak", "pass", "crossing"].includes(pl.type) && !heroFor[pl.id]) continue;
     const id = heroFor[pl.id] || kitFor(pl, byId);
     if (id) (want[id] ||= []).push(pl);
+  }
+  // Pieces on named lands with no place of their own: the beacons on the beacon-hills (RotK V-1).
+  for (const a of atlas.meta.areas || []) {
+    const id = heroFor[a.id];
+    if (id) (want[id] ||= []).push({ id: a.id, label: a.label, type: "landmark", x: a.x, z: a.z });
   }
   const loader = new GLTFLoader();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();

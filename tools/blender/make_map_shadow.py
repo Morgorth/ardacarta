@@ -966,8 +966,9 @@ def minas_morgul(M):
 
 
 def cirith_ungol(M):
+    """RotK VI-1: the tower of three tiers stepped back against the mountain's eastern shoulder just below the cleft
+    (the crest behind it is the atlas's own land), its walled court before it, looking east into Mordor."""
     b = A.Builder(204)
-    rock_shell(b, 0, -14, 560, 400, 300, 180, 7.0, "dark_rock", nx=30)
     ground_patch(b, 0, 40, 130, 80, "ash_rock", 71, y=1.0, shade=0.6)
     tiers = [(84, 52, 0, 56, -4), (62, 38, 56, 104, -16), (40, 26, 104, 146, -24)]
     for k, (w, d, ya, yb, zc) in enumerate(tiers):

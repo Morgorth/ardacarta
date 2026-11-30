@@ -4357,6 +4357,56 @@ def bywater():
     return b, (300, 300), 30
 
 
+def beacon():
+    """RotK V-1, V-3: a beacon of Gondor on its hill-top, one of the seven from Amon Dîn to the Halifirien that
+    called Rohan to the war: on a round dry-stone platform a great crib of logs and brushwood stands ready to be
+    kindled, the beacon-wardens' hut of stone beside it with its stack of wood. (The fire and smoke, in the War of
+    the Ring, are the atlas's own: effects.js.) Drawn ~1.6x so it reads on its hill. Original design."""
+    b = B(771)
+    rng = b.rng
+    K = 1.6
+    STONE_C = (0.66, 0.63, 0.58)
+    LOG = (0.42, 0.3, 0.2)
+    # the platform: a low drum of dry stone with a parapet, steps up from the hut's side
+    cyl(b, 0, 0, 14 * K, -8 * K, 3.5 * K, 22, STONE, STONE_C)
+    for k in range(22):
+        a = math.tau * k / 22
+        if abs(math.atan2(math.sin(a - 0.6), math.cos(a - 0.6))) < 0.25:
+            continue                                                          # (the gap for the steps)
+        f = Frame(13.2 * K * math.cos(a), 3.5 * K, 13.2 * K * math.sin(a), -a)
+        obox(b, f, -2.1 * K, 2.1 * K, 0, (1.6 + 0.4 * rng.random()) * K, -0.9 * K, 0.9 * K, STONE,
+             mul(STONE_C, rng.uniform(0.9, 1.05)))
+    for k in range(5):
+        r = (14.5 + k * 1.6) * K
+        f = Frame(r * math.cos(0.6), (3.5 - (k + 1) * 0.75) * K, r * math.sin(0.6), -0.6)
+        obox(b, f, -1.0 * K, 1.0 * K, -6 * K, 0, -3 * K, 3 * K, STONE, mul(STONE_C, 0.95))
+    # the crib of logs, layer upon layer crosswise, brushwood heaped on top
+    y = 3.5 * K
+    for layer in range(9):
+        along = layer % 2 == 0
+        for k in range(4):
+            o = (-6.6 + k * 4.4) * K
+            L = (9.0 - layer * 0.35) * K
+            p0, p1 = ((-L, y + 0.8 * K, o), (L, y + 0.8 * K, o)) if along else ((o, y + 0.8 * K, -L), (o, y + 0.8 * K, L))
+            beam(b, p0, p1, 0.85 * K, TIMBER, mul(LOG, rng.uniform(0.85, 1.1)))
+        y += 1.55 * K
+    cone(b, 0, 0, 8.5 * K, y - 0.4 * K, y + 7.5 * K, 9, PAINT, (0.36, 0.27, 0.18))
+    for k in range(10):                                                    # loose brushwood
+        a = rng.uniform(0, math.tau)
+        beam(b, (2 * K * math.cos(a), y + K, 2 * K * math.sin(a)), (7 * K * math.cos(a), y - 1.5 * K, 7 * K * math.sin(a)),
+             0.35 * K, TIMBER, (0.38, 0.28, 0.18))
+    # the wardens' hut of stone and thatch, its door to the beacon; a stack of cut wood
+    hf = Frame(25 * K, 0, 15 * K, -0.6 + math.pi)
+    house2(b, hf, 12 * K, 9 * K, 5.5 * K, 40, STONE, THATCH, STONE_C, (0.72, 0.6, 0.4), base=-5 * K)
+    obox(b, hf, -1.4 * K, 1.4 * K, 0, 3.4 * K, 4.45 * K, 4.7 * K, PAINT, (0.2, 0.14, 0.1), top=False)
+    for k in range(4):
+        for j in range(3 - (k > 1)):
+            z0 = (-24 + j * 2.0 + (k % 2)) * K
+            beam(b, (-26 * K, (0.9 + k * 1.6) * K, z0), (-16 * K, (0.9 + k * 1.6) * K, z0 + 0.6 * K), 0.75 * K, TIMBER,
+                 mul(LOG, rng.uniform(0.9, 1.1)))
+    return b, (74 * K, 74 * K), 30 * K
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -4548,6 +4598,10 @@ CATALOG = [
      "FR I-1, I-2; RotK VI-8: Bywater on the Water - the Pool, the Green Dragon inn by the road with its painted "
      "sign, hobbit houses with round doors along the lane, holes in the bank behind, hedges and gardens. The Pool "
      "lies on the map's own river (+Z). Original design."),
+    ("beacon", beacon, "gondor", "landmark", ["relief/amon-din", "relief/eilenach", "relief/nardol", "relief/erelas",
+                                              "relief/min-rimmon", "relief/calenhad", "relief/halifirien"],
+     "RotK V-1, V-3: a beacon of Gondor on its hill-top: a round dry-stone platform, a great crib of logs and "
+     "brushwood ready to be kindled, the beacon-wardens' stone hut and its wood-stack. Original design."),
 ]
 
 

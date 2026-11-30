@@ -22,7 +22,8 @@ import { placePriority as priority } from "./heroes.js";
 import { buildRoads, roadUniforms } from "./roads.js";
 import { buildEffects } from "./effects.js";
 import { buildJourneys, journeyUniforms } from "./journeys.js";
-import { loadHeroCatalog, heroPads, areaGround, clearings, riverCuts, snapToRivers } from "./heroes.js";
+import { loadHeroCatalog, heroPads, areaGround, placeLandforms, extraRoutes, clearings, riverCuts,
+  snapToRivers } from "./heroes.js";
 import { buildRivers, riverUniforms } from "./rivers.js";
 import { buildPost, postUniforms } from "./post.js";
 import { mapUniforms } from "./map-material.js";
@@ -37,10 +38,12 @@ const loadingEl = document.getElementById("loading");
 const heroCatalog = await loadHeroCatalog();
 const atlas = await loadAtlas(ATLAS, slug, (meta) => {
   snapToRivers(meta, heroCatalog);
-  return [...heroPads(meta.places, heroCatalog, meta.rivers || []), ...areaGround(meta.areas)];
+  extraRoutes(meta, heroCatalog);
+  return [...heroPads(meta.places, heroCatalog, meta), ...areaGround(meta.areas), ...placeLandforms(meta.places, meta.areas)];
 });
 const { meta } = atlas;
 { const lo = meta.places.find((p) => p.id === "place/lothlorien"); if (lo) groundUniforms.lorien.value.set(lo.x, lo.z); }
+{ const rh = meta.places.find((p) => p.id === "place/caradhras"); if (rh) groundUniforms.redhorn.value.set(rh.x, rh.z, 10); }
 document.getElementById("atlas-title").textContent = meta.label.replace(/ of Middle-earth$/, "");
 document.getElementById("atlas-sub").textContent = `of Middle-earth · Third Age ${meta.when.replace("TA ", "")}`;
 const seals = document.getElementById("eras");

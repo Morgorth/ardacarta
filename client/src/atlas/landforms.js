@@ -79,42 +79,100 @@ export function cirithGorgor({ x: gx, z: gz, bearing, sample }) {
  * runs down west to the road from the Cross-roads. The map's mountains have only an even flank here: the
  * vale is cut into it, its arms raised, and the seat set at its head. (x, z): the city; bearing: down the vale.
  */
-export function imladMorgul({ x: cx, z: cz, bearing, sample }) {
+export function imladMorgul({ x: cx, z: cz, bearing, sample, pass = null }) {
   const b = (bearing * Math.PI) / 180;
   const fx = Math.sin(b), fz = -Math.cos(b), rx = Math.cos(b), rz = Math.sin(b);
   const SEAT = 4.4;                                 // km: the seat's flat top (the city's walls ~4 km across)
   const DROP = 260;                                 // m: the seat stands this high over the vale floor before it
   const L = 24;                                     // km: the vale, from the city to its mouth
   const FLAT = SEAT + 7;                            // km: the floor lies level this far (the bridge comes down on it)
-  const hC = sample(cx, cz);
+  // The city stands at the vale's head, deep in the folds of the mountains, not high on their flank: its seat is
+  // cut down into the range (the data's point lies 1,600 m up the Ephel Dúath's western face).
+  const hC = Math.min(sample(cx, cz), 1050);
   const hFoot = hC - DROP;
   const hMouth = Math.min(sample(cx + fx * L, cz + fz * L) + 40, hFoot - 300);
+  // Behind the city the vale climbs on, narrowing, to the Morgul Pass and over the crest into Mordor.
+  const vP = pass ? (pass[0] - cx) * fx + (pass[1] - cz) * fz : -14.5;   // (negative: behind the city)
+  const hPass = 2050;
   const R = 30;
   return {
     box: [cx - R, cz - R, cx + R, cz + R],
     fn(x, z, h) {
       const dx = x - cx, dz = z - cz, v = dx * fx + dz * fz, u = dx * rx + dz * rz;
-      if (Math.abs(u) > 17 || v > L + 7 || v < -8) return h;
+      if (Math.abs(u) > 17 || v > L + 7 || v < vP - 12) return h;
       let out = h;
       // the vale: a flat floor before the seat (where the bridge and the stream are), then down to its mouth
       const c = 0.7 * Math.sin(v * 0.24) * S(FLAT - 1, FLAT + 3, v);
       const halfW = 2.3 + 1.5 * S(SEAT + 2, L, v);
       const floor = hFoot + (hMouth - hFoot) * S(FLAT, L, v) + 14 * fbm(x * 0.6, z * 0.6, 61) * S(FLAT, FLAT + 3, v);
       const e = Math.abs(u - c) - halfW;
-      // its arms: dark hills rising from the floor, highest about the city, lower toward the mouth
+      // its arms: dark hills on either hand, where the mountains' own flank is lower than they
       const ridge = 1 - Math.abs(fbm(x * 0.17, z * 0.17, 71));
-      const top = hC + 450 - (hC + 450 - (hMouth + 450)) * S(2, L + 3, v) + 260 * ridge * ridge - 100;
+      const top = hC + 600 - (hC + 600 - (hMouth + 450)) * S(2, L + 3, v) + 260 * ridge * ridge - 100;
       const k = fbm(x * 0.3, z * 0.3, 81) * 0.5 + 0.5;
       const cliff = 0.5 * S(0, 0.8 + 0.4 * k, e) + 0.5 * S(0.5, 3.2 + k, e);
       const wall = floor + (top - floor) * cliff * (1 - 0.45 * S(3, 11, e));
       const reach = S(-3, 0.5, v) * (1 - S(L, L + 6, v)) * (1 - S(9, 15, Math.abs(u)));
       if (e > 0 && wall > out) out += (wall - out) * reach * S(0, 0.4, e);
       out += (floor - out) * reach * (1 - S(-0.4, 0.3, e));
-      // the seat at the vale's head: flat-topped, its faces sheer; behind it the mountain rises as it is
+      // behind the seat: the upper vale and the road's climb to the pass, a notch through the crest, and the way
+      // down the far side; cut only (the mountains stand as they are about it)
+      if (v < 0) {
+        const t = S(-SEAT - 0.5, vP, v);                                     // 0 behind the seat, 1 at the pass
+        const beyond = S(vP, vP - 8, v);                                     // down the far side into Mordor
+        const gate = hC + (hPass - hC) * t - (hPass - 1300) * beyond;
+        const half = 1.1 + 0.6 * (1 - t) + 1.2 * beyond;
+        const ee = Math.abs(u - 0.6 * Math.sin(v * 0.3)) - half;
+        const notch = gate + (h - gate) * S(0, 2.2, ee);                   // its own steep sides, up to the mountain
+        const w = S(-SEAT, -SEAT - 1.5, v) * (1 - S(vP - 7, vP - 11, v));
+        if (notch < out) out += (notch - out) * w;
+      }
+      // the seat at the vale's head: flat-topped, its faces sheer; behind it the upper vale climbs on
       const dS = Math.hypot(u, v) + 0.35 * fbm(u * 0.8, v * 0.8, 91);
       const seat = 1 - S(SEAT - 0.1, SEAT + 0.8, dS);
       out += (hC - out) * seat;
       return out;
+    },
+  };
+}
+
+/**
+ * Cirith Ungol, the Spider's Cleft (TT IV-9, IV-10): at the top of the Stairs and the tunnel, a narrow cleft
+ * through the crest of the Ephel Dúath, the tower on the far side below it. A notch is cut in the crest along
+ * the way through (bearing: across the range, west to east). (x, z): the cleft.
+ */
+export function spiderCleft({ x: cx, z: cz, bearing, sample }) {
+  const b = (bearing * Math.PI) / 180, fx = Math.sin(b), fz = -Math.cos(b), rx = Math.cos(b), rz = Math.sin(b);
+  const hCleft = sample(cx, cz) - 320;
+  return {
+    box: [cx - 8, cz - 8, cx + 8, cz + 8],
+    fn(x, z, h) {
+      const dx = x - cx, dz = z - cz, v = dx * fx + dz * fz, u = dx * rx + dz * rz;
+      const floor = hCleft - 120 * S(0, 4, Math.abs(v));                   // (falling a little either way)
+      const w = (1 - S(0.35, 1.2, Math.abs(u))) * (1 - S(3, 5, Math.abs(v)));
+      return floor < h ? h + (floor - h) * w : h;
+    },
+  };
+}
+
+/**
+ * Caradhras the Redhorn (FR II-3), the greatest of the three mountains over Moria: its bare sides dull red as
+ * if stained with blood, its head white with snow. It is raised as a horn above its neighbours, three great
+ * arêtes running down from the summit (its red rock and its snow are the ground's: ground-material.js).
+ */
+export function redhorn({ x: cx, z: cz, sample }) {
+  const HORN = 950, R = 9;
+  return {
+    box: [cx - R - 2, cz - R - 2, cx + R + 2, cz + R + 2],
+    fn(x, z, h) {
+      const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz);
+      if (d > R * 1.3) return h;
+      const a = Math.atan2(dz, dx);
+      const aretes = Math.pow(0.5 + 0.5 * Math.cos(3 * (a - 0.5)), 2);
+      const rr = d / (R * (0.62 + 0.45 * aretes + 0.08 * fbm(Math.cos(a) * 3, Math.sin(a) * 3, 251)));
+      const prof = Math.pow(Math.max(0, 1 - rr), 1.45);
+      const crag = 90 * Math.pow(1 - Math.abs(fbm(x * 0.7, z * 0.7, 261)), 2) * S(0.15, 0.4, prof) * (1 - S(0.8, 1, prof));
+      return h + HORN * prof + crag;
     },
   };
 }
@@ -262,4 +320,12 @@ export function imladris({ x: cx, z: cz, bearing, sample, river }) {
       return wall > h ? h + (wall - h) * moor : h;
     },
   };
+}
+
+/**
+ * A beacon-hill of Gondor (RotK V-1): a rounded hill-top standing up from the White Mountains' northern foot,
+ * its crown levelled for the beacon. (x, z): the crown.
+ */
+export function beaconHill({ x, z, sample, seed = 0 }) {
+  return raisedHill({ x, z, sample, height: 330, radius: 3.6, flat: 0.55, seed: 13 + seed });
 }

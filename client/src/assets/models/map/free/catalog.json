@@ -726,5 +726,27 @@
   "height_m": 30.7,
   "tris": 9384,
   "notes": "FR I-1, I-2; RotK VI-8: Bywater on the Water - the Pool, the Green Dragon inn by the road with its painted sign, hobbit houses with round doors along the lane, holes in the bank behind, hedges and gardens. The Pool lies on the map's own river (+Z). Original design."
+ },
+ {
+  "id": "beacon",
+  "file": "beacon.glb",
+  "culture": "gondor",
+  "kind": "landmark",
+  "hero_for": [
+   "relief/amon-din",
+   "relief/eilenach",
+   "relief/nardol",
+   "relief/erelas",
+   "relief/min-rimmon",
+   "relief/calenhad",
+   "relief/halifirien"
+  ],
+  "size_m": [
+   94,
+   76
+  ],
+  "height_m": 39.9,
+  "tris": 922,
+  "notes": "RotK V-1, V-3: a beacon of Gondor on its hill-top: a round dry-stone platform, a great crib of logs and brushwood ready to be kindled, the beacon-wardens' stone hut and its wood-stack. Original design."
  }
 ]

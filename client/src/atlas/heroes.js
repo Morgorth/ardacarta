@@ -1,6 +1,6 @@
 // The map-scale model catalogues (free peoples, shadow) shared by the terrain, which
 // levels a pad under heroes that bring their own landform, and by the settlements.
-import { cirithGorgor, imladMorgul, amonLanc, amonSul, nanCurunir, imladris } from "./landforms.js";
+import { cirithGorgor, imladMorgul, amonLanc, amonSul, nanCurunir, imladris, spiderCleft, redhorn, beaconHill } from "./landforms.js";
 
 export const SCALE = 0.012;        // scene units (km) per metre: town kits, ~12x life size
 export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
@@ -56,7 +56,7 @@ const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/car
 // Helm's Deep opens north onto the Deeping-coomb (TT III-7); Minas Morgul looks west down its vale (TT IV-8).
 // How far behind the model's centre the levelled floor reaches (fraction of its radius): just
 // past its cliff face. The Front Porch's face is at its centre line; the Front Gate's lies deeper.
-const BEHIND = { "place/front-porch": 0.08, "place/back-door": 0.12 };   // the Back Door's bay is cut into the flank
+const BEHIND = { "place/front-porch": 0.08, "place/back-door": 0.12, "place/cirith-ungol": 0.1, "place/shelobs-lair": 0.1 };   // the Back Door's bay is cut into the flank
 // Pads of another shape (fractions of the piece's radius).
 const PAD_SHAPE = {
   // valley pads [kIn, kOut, across]: long toward the front, narrow across, the land closing at the sides
@@ -72,11 +72,15 @@ const PAD_SHAPE = {
   "place/ravenhill": [0.85, 1.8],
   // the Morannon's pad lays only its ground: the Desolation's ash over the pass, its cliffs and the land before it
   "place/morannon": [2.2, 4.2],
-  "place/dol-guldur": [1.5, 3.2] };   // the hill's dead ground, fading into the forest
+  "place/dol-guldur": [1.5, 3.2],   // the hill's dead ground, fading into the forest
+  "place/cirith-ungol": [0.3, 0.62, 0.6], "place/shelobs-lair": [0.5, 0.95, 0.7] };   // (ledges on the mountainside)
 // Minas Tirith: its lowest circle and the Great Gate stand at the level of the Pelennor, facing east (RotK V-1);
 // Mindolluin behind it is left as it rises.
 const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/iron-hills": 180, "place/henneth-annun": 270,
-  "place/east-gate": 90, "place/west-gate": 270, "place/back-door": 0.3, "place/front-porch": 180, "place/helms-deep": 0 };
+  "place/east-gate": 90, "place/west-gate": 270, "place/back-door": 0.3, "place/front-porch": 180, "place/helms-deep": 0,
+  // Cirith Ungol's tower looks east into Mordor from its shoulder below the cleft; Shelob's tunnel opens west, at
+  // the head of the Stairs (TT IV-9, IV-10): each on a ledge levelled in front of it on the mountainside
+  "place/cirith-ungol": 90, "place/shelobs-lair": 270 };
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
 const OWN_RIVER = new Set(["place/bywater", "place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
   "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad",
@@ -108,7 +112,7 @@ const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "
 const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur", "place/cirith-ungol", "place/shelobs-lair", "place/dead-marshes", "place/isenmouthe",
   "place/morannon"]);   // the Desolation before the Morannon (TT IV-2)
 // Pads that only lay their ground, leaving the land's shape as it is (a high pass, a mountainside).
-const GROUND_ONLY = new Set(["place/cirith-ungol", "place/shelobs-lair", "place/morannon", "place/minas-morgul", "place/dol-guldur",
+const GROUND_ONLY = new Set(["place/morannon", "place/minas-morgul", "place/dol-guldur",
   "place/weathertop", "place/isengard", "place/rivendell"]);   // (the Morannon's pass, the Morgul Vale, Amon Lanc and Weathertop are landforms of their own)
 
 const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delving", "ruin", "dwelling", "tower", "landmark"]);
@@ -145,6 +149,11 @@ const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [218, 3.25
 // along this bearing. The Black Gate: the data's point lies on the Ephel Dúath's eastern slope, inside the
 // pass; the gate stands across the pass's mouth, where the ends of the two ranges draw together over the
 // Dagorlad (TT IV-3).
+// ...or to a point: Cirith Ungol's tower and Shelob's Lair stood ~20 km east of the crest, low on the Mordor side.
+// The Stairs climb the Morgul Vale's northern side to the tunnel near the top of the range; the cleft is at the
+// crest above it, and the tower on the eastern shoulder just below the cleft, looking into Mordor (TT IV-8 to IV-10).
+const MOVED_TO = { "place/cirith-ungol": [539.4, 458.6], "place/shelobs-lair": [530.3, 457.6] };
+const CLEFT = [534.9, 458.1];
 const MOVED = { "place/morannon": [22.8, 22.7],
   // Rivendell: the piece's own stream (0.72 km off its centre) laid on the map's Bruinen
   "place/rivendell": [149, 0.72] };
@@ -158,12 +167,14 @@ export const MORANNON_FACING = 343;
 export const MORGUL_FACING = 287;      // down its vale toward the Cross-roads (TT IV-8)
 // Landforms a piece needs and the map's terrain lacks (landforms.js): shaped when the atlas loads.
 const LANDFORM = { "place/morannon": (pl, sample) => cirithGorgor({ x: pl.x, z: pl.z, bearing: MORANNON_FACING, sample }),
-  "place/minas-morgul": (pl, sample) => imladMorgul({ x: pl.x, z: pl.z, bearing: MORGUL_FACING, sample }),
+  "place/minas-morgul": (pl, sample, meta) => imladMorgul({ x: pl.x, z: pl.z, bearing: MORGUL_FACING, sample,
+    pass: ((p) => p && [p.x, p.z])(meta.places.find((q) => q.id === "place/morgul-pass")) }),
+  "place/cirith-ungol": (pl, sample) => spiderCleft({ x: CLEFT[0], z: CLEFT[1], bearing: 92, sample }),
   "place/dol-guldur": (pl, sample) => amonLanc({ x: pl.x, z: pl.z, sample }),
   "place/weathertop": (pl, sample) => amonSul({ x: pl.x, z: pl.z, sample }),
   "place/isengard": (pl, sample) => nanCurunir({ x: pl.x, z: pl.z, bearing: 180, ring: 16.4, sample }),
-  "place/rivendell": (pl, sample, rivers) => imladris({ x: pl.x, z: pl.z, bearing: 239, sample,
-    river: (rivers.find((r) => r.id === "hydro/bruinen") || { points: [] }).points }) };
+  "place/rivendell": (pl, sample, meta) => imladris({ x: pl.x, z: pl.z, bearing: 239, sample,
+    river: ((meta.rivers || []).find((r) => r.id === "hydro/bruinen") || { points: [] }).points }) };
 // Roads that end at a piece's centre but should stop short of it, at its foot (km before, along its facing): the
 // Morgul Road comes up the vale floor to the white bridge, below the city's rocky seat.
 const ROAD_STOP = { "place/minas-morgul": { road: "route/morgul-road", km: 7.4, bearing: MORGUL_FACING } };
@@ -172,6 +183,7 @@ const ROAD_STOP = { "place/minas-morgul": { road: "route/morgul-road", km: 7.4, 
  * and pieces are laid). */
 export function snapToRivers(meta, catalog) {
   for (const pl of meta.places) {
+    if (MOVED_TO[pl.id] && catalog.heroFor[pl.id]) [pl.x, pl.z] = MOVED_TO[pl.id];
     const sh = TO_SHORE[pl.id] || MOVED[pl.id];
     if (sh && catalog.heroFor[pl.id]) {
       const ox = pl.x, oz = pl.z;
@@ -213,6 +225,34 @@ export function snapToRivers(meta, catalog) {
 // Udûn, the dale behind the Black Gate, full of pits and forges (RotK VI-2, VI-3). [rIn, rOut] km.
 const AREA_BLIGHT = { "relief/udun": [13, 24] };
 
+/** Landforms of places with no piece of their own: Caradhras the Redhorn (FR II-3); the beacon-hills (RotK V-1). */
+export function placeLandforms(places, areas = []) {
+  const out = [];
+  areas.filter((a) => BEACONS.includes(a.id)).forEach((a, k) => out.push({ id: a.id, x: a.x, z: a.z, R: 3.6, rIn: 0, rOut: 0,
+    level: false, ground: null, shape: (sample) => beaconHill({ x: a.x, z: a.z, sample, seed: k }) }));
+  const car = places.find((p) => p.id === "place/caradhras");
+  if (car) out.push({ id: car.id, x: car.x, z: car.z, R: 9, rIn: 0, rOut: 0, level: false, ground: null,
+    shape: (sample) => redhorn({ x: car.x, z: car.z, sample }) });
+  return out;
+}
+
+// Routes the text gives that the map lacks, about the pieces it now shows (TT IV-8 to IV-10): the road on from
+// Minas Morgul's gate over the Morgul Pass into Mordor, and the Stairs of Cirith Ungol, climbing the Morgul Vale's
+// northern wall from the vale floor to the tunnel at the top.
+const ROUTES = [
+  { id: "route/morgul-pass", name: "The road over the Morgul Pass",
+    points: [[526.8, 468.2], [531.5, 469.1], [537.5, 470.3], [542, 471.6], [547.5, 473], [554, 474.6]] },
+  { id: "route/stairs-of-cirith-ungol", name: "The Stairs of Cirith Ungol",
+    points: [[516.5, 462.4], [518.6, 460.6], [521.2, 461.2], [523.4, 459.4], [525.8, 459.9], [527.6, 458.3], [529.6, 458.0]] },
+];
+export function extraRoutes(meta, catalog) {
+  if (!catalog.heroFor["place/minas-morgul"]) return;
+  for (const r of ROUTES) if (!(meta.roads || []).some((q) => q.id === r.id)) (meta.roads ||= []).push({ ...r });
+}
+
+// The beacon-hills of Gondor (RotK V-1): each is raised to a crown of its own (landforms.js beaconHill).
+export const BEACONS = ["relief/amon-din", "relief/eilenach", "relief/nardol", "relief/erelas", "relief/min-rimmon",
+  "relief/calenhad", "relief/halifirien"];
 /** Ashen, treeless ground over the named lands of AREA_BLIGHT (ground-only pads, and clearings for the woods). */
 export function areaGround(areas = []) {
   return areas.filter((a) => AREA_BLIGHT[a.id]).map((a) => {
@@ -222,7 +262,7 @@ export function areaGround(areas = []) {
 }
 
 /** Level pads (km) under padded heroes: flat inside `rIn`, blending back by `rOut`. */
-export function heroPads(places, catalog, rivers = []) {
+export function heroPads(places, catalog, meta = { places, rivers: [] }) {
   const pads = [];
   for (const pl of places) {
     const id = catalog.heroFor[pl.id];
@@ -236,7 +276,7 @@ export function heroPads(places, catalog, rivers = []) {
     pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * kIn, rOut: R * kOut, across, sink: SINK[pl.id] || 0, front,
       behind: BEHIND[pl.id] ?? 0.62,
       ground: GRASS.has(pl.id) ? "grass" : BLIGHT.has(pl.id) ? "blight" : null, level: !GROUND_ONLY.has(pl.id),
-      shape: LANDFORM[pl.id] ? (sample) => LANDFORM[pl.id](pl, sample, rivers) : null });
+      shape: LANDFORM[pl.id] ? (sample) => LANDFORM[pl.id](pl, sample, meta) : null });
   }
   return pads;
 }

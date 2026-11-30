@@ -9,6 +9,9 @@ import {
 
 const PLUMES = [
   // place, from YS-date text, colour, height (scene units), width, rate, count
+  // The beacons of Gondor ablaze from Amon Din to the Halifirien, calling Rohan (RotK V-1, V-3)
+  ...["amon-din", "eilenach", "nardol", "erelas", "min-rimmon", "calenhad", "halifirien"].map((b) => (
+    { place: `relief/${b}`, when: (y) => y >= 7040, col: 0x57504a, glow: 0xffa43a, h: 5.5, w: 0.9, rate: 0.05, n: 26, dy: 0.5 })),
   { place: "place/mount-doom", when: (y) => y >= 6986, col: 0x2a2220, glow: 0xff5a1a, h: 26, w: 5, rate: 0.03, n: 70, dy: 6 },
   { place: "place/front-gate", when: (y) => y < 6974, col: 0x6b6460, glow: 0xff8a3a, h: 9, w: 1.6, rate: 0.05, n: 40, dy: 0.6 },
   { place: "place/isengard", when: (y) => y >= 7040, col: 0x3a3634, glow: 0xff7a2a, h: 10, w: 2.2, rate: 0.04, n: 50, dy: 0.5 },
@@ -212,7 +215,7 @@ function flock(f, centre, groundAt) {
 /** `ys`: the date shown, in years since the First Age began (see timeline.json). */
 export function buildEffects(atlas, ys) {
   const group = new THREE.Group();
-  const byId = Object.fromEntries(atlas.meta.places.map((p) => [p.id, p]));
+  const byId = Object.fromEntries([...atlas.meta.places, ...(atlas.meta.areas || [])].map((p) => [p.id, p]));
   for (const p of PLUMES) {
     const pl = byId[p.place];
     if (!pl || !p.when(ys)) continue;
