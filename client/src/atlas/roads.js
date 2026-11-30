@@ -27,6 +27,8 @@ export function buildRoads(atlas) {
   let col = mix(color(0xb59f78), color(0x9c8461), grit);
   col = col.mul(float(1).sub(ruts));
   const far = groundUniforms.far;
+  // Zoomed out, the tracks darken toward ink-brown so they read against the green.
+  col = mix(col, color(0x6a4826), smoothstep(0.25, 1.0, roadUniforms.halfWidth));
   m.colorNode = col.mul(float(1).sub(far));
   // On the parchment map: dashed red ink, as roads are drawn on the old maps.
   m.emissiveNode = color(0x8a2a18).mul(far);

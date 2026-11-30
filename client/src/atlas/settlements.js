@@ -106,7 +106,10 @@ export async function buildSettlements(atlas, catalog) {
         im.setMatrixAt(k, m4);
         items.push({ p: p.clone(), q: q.clone(), s: s.clone() });
       });
-      if (!SCALE_OVERRIDE[list[0].id]) scalable.push({ im, items, max: hero ? 2.4 : 2.0 });
+      // Grow small pieces most: nothing grows past ~18 km in radius (Isengard's ring is already 16).
+      const R0 = Math.max(...(e.size_m || [400, 400])) / 2 * (hero ? HERO_SCALE : SCALE);
+      const cap = Math.max(1, Math.min(hero ? 2.4 : 2.0, 18 / Math.max(R0, 0.1)));
+      if (!SCALE_OVERRIDE[list[0].id]) scalable.push({ im, items, max: cap });
       im.castShadow = true;
       im.receiveShadow = true;
       im.computeBoundingSphere();

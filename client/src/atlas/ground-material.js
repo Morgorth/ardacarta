@@ -5,6 +5,7 @@ import * as THREE from "three/webgpu";
 import {
   texture, vec2, vec3, float, color, uniform, positionWorld, mix, smoothstep, clamp, abs, normalize, max,
   mx_noise_float, mx_fractal_noise_float, transformNormalToView, dot, pow, fwidth, If, Fn, cameraPosition, dFdx, dFdy,
+  mx_cell_noise_float, select, fract, min,
 } from "three/tsl";
 import { cloudUniforms } from "./clouds.js";
 import { detailHeight } from "./terrain-cdlod.js";
@@ -105,6 +106,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const coast = sdf.r.mul(255).sub(128).div(4);
   const riverD = sdf.b.mul(255).div(16);
 
+  const waterMask = float(1).sub(smoothstep(-0.6, 0.2, coast));
   const nL = mx_fractal_noise_float(p.mul(0.012), 3, 2, 0.5).mul(0.5).add(0.5);
   const nM = mx_noise_float(p.mul(0.09)).mul(0.5).add(0.5);
   const nF = mx_noise_float(p.mul(0.8)).mul(0.5).add(0.5);
@@ -181,6 +183,34 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // Valleys darker and lusher, ridges lighter and barer: reads the erosion at any zoom.
   albedo = mix(albedo, albedo.mul(vec3(0.78, 0.86, 0.74)), valley.mul(0.8));
   albedo = mix(albedo, albedo.mul(1.18).add(0.02), ridge.mul(0.7).mul(float(1).sub(snowW)).mul(float(1).sub(rockW.mul(0.7))));
+
+  // ---- From above: a stylised patchwork that survives zooming out (the photo textures fade
+  // to their average colour there), like the fields, meadows and copses painted on a campaign map.
+  const mid = smoothstep(60, 240, camD).mul(float(1).sub(groundUniforms.far));
+  const open = float(1).sub(forestW).mul(float(1).sub(rockW)).mul(float(1).sub(snowW)).mul(float(1).sub(waterMask));
+  // Fields: warped, rotated cells (~5 x 3.5 km, larger than life so they read) framed by hedgerows.
+  const fwarp = mx_fractal_noise_float(p.mul(0.03), 2, 2, 0.5).mul(1.3);
+  const rp2 = vec2(p.x.mul(0.86).sub(p.y.mul(0.5)), p.x.mul(0.5).add(p.y.mul(0.86)));
+  const fq = rp2.div(vec2(5.5, 3.6)).add(vec2(fwarp, fwarp.mul(0.7)));
+  const cid = mx_cell_noise_float(fq);
+  const ff = fract(fq);
+  const edgeKm = min(min(ff.x, float(1).sub(ff.x)).mul(5.5), min(ff.y, float(1).sub(ff.y)).mul(3.6));
+  const hedge = float(1).sub(smoothstep(0.1, 0.32, edgeKm));
+  // (sRGB hex: color() converts to the linear space the shader works in.)
+  const fieldCol = select(cid.lessThan(0.3), color(0xa8933f),                       // ripening wheat
+    select(cid.lessThan(0.6), color(0x6e8a35),                                       // pasture
+      select(cid.lessThan(0.8), color(0x7d5f3c), color(0x9a9450))));                  // ploughed, hay
+  const farmMid = farmW.mul(open).mul(mid);
+  albedo = mix(albedo, fieldCol.mul(mix(float(0.85), float(1.1), nM)), farmMid.mul(0.55));
+  albedo = mix(albedo, color(0x34482a), hedge.mul(farmMid).mul(0.55));
+  // Meadows and copses on open grassland; a speckled canopy over the woods.
+  const grassMid = float(1).sub(farmW).mul(open).mul(mid);
+  const meadow = mx_fractal_noise_float(p.mul(0.13), 3, 2, 0.5).mul(0.5).add(0.5);
+  albedo = albedo.mul(mix(float(1), mix(float(0.86), float(1.12), meadow), grassMid));
+  const copse = smoothstep(0.9, 0.95, mx_cell_noise_float(p.mul(0.55).add(fwarp)));
+  albedo = mix(albedo, color(0x2c4424), copse.mul(grassMid).mul(0.7));
+  const canopyMid = mx_fractal_noise_float(p.mul(0.7), 2, 2, 0.5).mul(0.5).add(0.5);
+  albedo = albedo.mul(mix(float(1), mix(float(0.72), float(1.15), canopyMid), forestW.mul(mid).mul(0.8)));
 
   // Water: lakes (water below the coast line but above sea level) and rivers.
   const lake = float(1).sub(smoothstep(-0.4, 0.4, coast)).mul(smoothstep(2, 8, hM));
