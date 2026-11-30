@@ -131,7 +131,8 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const masks = texture(atlas.masksTex, uvA), masks2 = texture(atlas.masks2Tex, uvA);
   // Pads under hero models lay grass over whatever the land was (see heroes.js).
   // Unwarped: the pad must match the levelled ground exactly.
-  const padW = texture(atlas.padTex, p.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5)).r;
+  const padS = texture(atlas.padTex, p.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5));
+  const padW = padS.r, blight = padS.g;
   const unpad = float(1).sub(padW);
   const paintRaw = mix(texture(atlas.paintTex, uvA).rgb, color(0xc2c96f), padW);
   // High country: deeper, cooler turf and rock (the painted alpine tone is chalk-pale up close).
@@ -341,6 +342,8 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   })();
   albedo = albedo.mul(mix(float(1), hs, reliefW.mul(0.85).mul(float(1).sub(waterMask))));
   // A touch less saturated from afar: greens that read as land, not lime.
+  // Blighted ground under a pad: drained of colour, grey-green and darker.
+  albedo = mix(albedo, vec3(dot(albedo, vec3(0.3, 0.55, 0.15))).mul(vec3(0.6, 0.64, 0.58)), blight.mul(0.85));
   const luma = dot(albedo, vec3(0.3, 0.55, 0.15));
   albedo = mix(albedo, mix(vec3(luma), albedo, 0.88), reliefW.mul(float(1).sub(waterMask)));
 

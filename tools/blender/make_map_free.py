@@ -2618,15 +2618,17 @@ def cair_andros():
                 if nrm.y < 0:
                     nrm = -nrm
                 c = (Vector(tri[0]) + Vector(tri[1]) + Vector(tri[2])) / 3
-                if nrm.y < 0.7:
-                    m, col = ROCKP, mul((0.78, 0.76, 0.72), 0.62 + 0.38 * nrm.y)
-                else:
-                    m, col = PAINT, mul((0.42, 0.6, 0.3), 0.92 + 0.12 * fbm(c.x, c.z, 30, 2, 5.0))
+                if nrm.y < 0.7:                                          # the isle's cliffs: painted grey rock
+                    m, col = PAINT, mul((0.5, 0.48, 0.45), (0.62 + 0.38 * nrm.y) * (0.9 + 0.2 * fbm(c.x, c.z, 20, 2, 6.0)))
+                else:                                                    # turf: garrison fields and pasture, in patches
+                    patch = fbm(c.x, c.z, 70, 2, 8.0)
+                    base = (0.78, 0.86, 0.62) if patch < -0.15 else ((0.95, 0.92, 0.7) if patch > 0.25 else (0.86, 0.9, 0.66))
+                    m, col = GRASSP, mul(base, 0.9 + 0.14 * fbm(c.x, c.z, 30, 2, 5.0))
                 b.face(tri, m, col, d=(0, 1, 0))
     for e in (rows[0], rows[-1]):                                        # close the ends
         c = Vector((0, WL, e[0][2]))
         for a, q in zip(e[:-1], e[1:]):
-            b.face([a, q, (q[0], WL - 6, q[2]), (a[0], WL - 6, a[2])], ROCKP, (0.6, 0.58, 0.55), away=(0, WL, 0))
+            b.face([a, q, (q[0], WL - 6, q[2]), (a[0], WL - 6, a[2])], PAINT, (0.42, 0.4, 0.38), away=(0, WL, 0))
     # the river: broad water about the isle, foam breaking on the sharp rocks at the prow and trailing
     # long along both sides
     wpoly = ([(290 + 8 * math.sin(z / 90), z) for z in range(-420, 421, 60)] +
@@ -2637,7 +2639,7 @@ def cair_andros():
     for k in range(9):
         a = math.pi * (0.15 + 0.7 * k / 8)
         x, z = 26 * math.cos(a) * (1 if k % 2 else 1.3), Z0 - 6 - 22 * math.sin(a)
-        cone(b, x, z, rng.uniform(4, 7), WL - 3, WL + rng.uniform(6, 14), 5, ROCKP, (0.6, 0.58, 0.56))
+        cone(b, x, z, rng.uniform(4, 7), WL - 3, WL + rng.uniform(6, 14), 5, PAINT, (0.46, 0.44, 0.42))
     FOAM = (0.97, 0.98, 1.0)
     b.face([(0, WL + 0.4, Z0 - 46), (34, WL + 0.4, Z0 - 10), (0, WL + 0.4, Z0 + 2), (-34, WL + 0.4, Z0 - 10)], PAINT, FOAM,
            d=(0, 1, 0))
@@ -2690,8 +2692,18 @@ def cair_andros():
     for (x, z, yaw) in ((-40, 40, 0.0), (40, 60, 0.0), (-38, 150, 0.0), (38, 170, 0.0), (0, 250, math.pi / 2),
                         (-36, 300, 0.0), (36, 320, 0.0)):
         house2(b, Frame(x, ground(x, z), z, yaw), 12, 26, 6.5, 42, WHITE, SLATE, mul(W_, 0.96), RC)
+    houses = [(-40, 40), (40, 60), (-38, 150), (38, 170), (0, 250), (-36, 300), (36, 320)]
     for (x, z) in ((-50, -90), (50, -60), (-20, 100), (20, 380), (-50, 230), (55, 260), (-10, 420)):
         tree(b, x, ground(x, z) + 0.5, z, rng.uniform(12, 16), rng.uniform(4.5, 6), rng.choice(GREENS))
+    # Groves among the fields, clear of the houses and the ward at the prow.
+    for _ in range(140):
+        z = rng.uniform(Z0 + 250, Z1 - 70)
+        x = rng.uniform(-0.62, 0.62) * half_w(z)
+        if any(math.hypot(x - hx, z - hz) < 24 for hx, hz in houses):
+            continue
+        if fbm(x, z, 60, 2, 12.0) < 0.05:                             # trees in clumps, not scattered evenly
+            continue
+        tree(b, x, ground(x, z) + 0.5, z, rng.uniform(15, 22), rng.uniform(6, 9), rng.choice(GREENS))
     qz = Z1 - 30                                                         # the water-gate and quay at the stern
     obox(b, Frame(-70, WL - 3, qz, 0.0), -30, 6, 0, 6.5, -20, 20, WHITE, mul(W_, 0.9))
     ship(b, -122, WL - 0.2, qz - 8, 0.0, 30)

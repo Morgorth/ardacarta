@@ -115,12 +115,14 @@ function levelPads(h, T, pads, EXAG = 9) {
   }
 }
 
-/** R8 map on the 1.2 km land grid: how much a pad lays grass over the painted land. */
+/** RG8 map on the 1.2 km land grid: how much a pad lays grass over the painted land (R), and how
+ * much it blights it (G: the drained, deathly ground of Morgul Vale and the like). */
 function padGroundTexture(meta, pads) {
   const W = meta.width, H = meta.height, res = meta.res_km, [sx, sz] = meta.size_km;
-  const out = new Uint8Array(W * H);
+  const out = new Uint8Array(W * H * 2);
   for (const p of pads) {
-    if (p.ground !== "grass") continue;
+    const ch = p.ground === "grass" ? 0 : p.ground === "blight" ? 1 : -1;
+    if (ch < 0) continue;
     const r1 = p.rOut * 0.95, r0 = p.rIn;
     const c0 = Math.max(0, Math.floor((p.x - r1 + sx / 2) / res)), c1 = Math.min(W - 1, Math.ceil((p.x + r1 + sx / 2) / res));
     const q0 = Math.max(0, Math.floor((p.z - r1 + sz / 2) / res)), q1 = Math.min(H - 1, Math.ceil((p.z + r1 + sz / 2) / res));
@@ -130,10 +132,11 @@ function padGroundTexture(meta, pads) {
         ? Math.hypot((dx * p.front[0] + dz * p.front[1]), (-dx * p.front[1] + dz * p.front[0]) / p.across)
         : Math.hypot(dx, dz);
       const t = Math.min(Math.max((d - r0) / (r1 - r0), 0), 1);
-      out[r * W + c] = Math.max(out[r * W + c], Math.round(255 * (1 - t * t * (3 - 2 * t))));
+      const i = (r * W + c) * 2 + ch;
+      out[i] = Math.max(out[i], Math.round(255 * (1 - t * t * (3 - 2 * t))));
     }
   }
-  const t = new THREE.DataTexture(out, W, H, THREE.RedFormat, THREE.UnsignedByteType);
+  const t = new THREE.DataTexture(out, W, H, THREE.RGFormat, THREE.UnsignedByteType);
   t.colorSpace = THREE.NoColorSpace;
   t.minFilter = t.magFilter = THREE.LinearFilter;
   t.generateMipmaps = false;

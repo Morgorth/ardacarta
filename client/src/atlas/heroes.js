@@ -45,7 +45,7 @@ export async function loadHeroCatalog() {
 // the mound of Caras Galadhon).
 const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/umbar": -0.8, "place/caras-galadhon": -0.6,
   "place/rivendell": 2.9, "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/front-porch": 0.5, "place/helms-deep": 20.5,
-  "place/minas-morgul": 0.6, "place/morannon": 0.8 };
+  "place/minas-morgul": -1.15, "place/morannon": 0.8 };
 // Heroes set into a mountainside: only the ground in front of them (towards this compass
 // bearing) is levelled, as a valley-head floor; the mountain behind rises as it is.
 // Helm's Deep opens north onto the Deeping-coomb (TT III-7); Minas Morgul looks west down its vale (TT IV-8).
@@ -87,6 +87,10 @@ const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "
   "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/carrock",
   "place/grey-havens"]);
 
+// Ground drained and darkened under a pad: Morgul Vale, where the flowers were pale and the air
+// stank (TT IV-8); the hill of Dol Guldur.
+const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur"]);
+
 const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delving", "ruin", "dwelling", "tower", "landmark"]);
 
 /** Ground kept free of forest trees: hero footprints, and the land around town models. */
@@ -116,7 +120,7 @@ export function heroPads(places, catalog) {
     const [kIn, kOut, across] = PAD_SHAPE[pl.id] || [1.05, 2.2];
     pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * kIn, rOut: R * kOut, across, sink: SINK[pl.id] || 0, front,
       behind: BEHIND[pl.id] ?? 0.62,
-      ground: GRASS.has(pl.id) ? "grass" : null });
+      ground: GRASS.has(pl.id) ? "grass" : BLIGHT.has(pl.id) ? "blight" : null });
   }
   return pads;
 }
