@@ -361,9 +361,11 @@ def grid_field(b, x0, x1, z0, z1, nx, nz, hfn, matfn, skirt=FOUND, shade_fn=None
     return P
 
 
-def polar_field(b, cx, cz, radii, na, hfn, matfn, skirt=FOUND, shade_fn=None, a0=0.0, centre_h=None, skip_flat=False):
+def polar_field(b, cx, cz, radii, na, hfn, matfn, skirt=FOUND, shade_fn=None, a0=0.0, centre_h=None, skip_flat=False,
+                inner_r=None):
     """Heightfield on rings of given radii (radii[0] may be 0 -> fan). skip_flat: faces flush with the ground
-    (all corners below 0.05) are left to the map's own land."""
+    (all corners below 0.05) are left to the map's own land. inner_r: steep faces nearer the centre than this
+    face inward (a ring-wall's inner cliff), not outward."""
     rings = []
     for r in radii:
         ring = []
@@ -383,7 +385,10 @@ def polar_field(b, cx, cz, radii, na, hfn, matfn, skirt=FOUND, shade_fn=None, a0
             nn = -nn
         mat = matfn(c, nn)
         sh = shade_fn(c, nn) if shade_fn else 1.0
-        b.face(q, mat, sh, d=(0, 1, 0) if nn.y > 0.15 else (c - cen0))
+        out = c - cen0
+        if inner_r is not None and math.hypot(out.x, out.z) < inner_r:
+            out = -out
+        b.face(q, mat, sh, d=(0, 1, 0) if nn.y > 0.15 else out)
     start = 0
     if radii[0] == 0:
         top = Vector((cx, centre_h if centre_h is not None else hfn(0, 0), cz))
@@ -657,7 +662,8 @@ def orthanc_isengard(M):
     polar_field(b, 0, 0, [R_in - 6, R_in, R_in + 3, R_in + 10, R_out - 12, R_out - 3, R_out + 6, R_out + 30, R_out + 60,
                           R_out + 90, R_out + 120], 260, wall_h,
                 lambda c, n: "isengard_rock" if c.y > 1.0 else "pavement",
-                shade_fn=lambda c, n: (0.42 + 0.58 * min(c.y / 150, 1)) * (0.7 + 0.3 * max(n.y, 0)))
+                shade_fn=lambda c, n: (0.42 + 0.58 * min(c.y / 150, 1)) * (0.7 + 0.3 * max(n.y, 0)),
+                inner_r=(R_in + R_out) / 2)                                # (its inner cliff faces the plain)
     # Chambers and halls tunnelled into the inner face: countless windows and dark doors.
     for row, (yw, hh, ww, step) in enumerate(((4.0, 10.0, 7.0, 46.0), (22.0, 6.0, 3.6, 30.0), (40.0, 6.0, 3.6, 30.0),
                                               (60.0, 5.0, 3.2, 34.0), (82.0, 5.0, 3.2, 38.0), (106.0, 4.0, 3.0, 46.0))):
