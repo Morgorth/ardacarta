@@ -42,6 +42,7 @@ const CORE_ONLY = { "place/carrock": 110, "place/ravenhill": 104 };
 // Which way a hero's front (+Z) faces, as a compass bearing (180 = south).
 const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flowing west-south-west (FR II-1)
   "place/cirith-ungol": 90,   // the tower looks east into Mordor, its back to the cleft (TT IV-10)
+  "place/durthang": 225,   // the gate looks down into Udun, the crag's back in the mountainside (RotK VI-2)
   "place/fangorn": 180,   // Treebeard on his hill-shelf, facing the way the hobbits came
   "relief/eagles-eyrie": 90,   // the shelf looks east, far over the lands below (Hobbit ch. 7)
   "place/tuckborough": 180,   // the Great Smials' face looks south over its lawn

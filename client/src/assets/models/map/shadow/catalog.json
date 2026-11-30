@@ -42,6 +42,20 @@
   "notes": "TT IV-8 'The Stairs of Cirith Ungol': the walled city high on a rocky seat at the head of the Morgul Vale (the seat and the vale are the atlas's landform), pale light in walls and windows, a tower whose top revolved slowly; the long white bridge down from the gate over the stream to the vale floor. Original design."
  },
  {
+  "id": "durthang",
+  "file": "durthang.glb",
+  "culture": "dark",
+  "kind": "fortress",
+  "hero_for": "place/durthang",
+  "size_m": [
+   440,
+   460
+  ],
+  "height_m": 194,
+  "tris": 5280,
+  "notes": "RotK VI-2 'The Land of Shadow': the old castle of Durthang high in the hills above Udun, held by orcs: a dark crag thrust out from the mountainside, an old curtain wall with round towers and a tall square keep on its top, the gatehouse looking down into Udun, watch-fires on the battlements, the road winding down the crag's face. Original design."
+ },
+ {
   "id": "cirith-ungol",
   "file": "cirith-ungol.glb",
   "culture": "dark",

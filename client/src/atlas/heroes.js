@@ -21,6 +21,7 @@ export const PADDED = new Set([
   "place/dead-marshes", "place/back-door", "place/greenfields", "place/isenmouthe", "place/brandy-hall", "place/crickhollow", "place/bywater",
   "place/east-gate", "place/white-towers", "place/ford-of-bruinen", "place/field-of-cormallen", "place/rhosgobel",
   "place/dol-amroth",   // (ground only: grass round the headland, not the dark floor of the cleared wood)
+  "place/durthang",
 ]);
 
 // Heroes that show a gate rather than the whole realm: the model belongs at the gate.
@@ -80,14 +81,17 @@ const PAD_SHAPE = {
   // the Morannon's pad lays only its ground: the Desolation's ash over the pass, its cliffs and the land before it
   "place/morannon": [2.2, 4.2],
   "place/dol-guldur": [1.5, 3.2],   // the hill's dead ground, fading into the forest
-  "place/cirith-ungol": [0.3, 0.62, 0.6], "place/shelobs-lair": [0.5, 0.95, 0.7] };   // (ledges on the mountainside)
+  "place/cirith-ungol": [0.3, 0.62, 0.6], "place/shelobs-lair": [0.5, 0.95, 0.7],
+  "place/durthang": [0.55, 1.3] };   // (ledges on the mountainside)
 // Minas Tirith: its lowest circle and the Great Gate stand at the level of the Pelennor, facing east (RotK V-1);
 // Mindolluin behind it is left as it rises.
 const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/iron-hills": 180, "place/henneth-annun": 270,
   "place/east-gate": 90, "place/west-gate": 270, "place/back-door": 0.3, "place/front-porch": 180, "place/helms-deep": 0,
   // Cirith Ungol's tower looks east into Mordor from its shoulder below the cleft; Shelob's tunnel opens west, at
   // the head of the Stairs (TT IV-9, IV-10): each on a ledge levelled in front of it on the mountainside
-  "place/cirith-ungol": 90, "place/shelobs-lair": 270 };
+  "place/cirith-ungol": 90, "place/shelobs-lair": 270,
+  // Durthang's crag thrust out from the Ered Lithui's slope, its gate looking down into Udun (RotK VI-2)
+  "place/durthang": 225 };
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
 const OWN_RIVER = new Set(["place/cair-andros", "place/bywater", "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
   "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad",
@@ -116,7 +120,7 @@ const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "
 
 // Ground drained and darkened under a pad: Morgul Vale, where the flowers were pale and the air
 // stank (TT IV-8); the hill of Dol Guldur.
-const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur", "place/cirith-ungol", "place/shelobs-lair", "place/isenmouthe",
+const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur", "place/cirith-ungol", "place/shelobs-lair", "place/isenmouthe", "place/durthang",
   "place/morannon"]);   // the Desolation before the Morannon (TT IV-2)
 // Pads that only lay their ground, leaving the land's shape as it is (a high pass, a mountainside).
 const GROUND_ONLY = new Set(["place/morannon", "place/minas-morgul", "place/dol-guldur", "place/dol-amroth",

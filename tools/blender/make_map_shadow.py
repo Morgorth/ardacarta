@@ -965,6 +965,85 @@ def minas_morgul(M):
     return b, [520, 900], 270
 
 
+def durthang(M):
+    """RotK VI-2 'The Land of Shadow': the old castle of Durthang, high in the hills of the Ered Lithui above Udun,
+    held by orcs; the road from it runs down toward the Isenmouthe. A dark crag thrust out from the mountainside (its
+    back is meant to be buried in the atlas's own slope); on its flat top an old curtain wall with round towers and
+    a tall square keep, a gatehouse looking down into Udun (+Z), orc-fires on the battlements, the road winding down
+    the crag's face. Original design."""
+    b = A.Builder(240)
+    rng = random.Random(240)
+
+    def crag(dx, dz):
+        # longer toward the front, a broad flat top for the castle, ribbed sheer sides falling to a talus foot
+        a = math.atan2(dz, dx)
+        ribs = 1 + 0.1 * math.sin(7 * a + 0.4) + 0.05 * math.sin(17 * a + 1.3) + 0.04 * nz(dx, dz, 0.06, 7.0)
+        rr = math.hypot(dx / 112, (dz - 8) / (150 if dz > 8 else 125)) / ribs
+        top = 84 + 5 * nz(dx, dz, 0.05, 3.0) * smooth(0.45, 0.7, rr)
+        # (a crag, not a plug: sheer only near the top, its flanks spreading out into the mountainside)
+        return max(0.0, top * (1 - smooth(0.56, 1.0, rr) ** 0.8) * (1 - 0.35 * smooth(0.6, 0.9, rr))
+                   + 22 * (1 - smooth(0.85, 1.45, rr)))
+
+    def prof(r, a):
+        return crag(r * math.cos(a), r * math.sin(a))
+    radii = [0, 20, 40, 56, 68, 78, 88, 98, 108, 118, 128, 140, 154, 170, 188, 206, 222]
+    polar_field(b, 0, 0, radii, 72, prof, lambda c, n: "mountain_rock",
+                shade_fn=lambda c, n: 0.5 + 0.5 * max(n.y, 0) ** 1.3, centre_h=84, skip_flat=True, skirt=None)
+    TOP = 84.0
+    STONE = 0.36                                                       # old work, blackened by the smokes of Mordor
+    # the curtain wall about the crag's top, round towers at its angles
+    wall = [(-56, -44), (0, -56), (56, -44), (66, 18), (40, 74), (-40, 74), (-66, 18)]
+    curtain(b, wall, 7, TOP - 4, TOP + 30, "ruin_stone", merlon=(3.6, 3.6), shade=STONE)
+    for (x, z) in wall:
+        tower(b, x, z, 9.5, TOP - 4, TOP + 46, "ruin_stone", n=10, taper=0.92, crown=(1.6, 4), merlon=(2.6, 3.2),
+              shade=STONE * 0.95, spikes=5, spike_mat="shadow_basalt")
+        obox(b, (x, TOP + 49, z), (3.2, 4, 3.2), "fire_glow", 0.8)                     # the orcs' watch-fires
+    # the keep: a tall square tower at the back of the court, battlemented, a fire on its top
+    prism(b, ngon(0, -22, 22, 4, math.pi / 4), TOP - 4, TOP + 92, "ruin_stone", STONE * 0.9,
+          poly_top=ngon(0, -22, 20, 4, math.pi / 4))
+    for q in range(12):
+        side, k = q // 3, q % 3
+        u = -12 + 12 * k
+        x, z = [(u, -36), (14, -22 + u), (u, -8), (-14, -22 + u)][side]
+        obox(b, (x, TOP + 95, z), (4.2, 6, 4.2), "ruin_stone", STONE)
+    for q in range(4):                                                  # lit slits down its faces
+        obox(b, (-8 + 5.3 * q, TOP + 40 + 9 * (q % 2), -7.6), (1.6, 7, 0.8), "fire_glow", 0.5)
+    obox(b, (0, TOP + 97, -22), (6, 5, 6), "fire_glow", 0.9)
+    # a hall along the court, and the black work of the orcs: a crude tower of black stone on the old wall
+    obox(b, (-26, TOP + 10, 22), (30, 28, 18), "ruin_stone", STONE * 0.85)
+    obox(b, (24, TOP + 8, 30), (22, 24, 16), "ruin_stone", STONE * 0.8)
+    tower(b, 56, -44, 6.5, TOP + 46, TOP + 72, "shadow_basalt", n=6, taper=0.7, roof="shadow_basalt", roof_h=14,
+          spikes=4, spike_mat="shadow_basalt")
+    # the gatehouse looking down into Udun: two towers, the dark gate, a fire within
+    for sx in (-1, 1):
+        tower(b, sx * 15, 76, 9, TOP - 6, TOP + 52, "ruin_stone", n=10, taper=0.9, crown=(1.6, 4), merlon=(2.6, 3.2),
+              shade=STONE, spikes=5, spike_mat="shadow_basalt")
+    obox(b, (0, TOP + 34, 76), (22, 14, 12), "ruin_stone", STONE)
+    obox(b, (0, TOP + 12, 81.5), (12, 22, 1.2), "shadow_basalt", 0.25)
+    obox(b, (0, TOP + 6, 81.0), (8, 8, 1.4), "fire_glow", 0.6)
+    # the road from the gate down the crag's face, winding, and on toward the Isenmouthe
+    road = [(0, 86), (26, 104), (-18, 124), (30, 146), (-6, 168), (14, 196), (4, 206)]
+    pts = []
+    for (ax, az), (bx_, bz) in zip(road[:-1], road[1:]):
+        n = max(1, int(math.hypot(bx_ - ax, bz - az) / 6))
+        for k in range(n):
+            t = k / n
+            pts.append((ax + (bx_ - ax) * t, az + (bz - az) * t))
+    pts.append(road[-1])
+    strip(b, pts, 9, lambda x, z: max(crag(x, z), 0.0), "ruin_stone", 0.42, lift=0.8)
+    # boulders fallen from the crag about its foot
+    for k in range(34):
+        a = rng.uniform(0, TAU)
+        r = rng.uniform(118, 170)
+        x, z = r * math.cos(a), r * math.sin(a) * 1.2
+        y = crag(x, z)
+        if y < 1:
+            continue
+        obox(b, (x, y + 2, z), (rng.uniform(6, 14), rng.uniform(5, 10), rng.uniform(6, 14)), "mountain_rock",
+             rng.uniform(0.5, 0.8), yaw=rng.uniform(0, TAU))
+    return b, [440, 460], TOP + 110
+
+
 def cirith_ungol(M):
     """RotK VI-1: the tower of three tiers stepped back against the mountain's eastern shoulder just below the cleft
     (the crest behind it is the atlas's own land), its walled court before it, looking east into Mordor."""
@@ -2514,6 +2593,11 @@ CAT = [
      "TT IV-8 'The Stairs of Cirith Ungol': the walled city high on a rocky seat at the head of the Morgul Vale (the "
      "seat and the vale are the atlas's landform), pale light in walls and windows, a tower whose top revolved "
      "slowly; the long white bridge down from the gate over the stream to the vale floor. Original design."),
+    ("durthang", durthang, "dark", "fortress", "place/durthang", None,
+     "RotK VI-2 'The Land of Shadow': the old castle of Durthang high in the hills above Udun, held by orcs: a dark "
+     "crag thrust out from the mountainside, an old curtain wall with round towers and a tall square keep on its top, "
+     "the gatehouse looking down into Udun, watch-fires on the battlements, the road winding down the crag's face. "
+     "Original design."),
     ("cirith-ungol", cirith_ungol, "dark", "tower", "place/cirith-ungol", None,
      "RotK VI-1 'The Tower of Cirith Ungol': a tower of three tiers stepped back against the cliff above the pass, "
      "with a walled outer court."),
