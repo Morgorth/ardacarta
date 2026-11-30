@@ -18,7 +18,9 @@ export function installDevSheet(A) {
     ov.width = W; ov.height = H; ov.style.display = "none";
     const g = ov.getContext("2d");
     g.fillStyle = "#222"; g.fillRect(0, 0, W, H);
-    const P = Object.fromEntries(A.meta.places.map((p) => [p.id, p]));
+    // (named lands' pieces too: the beacons, the downs, the eyrie)
+    const P = Object.fromEntries([...A.meta.places, ...(A.meta.areas || [])].map((p) => [p.id, p]));
+    window.__sheetBusy = true;                                  // (the view keeps full resolution: no re-sizing per shot)
     let n = 0;
     for (let i = 0; i < ids.length && i < cols * rows; i++) {
       const [id, kk, bb, ee, bare] = Array.isArray(ids[i]) ? ids[i] : [ids[i]];
@@ -47,6 +49,7 @@ export function installDevSheet(A) {
       n++;
     }
     ov.style.display = "block";
+    window.__sheetBusy = false;
     return n;
   };
   window.__ready = true;

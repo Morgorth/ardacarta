@@ -544,6 +544,7 @@ const PR_FULL = Math.min(devicePixelRatio, 1.5), PR_MOVE = Math.min(PR_FULL, 1.0
 const lastPos = new THREE.Vector3(), lastQuat = new THREE.Quaternion();
 let prNow = PR_FULL, stillFor = 0;
 function adaptResolution(dt) {
+  if (window.__sheetBusy) { if (prNow !== PR_FULL) { prNow = PR_FULL; renderer.setPixelRatio(PR_FULL); } return; }   // (dev contact sheets)
   const d = camera.position.distanceTo(controls.target);
   const moving = camera.position.distanceTo(lastPos) > d * 2e-4 || 1 - Math.abs(camera.quaternion.dot(lastQuat)) > 1e-7;
   lastPos.copy(camera.position);
