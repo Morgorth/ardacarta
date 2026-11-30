@@ -1092,6 +1092,32 @@ def edoras():
                 math.hypot(x - px, z - pz) > 15 for px, pz in placed):
             placed.append((x, z))
             tree(b, x, hill(x, z), z, rng.uniform(9, 13), rng.uniform(3.8, 5.2), rng.choice(GREENS), mat=PAINT)
+    # The barrows of the kings beside the way below the hill (TT III-6): many mounds, high and green, nine on one
+    # side of the road and seven on the other; on their western sides the grass white as with drifted snow, the
+    # small flowers of simbelmynë like countless stars in the turf.
+    for side, n in ((-1, 9), (1, 7)):
+        for k in range(n):
+            mz = 300 + k * (230 / (n - 1)) + (10 if side > 0 else 0)
+            mx = side * (48 + 6 * math.sin(k * 1.7))
+            r = rng.uniform(19, 23)
+            h = rng.uniform(14, 18)
+            rings = []
+            for i_r, (rr, yy) in enumerate([(0, h), (0.45, h * 0.86), (0.75, h * 0.55), (1.0, 0.0), (1.08, -8.0)]):
+                rings.append([(mx + r * rr * math.cos(t), yy, mz + r * rr * math.sin(t)) for t in [math.tau * q / 14 for q in range(14)]])
+            for ra, rb in zip(rings[:-1], rings[1:]):
+                for q in range(14):
+                    q2 = (q + 1) % 14
+                    quad = [ra[q], ra[q2], rb[q2], rb[q]]
+                    if ra[q] == ra[q2]:
+                        quad = [ra[q], rb[q2], rb[q]]
+                    b.face(quad, PAINT, mul((0.15, 0.29, 0.085), rng.uniform(0.92, 1.06)), away=(mx, -20, mz))
+            for _ in range(70):                                    # simbelmynë on the western side
+                t = rng.uniform(-math.pi * 0.45, math.pi * 0.45)       # (Edoras faces south: the model's -X is west)
+                rr = rng.uniform(0.25, 0.95)
+                yy = h * (1 - rr * rr) ** 0.6 + 0.25
+                fx_, fz_ = mx - r * rr * abs(math.cos(t)), mz + r * rr * math.sin(t)
+                b.face([(fx_ - 1.1, yy, fz_), (fx_, yy, fz_ - 1.1), (fx_ + 1.1, yy, fz_), (fx_, yy, fz_ + 1.1)], PAINT,
+                       (0.95, 0.96, 0.98), d=(0, 1, 0))
     return b, (540, 540), 130
 
 
