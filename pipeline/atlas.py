@@ -65,7 +65,11 @@ AREA_SKIP = ("erebor", "ered-luin", "white-mountains", "misty-mountains", "ephel
              "grey-mountains", "weathertop", "orodruin", "caradhras", "gundabad", "ravenhill", "gorgoroth",
              "desolation-heart", "greenwood", "eriador-old-forests", "rohan", "shire", "lothlorien", "mirkwood",
              "fangorn", "old-forest", "dead-marshes", "northern-ice", "forodwaith", "mordor-wastes",
+             "barad-dur-spur", "udun-west-spur", "udun-east-spur", "white-mountains-north-arm",
              "fields-of-nurn", "minhiriath-enedwaith")
+
+
+NAME_FIX = {"Udun": "Udûn"}            # source names kept ASCII where the terrain cache hashes them
 
 
 def _named_areas(when, local, wkm, hkm, taken):
@@ -78,6 +82,7 @@ def _named_areas(when, local, wkm, hkm, taken):
             if not name or (kinds and p.get("kind") not in kinds) or any(k in fid.split("/")[-1] for k in AREA_SKIP):
                 continue
             name = name.split(" (")[0].split(",")[0].split(" and the ")[0].strip()
+            name = NAME_FIX.get(name, name)
             if name in taken:
                 continue
             g = f["geometry"]

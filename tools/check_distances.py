@@ -1,0 +1,84 @@
+"""Check the map against the distances the books give (data/checks/distances.json).
+
+    python tools/check_distances.py [--when "TA 3018"]
+
+Distances are measured in the map's own metric (Mercator metres, the scale the atlas draws
+its league bar with), on the sources as loaded by the pipeline (natural river courses
+included). Exit code 1 if any check is outside its tolerance.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from pipeline.arda.grid import lonlat_to_xy  # noqa: E402
+from pipeline.arda.sources import at, load_layer  # noqa: E402
+
+MI = 1609.344
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--when", default="TA 3018")
+    args = ap.parse_args()
+    feats = {}
+    for layer in ("places", "cover", "relief", "hydro", "routes"):
+        for f in at(load_layer(layer), args.when):
+            feats[f["properties"]["id"]] = f
+
+    def pts(fid):
+        g = feats[fid]["geometry"]
+        c = g["coordinates"]
+        if g["type"] == "Point":
+            c = [c]
+        elif g["type"] == "Polygon":
+            c = c[0]
+        elif g["type"] == "MultiLineString":
+            c = [p for part in c for p in part]
+        x, y = lonlat_to_xy(np.array([p[0] for p in c]), np.array([p[1] for p in c]))
+        return np.stack([x, y], 1) / MI
+
+    def to_line(p, line):
+        a, b = line[:-1], line[1:]
+        ab = b - a
+        t = np.clip(((p - a) * ab).sum(1) / np.maximum((ab ** 2).sum(1), 1e-9), 0, 1)
+        return float(np.min(np.hypot(*(a + t[:, None] * ab - p).T)))
+
+    checks = json.loads((ROOT / "data" / "checks" / "distances.json").read_text(encoding="utf-8"))["checks"]
+    bad = 0
+    print(f"{'check':66s} {'map':>6s} {'book':>6s} {'off':>6s}")
+    for c in checks:
+        try:
+            if c["kind"] == "point-point":
+                v = float(np.hypot(*(pts(c["a"])[0] - pts(c["b"])[0])))
+            elif c["kind"] == "point-line":
+                v = to_line(pts(c["a"])[0], pts(c["b"]))
+            elif c["kind"] == "extent-x":
+                p = pts(c["a"]); v = float(p[:, 0].max() - p[:, 0].min())
+            elif c["kind"] == "extent-y":
+                p = pts(c["a"]); v = float(p[:, 1].max() - p[:, 1].min())
+            elif c["kind"] == "north-of":                       # how far a lies north of b
+                v = float(pts(c["a"])[0][1] - pts(c["b"])[0][1])
+            else:
+                raise ValueError(c["kind"])
+        except KeyError as e:
+            print(f"{c['label'][:66]:66s}   missing {e}")
+            bad += 1
+            continue
+        off = (v - c["miles"]) / max(c["miles"], 1)
+        ok = abs(v - c["miles"]) <= c["abs_tol"] if "abs_tol" in c else abs(off) <= c["tol"]
+        flag = "" if ok else "  <-- " + c["source"]
+        bad += bool(flag)
+        print(f"{c['label'][:66]:66s} {v:6.0f} {c['miles']:6.0f} {off * 100:+5.0f}%{flag}")
+    print(f"\n{len(checks) - bad} of {len(checks)} within tolerance")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

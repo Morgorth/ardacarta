@@ -22,7 +22,8 @@ from .grid import lonlat_to_xy, xy_to_lonlat
 STEP_M = 1500.0          # densified vertex spacing
 PIN_IN_M = 3000.0        # no swing within this distance of a pin
 PIN_OUT_M = 22000.0      # full swing beyond this
-NEAR_PLACE_M = 7000.0    # places this close to the sketched line pin it
+NEAR_PLACE_M = 25000.0   # places this close to the sketched line pin it (at the nearest point of the
+                         # line: towns, fords and the levelled ground under map models stay true)
 
 
 def _seed(fid: str) -> int:
@@ -100,7 +101,8 @@ def natural_courses(hydro: list[dict], places: list[dict]) -> list[dict]:
         pins += [e for e in ends if _dist_to_line(e[None], sk)[0] < 2500.0]
         if len(place_xy):
             near = _dist_to_line(place_xy, sk) < NEAR_PLACE_M
-            pins += list(place_xy[near])
+            for q in place_xy[near]:
+                pins.append(dense[np.argmin(np.hypot(*(dense - q).T))])     # the river's closest point to it
         # ...and wherever it runs through a lake, so it still enters and leaves at the same shores.
         for poly in lakes:
             inside = _inside(dense, poly)

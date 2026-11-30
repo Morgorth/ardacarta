@@ -1,0 +1,156 @@
+{
+ "comment": "Distances the map must honour, each from the books (text) or, where the text gives none, measured off Tolkien's own map scale as stated on Tolkien Gateway (source 'map scale'). Checked by tools/check_distances.py. Miles; 1 league = 3 miles. 'tol' is the allowed error (fraction).",
+ "checks": [
+  {
+   "label": "Minas Tirith lies 600 miles south of Hobbiton",
+   "kind": "north-of",
+   "a": "place/hobbiton",
+   "b": "place/minas-tirith",
+   "miles": 600,
+   "tol": 0.05,
+   "source": "Letters 294"
+  },
+  {
+   "label": "Rivendell at about the latitude of Hobbiton",
+   "kind": "north-of",
+   "a": "place/hobbiton",
+   "b": "place/rivendell",
+   "miles": 0,
+   "abs_tol": 40,
+   "source": "Letters 294"
+  },
+  {
+   "label": "The Shire, west to east (Far Downs to the Brandywine Bridge)",
+   "kind": "extent-x",
+   "a": "cover/shire",
+   "miles": 120,
+   "tol": 0.12,
+   "source": "FR Prologue: forty leagues"
+  },
+  {
+   "label": "The Shire, north to south",
+   "kind": "extent-y",
+   "a": "cover/shire",
+   "miles": 150,
+   "tol": 0.12,
+   "source": "FR Prologue: fifty leagues"
+  },
+  {
+   "label": "Bywater to the Brandywine Bridge (by the Stone and Frogmorton)",
+   "kind": "point-line",
+   "a": "place/bywater",
+   "b": "hydro/baranduin",
+   "miles": 41,
+   "tol": 0.2,
+   "source": "RotK VI-8: Stone ~5 mi from Bywater, Frogmorton 14 mi on, the Bridge 22 mi further"
+  },
+  {
+   "label": "Bree from the Brandywine (Bree-land some forty miles east of the Shire)",
+   "kind": "point-line",
+   "a": "place/bree",
+   "b": "hydro/baranduin",
+   "miles": 45,
+   "tol": 0.2,
+   "source": "FR Prologue; FR I-9"
+  },
+  {
+   "label": "Weathertop to the Last Bridge",
+   "kind": "point-point",
+   "a": "place/weathertop",
+   "b": "place/last-bridge",
+   "miles": 100,
+   "tol": 0.15,
+   "source": "map scale (Tolkien Gateway, Last Bridge)"
+  },
+  {
+   "label": "The Last Bridge to Rivendell",
+   "kind": "point-point",
+   "a": "place/last-bridge",
+   "b": "place/rivendell",
+   "miles": 100,
+   "tol": 0.15,
+   "source": "map scale (Tolkien Gateway, Last Bridge)"
+  },
+  {
+   "label": "Rivendell to the West-gate (past Hollin's border, 45 leagues south)",
+   "kind": "point-point",
+   "a": "place/rivendell",
+   "b": "place/west-gate",
+   "miles": 165,
+   "tol": 0.15,
+   "source": "FR II-3: forty-five leagues to Hollin"
+  },
+  {
+   "label": "Through Moria, West-gate to the Dimrill Gate",
+   "kind": "point-point",
+   "a": "place/west-gate",
+   "b": "place/east-gate",
+   "miles": 40,
+   "tol": 0.15,
+   "source": "FR II-4: forty miles at least"
+  },
+  {
+   "label": "Mouth of the Deeping-coomb (Helm's Deep) to the Fords of Isen",
+   "kind": "point-point",
+   "a": "place/helms-deep",
+   "b": "place/fords-of-isen",
+   "miles": 17,
+   "tol": 0.2,
+   "source": "TT III-8: five leagues to the coomb's mouth; Helm's Deep a few miles further in"
+  },
+  {
+   "label": "Minas Tirith to the Causeway Forts on the Anduin",
+   "kind": "point-line",
+   "a": "place/minas-tirith",
+   "b": "hydro/anduin",
+   "miles": 12,
+   "tol": 0.35,
+   "source": "RotK V-1: four leagues at the Causeway Forts (the Harlond is nearer; the city is a miniature many times its true size)"
+  },
+  {
+   "label": "Minas Tirith to Cair Andros",
+   "kind": "point-point",
+   "a": "place/minas-tirith",
+   "b": "place/cair-andros",
+   "miles": 50,
+   "tol": 0.3,
+   "source": "map scale (Tolkien Gateway, Cair Andros)"
+  },
+  {
+   "label": "Mount Doom east of the Ephel Duath (from the range's feet)",
+   "kind": "point-line",
+   "a": "place/mount-doom",
+   "b": "relief/ephel-duath",
+   "miles": 60,
+   "tol": 0.2,
+   "source": "RotK VI-2: some forty miles east of the Ephel Duath (crest + ~20 mi of mountain flank)"
+  },
+  {
+   "label": "Barad-dur to Mount Doom",
+   "kind": "point-point",
+   "a": "place/barad-dur",
+   "b": "place/mount-doom",
+   "miles": 30,
+   "tol": 0.2,
+   "source": "map scale (Tolkien Gateway, Barad-dur)"
+  },
+  {
+   "label": "Barad-dur to the Black Gate",
+   "kind": "point-point",
+   "a": "place/barad-dur",
+   "b": "place/morannon",
+   "miles": 100,
+   "tol": 0.3,
+   "source": "map scale (Tolkien Gateway, Barad-dur)"
+  },
+  {
+   "label": "Edoras to the Entwash (the Snowbourn runs twelve leagues to it)",
+   "kind": "point-line",
+   "a": "place/edoras",
+   "b": "hydro/entwash",
+   "miles": 33,
+   "tol": 0.25,
+   "source": "RotK V-3: twelve leagues from Edoras to the confluence, in willow-thickets (TO DO: Rohan's rivers)"
+  }
+ ]
+}

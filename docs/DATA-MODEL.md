@@ -12,6 +12,10 @@ ArdaMap separates **sources** (what people edit) from **derived layers** (what t
 - **Latitude anchor** for climate and sun angle: Hobbiton is at the latitude of Oxford, 51.75° N (*Letters* 294: "If Hobbiton and Rivendell are taken (as intended) to be at about the latitude of Oxford, then Minas Tirith, 600 miles south, is at about the latitude of Florence").
 - **Chunks**: z8 tiles (~97 miles across, close to the 100-mile squares of Tolkien's working maps) are the unit for review and, later, incremental rebuilds.
 
+### Distances the map must honour (`data/checks/distances.json`)
+
+Where the books give a distance (the Shire is forty leagues across; the Deeping-coomb is five leagues from the Fords of Isen; Moria is forty miles through), it is listed here with its source, and `python tools/check_distances.py` measures the map against it. Where the text gives none, a distance measured off Tolkien's own map scale may be listed, marked `map scale` and taken from Tolkien Gateway's text; we never measure or trace a published map ourselves. Run the check after moving anything.
+
 ## 2. Time
 
 Dates in sources are written the way the books write them: `"TA 3019"`, `"SA 1697"`, `"FA 455"`, `"YT"` (Years of the Trees). The pipeline converts them to an absolute **YS** (Years of the Sun) count:
