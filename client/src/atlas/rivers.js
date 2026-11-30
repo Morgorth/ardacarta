@@ -65,6 +65,25 @@ export function buildRivers(atlas, cuts = []) {
       for (let k = 0; k < n; k++) pts.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]);
     }
     pts.push(r.points[r.points.length - 1]);
+    // A river whose data ends just short of its lake or sea runs on to the shore, a little past it onto the water
+    // (the Forest River stopped 2 km short of the Long Lake, by Lake-town).
+    const names0 = atlas.biomeNames, wetAt = (x, z) => /^(lake|ocean)$/.test(names0[atlas.biomeAt(x, z)] || "");
+    let reach = Infinity;
+    {
+      const n = pts.length, [ax, az] = pts[Math.max(0, n - 5)], [bx, bz] = pts[n - 1], L = Math.hypot(bx - ax, bz - az);
+      if (L > 0.05 && !wetAt(bx, bz)) {
+        const ux = (bx - ax) / L, uz = (bz - az) / L;
+        let hit = -1;
+        for (let t = 0.2; t <= 6; t += 0.2) if (wetAt(bx + ux * t, bz + uz * t)) { hit = t; break; }
+        if (hit > 0) {
+          // (two land-type cells past the first wet one: the drawn shore can lie well beyond the cells' edge, at the
+          // Long Lake 1.4 km; the ribbon running on under the lake's edge is lost in its water)
+          reach = n;
+          for (let t = 0.4; t < hit + 2.4; t += 0.4) pts.push([bx + ux * t, bz + uz * t]);
+          pts.push([bx + ux * (hit + 2.4), bz + uz * (hit + 2.4)]);
+        }
+      }
+    }
     // (the pipeline already gives rivers their smooth natural course and carves the channel
     // along it: only a light smoothing here, so the ribbon stays in its channel)
     for (let pass = 0; pass < 1; pass++) {
@@ -82,7 +101,8 @@ export function buildRivers(atlas, cuts = []) {
     const rk = Math.min(1, Math.max(0, (wMax - 0.45) / 1.75));     // 0 a stream .. 1 the Anduin
     // Where the river runs through a lake (or reaches the sea) the water surface takes over.
     const names = atlas.biomeNames;
-    const wet = inside.map(([x, z]) => { const n = names[atlas.biomeAt(x, z)];
+    const wet = inside.map(([x, z], i) => { const n = names[atlas.biomeAt(x, z)];
+      if (i >= reach && inside.length === pts.length) return false;          // (the run on to the shore is drawn)
       return n === "lake" || n === "ocean" || cuts.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r); });
     // The water surface only ever runs downhill: a profile that never rises (from the lowest of
     // centre and banks), so foam marks real falls, not a bank the ribbon brushed.
