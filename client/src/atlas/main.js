@@ -21,7 +21,7 @@ import { buildRoads, roadUniforms } from "./roads.js";
 import { buildEffects } from "./effects.js";
 import { buildJourneys, journeyUniforms } from "./journeys.js";
 import { loadHeroCatalog, heroPads, clearings, riverCuts } from "./heroes.js";
-import { buildRivers } from "./rivers.js";
+import { buildRivers, riverUniforms } from "./rivers.js";
 import { buildPost, postUniforms } from "./post.js";
 import { mapUniforms } from "./map-material.js";
 import { showPlace } from "../labels.js";
@@ -316,8 +316,11 @@ renderer.setAnimationLoop(() => {
   roadUniforms.halfWidth.value = Math.max(0.16, kmPerPx * (1.3 + far * 0.6));
   roadUniforms.lift.value = Math.max(0.12, kmPerPx * 0.8);   // clear the detail relief close in
   journeyUniforms.halfWidth.value = Math.max(0.08, kmPerPx * 2.2);
+  riverUniforms.px.value = kmPerPx;
   roadUniforms.dash.value = Math.max(1.5, kmPerPx * 14);
-  cloudUniforms.fade.value = THREE.MathUtils.smoothstep(dist, 160, 480) * (1 - THREE.MathUtils.smoothstep(dist, 1100, 1900));
+  cloudUniforms.fade.value = THREE.MathUtils.smoothstep(dist, 260, 700) * (1 - THREE.MathUtils.smoothstep(dist, 1100, 1900));
+  cloudUniforms.focus.value.set(controls.target.x, controls.target.z);
+  cloudUniforms.clearR.value = dist * 0.22;
   terrainUniforms.forestLift.value = 0.45 * THREE.MathUtils.smoothstep(dist, 220, 700);
   oceanUniforms.roughness.value = THREE.MathUtils.lerp(0.18, 0.5, THREE.MathUtils.smoothstep(dist, 300, 2200));
   postUniforms.tilt.value = (1 - THREE.MathUtils.smoothstep(dist, 300, 1400)) * 0.3;
@@ -328,9 +331,10 @@ renderer.setAnimationLoop(() => {
   terrain.update(camera);
   forest.update(camera, far < 0.5, dist);
   effects.group.visible = far < 0.3;
-  effects.update();
+  effects.update(1 + 1.4 * THREE.MathUtils.smoothstep(dist, 150, 700));   // same growth as the models
   journeys.update();
   settlements.group.visible = far < 0.6;
+  settlements.update(dist);
   updateLabels(dist);
   updateHud(dist);
   pipeline.render();

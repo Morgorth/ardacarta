@@ -79,6 +79,7 @@ export async function buildSettlements(atlas, catalog) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   let placed = 0;
+  const scalable = [];          // { im, items: [{ p, q, s }], max } re-scaled with the view distance
   await Promise.all(Object.entries(want).map(async ([id, list]) => {
     const e = byId[id];
     let gltf;
@@ -94,6 +95,7 @@ export async function buildSettlements(atlas, catalog) {
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
       const im = new THREE.InstancedMesh(o.geometry, fade ? edgeFaded(o.material, bb) : o.material, list.length);
+      const items = [];
       list.forEach((pl, k) => {
         const bearing = FACING[pl.id] ?? ((pl.x * 7.3 + pl.z * 3.1) % 360);
         p.set(pl.x, atlas.heightAt(pl.x, pl.z) - 0.02 + (Y_OFFSET[pl.id] || 0), pl.z);
@@ -102,7 +104,9 @@ export async function buildSettlements(atlas, catalog) {
         if (o) s.set(o[0], o[1], o[2]); else s.setScalar(hero ? HERO_SCALE : SCALE);
         m4.compose(p, q, s);
         im.setMatrixAt(k, m4);
+        items.push({ p: p.clone(), q: q.clone(), s: s.clone() });
       });
+      if (!SCALE_OVERRIDE[list[0].id]) scalable.push({ im, items, max: hero ? 2.4 : 2.0 });
       im.castShadow = true;
       im.receiveShadow = true;
       im.computeBoundingSphere();
@@ -111,5 +115,23 @@ export async function buildSettlements(atlas, catalog) {
     placed += list.length;
   }));
   console.info(`[ArdaMap] settlements: ${placed} placed from ${all.length} catalogue models`);
-  return { group, count: placed };
+  // Zoomed out, the models grow into landmarks (board-game pieces on the map); close in they
+  // are true miniatures. Positions stay on the ground; only the scale changes.
+  let lastK = -1;
+  function update(dist) {
+    const t = THREE.MathUtils.smoothstep(dist, 150, 700);
+    if (Math.abs(t - lastK) < 0.01) return;
+    lastK = t;
+    const sc = new THREE.Vector3();
+    for (const { im, items, max } of scalable) {
+      const f = 1 + (max - 1) * t;
+      items.forEach(({ p: pp, q: qq, s: ss }, k) => {
+        m4.compose(pp, qq, sc.copy(ss).multiplyScalar(f));
+        im.setMatrixAt(k, m4);
+      });
+      im.instanceMatrix.needsUpdate = true;
+      im.computeBoundingSphere();
+    }
+  }
+  return { group, count: placed, update };
 }

@@ -5,7 +5,9 @@ import {
 } from "three/tsl";
 
 export const cloudUniforms = {
-  coverage: uniform(0.36),
+  coverage: uniform(0.28),
+  focus: uniform(new THREE.Vector2()),                // the view's focus: the clouds part over it
+  clearR: uniform(60),                                // km: clear radius about the focus
   fade: uniform(1),                                   // set per frame from the camera distance
   sun: uniform(new THREE.Vector3(-0.5, 0.7, -0.4).normalize()),
   wind: uniform(new THREE.Vector2(9, 3)),             // km per second of animation time (sped up)
@@ -28,7 +30,9 @@ export function buildClouds() {
     const lit = density(xz.add(cloudUniforms.sun.xz.mul(14)), float(i));
     const bright = clamp(float(1.05).sub(lit.sub(d).mul(2.2)), 0.55, 1.08);
     m.colorNode = mix(vec3(0.62, 0.66, 0.74), vec3(1.0, 0.98, 0.95), bright);
-    m.opacityNode = d.mul(0.5 - i * 0.1).mul(cloudUniforms.fade);
+    // Thin enough to see through; parted over whatever the view is looking at.
+    const part = smoothstep(cloudUniforms.clearR, cloudUniforms.clearR.mul(2.4), xz.sub(cloudUniforms.focus).length());
+    m.opacityNode = d.mul(0.36 - i * 0.08).mul(cloudUniforms.fade).mul(part);
     m.fog = true;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), m);
     mesh.position.y = y;

@@ -3,15 +3,26 @@
 import * as THREE from "three/webgpu";
 import {
   color, float, vec2, vec3, positionWorld, time, normalize, mx_noise_float, transformNormalToView, mix,
-  attribute, smoothstep, abs, clamp,
+  attribute, smoothstep, abs, clamp, uniform, max, positionGeometry,
 } from "three/tsl";
 import { groundUniforms } from "./ground-material.js";
+
+/** Per frame: `px` = km per screen pixel at the view's focus. Rivers never get thinner
+ * than a few pixels (the great rivers bolder), and lift clear of the coarse far terrain. */
+export const riverUniforms = { px: uniform(0.02) };
 
 /** `cuts`: [{x, z, r}] (km) where a hero model covers the river with water of its own. */
 export function buildRivers(atlas, cuts = []) {
   const m = new THREE.MeshStandardNodeMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const p = positionWorld.xz;
   const across = attribute("rAcross", "float"), steep = attribute("rSteep", "float"), along = attribute("rAlong", "float");
+  const half = attribute("rHalf", "float"), rank = attribute("rRank", "float"), side = attribute("rSide", "vec2");
+  // Screen-space minimum width: 1.2 px for a brook, up to ~3 px for the Anduin.
+  const want = max(half, riverUniforms.px.mul(rank.mul(1.8).add(1.2)));
+  const grow = want.sub(half);                                    // edge -1 lies on +side
+  m.positionNode = positionGeometry.sub(vec3(side.x, 0, side.y).mul(across).mul(grow))
+    .add(vec3(0, max(riverUniforms.px.mul(0.9), 0.0), 0));
+  const farView = smoothstep(0.05, 0.4, riverUniforms.px);        // zoomed out: read as map blue
   const flow = mx_noise_float(p.mul(2.2).add(vec2(time.mul(0.25), time.mul(0.18))));
   const edge = abs(across);
   let col = mix(color(0x1d4f5f), color(0x2f6a72), flow.mul(0.5).add(0.5));
@@ -20,8 +31,9 @@ export function buildRivers(atlas, cuts = []) {
   const streak = mx_noise_float(vec2(across.mul(3.0), along.mul(1.6).sub(time.mul(1.4)))).mul(0.5).add(0.5);
   const foam = smoothstep(0.08, 0.2, steep).mul(smoothstep(0.45, 0.8, streak));
   col = mix(col, color(0xe8f0ee), clamp(foam, 0, 0.9));
+  col = mix(col, color(0x2f78a8), farView);
   m.colorNode = col.mul(float(1).sub(groundUniforms.far));
-  m.roughnessNode = mix(float(0.14), float(0.6), foam);
+  m.roughnessNode = mix(mix(float(0.14), float(0.6), foam), float(0.9), farView);
   m.metalnessNode = float(0);
   m.normalNode = transformNormalToView(normalize(vec3(flow.mul(0.12), 1, flow.mul(0.08))));
   m.opacityNode = float(1).sub(smoothstep(0.7, 1.0, edge)).mul(float(1).sub(groundUniforms.far));
@@ -49,7 +61,8 @@ export function buildRivers(atlas, cuts = []) {
     let lenKm = 0;
     for (let i = 1; i < pts.length; i++) lenKm += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
     const wMax = Math.min(2.2, Math.max(0.45, lenKm / 650));
-    const pos = [], idx = [], acr = [], stp = [], alg = [];
+    const pos = [], idx = [], acr = [], stp = [], alg = [], hlf = [], rnk = [], sd = [];
+    const rk = Math.min(1, Math.max(0, (wMax - 0.45) / 1.75));     // 0 a stream .. 1 the Anduin
     // Where the river runs through a lake (or reaches the sea) the water surface takes over.
     const names = atlas.biomeNames;
     const wet = inside.map(([x, z]) => { const n = names[atlas.biomeAt(x, z)];
@@ -68,7 +81,8 @@ export function buildRivers(atlas, cuts = []) {
       const drop = Math.abs(atlas.heightAt(px, pz) - atlas.heightAt(nx, nz)) / Math.max(L, 0.01)
         / (1 + (w - 0.28) * 2.5);                       // great rivers need a real fall to foam
       pos.push(x + ox, y, z + oz, x - ox, y, z - oz);
-      acr.push(-1, 1); stp.push(drop, drop); alg.push(s, s);
+      acr.push(-1, 1); stp.push(drop, drop); alg.push(s, s); hlf.push(w / 2, w / 2); rnk.push(rk, rk);
+      sd.push(-tz, tx, -tz, tx);
       if (i > 0 && !wet[i] && !wet[i - 1]) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     }
     if (!idx.length) continue;
@@ -77,6 +91,9 @@ export function buildRivers(atlas, cuts = []) {
     geo.setAttribute("rAcross", new THREE.Float32BufferAttribute(acr, 1));
     geo.setAttribute("rSteep", new THREE.Float32BufferAttribute(stp, 1));
     geo.setAttribute("rAlong", new THREE.Float32BufferAttribute(alg, 1));
+    geo.setAttribute("rHalf", new THREE.Float32BufferAttribute(hlf, 1));
+    geo.setAttribute("rRank", new THREE.Float32BufferAttribute(rnk, 1));
+    geo.setAttribute("rSide", new THREE.Float32BufferAttribute(sd, 2));
     geo.setIndex(idx);
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, m);

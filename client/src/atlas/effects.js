@@ -30,6 +30,9 @@ const FLOCKS = [
     col: 0x9a2c16, flap: 0.22, geom: "dragon" },
 ];
 
+/** Zoomed out, plumes and flyers grow with the models (1 close in .. ~2.4 far out). */
+export const effectUniforms = { landmark: uniform(1) };
+
 /** One rising, drifting, fading plume of soft sprites. */
 function plume(p, base) {
   const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false });
@@ -38,8 +41,9 @@ function plume(p, base) {
   const wind = vec3(1.0, 0, 0.35).mul(age.pow(1.6)).mul(p.h * 0.35);
   const wobble = vec3(sin(time.mul(0.7).add(r1.mul(6.28))), 0, cos(time.mul(0.6).add(r2.mul(6.28)))).mul(age).mul(p.w * 0.4);
   const spread = p.spread ? vec3(r1.sub(0.5), 0, r2.sub(0.5)).mul(p.spread) : vec3(0);
-  m.positionNode = vec3(base.x, base.y + (p.dy || 0), base.z).add(spread).add(vec3(0, age.mul(p.h), 0)).add(wind).add(wobble);
-  m.scaleNode = float(p.w).mul(age.mul(2.2).add(0.35)).mul(r3.mul(0.5).add(0.75));
+  const L = effectUniforms.landmark;
+  m.positionNode = vec3(base.x, base.y + (p.dy || 0), base.z).add(spread.add(vec3(0, age.mul(p.h), 0)).add(wind).add(wobble).mul(L));
+  m.scaleNode = float(p.w).mul(age.mul(2.2).add(0.35)).mul(r3.mul(0.5).add(0.75)).mul(L);
   // Soft round puff with a little inner texture.
   const d = length(uv().sub(0.5)).mul(2);
   const puff = float(1).sub(smoothstep(0.35, 1.0, d)).mul(mx_noise_float(uv().mul(3).add(r1.mul(9))).mul(0.35).add(0.75));
@@ -108,7 +112,7 @@ function flock(f, centre, groundAt) {
   const im = new THREE.InstancedMesh(f.geom === "dragon" ? dragonGeometry() : birdGeometry(), m, f.n);
   im.frustumCulled = false;
   const obj = new THREE.Object3D(), seeds = Array.from({ length: f.n }, (_, k) => [Math.sin(k * 12.9898) * 0.5 + 0.5, Math.sin(k * 78.233) * 0.5 + 0.5]);
-  function update(t) {
+  function update(t, landmark = 1) {
     for (let k = 0; k < f.n; k++) {
       const [a, b] = seeds[k];
       const r = f.radius * (0.55 + 0.6 * a), w = f.speed * (0.8 + 0.4 * b) * (k % 3 === 0 ? -1 : 1);
@@ -117,7 +121,7 @@ function flock(f, centre, groundAt) {
       obj.position.set(px, Math.max(y, groundAt(px, pz) + f.span * 0.9 + 1), pz);   // never through a mountain
       // Face along the circle, banking into the turn.
       obj.rotation.set(0, -ang + (w > 0 ? Math.PI : 0), (w > 0 ? 1 : -1) * 0.35);
-      obj.scale.setScalar(f.span * (0.85 + 0.3 * b));
+      obj.scale.setScalar(f.span * (0.85 + 0.3 * b) * landmark);
       obj.updateMatrix();
       im.setMatrixAt(k, obj.matrix);
     }
@@ -145,5 +149,9 @@ export function buildEffects(atlas, ys) {
     group.add(fl.mesh);
   }
   const t0 = performance.now();
-  return { group, update: () => { const t = (performance.now() - t0) / 1000; for (const f of flocks) f.update(t); } };
+  return { group, update: (landmark = 1) => {
+    effectUniforms.landmark.value = landmark;
+    const t = (performance.now() - t0) / 1000;
+    for (const f of flocks) f.update(t, landmark);
+  } };
 }
