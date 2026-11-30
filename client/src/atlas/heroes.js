@@ -20,6 +20,7 @@ export const PADDED = new Set([
   "place/cirith-ungol", "place/shelobs-lair", "place/west-gate", "place/bucklebury-ferry", "place/old-ford", "place/forsaken-inn",
   "place/dead-marshes", "place/back-door", "place/greenfields", "place/isenmouthe", "place/brandy-hall", "place/crickhollow", "place/bywater",
   "place/east-gate", "place/white-towers", "place/ford-of-bruinen", "place/field-of-cormallen", "place/rhosgobel",
+  "place/dol-amroth",   // (ground only: grass round the headland, not the dark floor of the cleared wood)
 ]);
 
 // Heroes that show a gate rather than the whole realm: the model belongs at the gate.
@@ -111,14 +112,14 @@ const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "
   "place/beorns-hall", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",
   "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/carrock",
   "place/grey-havens", "place/white-towers", "place/cross-roads", "place/field-of-cormallen", "place/rhosgobel", "place/greenfields",
-  "place/brandy-hall", "place/crickhollow", "place/bywater", "place/fords-of-isen"]);
+  "place/brandy-hall", "place/crickhollow", "place/bywater", "place/fords-of-isen", "place/dol-amroth"]);
 
 // Ground drained and darkened under a pad: Morgul Vale, where the flowers were pale and the air
 // stank (TT IV-8); the hill of Dol Guldur.
 const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur", "place/cirith-ungol", "place/shelobs-lair", "place/isenmouthe",
   "place/morannon"]);   // the Desolation before the Morannon (TT IV-2)
 // Pads that only lay their ground, leaving the land's shape as it is (a high pass, a mountainside).
-const GROUND_ONLY = new Set(["place/morannon", "place/minas-morgul", "place/dol-guldur",
+const GROUND_ONLY = new Set(["place/morannon", "place/minas-morgul", "place/dol-guldur", "place/dol-amroth",
   "place/weathertop", "place/isengard", "place/rivendell", "place/argonath"]);   // (the Morannon's pass, the Morgul Vale, Amon Lanc and Weathertop are landforms of their own)
 
 const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delving", "ruin", "dwelling", "tower", "landmark"]);

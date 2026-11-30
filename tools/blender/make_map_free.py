@@ -2626,8 +2626,10 @@ def erech():
     # the Morthond: springing from a dark cleft in the mountains' foot, falling, running down the vale
     sx, sz = stream[0]
     obox(b, Frame(sx, ground(sx, sz - 6), sz - 6, 0.25), -7, 7, -2, 18, -1.5, 1.5, PAINT, (0.05, 0.045, 0.045))
-    fall(b, (sx + 1, ground(sx, sz - 4) + 15, sz - 3), ground(sx, sz + 10) + LIFT + 0.4, 6, (0.1, 1))
-    ribbon(b, stream, 10, ground, PAINT, (0.36, 0.6, 0.8), lift=0.5, step=6)
+    # (the river springs from the cleft and runs down its channel: no tall fall, which read as a blue bar)
+    # (a deep teal near the map's own water: where the stream runs steeply down from the cleft, the atlas does not
+    # take it for water, and a bright blue read as a bar)
+    ribbon(b, stream, 12, ground, PAINT, (0.1, 0.26, 0.32), lift=0.5, step=6)
     for k in range(12):
         x, z = rng.uniform(-200, 200), rng.uniform(-200, -150)
         if seg_dist(x, z, stream) < 18:
