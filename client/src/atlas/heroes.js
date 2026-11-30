@@ -86,7 +86,7 @@ const PAD_SHAPE = {
 // Minas Tirith: its lowest circle and the Great Gate stand at the level of the Pelennor, facing east (RotK V-1);
 // Mindolluin behind it is left as it rises.
 const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/iron-hills": 180, "place/henneth-annun": 270,
-  "place/east-gate": 90, "place/west-gate": 270, "place/back-door": 0.3, "place/front-porch": 180, "place/helms-deep": 0,
+  "place/east-gate": 90, "place/west-gate": 270, "place/back-door": 270, "place/front-porch": 180, "place/helms-deep": 0,
   // Cirith Ungol's tower looks east into Mordor from its shoulder below the cleft; Shelob's tunnel opens west, at
   // the head of the Stairs (TT IV-9, IV-10): each on a ledge levelled in front of it on the mountainside
   "place/cirith-ungol": 90, "place/shelobs-lair": 270,
@@ -326,7 +326,39 @@ const JOURNEYS = [
         caption: "The black ships come up the Anduin to the Harlond with Aragorn's banner, and the battle of the Pelennor turns." },
     ] },
 ];
+// The Hobbit's journey in the data passes by the pieces the story is told with: stops added at the Eagles' Eyrie, the
+// spiders' glade in Mirkwood and the Back Door, captions re-told around them (sources per stop).
+const JOURNEY_EDITS = { "journey/there-and-back-again": [
+  { after: "place/front-porch", stop: { place: "relief/eagles-eyrie", sources: ["Hobbit: ch. 6"],
+    caption: "Trapped in the trees by wolves and goblins, they are snatched up by the Great Eagles and carried to the eagles' eyrie high on the mountainside." } },
+  { place: "place/carrock", sources: ["Hobbit: ch. 7"],
+    caption: "In the morning the eagles fly them east and set them down on the Carrock, a great rock in the Great River." },
+  { after: "place/beorns-hall", stop: { place: "place/mirkwood", sources: ["Hobbit: ch. 8"],
+    caption: "Deep in Mirkwood, giant spiders wrap the dwarves in their webs. Bilbo fights them with his little sword, and names it Sting." } },
+  { before: "place/front-gate", stop: { place: "place/back-door", sources: ["Hobbit: ch. 11", "Hobbit: ch. 12"],
+    caption: "On Durin's Day the last light of the setting sun shows the keyhole of the hidden door. Bilbo creeps down the tunnel and finds Smaug asleep on his gold." } },
+  { place: "place/front-gate", sources: ["Hobbit: ch. 12", "Hobbit: ch. 14"],
+    caption: "Smaug bursts out of the Mountain in fury and flies off to burn Lake-town, where Bard's black arrow brings him down." },
+  { place: "place/ravenhill", sources: ["Hobbit: ch. 17"],
+    caption: "Dwarves, elves and men nearly fight over the treasure, until goblins and wolves come: the Battle of Five Armies. Bilbo watches from Ravenhill." },
+] };
+function editJourneys(meta) {
+  const has = new Set([...meta.places, ...(meta.areas || [])].map((p) => p.id));
+  for (const j of meta.journeys || []) {
+    for (const e of JOURNEY_EDITS[j.id] || []) {
+      if (e.stop) {
+        if (!has.has(e.stop.place) || j.stops.some((st) => st.place === e.stop.place)) continue;
+        const k = j.stops.findIndex((st) => st.place === (e.after || e.before));
+        if (k >= 0) j.stops.splice(e.after ? k + 1 : k, 0, { ...e.stop });
+      } else {
+        const st = j.stops.find((q) => q.place === e.place);
+        if (st) Object.assign(st, { caption: e.caption, sources: e.sources });
+      }
+    }
+  }
+}
 export function extraJourneys(meta) {
+  editJourneys(meta);
   if (!String(meta.when || "").startsWith("TA 3018")) return;
   const has = new Set(meta.places.map((p) => p.id));
   for (const j of JOURNEYS) {

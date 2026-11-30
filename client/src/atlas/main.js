@@ -40,8 +40,8 @@ const heroCatalog = await loadHeroCatalog();
 const atlas = await loadAtlas(ATLAS, slug, (meta) => {
   snapToRivers(meta, heroCatalog);
   extraRoutes(meta, heroCatalog);
-  extraJourneys(meta);
   extraPoints(meta, heroCatalog);
+  extraJourneys(meta);
   return [...heroPads(meta.places, heroCatalog, meta), ...areaGround(meta.areas), ...rangeGround(meta.places),
     ...placeLandforms(meta.places, meta.areas)];
 });
@@ -140,7 +140,7 @@ const walls = buildWalls(atlas, ys);
 scene.add(walls.group);
 // Guided journeys: fly to each stop's miniature, arcing high over long distances.
 const journeys = buildJourneys(atlas, { goTo: (pl, arrived) => {
-  const c = closeUp(pl);
+  const c = closeUp(pl, true);
   const hop = Math.hypot(c.pl.x - controls.target.x, c.pl.z - controls.target.z);
   flyTo(c.pl.x, c.pl.z, c.dist, THREE.MathUtils.clamp(2000 + hop * 6, 2400, 6500), arrived, 32, Math.min(700, hop * 0.45), c.heading);
 } });
@@ -473,8 +473,11 @@ function stepZoom(dt) {
 // ------------------------------------------------------------ place panel
 // Where a click on a place takes the camera: close enough to see its miniature.
 const FRAME_AT = { "place/erebor": "place/front-gate", "place/moria": "place/west-gate" };
-function closeUp(pl) {
-  if (["realm", "range", "forest", "water"].includes(pl.type)) return { pl, dist: Math.min(camera.position.distanceTo(controls.target), 420) };
+function closeUp(pl, piece = false) {
+  // (a journey stopping in a forest with a piece of its own, Mirkwood's spiders, closes in on the piece)
+  if (["realm", "range", "forest", "water"].includes(pl.type) && !(piece && heroCatalog.heroFor[pl.id])) {
+    return { pl, dist: Math.min(camera.position.distanceTo(controls.target), 420) };
+  }
   const at = meta.places.find((p) => p.id === FRAME_AT[pl.id]) || pl;
   const hero = heroCatalog.heroFor[at.id];
   const R = hero ? Math.max(...(heroCatalog.byId[hero].size_m || [400, 400])) / 2 * 0.018 : 3;

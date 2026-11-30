@@ -74,7 +74,7 @@ function routeRibbon(atlas, pts, col) {
 export function buildJourneys(atlas, { goTo }) {
   const list = atlas.meta.journeys || [];
   const group = new THREE.Group();
-  const byId = Object.fromEntries(atlas.meta.places.map((p) => [p.id, p]));
+  const byId = Object.fromEntries([...atlas.meta.places, ...(atlas.meta.areas || [])].map((p) => [p.id, p]));   // (the Eagles' Eyrie is a named point)
   const host = document.querySelector(".cartouche-inner");
   const bar = document.createElement("div");
   bar.className = "journey-bar parchment";
