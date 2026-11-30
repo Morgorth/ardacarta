@@ -120,7 +120,8 @@ const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delvin
 
 // Ground kept treeless further out than a piece's footprint (km): Cirith Gorgor and the Desolation before it.
 const CLEAR_KM = { "place/morannon": 26, "place/dol-guldur": 4.6,   // (Amon Lanc: only its naked top; the woods climb its flanks)
-  "place/isengard": 24 };   // Nan Curunir, its trees felled for Saruman's fires: weeds, thorns and stumps (TT III-8)
+  "place/isengard": 24,   // Nan Curunir, its trees felled for Saruman's fires: weeds, thorns and stumps (TT III-8)
+  "place/crickhollow": 3.4 };   // its garden and lane in the open, not lost among the map's great trees
 
 /** Ground kept free of forest trees: hero footprints, and the land around town models. */
 export function clearings(places, catalog) {
