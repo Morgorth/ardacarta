@@ -76,11 +76,11 @@
   "kind": "haven",
   "hero_for": "place/grey-havens",
   "size_m": [
-   483,
-   486
+   500,
+   487
   ],
   "height_m": 79.0,
-  "tris": 3148,
+  "tris": 6132,
   "notes": "RotK VI-9: white quays, halls and a tower at the Havens; white ships with swan prows waiting. Original design."
  },
  {

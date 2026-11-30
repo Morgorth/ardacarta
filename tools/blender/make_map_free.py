@@ -1449,9 +1449,9 @@ def grey_havens():
 
     def paint(x, z, y, nrm):
         if nrm.y < 0.7:
-            return ROCK, mul((0.9, 0.9, 0.9), 0.7 + 0.3 * nrm.y)
-        return PAINT, mul((0.48, 0.62, 0.34), 0.88 + 0.15 * fbm(x, z, 40))
-    field(b, -260, 260, -340, 6, 26, 18, ground, paint)
+            return PAINT, mul((0.62, 0.62, 0.6), 0.7 + 0.3 * nrm.y)
+        return GRASSP, mul((0.8, 0.9, 0.62), 0.88 + 0.15 * fbm(x, z, 40))
+    field(b, -260, 260, -340, 6, 52, 36, ground, paint)
     w = (0.97, 0.97, 0.95)
     # Quays: a long white quay along the shore and three piers.
     obox(b, Frame(0, -10, 2, 0), -240, 240, 0, 13, -8, 8, WHITE, w)

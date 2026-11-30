@@ -116,9 +116,18 @@ export function clearings(places, catalog) {
 const ON_RIVER = { "place/last-bridge": "hydro/mitheithel-gwathlo", "place/brandywine-bridge": "hydro/baranduin",
   "place/fords-of-isen": "hydro/isen", "place/ford-of-bruinen": "hydro/bruinen" };
 
-/** Move river-crossing heroes onto the nearest point of their river (before pads and pieces are laid). */
+// Havens whose quays belong on the shore: moved this far (km) along this bearing, to where the map's coast is.
+const TO_SHORE = { "place/grey-havens": [270, 2.4] };
+
+/** Move river-crossing heroes onto the nearest point of their river, and havens onto their shore (before pads
+ * and pieces are laid). */
 export function snapToRivers(meta, catalog) {
   for (const pl of meta.places) {
+    const sh = TO_SHORE[pl.id];
+    if (sh && catalog.heroFor[pl.id]) {
+      pl.x += sh[1] * Math.sin(sh[0] * Math.PI / 180);
+      pl.z -= sh[1] * Math.cos(sh[0] * Math.PI / 180);
+    }
     const rid = ON_RIVER[pl.id];
     if (!rid || !catalog.heroFor[pl.id]) continue;
     let best = null;
