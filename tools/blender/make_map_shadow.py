@@ -473,8 +473,8 @@ def tower(b, cx, cz, r, y0, y1, mat, n=8, taper=0.85, roof=None, roof_h=0.0, cro
                   lean=(rr * 0.25 * math.cos(a), rr * 0.25 * math.sin(a)))
 
 
-def ruin_block(b, cx, cz, w, d, h, mat, rng, yaw=0.0, thick=None, shade=1.0, rubble=True):
-    """Roofless broken building: four broken walls."""
+def ruin_block(b, cx, cz, w, d, h, mat, rng, yaw=0.0, thick=None, shade=1.0, rubble=True, y=0.0):
+    """Roofless broken building: four broken walls (standing on ground at height y)."""
     th = thick or max(1.0, min(w, d) * 0.08)
     cy, sy = math.cos(yaw), math.sin(yaw)
 
@@ -486,10 +486,10 @@ def ruin_block(b, cx, cz, w, d, h, mat, rng, yaw=0.0, thick=None, shade=1.0, rub
     def hf(s, x, z):
         v = 0.55 + 0.45 * math.sin(s * 19 + phase) * math.cos(s * 7 + phase)
         v += rng.uniform(-0.2, 0.2)
-        return max(0.6, h * min(max(v, 0.1), 1.0))
-    A.ring_wall(b, poly, th, FOUND * 0.3, hf, mat, seg=max(w, d) / 5, shade=shade)
+        return y + max(0.6, h * min(max(v, 0.1), 1.0))
+    A.ring_wall(b, poly, th, y + FOUND * 0.3, hf, mat, seg=max(w, d) / 5, shade=shade)
     if rubble:
-        b.rubble(cx, cz, max(w, d) * 0.5, 4, 0.0, mat, (th * 0.8, th * 2.2), shade * 0.8)
+        b.rubble(cx, cz, max(w, d) * 0.5, 4, y, mat, (th * 0.8, th * 2.2), shade * 0.8)
 
 
 def ship(b, x, z, yaw, L, hull, sail, shade=1.0):
@@ -1348,16 +1348,35 @@ def fornost(M):
     def down(r, a):
         x, z = r * math.cos(a), r * math.sin(a)
         lobes = 1 + 0.14 * math.sin(3 * a + 0.7) + 0.07 * math.sin(7 * a + 2.1)
-        return 70 * (1 - smooth(110, 430 * lobes / 1.14, r)) + 5 * nz(x, z, 0.02, 91.0) + 2.5 * nz(x, z, 0.06, 92.0)
+        return (70 * (1 - smooth(110, 430 * lobes / 1.14, r))
+                + (5 * nz(x, z, 0.02, 91.0) + 2.5 * nz(x, z, 0.06, 92.0)) * (1 - smooth(300, 425, r)))   # no lip at the rim
     polar_field(b, 0, 0, [0, 30, 60, 90, 120] + list(range(140, 431, 16)), 96, down,
-                lambda c, n: "grass_heath", shade_fn=lambda c, n: 0.6 + 0.4 * n.y, centre_h=70)
-    A.ring_wall(b, ngon(0, 0, 150, 20, 0.0), 8, 40, lambda s, x, z: 66 + max(1.5, rng.uniform(0, 16) * abs(math.sin(s * 9))),
-                "ruin_stone", seg=10)
-    ruin_block(b, 0, 0, 70, 46, 28, "ruin_stone", rng, yaw=0.2)
-    tower(b, 56, -44, 13, 60, 108, "ruin_stone", n=10, taper=0.95)
+                lambda c, n: "map_grass", shade_fn=lambda c, n: 0.78 + 0.22 * n.y, centre_h=70)   # the map's own grass
+    hill = lambda x, z: down(math.hypot(x, z), math.atan2(z, x))
+    # Fornost Erain, Norbury of the Kings, long a ruin (FR I-11, App. A): the broken ring wall with its gate
+    # toward the road from the south (+Z), tower stumps along it, the kings' hall on the crown, the houses
+    # of the city roofless within.
+    ring = ngon(0, 0, 150, 20, 0.0)
+    A.ring_wall(b, ring, 8, 40, lambda s, x, z: 41.0 if abs(x) < 15 and z > 0
+                else 66 + max(1.5, rng.uniform(0, 16) * abs(math.sin(s * 9))), "ruin_stone", seg=10)
+    for sx in (-1, 1):
+        tower(b, sx * 20, 149, 10, 58, 58 + (30 if sx < 0 else 19), "ruin_stone", n=10, taper=0.95)
+    for k, (x, z) in enumerate(ring):
+        if k % 4 == 1:
+            tower(b, x, z, 9, 58, 58 + rng.uniform(10, 26), "ruin_stone", n=8, taper=0.95)
+    ruin_block(b, 0, -10, 70, 46, 30, "ruin_stone", rng, yaw=0.2, y=hill(0, -10) - 3)
+    tower(b, 56, -54, 13, 60, 108, "ruin_stone", n=10, taper=0.95)
     tower(b, -70, 60, 11, 60, 86, "ruin_stone", n=10, taper=0.95)
-    for k in range(6):
-        ruin_block(b, rng.uniform(-110, 110), rng.uniform(-110, 110), 22, 16, 10, "ruin_stone", rng, yaw=rng.random())
+    placed = [(0, -10, 48)]
+    for k in range(60):
+        x, z = rng.uniform(-125, 125), rng.uniform(-125, 125)
+        w, d = rng.uniform(14, 26), rng.uniform(11, 18)
+        if math.hypot(x, z) > 128 or any(math.hypot(x - px, z - pz) < pr + max(w, d) * 0.6 for px, pz, pr in placed):
+            continue
+        if abs(x) < 12 and z > 40:
+            continue                                                       # the way up from the gate
+        placed.append((x, z, max(w, d) * 0.6))
+        ruin_block(b, x, z, w, d, rng.uniform(5, 12), "ruin_stone", rng, yaw=rng.uniform(-0.3, 0.5), y=hill(x, z) - 2)
     return b, [860, 860], 108
 
 

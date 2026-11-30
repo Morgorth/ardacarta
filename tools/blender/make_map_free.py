@@ -3178,29 +3178,43 @@ def henneth_annun():
 
     def raw(x, z):
         # a wooded hill whose face is steep only over the cave; its sides and back fall away gently
-        behind = smooth(CZ + 6, CZ - 46, z) * (1 - smooth(60, 165, abs(x))) * smooth(-E + 10, -E + 120, z)
+        ax = abs(x)                                              # the cliff only over the cave; gentle wooded sides
+        behind = smooth(CZ + 6 + 0.15 * ax, CZ - 30 - 0.9 * ax, z) * (1 - smooth(60, 165, ax)) * smooth(-E + 10, -E + 120, z)
         y = 3 + 66 * behind + 14 * fbm(x, z, 60, 3, 2.0) * behind + 2 * fbm(x, z, 40, 3, 3.0)
         d = abs(x - sx(z))
         y -= 8 * (1 - smooth(5, 13, d)) * smooth(CZ - 8, CZ - 30, z)             # the stream's bed above
-        y -= 3 * (1 - smooth(6, 15, d)) * smooth(CZ + 24, CZ + 60, z)            # and below
-        y -= 5 * (1 - smooth(12, 24, math.hypot(x, z - (CZ + 24))))              # the basin
+        y -= 0.8 * (1 - smooth(6, 18, d)) * smooth(CZ + 24, CZ + 60, z)          # and below (shallow: its banks
+        y -= 1.6 * (1 - smooth(12, 30, math.hypot(x, z - (CZ + 24))))            # stay flat, the map's ground) the basin
         return y
     ground = faded(raw, -E, E, -E, E, 34)
 
     def paint(x, z, y, n):
         v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
         if n.y < 0.72:
-            return ROCKP, mul((0.62, 0.6, 0.56), (0.62 + 0.38 * n.y) * v)
+            return ROCKP, mul((0.5, 0.46, 0.4), (0.62 + 0.38 * n.y) * v)
         return GRASSP, mul((0.74, 0.86, 0.58), v)
     field(b, -E, E, -E, E, 52, 52, ground, paint, jitter=0.2)
     gy = ground(0, CZ + 14) + LIFT
     obox(b, Frame(0, gy - 2, CZ - 2, 0), -17, 17, 0, 24, -8, 2, PAINT, (0.05, 0.05, 0.06))   # the cave mouth
     top = ground(0, CZ - 12) + LIFT
-    fall(b, (0, top, CZ - 4), ground(0, CZ + 24) + LIFT, 28, (0, 1), col=(0.8, 0.88, 0.92))
+    # the thin curtain of falling water: strands with the dark cave showing between them (the Window)
+    bot = ground(0, CZ + 20) + LIFT
+    u = -15.0
+    while u < 15.0:
+        w = rng.uniform(0.7, 2.8) * (1 - 0.5 * smooth(9, 15, abs(u)))        # thinner strands toward the edges
+        col = mul((0.76, 0.85, 0.9), rng.uniform(0.92, 1.1))
+        t0 = rng.uniform(0, 4) * smooth(6, 14, abs(u))                       # the lip is uneven
+        pts = []
+        for m_ in range(4):
+            tt = m_ / 3
+            pts.append((u * (1 + 0.15 * tt), top - t0 + (bot - top + t0) * tt, CZ - 3 + 2 + 7 * tt * (1 - tt) + 3 * tt))
+        u += w + rng.uniform(0.6, 2.4)
+        for (ux, uy, uz), (vx, vy, vz) in zip(pts[:-1], pts[1:]):
+            b.face([(ux - w / 2, uy, uz), (ux + w / 2, uy, uz), (vx + w / 2, vy, vz), (vx - w / 2, vy, vz)], PAINT, col, d=(0, 0, 1))
     wy = ground(0, CZ + 24) + LIFT + 1.2
     b.face([(x, wy, z) for x, z in circle(0, CZ + 24, 17, 16)], PAINT, WATER, d=(0, 1, 0))
-    ribbon(b, [(sx(z), z) for z in range(int(CZ + 40), int(E) - 12, 12)], 8, ground, PAINT, WATER)
-    ribbon(b, [(sx(z), z) for z in range(-int(E) + 12, int(CZ - 8), 12)], 6, ground, PAINT, WATER)
+    ribbon(b, [(sx(z), z) for z in range(int(CZ + 40), int(E) - 12, 12)], 6, ground, PAINT, WATER, lift=1.6, step=4)
+    ribbon(b, [(sx(z), z) for z in range(-int(E) + 12, int(CZ - 8), 12)], 5, ground, PAINT, WATER, lift=1.6, step=4)
     for _ in range(400):
         x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
         if abs(x - sx(z)) < 16 or (abs(x) < 40 and CZ - 30 < z < CZ + 50):

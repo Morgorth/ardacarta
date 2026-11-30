@@ -30,7 +30,7 @@ const LAKE_CUT_BELOW_Z = 70.0;
 // Lawn height (model metres) below which a piece's flat grass gives way to the map (default 12).
 const LAWN_Y = { "place/fords-of-isen": 3.2, "place/ford-of-bruinen": 3.6, "place/caras-galadhon": 54, "place/minas-morgul": 64, "place/rauros": 95, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8, "place/rivendell": 6 };
 // Grass and heath tinted toward the land around a piece (Fornost stands on the green North Downs).
-const TINT = { "place/fornost": [0.86, 1.08, 0.74], "place/east-gate": [0.86, 0.9, 0.78] };
+const TINT = { "place/east-gate": [0.86, 0.9, 0.78] };
 // Pieces whose flat low ground of every material gives way (a shelf or plinth the map's land should
 // carry instead): Minas Morgul's dark rock disc.
 const GROUND_ALL = new Set(["place/minas-morgul", "place/isenmouthe"]);
@@ -58,6 +58,7 @@ const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras"
   "place/bucklebury-ferry": 184, "place/old-ford": 183, "place/forsaken-inn": 180,
   "place/back-door": 270, "place/greenfields": 180, "place/isenmouthe": 0,
   "place/pelargir": 92,   // the quays along the Anduin, below the Sirith's mouth (RotK V-9)
+  "place/fornost": 180,   // its gate toward the road from the south
   "place/elvenking-halls": 0 };   // the gates look north across the Forest River (Hobbit ch. 9)
 
 /**
