@@ -989,8 +989,13 @@ def morannon(M):
 def dol_guldur(M):
     b = A.Builder(206)
     rng = random.Random(206)
-    polar_field(b, 0, 0, [0, 160, 210, 270, 340, 410, 470], 48,
-                lambda r, a: 110 * (1 - smooth(150, 470, r)) + 12 * nz(math.cos(a) * r, math.sin(a) * r, 0.02, 13.0) * min(r / 150, 1) * (1 - smooth(400, 470, r)),
+    # Amon Lanc, a bare stony hill: uneven spurs and gullies, fine rings so the faces don't step.
+    def lanc(r, a):
+        x, z = math.cos(a) * r, math.sin(a) * r
+        spurs = 1 + 0.12 * math.sin(4 * a + 0.9) + 0.07 * math.sin(11 * a + 2.3)
+        rough = 12 * nz(x, z, 0.02, 13.0) + 6 * nz(x, z, 0.07, 14.0)
+        return 110 * (1 - smooth(150, 470, r) ** (0.9 / spurs)) + rough * min(r / 150, 1) * (1 - smooth(400, 470, r))
+    polar_field(b, 0, 0, [0, 40, 80, 120, 150] + list(range(168, 471, 18)), 96, lanc,
                 lambda c, n: "ash_rock", shade_fn=lambda c, n: 0.4 + 0.6 * max(n.y, 0), centre_h=110)
     Y = 108
     poly = ngon(0, 0, 150, 8, 0.4, jitter=0.07, rng=rng)
@@ -1236,13 +1241,21 @@ def weathertop(M):
     b = A.Builder(213)
     rng = random.Random(213)
 
+    # FR I-11: the southern end of the Weather Hills, a little higher than the rest, its top a
+    # flattened crown. Not a cone: spurs and gullies down its flanks, and a high shoulder running
+    # north (-Z) toward the rest of the hills. Fine rings, so the flat-shaded faces don't step.
     def hill(r, a):
         x, z = r * math.cos(a), r * math.sin(a)
-        n = 14 * nz(x, z, 0.008, 71.0) + 5 * nz(x, z, 0.03, 72.0)
+        n = 14 * nz(x, z, 0.008, 71.0) + 5 * nz(x, z, 0.03, 72.0) + 7 * nz(x, z, 0.06, 73.0)
         if r < 70:
             return 300 + n * 0.2
-        return max(0.0, 300 * (1 - smooth(70, 610, r) ** 0.85) + n * (1 - smooth(500, 610, r)))
-    polar_field(b, 0, 0, [0, 40, 70, 110, 170, 250, 340, 440, 540, 610], 56, hill,
+        north = max(0.0, -math.sin(a)) ** 2                       # the shoulder toward the Weather Hills
+        spurs = 1 + 0.10 * math.sin(5 * a + 1.3) + 0.06 * math.sin(9 * a + 0.4) + 0.04 * math.sin(14 * a + 2.0)
+        prof = 1 - smooth(70, 610, r) ** (0.85 - 0.45 * north)
+        flank = 300 * prof * (spurs if r > 110 else 1 + (spurs - 1) * smooth(70, 110, r))
+        return max(0.0, flank + n * (1 - smooth(500, 610, r)))
+    radii = [0, 20, 40, 55, 70] + list(range(90, 611, 20))
+    polar_field(b, 0, 0, radii, 112, hill,
                 lambda c, n: "mountain_rock" if n.y < 0.72 else "grass_heath", shade_fn=lambda c, n: 0.55 + 0.45 * n.y,
                 centre_h=300)
     A.ring_wall(b, ngon(0, 0, 50, 22, 0.1), 7, 294, lambda s, x, z: 296 + max(1.5, 12 * abs(math.sin(s * 17)) + rng.uniform(-2, 3)),
@@ -1320,8 +1333,12 @@ def annuminas(M):
 def fornost(M):
     b = A.Builder(216)
     rng = random.Random(216)
-    polar_field(b, 0, 0, [0, 120, 200, 280, 360, 430], 40,
-                lambda r, a: 70 * (1 - smooth(110, 430, r)) + 4 * nz(r * math.cos(a), r * math.sin(a), 0.02, 91.0),
+    # The hill of Fornost at the southern end of the North Downs: a broad, uneven down, not a dome.
+    def down(r, a):
+        x, z = r * math.cos(a), r * math.sin(a)
+        lobes = 1 + 0.14 * math.sin(3 * a + 0.7) + 0.07 * math.sin(7 * a + 2.1)
+        return 70 * (1 - smooth(110, 430 * lobes / 1.14, r)) + 5 * nz(x, z, 0.02, 91.0) + 2.5 * nz(x, z, 0.06, 92.0)
+    polar_field(b, 0, 0, [0, 30, 60, 90, 120] + list(range(140, 431, 16)), 96, down,
                 lambda c, n: "grass_heath", shade_fn=lambda c, n: 0.6 + 0.4 * n.y, centre_h=70)
     A.ring_wall(b, ngon(0, 0, 150, 20, 0.0), 8, 40, lambda s, x, z: 66 + max(1.5, rng.uniform(0, 16) * abs(math.sin(s * 9))),
                 "ruin_stone", seg=10)

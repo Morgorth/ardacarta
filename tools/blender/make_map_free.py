@@ -1153,6 +1153,9 @@ def fall(b, top, bottom, width, out, col=(0.9, 0.95, 1.0), foam=(1.0, 1.0, 1.0))
     b.face([(x, bottom + 0.6, z) for x, z in circle(px, pz, width * 0.9, 10)], PAINT, foam, d=(0, 1, 0))
 
 
+CLIFF_BLOCKS = False
+
+
 def rivendell():
     """FR II-1, Hobbit ch. 3: Elrond's house, the Last Homely House, in a deep hidden valley
     above the Bruinen: halls and porches on terraces stepping down to the river, a high garden
@@ -1213,10 +1216,13 @@ def rivendell():
 
     def xe(z):
         return 186 + 6 * math.sin(z / 29) + 4 * math.sin(z / 11)
-    zs = list(range(-244, 250, 34))
-    cliff([(xw(z), z) for z in zs], (-56, 0), layers=(0.42, 0.74))
-    cliff([(xe(z), z) for z in zs], (56, 0), layers=(0.5,))
-    cliff([(x, -250 + 6 * math.sin(x / 23)) for x in range(-118, 190, 34)], (0, -56), layers=(0.4, 0.72))
+    # (The layered rock blocks read as pale boxes on the map: the heightfield's own steep rock
+    # faces make the valley walls. Kept for the region scale: CLIFF_BLOCKS = True.)
+    if CLIFF_BLOCKS:
+        zs = list(range(-244, 250, 34))
+        cliff([(xw(z), z) for z in zs], (-56, 0), layers=(0.42, 0.74))
+        cliff([(xe(z), z) for z in zs], (56, 0), layers=(0.5,))
+        cliff([(x, -250 + 6 * math.sin(x / 23)) for x in range(-118, 190, 34)], (0, -56), layers=(0.4, 0.72))
 
     # The falls: from the valley head into the river's pool, from the west wall, and behind the house.
     for (x, z, w, out) in ((xr(-252) + 6, -248, 18, (0, 1)), (max(xw(-122), xw(-102), xw(-136)) + 1, -120, 11, (1, 0)),
@@ -1642,7 +1648,10 @@ def bree():
     rng = b.rng
 
     def raw(x, z):
-        y = 55 * smooth(60, -240, z) + 6 * fbm(x, z, 60, 4, 4.0)
+        # A rounded hill rising to the east (-Z), the town on its western side: an oval that falls
+        # away well inside the plate on every side, so it never ends square.
+        d = math.hypot(x / 215.0, (z + 150) / 185.0)
+        y = 60 * (1 - smooth(0.1, 1.05, d)) ** 1.15 + 6 * fbm(x, z, 60, 4, 4.0) * (1 - smooth(0.9, 1.25, d))
         r = math.hypot(x, z - 10)
         y -= 6 * math.exp(-((r - 232) / 6) ** 2) * (z > -80)        # the dike
         if abs(z - 120) < 8:

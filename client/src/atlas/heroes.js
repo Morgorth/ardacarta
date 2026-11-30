@@ -12,6 +12,7 @@ export const PADDED = new Set([
   "place/barad-dur", "place/rivendell", "place/dale", "place/dale-ruins", "place/ravenhill", "place/erech", "place/dunharrow",
   "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/minas-morgul", "place/morannon",
   "place/carrock", "place/front-porch", "place/elvenking-halls",
+  "place/argonath",   // its own gorge and pedestals in the river, not buried in the Emyn Muil
 ]);
 
 // Heroes that show a gate rather than the whole realm: the model belongs at the gate.
@@ -38,7 +39,7 @@ export async function loadHeroCatalog() {
 
 // Heroes that sit in a hollow of their own (a hidden valley): the pad is sunk by this
 // many scene units, so the model's rim meets the surrounding land.
-const SINK = { "place/rivendell": 2.0, "place/front-gate": 1.6, "place/front-porch": 0.5, "place/helms-deep": 0.6,
+const SINK = { "place/rivendell": 2.9, "place/front-gate": 1.6, "place/front-porch": 0.5, "place/helms-deep": 0.6,
   "place/minas-morgul": 0.6, "place/morannon": 0.8 };
 // Heroes set into a mountainside: only the ground in front of them (towards this compass
 // bearing) is levelled, as a valley-head floor; the mountain behind rises as it is.
@@ -46,12 +47,16 @@ const SINK = { "place/rivendell": 2.0, "place/front-gate": 1.6, "place/front-por
 // How far behind the model's centre the levelled floor reaches (fraction of its radius): just
 // past its cliff face. The Front Porch's face is at its centre line; the Front Gate's lies deeper.
 const BEHIND = { "place/front-porch": 0.08 };
+// Pads of another shape (fractions of the piece's radius): Rivendell's hollow is levelled only on
+// the valley floor, the land climbing back to the rim inside the valley walls, so the walls' outer
+// faces are buried and the house lies in a hidden valley, not on a block.
+const PAD_SHAPE = { "place/rivendell": [0.55, 1.0] };
 const FRONT_ONLY = { "place/front-gate": 180, "place/front-porch": 180, "place/helms-deep": 0, "place/minas-morgul": 270,
   "place/morannon": 0 };   // the Black Gate looks north over the Dagorlad (TT IV-3)
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
 const OWN_RIVER = new Set(["place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
   "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad",
-  "place/rauros"]);   // its gorge gives way to the map below the falls (settlements.js)
+  "place/rauros", "place/carrock", "place/elvenking-halls"]);   // their own water gives way to the map's river (settlements.js)
 
 /** River ribbons are cut where a hero model covers the ground (its own water shows). */
 export function riverCuts(places, catalog) {
@@ -96,7 +101,8 @@ export function heroPads(places, catalog) {
     // A wide shoulder: a short blend cuts a steep, dark ring into hillsides.
     const b = FRONT_ONLY[pl.id], front = b === undefined ? null : [Math.sin(b * Math.PI / 180), -Math.cos(b * Math.PI / 180)];
     // Flat under the whole ground plate (corners included), then a wide shoulder.
-    pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * 1.05, rOut: R * 2.2, sink: SINK[pl.id] || 0, front,
+    const [kIn, kOut] = PAD_SHAPE[pl.id] || [1.05, 2.2];
+    pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * kIn, rOut: R * kOut, sink: SINK[pl.id] || 0, front,
       behind: BEHIND[pl.id] ?? 0.62,
       ground: GRASS.has(pl.id) ? "grass" : null });
   }

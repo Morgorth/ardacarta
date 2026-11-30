@@ -4,7 +4,8 @@ import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { SCALE, HERO_SCALE } from "./heroes.js";
 import { placePriority } from "./heroes.js";
-import { positionGeometry, positionWorld, normalGeometry, texture, vec2, abs, pow, smoothstep, step, mix, float, select } from "three/tsl";
+import { positionGeometry, positionWorld, normalGeometry, texture, attribute, materialColor, materialRoughness, color,
+  uniform, vec2, vec4, abs, pow, smoothstep, step, mix, float, select } from "three/tsl";
 
 // Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
 const SCALE_OVERRIDE = { "place/mount-doom": [0.0016, 0.0075, 0.0016] };
@@ -18,28 +19,45 @@ const NO_MODEL = new Set(["place/erebor", "place/moria"]);
 const LANDFORM = new Set(["place/bree", "place/weathertop", "place/hobbiton", "place/carrock", "place/ravenhill",
   "place/erech", "place/stone-trolls", "place/front-porch", "place/front-gate", "place/elvenking-halls",
   "place/dunharrow", "place/rauros", "place/fornost", "place/helms-deep", "place/amon-hen", "place/caras-galadhon"]);
-const Y_OFFSET = {};
-// Models whose low parts (below this many model metres) give way to the map's own lake.
+// Raised (scene units) where the piece's floor would otherwise sit just under the levelled ground
+// (Isengard's paved ring showed the map's forest through it).
+const Y_OFFSET = { "place/isengard": 0.05 };
+// Pieces whose low parts (below LAKE_CUT_Y model metres) give way to the map's own lake, and whose
+// gorge below the falls (past LAKE_CUT_BELOW_Z) gives way to the map's river.
 const LAKE_CUT = new Set(["place/rauros"]);
 const LAKE_CUT_Y = 52.0;
-const LAWN_CUT_Y = 95.0;
-const LAKE_CUT_BELOW_Z = 70.0;     // model metres downstream of its origin
+const LAKE_CUT_BELOW_Z = 70.0;
+// Lawn height (model metres) below which a piece's flat grass gives way to the map (default 12).
+const LAWN_Y = { "place/rauros": 95, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8, "place/rivendell": 6 };
+// Pieces whose own water always gives way: the map's river runs through them instead.
+const HIDE_WATER = new Set(["place/carrock", "place/elvenking-halls", "place/rivendell"]);
+// Pieces kept only within this radius (model metres) of their centre: the rest (a pool and its banks
+// drawn as a square) is the map's to draw. The Carrock stands alone in the map's Anduin.
+const CORE_ONLY = { "place/carrock": 110 };
 // Which way a hero's front (+Z) faces, as a compass bearing (180 = south).
 const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 180, "place/isengard": 180,
   "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 170, "place/front-gate": 180,
   "place/dale": 180, "place/dale-ruins": 180, "place/ravenhill": 180,
-  "place/osgiliath-ruins": 90, "place/osgiliath": 90, "place/dunharrow": 0, "place/erech": 180,
+  "place/osgiliath-ruins": 180, "place/osgiliath": 180,   // the river along the model's Z: the Anduin flows south here "place/dunharrow": 0, "place/erech": 180,
   "place/cair-andros": 113, "place/rauros": 156, "place/minas-morgul": 270, "place/morannon": 0,
   "place/bree": 270,   // Bree on the western side of its hill (FR I-9)
   "place/front-porch": 180,
+  "place/annuminas": 10, "place/umbar": 28,   // their water side toward the map's lake and sea
   "place/elvenking-halls": 0 };   // the gates look north across the Forest River (Hobbit ch. 9)
 
 /**
  * The model's material, with its ground plate dissolving into the land at the rim (dithered,
  * so no sorting): the square or round plate of every miniature otherwise reads as a tile.
  * Only near ground level (walls and towers at the edge stay whole). `box`: the plate's bounds (model metres).
+ *
+ * For hero pieces (`hero`: { atlas, id }) the miniature also gives way to the map where both draw
+ * the same thing, so a piece stands in the land instead of sitting on a tile:
+ * - its water takes the map's river colour, and vanishes over the map's own lakes and sea;
+ * - its flat, low lawns vanish, showing the map's ground (levelled under padded pieces);
+ * - Rauros (the south end of Nen Hithoel): its low shore inside the map's lake and its gorge
+ *   below the falls give way to the map's lake, land and river.
  */
-function edgeFaded(src, box, lakeAtlas = null) {
+function edgeFaded(src, box, hero = null) {
   const m = new THREE.MeshStandardNodeMaterial();
   for (const k of ["name", "map", "vertexColors", "roughness", "metalness", "roughnessMap", "metalnessMap", "normalMap",
     "normalScale", "emissiveMap", "emissiveIntensity", "aoMap", "side", "alphaTest"]) {
@@ -47,28 +65,45 @@ function edgeFaded(src, box, lakeAtlas = null) {
   }
   m.color.copy(src.color);
   if (src.emissive) m.emissive.copy(src.emissive);
+  // Everything that differs between pieces is a uniform, not a constant: pieces then share their
+  // compiled shaders (dozens of distinct programs made the map take twice as long to open).
   const g = positionGeometry.toVarying();          // instancing rewrites positionLocal: use the raw geometry
   // Each side has its own extent: plates need not be centred on the model's origin.
-  const hx = select(g.x.greaterThan(0), float(box.max.x), float(-box.min.x));
-  const hz = select(g.z.greaterThan(0), float(box.max.z), float(-box.min.z));
+  const hx = select(g.x.greaterThan(0), uniform(box.max.x), uniform(-box.min.x));
+  const hz = select(g.z.greaterThan(0), uniform(box.max.z), uniform(-box.min.z));
   const e = pow(pow(abs(g.x).div(hx), 4).add(pow(abs(g.z).div(hz), 4)), 0.25);   // 1 at a square or round rim
   const nearGround = float(1).sub(step(30.0, g.y));   // raised banks and plates too; tall walls stand above
   let op = mix(float(1), smoothstep(1.0, 0.9, e), nearGround);
-  if (lakeAtlas) {
-    // A model that carries the end of a lake the map also draws (Rauros: the south of Nen Hithoel):
-    // its own low water and shore give way to the map's lake, so the lake is one water, not two.
-    const uv = positionWorld.xz.div(vec2(lakeAtlas.sizeX, lakeAtlas.sizeZ)).add(0.5);
-    const coast = texture(lakeAtlas.sdfTex, uv).r.mul(255).sub(128).div(4);
-    const inLake = float(1).sub(smoothstep(-0.6, 0.2, coast));
-    op = op.mul(float(1).sub(inLake.mul(float(1).sub(step(LAKE_CUT_Y, g.y)))));
-    // ...and its flat low lawns give way to the map's own ground (hills, rock and falls stay).
-    if (src.name === "free_grass") {
-      const ny = normalGeometry.toVarying().y;
-      const flatOrSkirt = step(0.93, ny).add(float(1).sub(step(0.35, ny)));        // lawns, and the plates' edges
-      op = op.mul(float(1).sub(flatOrSkirt.min(1).mul(float(1).sub(step(LAWN_CUT_Y, g.y)))));
-    }
-    // Below the foot of the falls the map's own river and land take over (no gorge walls left standing).
-    op = op.mul(float(1).sub(step(LAKE_CUT_BELOW_Z, g.z)));
+  if (hero && src.vertexColors) {
+    const { atlas, id } = hero;
+    const uv = positionWorld.xz.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
+    const coast = texture(atlas.sdfTex, uv).r.mul(255).sub(128).div(4);
+    const mapWater = float(1).sub(smoothstep(-0.6, 0.2, coast));                // the map's lake or sea here
+    const ny = normalGeometry.toVarying().y;
+    const vc = attribute("color", "vec3");
+    // Water: a material of its own (the Shadow's pieces), or paint in a blue vertex colour, lying flat.
+    const blue = step(0.15, vc.z.sub(vc.x)).mul(step(vc.y.sub(0.02), vc.z)).mul(step(0.9, ny));
+    const water = uniform(/water/.test(src.name) ? 1 : 0).max(blue.mul(uniform(/paint/.test(src.name) ? 1 : 0)));
+    const wcol = mix(color(0x1d4f5f), color(0x2f6a72), 0.45).div(vc.max(0.05));     // vertex colours multiply in later
+    // Pale rock reads as ice under the haze: a darker, warmer stone (the map's own rock is darker still).
+    const base = /rock_pale/.test(src.name) ? materialColor.mul(vec4(0.6, 0.58, 0.54, 1)) : materialColor;
+    m.colorNode = mix(base, vec4(wcol, 1), water);
+    m.roughnessNode = mix(materialRoughness, float(0.22), water);
+    op = op.mul(float(1).sub(water.mul(mapWater.max(uniform(HIDE_WATER.has(id) ? 1 : 0)))));
+    // A river drawn straight across the piece fades out well before the plate's edge, handing over to the map's river.
+    op = op.mul(mix(float(1), smoothstep(1.0, 0.6, e), water));
+    // Lawns: flat (and the plates' upright edges), below the piece's lawn height.
+    const flatOrSkirt = step(0.93, ny).add(float(1).sub(step(0.35, ny))).min(1);
+    const lawn = flatOrSkirt.mul(float(1).sub(step(uniform(LAWN_Y[id] ?? 12.0), g.y))).mul(uniform(/grass|turf/.test(src.name) || HIDE_WATER.has(id) ? 1 : 0));   // (all ground, where the river runs through)
+    // Pieces kept only near their centre; Rauros's low shore in the map's lake and its gorge below the falls.
+    const outside = step(uniform(CORE_ONLY[id] ?? 1e6), g.xz.length());
+    const lakeCut = mapWater.mul(float(1).sub(step(LAKE_CUT_Y, g.y))).add(step(LAKE_CUT_BELOW_Z, g.z)).min(1)
+      .mul(uniform(LAKE_CUT.has(id) ? 1 : 0));
+    // The plate's edges hanging down into the map's lake or sea (a ruin on a shore).
+    const wetSkirt = float(1).sub(step(0.35, ny)).mul(float(1).sub(step(2.0, g.y))).mul(mapWater);
+    op = op.mul(float(1).sub(lawn.add(outside).add(lakeCut).add(wetSkirt).min(1)));
+    // Grass and turf (a hill cut off square by its plate) fade out over a wider rim than the rest.
+    op = op.mul(mix(float(1), smoothstep(1.0, 0.72, e), uniform(/grass|turf/.test(src.name) ? 1 : 0).mul(float(1).sub(step(60.0, g.y)))));
   }
   m.opacityNode = op;
   m.alphaHash = true;
@@ -130,7 +165,7 @@ export async function buildSettlements(atlas, catalog) {
     });
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
-      const im = new THREE.InstancedMesh(o.geometry, fade ? edgeFaded(o.material, bb, LAKE_CUT.has(list[0].id) ? atlas : null) : o.material, list.length);
+      const im = new THREE.InstancedMesh(o.geometry, fade ? edgeFaded(o.material, bb, hero ? { atlas, id: list[0].id } : null) : o.material, list.length);
       const items = [];
       list.forEach((pl, k) => {
         const bearing = FACING[pl.id] ?? ((pl.x * 7.3 + pl.z * 3.1) % 360);
