@@ -1225,19 +1225,17 @@ def argonath(M):
     obox(b, (0, -0.6, 0), (230, 1.2, 560), "water", 1.0)                     # the Anduin through the gate
     for side in (-1, 1):                                                   # cliffs of the gorge, melting outward
         cx = side * 210
-        xs = lin(cx - 90, cx + 90, 8)
-        zs = lin(-280, 280, 14)
-
-        xs = lin(cx - 90, cx + 90, 14)
-        zs = lin(-280, 280, 26)
+        xs = lin(cx - 90, cx + 90, 30)                                     # fine cells: sheer, ribbed cliffs, not blobs
+        zs = lin(-280, 280, 56)
 
         def h(x, z, side=side, cx=cx):
             edge = smooth(0, 22, (x - (cx - side * 90)) * side)                # sheer toward the river
             fade = 1 - smooth(30, 90, abs(x - cx)) if side * (x - cx) > 0 else 1.0
             fz = 1 - smooth(190, 280, abs(z))
             crag = 0.55 + 0.7 * (1 - abs(nz(x, z, 0.014, 61.0 + side))) ** 2 + 0.15 * nz(x, z, 0.05, 63.0 + side)
+            crag += 0.08 * math.sin(z * 0.11 + 2 * nz(x, z, 0.02, 64.0 + side))          # vertical ribs down the faces
             return max(0.0, 80 * crag * edge * fade * fz - 3)
-        field(b, xs, zs, h, lambda c, n: "mountain_rock", shade_fn=lambda c, n: 0.38 + 0.62 * max(n.y, 0))
+        field(b, xs, zs, h, lambda c, n: "mountain_rock", shade_fn=lambda c, n: 0.55 + 0.45 * max(n.y, 0))
     for side in (-1, 1):                                                   # pedestals founded in the deep water
         cx = side * 88
         pts = ngon(cx, 0, 30, 12, 0.2, jitter=0.12, rng=rng)
