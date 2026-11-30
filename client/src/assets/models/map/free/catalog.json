@@ -174,11 +174,11 @@
   "kind": "hall",
   "hero_for": "place/beorns-hall",
   "size_m": [
-   282,
-   284
+   291,
+   293
   ],
-  "height_m": 22.9,
-  "tris": 2944,
+  "height_m": 30.6,
+  "tris": 3056,
   "notes": "Hobbit ch. 7: a long low wooden house with thatched barns and sheds, many straw bee-hives, gardens, a thorn hedge and a ring of oaks. Original design."
  },
  {

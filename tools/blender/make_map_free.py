@@ -1990,19 +1990,20 @@ def beorns_hall():
         v = 0.92 + 0.1 * fbm(x, z, 30)
         return TURF, (v, v * 1.04, v * 0.9)
     radial(b, 0, 0, 150, 8, 40, ground, paint)
-    ring_wall(b, 0, 0, 120, -math.pi, math.pi, -1, 5, 5, TURF, (0.42, 0.55, 0.3), seg=12, gaps=[(0.0, 6)])
+    # (drawn larger than life inside its hedge, so the hall reads on the map)
+    ring_wall(b, 0, 0, 120, -math.pi, math.pi, -1, 9, 7, TURF, (0.42, 0.55, 0.3), seg=12, gaps=[(0.0, 8)])
     for k in range(26):
         th = math.tau * k / 26
-        x, z = P(th, 134)
-        tree(b, x, ground(x, z), z, rng.uniform(18, 24), rng.uniform(7, 9), rng.choice(GREENS[:3]))
-    f = Frame(-20, 0, 0, 0)
-    gable(b, f, 14, 46, 5, 45, TIMBER, THATCH, (0.75, 0.6, 0.45), (0.92, 0.85, 0.7))
-    gable(b, Frame(-20, 0, 26, 0), 10, 6, 4, 45, TIMBER, THATCH, (0.75, 0.6, 0.45), (0.92, 0.85, 0.7))
-    for x, z, yaw, wd, dp in ((30, 40, 0.3, 10, 18), (50, -60, -0.2, 9, 14), (-70, -50, 1.4, 8, 16), (-60, 50, 1.6, 8, 12)):
-        gable(b, Frame(x, 0, z, yaw), wd, dp, 4, 48, TIMBER, THATCH, (0.72, 0.58, 0.44), (0.9, 0.82, 0.66))
-    for k in range(24):                                                # straw bee-hives
-        x, z = 60 + (k % 6) * 6, -10 + (k // 6) * 6
-        ico(b, (x, 0.9, z), 1.5, THATCH, (0.95, 0.85, 0.62), squash=(1, 1.1, 1), jitter=0.04)
+        x, z = P(th, 136)
+        tree(b, x, ground(x, z), z, rng.uniform(24, 32), rng.uniform(9, 12), rng.choice(GREENS[:3]))
+    f = Frame(-24, 0, -4, 0)
+    gable(b, f, 28, 80, 9, 48, TIMBER, THATCH, (0.75, 0.6, 0.45), (0.92, 0.85, 0.7))           # the long low hall
+    gable(b, Frame(-24, 0, 42, 0), 16, 10, 7, 45, TIMBER, THATCH, (0.75, 0.6, 0.45), (0.92, 0.85, 0.7))
+    for x, z, yaw, wd, dp in ((36, 46, 0.3, 16, 28), (56, -66, -0.2, 14, 22), (-78, -56, 1.4, 13, 24), (-70, 58, 1.6, 13, 20)):
+        gable(b, Frame(x, 0, z, yaw), wd, dp, 6, 48, TIMBER, THATCH, (0.72, 0.58, 0.44), (0.9, 0.82, 0.66))
+    for k in range(30):                                                # straw bee-hives
+        x, z = 56 + (k % 6) * 8, -20 + (k // 6) * 8
+        ico(b, (x, 1.6, z), 2.6, THATCH, (0.95, 0.85, 0.62), squash=(1, 1.15, 1), jitter=0.04)
     return b, (300, 300), 30
 
 

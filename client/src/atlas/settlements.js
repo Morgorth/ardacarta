@@ -107,7 +107,8 @@ function edgeFaded(src, box, hero = null) {
     // A river drawn straight across the piece fades out well before the plate's edge, handing over to the map's river.
     op = op.mul(mix(float(1), smoothstep(1.0, 0.6, e), water));
     // Lawns: flat (and the plates' upright edges), below the piece's lawn height.
-    const flatOrSkirt = step(0.93, ny).add(float(1).sub(step(0.35, ny))).min(1);
+    // (upright faces only at the piece's outer rim, where a plate's skirt hangs: hedges and green walls inside stay)
+    const flatOrSkirt = step(0.93, ny).add(float(1).sub(step(0.35, ny)).mul(smoothstep(0.86, 0.96, e))).min(1);
     const lawn = flatOrSkirt.max(uniform(GROUND_ALL.has(id) ? 1 : 0)).mul(float(1).sub(step(uniform(LAWN_Y[id] ?? 12.0), g.y))).mul(uniform(/grass|turf|ash/.test(src.name) || ((HIDE_WATER.has(id) || GROUND_ALL.has(id)) && !/stone|white|slate|timber|thatch|roof/.test(src.name)) ? 1 : 0));   // (all ground, where the river runs through)
     // Pieces kept only near their centre; Rauros's low shore in the map's lake and its gorge below the falls.
     const outside = step(uniform(CORE_ONLY[id] ?? 1e6), g.xz.length());
