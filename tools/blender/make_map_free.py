@@ -4236,6 +4236,108 @@ def crickhollow():
     return b, (160, 160), 20
 
 
+def _fdisc(b, f, u, v, w, r, col, n=12, mat=None):
+    """A round door or window on a frame's front (+w) face."""
+    b.face([f(u + r * math.cos(a), v + r * math.sin(a), w) for a in [math.tau * k / n for k in range(n)]],
+           mat if mat is not None else PAINT, col, d=f(0, 0, 1) - f(0, 0, 0))
+
+
+def bywater():
+    """FR I-1, I-2 and RotK VI-8: Bywater, the village on the Water a little east of Hobbiton - the Pool of
+    Bywater where the Water widens, the Green Dragon inn by the road with its painted sign, hobbit houses
+    along the lane and holes in the bank behind, gardens and hedges, fields about. The Pool lies on the map's
+    own river (+Z); the road runs along X toward Hobbiton. Original design."""
+    b = B(762)
+    rng = b.rng
+    E = 150.0
+    CREAM = (0.9, 0.86, 0.76)
+    WOOD = (0.42, 0.3, 0.2)
+    DOORS = [(0.16, 0.36, 0.18), (0.55, 0.2, 0.15), (0.75, 0.6, 0.2), (0.2, 0.3, 0.55)]
+
+    def raw(x, z):
+        # level fields by the Water, a bank rising to the south where the holes are dug
+        return 2 + 1.0 * fbm(x, z, 60, 3, 2.0) + 16 * smooth(-50, -125, z) * (1 - smooth(110, 148, abs(x)))
+    ground = faded(raw, -E, E, -E, E, 26)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.12 * fbm(x, z, 30, 3, 4.0)
+        return GRASSP, mul((0.8, 0.9, 0.62), v)
+    field(b, -E, E, -E, E, 44, 44, ground, paint)
+    # the Pool of Bywater: the Water widening, laid on the map's own river
+    pool = [(76 * math.cos(a) * (1 + 0.08 * math.sin(3 * a)), 88 + 34 * math.sin(a) * (1 + 0.1 * math.cos(2 * a)))
+            for a in [math.tau * k / 24 for k in range(24)]]
+    b.face([(x, 1.1, z) for x, z in pool], PAINT, (0.3, 0.52, 0.66), d=(0, 1, 0))
+    for k in range(5):                                                                    # reeds along its edge
+        a = rng.uniform(0, math.tau)
+        x, z = 80 * math.cos(a), 88 + 38 * math.sin(a)
+        for _ in range(6):
+            beam(b, (x + rng.uniform(-3, 3), 1.2, z + rng.uniform(-3, 3)), (x + rng.uniform(-3, 3), 5.5, z + rng.uniform(-3, 3)),
+                 0.3, PAINT, (0.5, 0.56, 0.3))
+    # the road through the village, toward Hobbiton (-X) and on east (+X)
+    road = [(-148, 30), (-90, 22), (-30, 18), (30, 21), (90, 28), (148, 32)]
+    ribbon(b, road, 7, ground, PAINT, (0.78, 0.7, 0.54), step=5)
+
+    def road_z(x):
+        for (ax, az), (cx_, cz_) in zip(road[:-1], road[1:]):
+            if ax <= x <= cx_:
+                return az + (cz_ - az) * (x - ax) / (cx_ - ax)
+        return road[-1][1]
+    # the Green Dragon: a long inn with a thatched roof, round windows, a round door to the road, its sign
+    iy = ground(-14, 0) + LIFT
+    f = Frame(-14, iy, 0, 0)
+    gable(b, Frame(-14, iy, 0, math.pi / 2), 18, 34, 10, 40, PAINT, THATCH, CREAM, (0.9, 0.78, 0.55))
+    _fdisc(b, f, 0, 3.6, 9.06, 3.4, WOOD)
+    _fdisc(b, f, 0, 3.6, 9.12, 2.9, (0.16, 0.36, 0.18))
+    for u in (-12.5, -7.5, 7.5, 12.5):
+        _fdisc(b, f, u, 5.2, 9.06, 1.7, WOOD, n=10)
+        _fdisc(b, f, u, 5.2, 9.12, 1.25, (0.95, 0.78, 0.4), n=10)
+    for sx in (-1, 1):                                                                    # chimneys
+        obox(b, Frame(-14 + sx * 12, iy, 0, 0), -1.4, 1.4, 12, 21, -1.4, 1.4, PAINT, (0.6, 0.5, 0.42))
+    sx_, sz_ = 6.0, road_z(6.0) - 6.5                                                     # the sign by the road
+    sy_ = ground(sx_, sz_) + LIFT
+    beam(b, (sx_, sy_, sz_), (sx_, sy_ + 14, sz_), 0.5, TIMBER, WOOD)
+    sf = Frame(sx_ + 4.6, sy_ + 8, sz_, 0)
+    obox(b, sf, -4.2, 4.2, 0, 5.6, -0.15, 0.15, PAINT, CREAM)
+    for poly in ([(-3.0, 2.0), (1.6, 2.2), (2.4, 3.0), (-2.2, 3.1)],                      # the green dragon: body,
+                 [(1.6, 2.4), (2.6, 4.2), (3.4, 4.6), (3.6, 4.0), (2.6, 3.6), (2.3, 2.6)],  # neck and head,
+                 [(-1.4, 3.0), (0.6, 3.0), (-0.6, 5.0)],                                  # wing,
+                 [(-2.8, 2.2), (-2.4, 2.8), (-3.9, 3.6), (-3.8, 3.1)]):                   # tail
+        for side in (1, -1):
+            b.face([sf(u if side > 0 else -u, v, side * 0.17) for u, v in poly], PAINT, (0.16, 0.42, 0.2), d=sf(0, 0, side) - sf(0, 0, 0))
+    # hobbit houses along the lane, their round doors to the road
+    xs = [-128, -104, -80, -56, 30, 54, 78, 102, 126]
+    for k, x in enumerate(xs):
+        for side in (-1, 1):
+            if rng.random() < 0.3:
+                continue
+            z = road_z(x) + side * rng.uniform(17, 24)
+            if side > 0 and z > 46:
+                z = 46
+            yy = ground(x, z) + LIFT
+            yaw = math.pi if side > 0 else 0.0
+            hf = Frame(x, yy, z, yaw)
+            w, d = rng.uniform(14, 20), rng.uniform(9, 12)
+            gable(b, Frame(x, yy, z, yaw + math.pi / 2), d, w, 5.5, 38, PAINT, THATCH, CREAM, mul((0.9, 0.78, 0.55), rng.uniform(0.9, 1.05)))
+            _fdisc(b, hf, 0, 2.6, d / 2 + 0.06, 2.3, WOOD)
+            _fdisc(b, hf, 0, 2.6, d / 2 + 0.12, 1.9, rng.choice(DOORS))
+            for u in (-w / 2 + 3, w / 2 - 3):
+                _fdisc(b, hf, u, 3.2, d / 2 + 0.06, 1.2, WOOD, n=10)
+                _fdisc(b, hf, u, 3.2, d / 2 + 0.12, 0.85, (0.95, 0.78, 0.4) if rng.random() < 0.3 else (0.1, 0.09, 0.08), n=10)
+            for u in range(int(-w / 2) - 2, int(w / 2) + 3, 4):                         # a hedge before the garden
+                if abs(u) > 2:
+                    ico(b, hf(u, 1.3, d / 2 + 7), 1.9, PAINT, (0.2, 0.32, 0.14), squash=(1.1, 0.8, 1.1))
+    # holes in the bank behind the village
+    for k, x in enumerate((-96, -62, -28, 6, 40, 74, 108)):
+        z = -96 + 6 * math.sin(k * 1.7)
+        hobbit_hole(b, x, z + 20, 0.0, ground(x, z + 20) - 1.0, 13, 2.4, rng.choice(DOORS), [-4.4, 4.4], garden=True, rng=rng)
+    for _ in range(90):                                                                   # trees by the lanes and the Pool
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        if abs(z - road_z(x)) < 32 and abs(x) < 140 or math.hypot(x / 82, (z - 88) / 40) < 1.1 or rng.random() < 0.45:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(11, 16), rng.uniform(4.2, 6), rng.choice(GREENS))
+    return b, (300, 300), 30
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -4423,6 +4525,10 @@ CATALOG = [
     ("crickhollow", crickhollow, "hobbit", "dwelling", "place/crickhollow",
      "FR I-5: the house at Crickhollow - long and low with no upper storey, a roof of turf, round windows and a large "
      "round door - behind a hedge with a narrow gate on a lane. Drawn several times life. Original design."),
+    ("bywater", bywater, "hobbit", "village", "place/bywater",
+     "FR I-1, I-2; RotK VI-8: Bywater on the Water - the Pool, the Green Dragon inn by the road with its painted "
+     "sign, hobbit houses with round doors along the lane, holes in the bank behind, hedges and gardens. The Pool "
+     "lies on the map's own river (+Z). Original design."),
 ]
 
 

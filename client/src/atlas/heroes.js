@@ -16,7 +16,7 @@ export const PADDED = new Set([
   "place/grey-havens", "place/umbar", "place/iron-hills",
   "place/cross-roads", "place/henneth-annun", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge",
   "place/cirith-ungol", "place/shelobs-lair", "place/west-gate", "place/bucklebury-ferry", "place/old-ford", "place/forsaken-inn",
-  "place/dead-marshes", "place/back-door", "place/greenfields", "place/isenmouthe", "place/brandy-hall", "place/crickhollow",
+  "place/dead-marshes", "place/back-door", "place/greenfields", "place/isenmouthe", "place/brandy-hall", "place/crickhollow", "place/bywater",
   "place/east-gate", "place/white-towers", "place/ford-of-bruinen", "place/field-of-cormallen", "place/rhosgobel",
 ]);
 
@@ -78,7 +78,7 @@ const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/i
   "place/east-gate": 90, "place/west-gate": 270, "place/back-door": 0.3, "place/front-porch": 180, "place/helms-deep": 0, "place/minas-morgul": 270,
   "place/morannon": 0 };   // the Black Gate looks north over the Dagorlad (TT IV-3)
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
-const OWN_RIVER = new Set(["place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
+const OWN_RIVER = new Set(["place/bywater", "place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
   "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad",
   "place/rauros", "place/carrock", "place/elvenking-halls",
   "place/minas-tirith", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge", "place/ford-of-bruinen",
@@ -101,7 +101,7 @@ const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "
   "place/beorns-hall", "place/weathertop", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",
   "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/carrock",
   "place/grey-havens", "place/white-towers", "place/cross-roads", "place/field-of-cormallen", "place/rhosgobel", "place/greenfields",
-  "place/brandy-hall", "place/crickhollow"]);
+  "place/brandy-hall", "place/crickhollow", "place/bywater"]);
 
 // Ground drained and darkened under a pad: Morgul Vale, where the flowers were pale and the air
 // stank (TT IV-8); the hill of Dol Guldur.

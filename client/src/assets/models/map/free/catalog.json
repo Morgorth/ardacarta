@@ -712,5 +712,19 @@
   "height_m": 17.4,
   "tris": 4982,
   "notes": "FR I-5: the house at Crickhollow - long and low with no upper storey, a roof of turf, round windows and a large round door - behind a hedge with a narrow gate on a lane. Drawn several times life. Original design."
+ },
+ {
+  "id": "bywater",
+  "file": "bywater.glb",
+  "culture": "hobbit",
+  "kind": "village",
+  "hero_for": "place/bywater",
+  "size_m": [
+   297,
+   288
+  ],
+  "height_m": 30.7,
+  "tris": 9384,
+  "notes": "FR I-1, I-2; RotK VI-8: Bywater on the Water - the Pool, the Green Dragon inn by the road with its painted sign, hobbit houses with round doors along the lane, holes in the bank behind, hedges and gardens. The Pool lies on the map's own river (+Z). Original design."
  }
 ]
