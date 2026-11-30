@@ -1100,12 +1100,12 @@ def helms_deep():
     ground = faded(raw, -300, 300, -380, 320, 150)
 
     def paint(x, z, y, nrm):
-        if nrm.y < 0.72:
-            return ROCK, mul((0.92, 0.9, 0.86), 0.66 + 0.36 * nrm.y)
+        if nrm.y < 0.72:                                            # the gorge's grey-brown rock, not pale slabs
+            return ROCK, mul((0.66, 0.63, 0.58), (0.62 + 0.38 * nrm.y) * (0.9 + 0.2 * fbm(x, z, 30, 2, 4.0)))
         if y > 60:
             return TURF, mul((0.78, 0.82, 0.68), 0.85 + 0.15 * fbm(x, z, 40))
         return TURF, mul((0.95, 0.98, 0.82), 0.88 + 0.12 * fbm(x, z, 40))
-    field(b, -300, 300, -380, 320, 42, 46, ground, paint)
+    field(b, -300, 300, -380, 320, 84, 92, ground, paint)            # fine cells: steep walls without steps
     stream = [(-14 + 5 * math.sin(z / 40), z) for z in range(-380, 321, 20)]
     ribbon(b, stream, 7, ground, PAINT, (0.34, 0.52, 0.64))
     s_ = (0.86, 0.84, 0.8)

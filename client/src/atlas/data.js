@@ -95,7 +95,11 @@ function levelPads(h, T, pads, EXAG = 9) {
     const r0 = Math.max(0, Math.floor((p.z - p.rOut - z0) / res)), r1 = Math.min(H - 1, Math.ceil((p.z + p.rOut - z0) / res));
     for (let r = r0; r <= r1; r++) {
       for (let c = c0; c <= c1; c++) {
-        const d = Math.hypot(x0 + (c + 0.5) * res - p.x, z0 + (r + 0.5) * res - p.z);
+        const dx = x0 + (c + 0.5) * res - p.x, dz = z0 + (r + 0.5) * res - p.z;
+        // A valley-shaped pad (p.across < 1): narrower across the piece's front axis than along it.
+        const d = p.across && p.front
+          ? Math.hypot((dx * p.front[0] + dz * p.front[1]), (-dx * p.front[1] + dz * p.front[0]) / p.across)
+          : Math.hypot(dx, dz);
         if (d >= p.rOut) continue;
         const t = Math.min(Math.max((d - p.rIn) / (p.rOut - p.rIn), 0), 1);
         let w = 1 - t * t * (3 - 2 * t);
@@ -121,7 +125,10 @@ function padGroundTexture(meta, pads) {
     const c0 = Math.max(0, Math.floor((p.x - r1 + sx / 2) / res)), c1 = Math.min(W - 1, Math.ceil((p.x + r1 + sx / 2) / res));
     const q0 = Math.max(0, Math.floor((p.z - r1 + sz / 2) / res)), q1 = Math.min(H - 1, Math.ceil((p.z + r1 + sz / 2) / res));
     for (let r = q0; r <= q1; r++) for (let c = c0; c <= c1; c++) {
-      const d = Math.hypot(-sx / 2 + (c + 0.5) * res - p.x, -sz / 2 + (r + 0.5) * res - p.z);
+      const dx = -sx / 2 + (c + 0.5) * res - p.x, dz = -sz / 2 + (r + 0.5) * res - p.z;
+      const d = p.across && p.front
+        ? Math.hypot((dx * p.front[0] + dz * p.front[1]), (-dx * p.front[1] + dz * p.front[0]) / p.across)
+        : Math.hypot(dx, dz);
       const t = Math.min(Math.max((d - r0) / (r1 - r0), 0), 1);
       out[r * W + c] = Math.max(out[r * W + c], Math.round(255 * (1 - t * t * (3 - 2 * t))));
     }

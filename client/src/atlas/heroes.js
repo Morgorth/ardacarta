@@ -39,7 +39,7 @@ export async function loadHeroCatalog() {
 
 // Heroes that sit in a hollow of their own (a hidden valley): the pad is sunk by this
 // many scene units, so the model's rim meets the surrounding land.
-const SINK = { "place/rivendell": 2.9, "place/front-gate": 1.6, "place/front-porch": 0.5, "place/helms-deep": 0.6,
+const SINK = { "place/rivendell": 2.9, "place/front-gate": 1.6, "place/front-porch": 0.5, "place/helms-deep": 20.5,
   "place/minas-morgul": 0.6, "place/morannon": 0.8 };
 // Heroes set into a mountainside: only the ground in front of them (towards this compass
 // bearing) is levelled, as a valley-head floor; the mountain behind rises as it is.
@@ -50,7 +50,8 @@ const BEHIND = { "place/front-porch": 0.08 };
 // Pads of another shape (fractions of the piece's radius): Rivendell's hollow is levelled only on
 // the valley floor, the land climbing back to the rim inside the valley walls, so the walls' outer
 // faces are buried and the house lies in a hidden valley, not on a block.
-const PAD_SHAPE = { "place/rivendell": [0.55, 1.0] };
+const PAD_SHAPE = { "place/rivendell": [0.55, 1.0],
+  "place/helms-deep": [0.8, 2.2, 0.38] };   // a coomb: long toward the front, narrow across, the mountains close at the sides
 const FRONT_ONLY = { "place/front-gate": 180, "place/front-porch": 180, "place/helms-deep": 0, "place/minas-morgul": 270,
   "place/morannon": 0 };   // the Black Gate looks north over the Dagorlad (TT IV-3)
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
@@ -101,8 +102,8 @@ export function heroPads(places, catalog) {
     // A wide shoulder: a short blend cuts a steep, dark ring into hillsides.
     const b = FRONT_ONLY[pl.id], front = b === undefined ? null : [Math.sin(b * Math.PI / 180), -Math.cos(b * Math.PI / 180)];
     // Flat under the whole ground plate (corners included), then a wide shoulder.
-    const [kIn, kOut] = PAD_SHAPE[pl.id] || [1.05, 2.2];
-    pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * kIn, rOut: R * kOut, sink: SINK[pl.id] || 0, front,
+    const [kIn, kOut, across] = PAD_SHAPE[pl.id] || [1.05, 2.2];
+    pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * kIn, rOut: R * kOut, across, sink: SINK[pl.id] || 0, front,
       behind: BEHIND[pl.id] ?? 0.62,
       ground: GRASS.has(pl.id) ? "grass" : null });
   }
