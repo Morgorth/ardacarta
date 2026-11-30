@@ -2902,7 +2902,7 @@ def carrock():
     def paint(x, z, y, n):
         v = 0.9 + 0.14 * fbm(x, z, 40, 3, 4.0)
         r = math.hypot(x - RC[0], (z - RC[1]) / 1.35)
-        if r < 70 and y > WL + 4:
+        if r < 76 and y > WL + 0.5:                                       # (to its foot: the shore colour made pale teeth)
             if n.y > 0.86 and y > WL + 60:
                 return GRASSP, mul((0.62, 0.72, 0.46), v)                 # the flat, turfed top
             return ROCKP, mul((0.66, 0.63, 0.6), (0.6 + 0.4 * n.y) * v)
@@ -2964,7 +2964,7 @@ def stone_trolls():
 
     def raw(x, z):
         y = 2.0 + 1.0 * fbm(x, z, 40, 3, 1.0)
-        y += 30 * smooth(-40, -190, z) + 8 * fbm(x, z, 55, 2, 2.0) * smooth(-60, -190, z)   # the hill behind
+        y += 16 * smooth(-40, -170, z) + 5 * fbm(x, z, 55, 2, 2.0) * smooth(-60, -170, z)   # the hill behind, gentle
         r = math.hypot(x - FIRE[0], z - FIRE[1])
         return y * smooth(110, 150, r) + 2.0 * (1 - smooth(110, 150, r))                     # the level clearing
     ground = faded(raw, -E, E, -E, E, 36)
@@ -2973,7 +2973,7 @@ def stone_trolls():
         v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
         r = math.hypot(x - FIRE[0], z - FIRE[1])
         if r < 12 * K:
-            return PAINT, mul((0.22, 0.19, 0.17), v)                        # the old fire's black ring
+            return PAINT, mul((0.17, 0.12, 0.08), v)                        # the old fire's black ring (warm: dark greys read blue)
         if n.y < 0.72:
             return ROCKP, mul((0.62, 0.6, 0.57), (0.6 + 0.4 * n.y) * v)
         if r < 80:
@@ -3032,6 +3032,7 @@ def stone_trolls():
     # the trolls' cave in the hill-side behind, its door of stone standing ajar
     cz = -160.0
     cy = ground(30, cz + 14)
+    ico(b, (30, cy + 4, cz - 14), 24, ROCKP, (0.6, 0.58, 0.55), squash=(1.25, 0.85, 0.9), sub=1, jitter=0.16)   # the cave's rock
     obox(b, Frame(30, cy - 2, cz + 6, 0.0), -9, 9, -2, 16, -4, 4, PAINT, (0.07, 0.065, 0.06))
     obox(b, Frame(41, cy - 2, cz + 11, -0.6), -0.5, 8.5, -2, 15, -1.2, 1.2, ROCKP, (0.6, 0.58, 0.55))
     # beeches and oaks round the clearing, thicker up the hill
