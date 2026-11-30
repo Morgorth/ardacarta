@@ -20,6 +20,7 @@ const FALLBACK = {
 export const groundUniforms = {
   far: uniform(0),          // 0 = full 3D, 1 = parchment map
   cloudShadow: uniform(0.4),
+  lorien: uniform(new THREE.Vector2(1e6, 1e6)),   // set from the place data (km)
 };
 
 /** Sampler nodes for one texture set, read from the packed texture arrays
@@ -209,6 +210,9 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   albedo = albedo.mul(mix(float(1), mix(float(0.86), float(1.12), meadow), grassMid));
   const copse = smoothstep(0.9, 0.95, mx_cell_noise_float(p.mul(0.55).add(fwarp)));
   albedo = mix(albedo, color(0x2c4424), copse.mul(grassMid).mul(0.7));
+  // The golden wood: mallorn canopy over Lothlórien (the forest draws its trees gold there too).
+  const lorienW = float(1).sub(smoothstep(42, 58, p.sub(groundUniforms.lorien).length())).mul(forestW);
+  albedo = mix(albedo, mix(color(0x9c8a2e), color(0xc2a646), nM), lorienW.mul(0.7));
   const canopyMid = mx_fractal_noise_float(p.mul(0.7), 2, 2, 0.5).mul(0.5).add(0.5);
   albedo = albedo.mul(mix(float(1), mix(float(0.72), float(1.15), canopyMid), forestW.mul(mid).mul(0.8)));
 

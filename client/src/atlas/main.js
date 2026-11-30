@@ -35,6 +35,7 @@ const loadingEl = document.getElementById("loading");
 const heroCatalog = await loadHeroCatalog();
 const atlas = await loadAtlas(ATLAS, slug, (meta) => heroPads(meta.places, heroCatalog));
 const { meta } = atlas;
+{ const lo = meta.places.find((p) => p.id === "place/lothlorien"); if (lo) groundUniforms.lorien.value.set(lo.x, lo.z); }
 document.getElementById("atlas-title").textContent = meta.label.replace(/ of Middle-earth$/, "");
 document.getElementById("atlas-sub").textContent = `of Middle-earth · Third Age ${meta.when.replace("TA ", "")}`;
 const seals = document.getElementById("eras");
