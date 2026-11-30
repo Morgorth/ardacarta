@@ -191,6 +191,31 @@ const labels = meta.places.map((pl) => {
   const rank = portalAt[pl.id] ? 0 : pl.type === "realm" ? 1 : pl.featured ? 2 : area ? 3 : 4;
   return { pl, el, area, rank, pos: new THREE.Vector3(pl.x, atlas.heightAt(pl.x, pl.z) + (area ? 8 : 4), pl.z) };
 }).sort((a, b) => a.rank - b.rank);
+// River names, written along the water as on the old maps (rivers of any length).
+for (const r of meta.rivers || []) {
+  const pts = r.points.filter(([x, z]) => Math.abs(x) < atlas.sizeX / 2 - 5 && Math.abs(z) < atlas.sizeZ / 2 - 5);
+  if (pts.length < 2 || !r.name) continue;
+  const seg = [];
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); total += d; }
+  if (total < 60) continue;
+  const name = r.name.split(",")[0].replace(/\s*\(.*\)/, "");          // "Anduin", "Brandywine"
+  // One name for a river, several along a great one (about every 350 km).
+  const n = Math.max(1, Math.round(total / 350));
+  for (let k = 0; k < n; k++) {
+    let left = total * (n === 1 ? 0.42 : (k + 0.5) / n), i = 0;
+    while (i < seg.length - 1 && left > seg[i]) { left -= seg[i]; i++; }
+    const t = Math.min(1, left / seg[i]);
+    const x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, z = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t;
+    const el = document.createElement("div");
+    el.className = "al water river";
+    el.textContent = name;
+    el.onclick = () => flyTo(x, z, Math.min(camera.position.distanceTo(controls.target), 300));
+    labelRoot.append(el);
+    labels.push({ pl: { id: `${r.id}#${k}`, label: name, type: "water" }, el, area: true, rank: 3, pos: new THREE.Vector3(x, atlas.heightAt(x, z) + 6, z) });
+  }
+}
+labels.sort((a, b) => a.rank - b.rank);
 
 const v = new THREE.Vector3();
 /** Is the label hidden behind the land? March the sight line against the heightmap. */

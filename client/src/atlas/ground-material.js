@@ -209,7 +209,8 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const meadow = mx_fractal_noise_float(p.mul(0.13), 3, 2, 0.5).mul(0.5).add(0.5);
   albedo = albedo.mul(mix(float(1), mix(float(0.86), float(1.12), meadow), grassMid));
   const copse = smoothstep(0.9, 0.95, mx_cell_noise_float(p.mul(0.55).add(fwarp)));
-  albedo = mix(albedo, color(0x2c4424), copse.mul(grassMid).mul(0.7));
+  const lush = float(1).sub(steppeW).mul(float(1).sub(barrenW)).mul(float(1).sub(burntW)).mul(float(1).sub(smoothstep(0.4, 0.8, dryW)));
+  albedo = mix(albedo, color(0x2c4424), copse.mul(grassMid).mul(lush).mul(0.7));   // no copses in dry or barren land
   // The golden wood: mallorn canopy over Lothlórien (the forest draws its trees gold there too).
   const lorienW = float(1).sub(smoothstep(42, 58, p.sub(groundUniforms.lorien).length())).mul(forestW);
   albedo = mix(albedo, mix(color(0x9c8a2e), color(0xc2a646), nM), lorienW.mul(0.7));

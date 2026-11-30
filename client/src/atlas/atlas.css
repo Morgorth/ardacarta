@@ -41,6 +41,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
 .al.realm { font-family: Cinzel, serif; font-weight: 600; letter-spacing: .32em; text-transform: uppercase; color: rgba(59, 42, 26, .78); }
 .al.range, .al.forest { font-family: "IM Fell English SC", serif; letter-spacing: .14em; color: rgba(70, 50, 28, .85); }
 .al.water { font-family: "IM Fell English", serif; font-style: italic; letter-spacing: .12em; color: var(--sea-ink); }
+.al.water.river { font-size: 15px !important; letter-spacing: .2em; color: #2a5f86; }
 .al.place { display: flex; align-items: center; gap: 5px; font-size: 15px; color: var(--ink); transform: translate(-9px, -50%); }
 .al.place.featured { font-size: 17px; font-weight: 600; }
 .al.place svg { width: 16px; height: 16px; flex: none; filter: drop-shadow(0 0 2px var(--paper)); }
