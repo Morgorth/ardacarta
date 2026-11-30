@@ -62,12 +62,12 @@
   "kind": "fortress",
   "hero_for": "place/morannon",
   "size_m": [
-   1060,
-   840
+   760,
+   760
   ],
-  "height_m": 410,
-  "tris": 2980,
-  "notes": "TT IV-3 'The Black Gate is Closed': a wall across the pass between the cliffs, one huge gate of iron, and the Towers of the Teeth on the hills to either side."
+  "height_m": 400,
+  "tris": 6652,
+  "notes": "TT IV-3 'The Black Gate is Closed', TT IV-2, RotK V-10: the rampart across the mouth of Cirith Gorgor from cliff to cliff (the cliffs are the atlas's landform), its single gate of iron; two sheer black-boned hills thrust forward from the mouth, bored with caves, the Towers of the Teeth upon them; slag-heaps and ash pools of the Desolation before it. +Z faces out of the pass. Original design."
  },
  {
   "id": "dol-guldur",

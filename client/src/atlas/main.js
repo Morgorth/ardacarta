@@ -22,7 +22,7 @@ import { placePriority as priority } from "./heroes.js";
 import { buildRoads, roadUniforms } from "./roads.js";
 import { buildEffects } from "./effects.js";
 import { buildJourneys, journeyUniforms } from "./journeys.js";
-import { loadHeroCatalog, heroPads, clearings, riverCuts, snapToRivers } from "./heroes.js";
+import { loadHeroCatalog, heroPads, areaGround, clearings, riverCuts, snapToRivers } from "./heroes.js";
 import { buildRivers, riverUniforms } from "./rivers.js";
 import { buildPost, postUniforms } from "./post.js";
 import { mapUniforms } from "./map-material.js";
@@ -35,7 +35,10 @@ const slug = params.get("when") || index.dates.find((d) => d.when === index.defa
 const loadingEl = document.getElementById("loading");
 
 const heroCatalog = await loadHeroCatalog();
-const atlas = await loadAtlas(ATLAS, slug, (meta) => { snapToRivers(meta, heroCatalog); return heroPads(meta.places, heroCatalog); });
+const atlas = await loadAtlas(ATLAS, slug, (meta) => {
+  snapToRivers(meta, heroCatalog);
+  return [...heroPads(meta.places, heroCatalog), ...areaGround(meta.areas)];
+});
 const { meta } = atlas;
 { const lo = meta.places.find((p) => p.id === "place/lothlorien"); if (lo) groundUniforms.lorien.value.set(lo.x, lo.z); }
 document.getElementById("atlas-title").textContent = meta.label.replace(/ of Middle-earth$/, "");
@@ -133,7 +136,7 @@ const journeys = buildJourneys(atlas, { goTo: (pl, arrived) => {
   flyTo(c.pl.x, c.pl.z, c.dist, THREE.MathUtils.clamp(2000 + hop * 6, 2400, 6500), arrived, 32, Math.min(700, hop * 0.45));
 } });
 scene.add(journeys.group);
-const [forest, settlements] = await Promise.all([buildForest(atlas, clearings(atlas.meta.places, heroCatalog)), buildSettlements(atlas, heroCatalog)]);
+const [forest, settlements] = await Promise.all([buildForest(atlas, [...clearings(atlas.meta.places, heroCatalog), ...areaGround(meta.areas).map((p) => ({ x: p.x, z: p.z, r: p.rOut * 0.9 }))]), buildSettlements(atlas, heroCatalog)]);
 scene.add(forest.group, settlements.group);
 const hills = buildHills(atlas);
 scene.add(hills.group);
@@ -189,17 +192,20 @@ const labelRoot = document.getElementById("labels");
 const portalAt = Object.fromEntries(meta.portals.map((pt) => [pt.anchor, pt]));
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const svg = (type) => `<svg viewBox="0 0 16 16">${ICONS[type] || ICONS.village}</svg>`;
+// Named as prominently as the data's featured places: the Black Gate, where the last battle is fought (RotK V-10).
+const FEATURED_TOO = new Set(["place/morannon"]);
 const labels = meta.places.map((pl) => {
   const el = document.createElement("div");
   const area = ["realm", "range", "forest", "water"].includes(pl.type);
-  el.className = `al ${area ? pl.type : "place"}${pl.featured ? " featured" : ""}`;
+  const featured = pl.featured || FEATURED_TOO.has(pl.id);
+  el.className = `al ${area ? pl.type : "place"}${featured ? " featured" : ""}`;
   // (Places with a real-scale region keep their "Explore in 3D" button in the place panel;
   // on the map they read like any other place: a click flies in to the miniature.)
   el.innerHTML = area ? esc(pl.label) : `${svg(pl.type)}<span>${esc(pl.label)}</span>`;
   if (portalAt[pl.id]) el.classList.add("featured");
   el.onclick = () => openPlace(pl);
   labelRoot.append(el);
-  const rank = portalAt[pl.id] ? 0 : pl.type === "realm" ? 1 : pl.featured ? 2 : area ? 3 : 4;
+  const rank = portalAt[pl.id] ? 0 : pl.type === "realm" ? 1 : featured ? 2 : area ? 3 : 4;
   return { pl, el, area, rank, pri: priority(pl), pos: new THREE.Vector3(pl.x, atlas.heightAt(pl.x, pl.z) + (area ? 8 : 4), pl.z) };
 });
 // River names, written along the water as on the old maps (rivers of any length).

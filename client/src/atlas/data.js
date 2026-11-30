@@ -87,6 +87,18 @@ function levelPads(h, T, pads, EXAG = 9) {
     const c0 = Math.floor(c), r0 = Math.floor(r), fc = c - c0, fr = r - r0, i = r0 * W + c0;
     return (h[i] * (1 - fc) + h[i + 1] * fc) * (1 - fr) + (h[i + W] * (1 - fc) + h[i + W + 1] * fc) * fr;
   };
+  // Landforms first (heights in metres): the levelling then works on the land they shape.
+  for (const p of pads) {
+    const lf = p.shape?.(sample);
+    if (!lf) continue;
+    const [bx0, bz0, bx1, bz1] = lf.box;
+    for (let r = Math.max(0, Math.floor((bz0 - z0) / res)); r <= Math.min(H - 1, Math.ceil((bz1 - z0) / res)); r++) {
+      for (let c = Math.max(0, Math.floor((bx0 - x0) / res)); c <= Math.min(W - 1, Math.ceil((bx1 - x0) / res)); c++) {
+        const i = r * W + c;
+        if (h[i] > 0) h[i] = lf.fn(x0 + (c + 0.5) * res, z0 + (r + 0.5) * res, h[i]);
+      }
+    }
+  }
   for (const p of pads) {
     if (p.level === false) continue;                // ground-only pads
     const level0 = sample(p.x, p.z);

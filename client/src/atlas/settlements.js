@@ -46,7 +46,7 @@ const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras"
   "place/dale": 180, "place/dale-ruins": 180, "place/ravenhill": 180,
   "place/osgiliath-ruins": 180, "place/osgiliath": 180,   // the river along the model's Z: the Anduin flows south here
   "place/dunharrow": 0, "place/erech": 180,
-  "place/cair-andros": 113, "place/rauros": 156, "place/minas-morgul": 270, "place/morannon": 0,
+  "place/cair-andros": 113, "place/rauros": 156, "place/minas-morgul": 270, "place/morannon": 343,   // out of its pass over the Dagorlad (TT IV-3)
   "place/bree": 270,   // Bree on the western side of its hill (FR I-9)
   "place/front-porch": 180,
   "place/annuminas": 10, "place/umbar": 28, "place/iron-hills": 180,

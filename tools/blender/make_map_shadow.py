@@ -361,8 +361,9 @@ def grid_field(b, x0, x1, z0, z1, nx, nz, hfn, matfn, skirt=FOUND, shade_fn=None
     return P
 
 
-def polar_field(b, cx, cz, radii, na, hfn, matfn, skirt=FOUND, shade_fn=None, a0=0.0, centre_h=None):
-    """Heightfield on rings of given radii (radii[0] may be 0 -> fan)."""
+def polar_field(b, cx, cz, radii, na, hfn, matfn, skirt=FOUND, shade_fn=None, a0=0.0, centre_h=None, skip_flat=False):
+    """Heightfield on rings of given radii (radii[0] may be 0 -> fan). skip_flat: faces flush with the ground
+    (all corners below 0.05) are left to the map's own land."""
     rings = []
     for r in radii:
         ring = []
@@ -373,6 +374,8 @@ def polar_field(b, cx, cz, radii, na, hfn, matfn, skirt=FOUND, shade_fn=None, a0
     cen0 = Vector((cx, 0, cz))
 
     def put(q):
+        if skip_flat and max(v.y for v in q) < 0.05:
+            return
         n = A.newell(q)
         c = sum(q, Vector()) / len(q)
         nn = n.normalized() if n.length > 1e-9 else Vector((0, 1, 0))
@@ -955,35 +958,133 @@ def cirith_ungol(M):
 
 
 def morannon(M):
+    """TT IV-3 'The Black Gate is Closed', TT IV-2, RotK V-10. The mouth of Cirith Gorgor: the cliffs of the two
+    ranges are the atlas's own landform (landforms.js); across the mouth, from cliff to cliff, the rampart of
+    stone with its single gate of iron and sentinels' battlements; thrust forward from the mouth two sheer
+    hills, black-boned and bare, bored into caves and maggot-holes, the Towers of the Teeth upon them; before
+    it the Desolation's slag-heaps and ash-choked pools, and the two great hills of blasted stone and earth
+    piled by orc-labour. +Z faces out of the pass. Original design."""
     b = A.Builder(205)
-    for side in (-1, 1):                         # the cliffs of the pass
-        rock_shell(b, side * 300, 60, 400, 420, 270, 150, 11.0 + side, "dark_rock", nx=24)
-    ground_patch(b, 0, 40, 260, 120, "dark_rock", 72, y=1.0, shade=0.55)
+    rng = random.Random(205)
+    # ---- the two hills, thrust forward from the cliffs on either side of the mouth
+    HX, HZ, HR, HH = 262.0, 96.0, 104.0, 150.0
+
+    def hill_fn(side):
+        cx = side * HX
+
+        bx, bz = side * 0.55, -1.0                                    # back, and out toward its cliff
+        bl = math.hypot(bx, bz)
+        bx, bz = bx / bl, bz / bl
+
+        def prof(r, a):
+            # black-boned: sheer ribbed faces, buttresses like great bones; a broken, rocky crown. The hill runs
+            # back as a spur into the cliffs of its range, thrust forward from the mouth of the pass.
+            ribs = 1 + 0.13 * math.sin(7 * a + side) + 0.06 * math.sin(19 * a + 2 * side) + 0.05 * nz(a * 40, side, 0.5, 3.0)
+            dx, dz = r * math.cos(a), r * math.sin(a)
+            along, across = dx * bx + dz * bz, -dx * bz + dz * bx
+            rr = math.hypot(along / (HR * (1.75 if along > 0 else 1.0)), across / HR) / ribs
+            x, z = cx + dx, HZ + dz
+            top = HH + 12 * nz(x, z, 0.05, 4.0) - 22 * smooth(0.0, 0.7, rr) + 26 * smooth(0.3, 1.0, along / (HR * 1.75))
+            return max(0.0, top * (1 - smooth(0.74, 0.98, rr)) + 16 * (1 - smooth(0.9, 1.12, rr)))   # (and a talus foot)
+        return cx, prof
     for side in (-1, 1):
-        x0, x1 = (-215, -34) if side < 0 else (34, 215)
-        obox(b, ((x0 + x1) / 2, (FOUND + 72) / 2, 0), (x1 - x0, 72 - FOUND, 30), "shadow_basalt", 0.8)
-        for q in range(int((x1 - x0) // 10)):
-            obox(b, (x0 + 5 + q * 10, 76, 13), (6, 8, 4), "shadow_basalt", 0.9)
-        for q in range(5):
-            obox(b, (x0 + 18 + q * 36, 36, 18), (10, 76, 8), "shadow_basalt", 0.7)
-            spike(b, x0 + 18 + q * 36, 72, 18, 3.5, 30, "shadow_iron", lean=(0, 8))
-    obox(b, (0, 60, -2), (72, 44, 34), "shadow_basalt", 0.85)
-    for x in (-38, 38):
-        obox(b, (x, (FOUND + 110) / 2, 0), (16, 110 - FOUND, 36), "shadow_basalt", 0.9)
-        spike(b, x, 110, 0, 7, 40, "shadow_iron")
-    for k, x in enumerate((-20, 0, 20)):
-        obox(b, (x, 20, 14), (19.5, 60 if k == 1 else 50, 3), "shadow_iron", 0.8)
-        for q in range(5):
-            obox(b, (x, 4 + q * 11, 16), (19.5, 1.4, 1.4), "shadow_iron", 1.0)
-    for side in (-1, 1):                         # the Towers of the Teeth
-        tx, tz = side * 250, -20
-        ty = 150
-        tower(b, tx, tz, 26, ty - 40, ty + 170, "shadow_basalt", n=4, taper=0.76, a0=math.pi / 4, crown=(3, 12),
+        cx, prof = hill_fn(side)
+        radii = [0, 24, 46, 62, 72, 80, 88, 96, 104, 112, 122, 134, 148, 164, 180, 196, 212]
+        polar_field(b, cx, HZ, radii, 72, prof, lambda c, n: "dark_rock",
+                    shade_fn=lambda c, n: 0.3 + 0.7 * max(n.y, 0) ** 1.3, centre_h=HH, skip_flat=True, skirt=None)
+        # a hundred caves and maggot-holes in its feet
+        for k in range(80):
+            a = rng.uniform(0, TAU)
+            y = rng.uniform(4, 110)
+            r = 214.0
+            while r > 5 and prof(r, a) < y:
+                r -= 1.5
+            if r <= 5:
+                continue
+            ox, oz = math.cos(a), math.sin(a)
+            px, pz = cx + (r + 1.2) * ox, HZ + (r + 1.2) * oz
+            w, hh = rng.uniform(3.5, 8), rng.uniform(4, 9)
+            tx, tz = -oz, ox
+            b.face([(px - tx * w / 2, y, pz - tz * w / 2), (px + tx * w / 2, y, pz + tz * w / 2),
+                    (px + tx * w * 0.4, y + hh, pz + tz * w * 0.4), (px - tx * w * 0.4, y + hh, pz - tz * w * 0.4)],
+                   "dark_rock", 0.05, d=(ox, 0.2, oz))
+        # the Tooth: a tall square tower, its windows full of sleepless eyes, staring north and east and west
+        ty = HH - 16
+        tower(b, cx, HZ, 27, ty - 10, ty + 176, "shadow_basalt", n=4, taper=0.8, a0=math.pi / 4, crown=(3.5, 12),
               merlon=(5, 7))
-        for q in range(5):
-            obox(b, (tx + side * -16, ty + 30 + q * 28, tz + 18.6), (3, 10, 1.2), "eye_glow", 0.7)
-        pyramid(b, ngon(tx, tz, 23, 4, math.pi / 4), ty + 170, (tx, ty + 240, tz), "shadow_iron", 0.8)
-    return b, [1060, 840], 410
+        tower(b, cx, HZ, 12, ty + 176, ty + 214, "shadow_basalt", n=4, taper=0.85, a0=math.pi / 4, merlon=(3, 4))
+        for face in range(4):
+            fa = face * math.pi / 2                                   # each face of the square tower
+            nx_, nz_ = math.sin(fa), math.cos(fa)
+            for q in range(4):
+                yy = ty + 50 + q * 30
+                half = 27 * (1 - (yy - ty + 10) / 186 * 0.2) * 0.707
+                for col in (-1, 0, 1):
+                    if q % 2 and col == 0:
+                        continue
+                    wx = cx + nx_ * (half + 0.6) + nz_ * col * 9
+                    wz = HZ + nz_ * (half + 0.6) - nx_ * col * 9
+                    obox(b, (wx, yy, wz), (2.8, 7, 2.8), "eye_glow", 0.55)
+    # ---- the rampart across the mouth, from cliff to cliff (its ends run into the map's cliffs)
+    WALL_X, WT, WH = 246.0, 28.0, 66.0
+    for side in (-1, 1):
+        x0, x1 = (-WALL_X, -46.0) if side < 0 else (46.0, WALL_X)
+        obox(b, ((x0 + x1) / 2, (FOUND + WH) / 2, 0), (x1 - x0, WH - FOUND, WT), "shadow_basalt", 0.8)
+        obox(b, ((x0 + x1) / 2, WH + 1.2, -4), (x1 - x0, 2.4, WT - 10), "shadow_basalt", 0.62)     # the sentinels' walk
+        for q in range(int((x1 - x0) // 10)):
+            obox(b, (x0 + 5 + q * 10, WH + 4, WT / 2 - 2), (6, 8, 4), "shadow_basalt", 0.9)
+        for q in range(6):                                               # buttresses, iron-spiked
+            bx = x0 + 16 + q * (x1 - x0 - 32) / 5
+            prism(b, [(bx - 6, WT / 2), (bx + 6, WT / 2), (bx + 5, WT / 2 + 9), (bx - 5, WT / 2 + 9)], FOUND, WH - 6,
+                  "shadow_basalt", 0.7,
+                  poly_top=[(bx - 5, WT / 2), (bx + 5, WT / 2), (bx + 4, WT / 2 + 3), (bx - 4, WT / 2 + 3)])
+            spike(b, bx, WH + 2, WT / 2 + 1, 3.0, 22, "shadow_iron", lean=(0, 6))
+        for q in range(3):                                               # braziers on the walk
+            obox(b, (x0 + 40 + q * (x1 - x0 - 80) / 2, WH + 3.5, -6), (3, 3, 3), "eye_glow", 0.9)
+    # ---- the gate: a gatehouse between two towers, one gate of iron in two leaves
+    obox(b, (0, (FOUND + 84) / 2, -2), (92, 84 - FOUND, 40), "shadow_basalt", 0.85)
+    for q in range(9):
+        obox(b, (-40 + q * 10, 88, 16), (6, 8, 4), "shadow_basalt", 0.9)
+    for x in (-50, 50):
+        tower(b, x, 0, 13, FOUND, 118, "shadow_basalt", n=4, taper=0.86, a0=math.pi / 4, crown=(2.5, 8), merlon=(4, 5))
+        spike(b, x, 118, 0, 6, 34, "shadow_iron")
+        obox(b, (x, 100, 12.4), (3, 7, 1.2), "eye_glow", 0.8)
+    obox(b, (0, 30, 18.2), (52, 64, 1.4), "shadow_basalt", 0.3)            # the deep arch the gate stands in
+    for x in (-12.6, 12.6):
+        obox(b, (x, 28, 19.4), (24.6, 56, 2.6), "shadow_iron", 0.8)
+        for q in range(6):
+            obox(b, (x, 4 + q * 9.6, 21), (24.6, 1.6, 1.4), "shadow_iron", 1.0)
+        for q in range(3):
+            obox(b, (x + (q - 1) * 7.5, 28, 21.2), (1.4, 54, 1.4), "shadow_iron", 1.0)
+    for q in range(5):                                                   # spikes over the gate
+        spike(b, -24 + q * 12, 84, 17, 2.6, 18, "shadow_iron", lean=(0, 5))
+    # ---- the Desolation before the gate: slag-heaps, cones of fire-blasted earth, ash-choked pools
+    for (x, z, r, h) in [(-150, 300, 58, 36), (142, 326, 52, 30)]:       # the two hills of blasted stone and earth
+
+        def mound(rr, a, r=r, h=h, x=x, z=z):
+            k = rr / (r * (1 + 0.12 * math.sin(5 * a + x)))
+            return max(0.0, h * (1 - smooth(0.25, 1.0, k)) + 2 * nz(rr * math.cos(a) + x, rr * math.sin(a) + z, 0.08, 6.0)
+                       * (1 - smooth(0.7, 1.0, k)))
+        polar_field(b, x, z, [0, 14, 28, 40, 50, r * 1.13], 24, mound, lambda c, n: "dark_rock",
+                    shade_fn=lambda c, n: 0.36 + 0.5 * max(n.y, 0), centre_h=h, skip_flat=True, skirt=None)
+    placed = 0
+    tries = 0
+    while placed < 16 and tries < 400:
+        tries += 1
+        x, z = rng.uniform(-340, 340), rng.uniform(180, 370)
+        if abs(x) < 46 or any(math.hypot(x - px, z - pz) < pr + 26 for (px, pz, pr) in
+                              [(-HX, HZ, 125), (HX, HZ, 125), (-HX * 1.25, HZ - 120, 120), (HX * 1.25, HZ - 120, 120),
+                               (-150, 300, 58), (142, 326, 52)]):
+            continue
+        r, h = rng.uniform(9, 22), rng.uniform(7, 24)
+        pyramid(b, ngon(x, z, r, 9, rng.random(), jitter=0.2, rng=rng), FOUND * 0.2,
+                (x + rng.uniform(-3, 3), h, z + rng.uniform(-3, 3)), "dark_rock", rng.uniform(0.4, 0.62))
+        placed += 1
+    for k in range(7):
+        x, z = rng.choice((-1, 1)) * rng.uniform(70, 330), rng.uniform(170, 360)
+        b.face([(px, 0.5, pz) for (px, pz) in ngon(x, z, rng.uniform(10, 22), 10, rng.random(), jitter=0.25, rng=rng)],
+               "dark_rock", 0.16, d=(0, 1, 0))
+    return b, [760, 760], 400
 
 
 def dol_guldur(M):
@@ -2386,8 +2487,10 @@ CAT = [
      "RotK VI-1 'The Tower of Cirith Ungol': a tower of three tiers stepped back against the cliff above the pass, "
      "with a walled outer court."),
     ("morannon", morannon, "dark", "fortress", "place/morannon", None,
-     "TT IV-3 'The Black Gate is Closed': a wall across the pass between the cliffs, one huge gate of iron, and the "
-     "Towers of the Teeth on the hills to either side."),
+     "TT IV-3 'The Black Gate is Closed', TT IV-2, RotK V-10: the rampart across the mouth of Cirith Gorgor from "
+     "cliff to cliff (the cliffs are the atlas's landform), its single gate of iron; two sheer black-boned hills "
+     "thrust forward from the mouth, bored with caves, the Towers of the Teeth upon them; slag-heaps and ash pools "
+     "of the Desolation before it. +Z faces out of the pass. Original design."),
     ("dol-guldur", dol_guldur, "dark", "fortress", "place/dol-guldur", None,
      "The Hobbit ch. 7, LotR Appendix A/B: a dark fortress on a bare hill in southern Mirkwood."),
     ("carn-dum", carn_dum, "dark", "fortress", "place/carn-dum", None,
