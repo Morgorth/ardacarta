@@ -100,7 +100,7 @@ export function buildTerrain(atlas, material, sampler) {
   const uvT = w.sub(vec2(TR.offset_km[0], TR.offset_km[1])).div(vec2(TR.sizeX, TR.sizeZ)).add(0.5);
   const nxz = texture(atlas.normalCurvTex, uvT).level(0).rg.mul(2).sub(1);
   const rocky = smoothstep(0.12, 0.45, length(nxz));
-  const near = float(1).sub(smoothstep(250, 600, d));
+  const near = float(1).sub(smoothstep(120, 300, d));      // gullies are under a pixel beyond ~300 km
   material.positionNode = vec3(w.x, sampler.height(w).add(lift).add(detailHeight(w, rocky, nxz).mul(near)), w.y);
 
   const mesh = new THREE.Mesh(geo, material);

@@ -64,13 +64,14 @@ def atlas_window(spec):
 AREA_SKIP = ("erebor", "ered-luin", "white-mountains", "misty-mountains", "ephel-duath", "ered-lithui",
              "grey-mountains", "weathertop", "orodruin", "caradhras", "gundabad", "ravenhill", "gorgoroth",
              "desolation-heart", "greenwood", "eriador-old-forests", "rohan", "shire", "lothlorien", "mirkwood",
-             "fangorn", "old-forest", "dead-marshes", "northern-ice", "forodwaith", "trollshaws", "mordor-wastes",
+             "fangorn", "old-forest", "dead-marshes", "northern-ice", "forodwaith", "mordor-wastes",
              "fields-of-nurn", "minhiriath-enedwaith")
 
 
 def _named_areas(when, local, wkm, hkm, taken):
     out = []
-    for layer, kinds in (("cover", None), ("relief", {"hills", "ridge", "plateau", "peak"})):
+    # (relief first: where a hill country and a land share a name, the hills keep their outline)
+    for layer, kinds in (("relief", {"hills", "ridge", "plateau", "peak"}), ("cover", None)):
         for f in at(load_layer(layer), when):
             p = f["properties"]
             fid, name = p.get("id", ""), p.get("name")
@@ -108,8 +109,17 @@ def _named_areas(when, local, wkm, hkm, taken):
             if abs(cx) > wkm / 2 - 10 or abs(cz) > hkm / 2 - 10:
                 continue
             taken.add(name)
-            out.append({"id": fid, "label": name, "kind": p.get("biome") or p.get("kind"), "x": cx, "z": cz,
-                        "size_km": round(size, 1), "sources": p.get("sources", [])})
+            a = {"id": fid, "label": name, "kind": p.get("biome") or p.get("kind"), "x": cx, "z": cz,
+                 "size_km": round(size, 1), "sources": p.get("sources", [])}
+            # Hill country keeps its outline (or crest line) for the map's hill pieces.
+            if layer == "relief" and p.get("kind") == "hills" and g["type"] == "Polygon":
+                a["ring"] = [[round(u, 2), round(v, 2)] for u, v in pts.tolist()]
+                a["style"] = p.get("style", "rolling")
+            elif layer == "relief" and p.get("kind") == "ridge" and p.get("style") in ("hills", "worn") and g["type"] == "LineString":
+                a["line"] = [[round(u, 2), round(v, 2)] for u, v in pts.tolist()]
+                a["width_km"] = float(p.get("width_km", 15))
+                a["style"] = "rolling" if p.get("style") == "hills" else "rugged"
+            out.append(a)
     return out
 
 

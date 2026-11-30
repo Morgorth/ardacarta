@@ -113,7 +113,69 @@ export async function buildForest(atlas, clear = []) {
   // ~3.5 km across the whole map) are thinned and scaled up as the view widens, so a wood
   // still reads as trees when the whole of Rhovanion is in view (the near levels only reach
   // ~260 km from the eye). Sorted by a random rank: thinning keeps a prefix of the list.
-  const GIANT_FROM = 280;                                         // view distance, km
+  const GIANT_FROM = 200;                                         // view distance, km (beyond it the near levels leave the far view bare)
+  // From afar the trees are drawn with a light board-game piece (~100 triangles instead of
+  // ~10,000): layered cones for conifers, a lumpy crown on a short trunk for broadleaves.
+  const FAR_CAP = 40000;
+  const LIGHT_FROM = 220;               // km from the eye: beyond this a tree is under ~10 px tall
+  const camPos = new THREE.Vector3();
+  const tmp = new THREE.Matrix4();
+  /** Draw one tree (instance matrix of the detailed model) with the light piece instead. */
+  function pushLight(id, el, r, g, b) {
+    const fk = far[farKind(id)];
+    if (fk.n >= FAR_CAP) return;
+    tmp.fromArray(el);
+    tmp.scale(s.set(TREE_M, TREE_M, TREE_M));
+    fk.im.setMatrixAt(fk.n, tmp);
+    fk.im.instanceColor.setXYZ(fk.n, r, g, b);
+    fk.n++;
+  }
+  function farTree(conifer) {
+    const parts = [];
+    const trunk = new THREE.CylinderGeometry(0.035, 0.05, 0.3, 5).translate(0, 0.15, 0);
+    parts.push([trunk, 0x4a3a26, 0x4a3a26]);
+    if (conifer) {
+      [[0.36, 0.5, 0.42], [0.28, 0.42, 0.66], [0.18, 0.34, 0.86]].forEach(([r, h, y]) =>
+        parts.push([new THREE.ConeGeometry(r, h, 7).translate(0, y, 0), 0x1a2e1c, 0x2f4a2b]));
+    } else {
+      const crown = new THREE.IcosahedronGeometry(0.34, 1);
+      const pa = crown.attributes.position;
+      for (let i = 0; i < pa.count; i++) {
+        const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+        const l = 1 + 0.12 * Math.sin(x * 17 + z * 11) + 0.1 * Math.sin(y * 23);
+        pa.setXYZ(i, x * l * 1.05, y * l * 0.85, z * l * 1.05);
+      }
+      parts.push([crown.translate(0, 0.62, 0), 0x2a4322, 0x4c6a2e]);
+    }
+    const geos = parts.map(([g, lo, hi]) => {
+      g = g.index ? g.toNonIndexed() : g;
+      const pos = g.attributes.position, col = new Float32Array(pos.count * 3), a = new THREE.Color(lo), b = new THREE.Color(hi), c = new THREE.Color();
+      for (let i = 0; i < pos.count; i++) { c.copy(a).lerp(b, THREE.MathUtils.clamp(pos.getY(i), 0, 1)); col.set([c.r, c.g, c.b], i * 3); }
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      g.deleteAttribute("uv");
+      return g;
+    });
+    const merged = new THREE.BufferGeometry();
+    const P = [], C = [];
+    for (const g of geos) { P.push(...g.attributes.position.array); C.push(...g.attributes.color.array); }
+    merged.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+    merged.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
+    merged.computeVertexNormals();
+    return merged;
+  }
+  const far = {};
+  for (const kind of ["conifer", "broad"]) {
+    const im = new THREE.InstancedMesh(farTree(kind === "conifer"), new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), FAR_CAP);
+    im.count = 0;
+    im.frustumCulled = false;
+    im.receiveShadow = true;
+    im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FAR_CAP * 3), 3);
+    group.add(im);
+    far[kind] = { im, n: 0 };
+  }
+  const farKind = (id) => (/spruce|fir|pine/.test(id) ? "conifer" : "broad");
+  const TREE_M = 15;                     // metres: the far piece stands as tall as a typical tree model
+
   const giant = [];
   const T = atlas.trees || new Float32Array(0);
   for (let i = 0; i + 3 < T.length; i += 4) {
@@ -142,14 +204,22 @@ export async function buildForest(atlas, clear = []) {
       p.set(g.x, g.y - 0.05, g.z);
       if (!frustum.intersectsSphere(sphere.set(p, 3 * k))) continue;
       if (clear.some((c) => (g.x - c.x) ** 2 + (g.z - c.z) ** 2 < (c.r + 1.2 * k) ** 2)) continue;
-      const mdl = models[g.id];
-      if (mdl.n >= CAPACITY) continue;
       q.setFromAxisAngle(up, g.rot);
-      s.setScalar(SCALE * g.sc * k);
+      const fk = far[farKind(g.id)];
+      if (fk.n >= FAR_CAP) continue;
+      s.setScalar(SCALE * TREE_M * g.sc * k);
       m4.compose(p, q, s);
-      mdl.buf.set(m4.elements, mdl.n * 16);
-      mdl.col.set(g.col, mdl.n * 3);
-      mdl.n++;
+      fk.im.setMatrixAt(fk.n, m4);
+      fk.im.instanceColor.setXYZ(fk.n, g.col[0], g.col[1], g.col[2]);
+      fk.n++;
+    }
+  }
+  function uploadFar() {
+    for (const kind in far) {
+      const fk = far[kind];
+      fk.im.count = fk.n;
+      fk.im.instanceMatrix.needsUpdate = true;
+      fk.im.instanceColor.needsUpdate = true;
     }
   }
 
@@ -170,8 +240,10 @@ export async function buildForest(atlas, clear = []) {
     last.copy(camera.position); lastDir.copy(dir);
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(pv);
+    camPos.copy(camera.position);
     for (const k in models) models[k].n = 0;
-    if (isGiant) { updateGiant(viewDist); upload(); return; }
+    for (const k in far) far[k].n = 0;
+    if (isGiant) { updateGiant(viewDist); upload(); uploadFar(); return; }
     const cx = camera.position.x, cz = camera.position.z, cy = camera.position.y;
     const R = LEVELS[LEVELS.length - 1].range;
     const list = [];
@@ -189,8 +261,13 @@ export async function buildForest(atlas, clear = []) {
       let ch = cache.get(key);
       if (!ch) { if (built++ > 24) continue; ch = chunk(L, i, j); cache.set(key, ch); }
       if (!frustum.intersectsBox(ch.box)) continue;
+      const light = ch.box.distanceToPoint(camPos) > LIGHT_FROM;
       for (const id in ch.per) {
         const mdl = models[id], src = ch.per[id], cnt = src.length / 19;
+        if (light) {
+          for (let k = 0; k < cnt; k++) pushLight(id, src.subarray(k * 19, k * 19 + 16), src[k * 19 + 16], src[k * 19 + 17], src[k * 19 + 18]);
+          continue;
+        }
         for (let k = 0; k < cnt && mdl.n < CAPACITY; k++) {
           mdl.buf.set(src.subarray(k * 19, k * 19 + 16), mdl.n * 16);
           mdl.col.set(src.subarray(k * 19 + 16, k * 19 + 19), mdl.n * 3);
@@ -201,6 +278,7 @@ export async function buildForest(atlas, clear = []) {
     if (built > 24) last.set(1e9, 0, 0);
     if (cache.size > 5000) for (const [k] of cache) { cache.delete(k); if (cache.size < 3000) break; }
     upload();
+    uploadFar();
   }
   function upload() {
     for (const id in models) {
@@ -214,5 +292,5 @@ export async function buildForest(atlas, clear = []) {
       }
     }
   }
-  return { group, update, count: () => Object.values(models).reduce((a, m) => a + m.n, 0) };
+  return { group, update, count: () => Object.values(models).reduce((a, m) => a + m.n, 0) + far.conifer.n + far.broad.n };
 }

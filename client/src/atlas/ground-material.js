@@ -28,8 +28,14 @@ export const groundUniforms = {
 export function mapEdge(atlas, p) {
   const uvM = p.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
   const inset = min(min(uvM.x, float(1).sub(uvM.x)), min(uvM.y, float(1).sub(uvM.y)));
-  const rag = mx_fractal_noise_float(p.mul(0.004), 3, 2, 0.5).mul(0.008);
-  return float(1).sub(smoothstep(0.004, 0.03, inset.add(rag)));
+  return Fn(() => {
+    const v = float(0).toVar();
+    If(inset.lessThan(0.045), () => {                       // the noise only where the edge is
+      const rag = mx_fractal_noise_float(p.mul(0.004), 3, 2, 0.5).mul(0.008);
+      v.assign(float(1).sub(smoothstep(0.004, 0.03, inset.add(rag))));
+    });
+    return v;
+  })();
 }
 
 /** Sampler nodes for one texture set, read from the packed texture arrays
@@ -89,16 +95,16 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // Add the slope of the procedural detail relief (same function as the vertex shader).
   const rocky = smoothstep(0.12, 0.45, nxz.length());
   const de = 0.12;
-  // Only near the camera, where the vertex shader adds the same relief (it fades by 600).
+  // Only near the camera, where the vertex shader adds the same relief (it fades by 300).
   const camD = positionWorld.distance(cameraPosition);
   const dd = Fn(() => {
     const v = vec2(0).toVar();
-    If(camD.lessThan(620), () => {
+    If(camD.lessThan(310), () => {
       const d0 = detailHeight(p, rocky, nxz);
       v.assign(vec2(detailHeight(p.add(vec2(de, 0)), rocky, nxz).sub(d0), detailHeight(p.add(vec2(0, de)), rocky, nxz).sub(d0)));
     });
     return v;
-  })().mul(float(1).sub(smoothstep(250, 600, camD)));
+  })().mul(float(1).sub(smoothstep(120, 300, camD)));
   const hM = sampler.heightM(p);
   // Gullies belong to rock: on lower, grassed hillsides they would comb the turf into stripes.
   const gullyK = mix(float(0.3), float(1), smoothstep(700, 1900, hM));
@@ -111,7 +117,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const unpad = float(1).sub(padW);
   const paintRaw = mix(texture(atlas.paintTex, uvA).rgb, color(0xc2c96f), padW);
   // High country: deeper, cooler turf and rock (the painted alpine tone is chalk-pale up close).
-  const paint = mix(paintRaw, paintRaw.mul(vec3(0.72, 0.74, 0.7)), smoothstep(1500, 2600, sampler.heightM(p)));
+  const paint = mix(paintRaw, paintRaw.mul(vec3(0.72, 0.74, 0.7)), smoothstep(1500, 2600, hM));
   const sdf = texture(atlas.sdfTex, uvA);
   const coast = sdf.r.mul(255).sub(128).div(4);
   const riverD = sdf.b.mul(255).div(16);
@@ -253,11 +259,9 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
       const crown = (s) => {
         const q = p.div(s);
         const d = mx_worley_noise_float(q, 0.8);
-        const dl = mx_worley_noise_float(q.add(vec2(0.16, 0.16)), 0.8);    // a step towards the light (NW)
         const dome = float(1).sub(smoothstep(0.3, 0.62, d));
-        const lit = clamp(d.sub(dl).mul(3.2), -1, 1);
         const tint = mx_noise_float(q.mul(0.37)).mul(0.12);                // crown to crown, a little lighter or darker
-        return mix(float(0.42), float(1.12), dome).add(lit.mul(0.32).mul(dome)).add(tint.mul(dome));
+        return mix(float(0.42), float(1.12), dome).add(tint.mul(dome));
       };
       const s0 = exp2(l0).mul(0.5);
       v.assign(mix(crown(s0), crown(s0.mul(2)), t));
@@ -280,10 +284,10 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
     const v = float(1).toVar();
     If(reliefW.greaterThan(0.01), () => {
       const d = camD.mul(0.0035).max(1.2);                                   // km
-      const hx = sampler.heightM(p.add(vec2(d, 0))).sub(sampler.heightM(p.sub(vec2(d, 0))));
-      const hz = sampler.heightM(p.add(vec2(0, d))).sub(sampler.heightM(p.sub(vec2(0, d))));
+      const hx = sampler.heightM(p.add(vec2(d, 0))).sub(hM);              // forward differences (hM is here already)
+      const hz = sampler.heightM(p.add(vec2(0, d))).sub(hM);
       const Z = mix(float(10), float(28), smoothstep(300, 2200, camD));
-      const gS = vec2(hx, hz).div(d.mul(2000)).mul(Z);                        // exaggerated rise per run
+      const gS = vec2(hx, hz).div(d.mul(1000)).mul(Z);                        // exaggerated rise per run
       const gC = gS.div(gS.length().mul(0.45).add(1));
       const ne = normalize(vec3(gC.x.negate(), 1, gC.y.negate()));
       const Ld = normalize(vec3(-0.5, 0.75, -0.6));

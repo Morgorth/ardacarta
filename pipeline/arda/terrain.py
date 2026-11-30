@@ -4,7 +4,7 @@ Inputs (all filtered to the snapshot date):
   land/    kind=land      Polygon   the dry land of the epoch
   relief/  kind=ridge     LineString crest_m, width_km, [style], [widths_km: one per vertex]
            kind=peak      Point      elevation_m, radius_km
-           kind=hills     Polygon    relief_m
+           kind=hills     Polygon    relief_m, [style: rolling (default) | rugged]
            kind=plateau   Polygon    base_m, [edge_km]
   hydro/   kind=river     LineString drawn from source to mouth; [valley_km]
            kind=lake      Polygon    [surface_m]
@@ -150,14 +150,24 @@ def build(grid: Grid, when: str, seed: int = 1) -> TerrainResult:
         h = float(p["crest_m"]) * profile * (floor + amp * crag * 1.6)
         mountains[r0:r1, c0:c1] = np.maximum(mountains[r0:r1, c0:c1], h)
 
-    # 4. Hills: rolling relief inside polygons.
+    # 4. Hills inside polygons. Downs ("rolling", the default) are rounded hills some 9 km
+    # apart; "rugged" hill country (Emyn Muil, the Ettenmoors) is a maze of sharp ridges
+    # and gullies. A broad swell varies the height across the area. Individual hills are
+    # what make a hill country read as one, from close in and from afar.
     hills = np.zeros(shape, dtype=np.float32)
-    hn = (noise.fbm(grid, 25.0, None, 0.6, seed + 2) + 1) / 2
-    for f in of_kind(relief, "hills"):
-        p = f["properties"]
-        m = polygon_mask([geom_to_px(f["geometry"], grid)], shape).astype(np.float32)
-        m = ndimage.gaussian_filter(m, sigma=max(1.0, 8.0 / km))
-        hills = np.maximum(hills, float(p["relief_m"]) * m * (0.25 + 0.75 * hn))
+    hill_mask = np.zeros(shape, dtype=np.float32)
+    feats_h = of_kind(relief, "hills")
+    if feats_h:
+        hn = (noise.fbm(grid, 25.0, None, 0.6, seed + 2) + 1) / 2
+        roll = np.clip((noise.fbm(grid, 9.0, None, 0.5, seed + 41) + 1) / 2, 0, 1)
+        rug = noise.ridged(grid, 6.0, None, seed + 43)
+        for f in feats_h:
+            p = f["properties"]
+            m = polygon_mask([geom_to_px(f["geometry"], grid)], shape).astype(np.float32)
+            m = ndimage.gaussian_filter(m, sigma=max(1.0, 8.0 / km))
+            form = 0.15 + 0.85 * rug ** 1.3 if p.get("style") == "rugged" else 0.12 + 0.88 * roll ** 1.4
+            hills = np.maximum(hills, float(p["relief_m"]) * 1.35 * m * (0.45 + 0.55 * hn) * form)
+            hill_mask = np.maximum(hill_mask, m)
 
     elev = base + land * (mountains + hills)
 
@@ -204,6 +214,7 @@ def build(grid: Grid, when: str, seed: int = 1) -> TerrainResult:
         z_near, v_near = zr[ir, ic], vr[ir, ic]
         allowed = z_near + 8.0 * d_km + 1.5 * d_km ** 1.6   # floodplain widening into slopes
         w = np.clip(1 - d_km / v_near, 0, 1) ** 2
+        w = w * (1 - 0.7 * hill_mask)          # through hill country a river cuts a narrow valley, not a plain
         carved = np.minimum(elev, allowed)
         elev = np.where(land, elev * (1 - w) + carved * w, elev)
         elev[river] = np.minimum(elev[river], zr[river])

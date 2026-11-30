@@ -1,0 +1,150 @@
+// Hill country from afar, as a board-game map draws it. Real hills are in the terrain, but at
+// their true height (100-500 m) the Downs and the Emyn Muil vanish once the whole land is in
+// view. So, like the woods, each named hill country gets hill pieces that grow as the view
+// widens and sink away as you come close, where the terrain's own hills take over.
+// Rolling country (the Downs) gets rounded green hills; rugged country (Emyn Muil, the
+// Ettenmoors, the Trollshaws) gets craggy grey-brown knolls.
+import * as THREE from "three/webgpu";
+
+const BASE_SPACING = 7;            // km between pieces when every one is shown
+const FROM = 300;                  // view distance where the pieces start to rise
+
+function hash(i, salt) {
+  let h = (i * 374761393 + salt * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function inside(x, z, ring) {
+  let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i], [xj, zj] = ring[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+}
+
+/** A hill: a round dome of radius 1 and height 1 (scaled per instance), slightly lumpy,
+ * with vertex colours from the foot to the crown. Rugged ones are steeper with a rocky top. */
+function hillGeometry(rugged) {
+  const seg = 18, rings = 7;
+  const pos = [], col = [], idx = [];
+  const foot = new THREE.Color(rugged ? 0x5e5644 : 0x55642f);
+  const crown = new THREE.Color(rugged ? 0x9a8f78 : 0x8c8f52);        // turf going to dry grass on the tops
+  const c = new THREE.Color();
+  pos.push(0, 1, 0); c.copy(crown); col.push(c.r, c.g, c.b);
+  for (let r = 1; r <= rings; r++) {
+    const t = r / rings;                                   // 0 top .. 1 foot
+    for (let s = 0; s < seg; s++) {
+      const a = (s / seg) * Math.PI * 2;
+      const lump = 1 + 0.12 * Math.sin(a * 3 + r) + 0.08 * Math.sin(a * 5 - r * 2);
+      const rad = t * lump;
+      const h = rugged ? Math.pow(1 - t, 1.25) * (1 + 0.18 * Math.sin(a * 4 + r * 1.7) * (1 - t)) : Math.cos(t * Math.PI / 2) ** 1.6;
+      pos.push(Math.cos(a) * rad, Math.max(0, h) - (r === rings ? 0.04 : 0), Math.sin(a) * rad);
+      c.copy(crown).lerp(foot, Math.pow(t, rugged ? 0.8 : 1.3));
+      col.push(c.r, c.g, c.b);
+    }
+  }
+  for (let s = 0; s < seg; s++) idx.push(0, 1 + ((s + 1) % seg), 1 + s);
+  for (let r = 1; r < rings; r++) {
+    const a0 = 1 + (r - 1) * seg, a1 = 1 + r * seg;
+    for (let s = 0; s < seg; s++) {
+      const s1 = (s + 1) % seg;
+      idx.push(a0 + s, a0 + s1, a1 + s, a0 + s1, a1 + s1, a1 + s);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+export function buildHills(atlas) {
+  const group = new THREE.Group();
+  const kinds = { rolling: [], rugged: [] };
+  let n = 0;
+  for (const a of atlas.meta.areas || []) {
+    if (!a.ring && !a.line) continue;
+    const list = kinds[a.style === "rugged" ? "rugged" : "rolling"];
+    if (a.ring) {
+      const xs = a.ring.map((p) => p[0]), zs = a.ring.map((p) => p[1]);
+      const sp = BASE_SPACING;
+      for (let x = Math.min(...xs); x <= Math.max(...xs); x += sp) {
+        for (let z = Math.min(...zs); z <= Math.max(...zs); z += sp * 0.87) {
+          const k = n++;
+          const px = x + (hash(k, 1) - 0.5) * sp * 0.7 + ((Math.round(z / (sp * 0.87)) % 2) * sp) / 2;
+          const pz = z + (hash(k, 2) - 0.5) * sp * 0.6;
+          if (!inside(px, pz, a.ring)) continue;
+          list.push({ x: px, z: pz, r: hash(k, 3), s: 0.75 + hash(k, 4) * 0.5, rot: hash(k, 5) * 6.283 });
+        }
+      }
+    } else {
+      // Along a crest line, scattered across its width.
+      for (let i = 0; i < a.line.length - 1; i++) {
+        const [ax, az] = a.line[i], [bx, bz] = a.line[i + 1];
+        const L = Math.hypot(bx - ax, bz - az), steps = Math.max(1, Math.round(L / (BASE_SPACING * 0.8)));
+        for (let t = 0; t < steps; t++) {
+          const k = n++, f = (t + hash(k, 6)) / steps;
+          const off = (hash(k, 7) - 0.5) * a.width_km * 0.8;
+          const nx = -(bz - az) / L, nz = (bx - ax) / L;
+          list.push({ x: ax + (bx - ax) * f + nx * off, z: az + (bz - az) * f + nz * off, r: hash(k, 3), s: 0.75 + hash(k, 4) * 0.5, rot: hash(k, 5) * 6.283 });
+        }
+      }
+    }
+  }
+  // No hills on water, and none burying a town or landmark (each piece keeps the distance to
+  // the nearest place, and steps aside when it would grow over it).
+  const names = atlas.biomeNames;
+  const spots = atlas.meta.places.filter((pl) => !["realm", "range", "forest", "water"].includes(pl.type));
+  const meshes = {};
+  for (const kind of ["rolling", "rugged"]) {
+    const list = kinds[kind].filter((h) => { const b = names[atlas.biomeAt(h.x, h.z)]; return b !== "lake" && b !== "ocean"; });
+    if (!list.length) continue;
+    list.sort((p, q) => p.r - q.r);
+    for (const h of list) {
+      h.y = atlas.heightAt(h.x, h.z);
+      h.clear = Math.min(...spots.map((pl) => Math.hypot(pl.x - h.x, pl.z - h.z)));
+    }
+    const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.95 });
+    const im = new THREE.InstancedMesh(hillGeometry(kind === "rugged"), m, list.length);
+    im.count = 0;
+    im.frustumCulled = false;
+    im.receiveShadow = true;
+    group.add(im);
+    meshes[kind] = { im, list };
+  }
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  let lastKey = "";
+  function update(viewDist) {
+    const rise = THREE.MathUtils.smoothstep(viewDist, FROM, FROM * 2);
+    group.visible = rise > 0.01;
+    if (!group.visible) return;
+    const S = Math.max(BASE_SPACING, viewDist / 42);             // km between pieces on screen
+    const key = `${S.toFixed(1)}|${rise.toFixed(2)}`;
+    if (key === lastKey) return;
+    lastKey = key;
+    const keep = Math.min(1, (BASE_SPACING / S) ** 2);
+    for (const kind in meshes) {
+      const { im, list } = meshes[kind];
+      const rugged = kind === "rugged";
+      let c = 0;
+      for (const h of list) {
+        if (h.r > keep) break;
+        const R = S * 0.62 * h.s;                                  // footprint radius, km
+        if (h.clear < R * 0.9 + 2) continue;
+        const H = R * (rugged ? 0.55 : 0.28) * rise;               // they rise out of the ground as you zoom out
+        p.set(h.x, h.y - 0.1, h.z);
+        q.setFromAxisAngle(up, h.rot);
+        s.set(R, Math.max(H, 0.01), R);
+        m4.compose(p, q, s);
+        im.setMatrixAt(c++, m4);
+      }
+      im.count = c;
+      im.instanceMatrix.needsUpdate = true;
+    }
+  }
+  return { group, update };
+}

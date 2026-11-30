@@ -17,6 +17,7 @@ import { buildOcean, oceanUniforms } from "./ocean.js";
 import { buildClouds, cloudUniforms } from "./clouds.js";
 import { buildForest } from "./forest.js";
 import { buildSettlements } from "./settlements.js";
+import { buildHills } from "./hills.js";
 import { placePriority as priority } from "./heroes.js";
 import { buildRoads, roadUniforms } from "./roads.js";
 import { buildEffects } from "./effects.js";
@@ -131,6 +132,8 @@ const journeys = buildJourneys(atlas, { goTo: (pl, arrived) => {
 scene.add(journeys.group);
 const [forest, settlements] = await Promise.all([buildForest(atlas, clearings(atlas.meta.places, heroCatalog)), buildSettlements(atlas, heroCatalog)]);
 scene.add(forest.group, settlements.group);
+const hills = buildHills(atlas);
+scene.add(hills.group);
 
 // Portals to detailed 3D regions: a golden frame on the map.
 for (const pt of meta.portals) {
@@ -402,6 +405,8 @@ renderer.setAnimationLoop(() => {
   scene.fog.density = 0.00016 * (1 - far) * THREE.MathUtils.lerp(1, 0.12, THREE.MathUtils.smoothstep(dist, 500, 2400));
   terrain.update(camera);
   forest.update(camera, far < 0.5, dist);
+  hills.update(dist);
+  if (far > 0.5) hills.group.visible = false;
   effects.group.visible = far < 0.3;
   // Smoke and flyers grow with the models, and keep growing from afar so Mount Doom's plume reads.
   effects.update(1 + 1.4 * THREE.MathUtils.smoothstep(dist, 150, 700) + Math.max(0, kmPerPx - 0.45) * 2.6);
