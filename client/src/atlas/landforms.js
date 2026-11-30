@@ -72,3 +72,49 @@ export function cirithGorgor({ x: gx, z: gz, bearing, sample }) {
     },
   };
 }
+
+/**
+ * Imlad Morgul (TT IV-8): Minas Morgul at the head of a deep vale running back into the Ephel Dúath, high
+ * on a rocky seat in the dark folds of the mountains, the dark arms of the hills about it; the vale's floor
+ * runs down west to the road from the Cross-roads. The map's mountains have only an even flank here: the
+ * vale is cut into it, its arms raised, and the seat set at its head. (x, z): the city; bearing: down the vale.
+ */
+export function imladMorgul({ x: cx, z: cz, bearing, sample }) {
+  const b = (bearing * Math.PI) / 180;
+  const fx = Math.sin(b), fz = -Math.cos(b), rx = Math.cos(b), rz = Math.sin(b);
+  const SEAT = 4.4;                                 // km: the seat's flat top (the city's walls ~4 km across)
+  const DROP = 260;                                 // m: the seat stands this high over the vale floor before it
+  const L = 24;                                     // km: the vale, from the city to its mouth
+  const FLAT = SEAT + 7;                            // km: the floor lies level this far (the bridge comes down on it)
+  const hC = sample(cx, cz);
+  const hFoot = hC - DROP;
+  const hMouth = Math.min(sample(cx + fx * L, cz + fz * L) + 40, hFoot - 300);
+  const R = 30;
+  return {
+    box: [cx - R, cz - R, cx + R, cz + R],
+    fn(x, z, h) {
+      const dx = x - cx, dz = z - cz, v = dx * fx + dz * fz, u = dx * rx + dz * rz;
+      if (Math.abs(u) > 17 || v > L + 7 || v < -8) return h;
+      let out = h;
+      // the vale: a flat floor before the seat (where the bridge and the stream are), then down to its mouth
+      const c = 0.7 * Math.sin(v * 0.24) * S(FLAT - 1, FLAT + 3, v);
+      const halfW = 2.3 + 1.5 * S(SEAT + 2, L, v);
+      const floor = hFoot + (hMouth - hFoot) * S(FLAT, L, v) + 14 * fbm(x * 0.6, z * 0.6, 61) * S(FLAT, FLAT + 3, v);
+      const e = Math.abs(u - c) - halfW;
+      // its arms: dark hills rising from the floor, highest about the city, lower toward the mouth
+      const ridge = 1 - Math.abs(fbm(x * 0.17, z * 0.17, 71));
+      const top = hC + 450 - (hC + 450 - (hMouth + 450)) * S(2, L + 3, v) + 260 * ridge * ridge - 100;
+      const k = fbm(x * 0.3, z * 0.3, 81) * 0.5 + 0.5;
+      const cliff = 0.5 * S(0, 0.8 + 0.4 * k, e) + 0.5 * S(0.5, 3.2 + k, e);
+      const wall = floor + (top - floor) * cliff * (1 - 0.45 * S(3, 11, e));
+      const reach = S(-3, 0.5, v) * (1 - S(L, L + 6, v)) * (1 - S(9, 15, Math.abs(u)));
+      if (e > 0 && wall > out) out += (wall - out) * reach * S(0, 0.4, e);
+      out += (floor - out) * reach * (1 - S(-0.4, 0.3, e));
+      // the seat at the vale's head: flat-topped, its faces sheer; behind it the mountain rises as it is
+      const dS = Math.hypot(u, v) + 0.35 * fbm(u * 0.8, v * 0.8, 91);
+      const seat = 1 - S(SEAT - 0.1, SEAT + 0.8, dS);
+      out += (hC - out) * seat;
+      return out;
+    },
+  };
+}

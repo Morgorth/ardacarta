@@ -882,15 +882,17 @@ def barad_dur(M):
 
 
 def minas_morgul(M):
+    """TT IV-8 'The Stairs of Cirith Ungol': the city at the head of the Morgul Vale, high on a rocky seat (the
+    atlas's landform, imladMorgul: the seat's top is y = 0, the vale floor before it 130 m below); walls and
+    towers, a pale light from within, the tower turning as it rises; from the gate the road runs out and down
+    over the long white bridge, carved, crossing the stream at the seat's foot. +Z: down the vale. Original design."""
     b = A.Builder(203)
     rng = random.Random(203)
-    # mountain walls of the vale behind, the shelf the city stands on, the stream below
-    rock_shell(b, 0, -230, 1000, 460, 360, 120, 5.0, "mountain_rock", nx=36)
-    polar_field(b, 0, 0, [0, 200, 250, 300, 360], 40,
-                lambda r, a: 60 * (1 - smooth(230, 345, r)) + 4 * nz(r * math.cos(a), r * math.sin(a), 0.03, 5.5),
-                lambda c, n: "mountain_rock", centre_h=60, shade_fn=lambda c, n: 0.4 + 0.6 * max(n.y, 0))
-    obox(b, (0, -0.3, 330), (700, 1.2, 26), "water", 1.0)                     # the stream in the vale
-    Y = 60.0
+    Y = 0.0
+    FLOOR = -130.0                                                            # the vale floor before the seat
+    # the Morgulduin: out of the hills north of the seat, across the vale's head under the bridge, then down the vale
+    stream = [(-205, 395), (-150, 420), (-90, 452), (-30, 478), (25, 500), (62, 530), (78, 570), (82, 620)]
+    drape_ribbon(b, stream, lambda t: 22 + 10 * t, lambda x, z: FLOOR, "water", lift=4.5)   # (clear of the terrain's fine relief)
     wall = ngon(0, 0, 225, 10, 0.2, rz=190, jitter=0.04, rng=rng)
     curtain(b, wall, 10, Y - 14, Y + 30, "morgul_stone", merlon=(4.5, 4.5))
     for (x, z) in wall:
@@ -923,16 +925,34 @@ def minas_morgul(M):
         a = 0.4 + math.pi / 8 + TAU * k / 8 + math.pi / 8
         obox(b, (19.6 * math.cos(a), Y + 191, 19.6 * math.sin(a)), (6, 10, 1.4), "morgul_glow", 1.0, yaw=-a + math.pi / 2)
     pyramid(b, crown, Y + 200, (0, Y + 262, 0), "morgul_stone", 1.0)
-    for k in range(4):                                                        # the white bridge
-        z0 = 205 + k * 45
-        obox(b, (0, Y - 4, z0 + 22), (24, 3, 45), "morgul_stone", 0.95)
-        if k:
-            obox(b, (0, (Y - 4 + FOUND) / 2, z0), (18, Y - 4 - FOUND, 7), "morgul_stone", 0.75)
-    for k in range(8):
-        for side in (-1, 1):
-            obox(b, (side * 11.5, Y + 2, 210 + k * 22), (2, 9, 3), "morgul_stone", 0.85)
-    b.dark_fn = lambda p: 0.72 + 0.28 * min(max(p.y / 260, 0), 1)
-    return b, [1000, 1000], 330
+    # the road from the gate over the seat to its edge, then the long white bridge down to the vale floor
+    Z0, Z1, Z2 = 198.0, 262.0, 590.0
+
+    def deck_y(z):
+        return Y if z <= Z1 else Y + (FLOOR - Y) * (z - Z1) / (Z2 - Z1)
+    obox(b, (0, Y - 2, (Z0 + Z1) / 2), (22, 4, Z1 - Z0), "morgul_stone", 0.9)
+    n = 12
+    for k in range(n):
+        za, zb = Z1 + (Z2 - Z1) * k / n, Z1 + (Z2 - Z1) * (k + 1) / n
+        ya, yb = deck_y(za), deck_y(zb)
+        for side in (-1, 1):                                                  # deck and parapets
+            b.face([(side * 11, ya, za), (side * 11, yb, zb), (side * 11, yb + 6, zb), (side * 11, ya + 6, za)],
+                   "morgul_stone", 0.88, d=(side, 0, 0))
+            b.face([(side * 11, ya - 4, za), (side * 11, yb - 4, zb), (side * 11, yb, zb), (side * 11, ya, za)],
+                   "morgul_stone", 0.72, d=(side, 0, 0))
+        b.face([(-11, ya, za), (11, ya, za), (11, yb, zb), (-11, yb, zb)], "morgul_stone", 0.95, d=(0, 1, 0))
+        zm = (za + zb) / 2                                                    # a pier under each span
+        if zm > Z1 + 25:
+            yp = deck_y(zm) - 4
+            obox(b, (0, (yp + FLOOR - 10) / 2, zm), (17, yp - FLOOR + 10, 7), "morgul_stone", 0.74)
+        for side in (-1, 1):                                                  # carved figures on the parapets
+            if k % 2 == 0:
+                obox(b, (side * 11, (ya + yb) / 2 + 9, zm), (3, 7, 3), "morgul_stone", 0.98)
+    for side in (-1, 1):                                                      # gate-posts at the bridge's foot
+        obox(b, (side * 13, FLOOR + 10, Z2 + 4), (6, 28, 6), "morgul_stone", 0.9)
+        obox(b, (side * 13, FLOOR + 26, Z2 + 4), (3, 3, 3), "morgul_glow", 0.9)
+    b.dark_fn = lambda p: 0.72 + 0.28 * min(max((p.y + 60) / 300, 0), 1)
+    return b, [520, 900], 270
 
 
 def cirith_ungol(M):
@@ -2481,8 +2501,9 @@ CAT = [
      "topmost tower with galleries and flying ribs under the iron crown of cruel pinnacles, the glowing window high "
      "below it. Original design."),
     ("minas-morgul", minas_morgul, "dark", "city", "place/minas-morgul", None,
-     "TT IV-8 'The Stairs of Cirith Ungol': walled city on a shelf in the vale, pale light in walls and windows, a "
-     "tower whose top revolved slowly, the white bridge over the stream to the gate."),
+     "TT IV-8 'The Stairs of Cirith Ungol': the walled city high on a rocky seat at the head of the Morgul Vale (the "
+     "seat and the vale are the atlas's landform), pale light in walls and windows, a tower whose top revolved "
+     "slowly; the long white bridge down from the gate over the stream to the vale floor. Original design."),
     ("cirith-ungol", cirith_ungol, "dark", "tower", "place/cirith-ungol", None,
      "RotK VI-1 'The Tower of Cirith Ungol': a tower of three tiers stepped back against the cliff above the pass, "
      "with a walled outer court."),

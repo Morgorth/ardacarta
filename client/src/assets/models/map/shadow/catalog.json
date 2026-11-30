@@ -34,12 +34,12 @@
   "kind": "city",
   "hero_for": "place/minas-morgul",
   "size_m": [
-   1000,
-   1000
+   520,
+   900
   ],
-  "height_m": 330,
-  "tris": 5372,
-  "notes": "TT IV-8 'The Stairs of Cirith Ungol': walled city on a shelf in the vale, pale light in walls and windows, a tower whose top revolved slowly, the white bridge over the stream to the gate."
+  "height_m": 270,
+  "tris": 3806,
+  "notes": "TT IV-8 'The Stairs of Cirith Ungol': the walled city high on a rocky seat at the head of the Morgul Vale (the seat and the vale are the atlas's landform), pale light in walls and windows, a tower whose top revolved slowly; the long white bridge down from the gate over the stream to the vale floor. Original design."
  },
  {
   "id": "cirith-ungol",
