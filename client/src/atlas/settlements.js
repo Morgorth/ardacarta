@@ -29,6 +29,8 @@ const LAKE_CUT_Y = 52.0;
 const LAKE_CUT_BELOW_Z = 70.0;
 // Lawn height (model metres) below which a piece's flat grass gives way to the map (default 12).
 const LAWN_Y = { "place/rauros": 95, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8, "place/rivendell": 6 };
+// Grass and heath tinted toward the land around a piece (Fornost stands on the green North Downs).
+const TINT = { "place/fornost": [0.86, 1.08, 0.74] };
 // Pieces whose own water always gives way: the map's river runs through them instead.
 const HIDE_WATER = new Set(["place/carrock", "place/elvenking-halls", "place/rivendell"]);
 // Pieces kept only within this radius (model metres) of their centre: the rest (a pool and its banks
@@ -86,7 +88,9 @@ function edgeFaded(src, box, hero = null) {
     const water = uniform(/water/.test(src.name) ? 1 : 0).max(blue.mul(uniform(/paint/.test(src.name) ? 1 : 0)));
     const wcol = mix(color(0x1d4f5f), color(0x2f6a72), 0.45).div(vc.max(0.05));     // vertex colours multiply in later
     // Pale rock reads as ice under the haze: a darker, warmer stone (the map's own rock is darker still).
-    const base = /rock_pale/.test(src.name) ? materialColor.mul(vec4(0.6, 0.58, 0.54, 1)) : materialColor;
+    const tint = /grass|heath|turf/.test(src.name) && TINT[id] ? TINT[id] : [1, 1, 1];
+    const base = (/rock_pale/.test(src.name) ? materialColor.mul(vec4(0.6, 0.58, 0.54, 1)) : materialColor)
+      .mul(vec4(uniform(new THREE.Vector3(...tint)), 1));
     m.colorNode = mix(base, vec4(wcol, 1), water);
     m.roughnessNode = mix(materialRoughness, float(0.22), water);
     op = op.mul(float(1).sub(water.mul(mapWater.max(uniform(HIDE_WATER.has(id) ? 1 : 0)))));
