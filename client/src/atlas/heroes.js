@@ -15,7 +15,7 @@ export const PADDED = new Set([
   "place/argonath",   // its own gorge and pedestals in the river, not buried in the Emyn Muil
   "place/grey-havens", "place/umbar", "place/iron-hills",
   "place/cross-roads", "place/henneth-annun", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge",
-  "place/cirith-ungol", "place/shelobs-lair",
+  "place/cirith-ungol", "place/shelobs-lair", "place/west-gate",
   "place/east-gate", "place/white-towers", "place/ford-of-bruinen", "place/field-of-cormallen", "place/rhosgobel",
 ]);
 
@@ -47,7 +47,7 @@ export async function loadHeroCatalog() {
 // meet it instead of the piece sitting on a block (the Grey Havens' terrace, Umbar's terraced hill,
 // the mound of Caras Galadhon).
 const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/umbar": -0.8, "place/caras-galadhon": -0.92,
-  "place/rivendell": 2.9, "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/east-gate": 6.0, "place/front-porch": 0.5, "place/helms-deep": 20.5,
+  "place/rivendell": 2.9, "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/east-gate": 6.0, "place/west-gate": 1.5, "place/front-porch": 0.5, "place/helms-deep": 20.5,
   "place/minas-morgul": -1.15, "place/morannon": 0.8 };
 // Heroes set into a mountainside: only the ground in front of them (towards this compass
 // bearing) is levelled, as a valley-head floor; the mountain behind rises as it is.
@@ -63,11 +63,12 @@ const PAD_SHAPE = { "place/rivendell": [0.55, 1.0],
   "place/helms-deep": [0.8, 2.2, 0.38],     // the Deeping-coomb (TT III-7)
   "place/front-gate": [0.9, 2.4, 0.34],     // between the Mountain's southern arms, the river running south (Hobbit ch. 11)
   "place/iron-hills": [0.9, 2.2, 0.45],     // the hall set into the hills' southern face
-  "place/east-gate": [0.9, 2.6, 0.42] };    // the Dimrill Dale, cut east into the mountains' flank (FR II-6)
+  "place/east-gate": [0.9, 2.6, 0.42],
+  "place/west-gate": [0.8, 2.2, 0.5] };     // a level shelf before the Doors for the dammed Sirannon's pool (FR II-4)    // the Dimrill Dale, cut east into the mountains' flank (FR II-6)
 // Minas Tirith: its lowest circle and the Great Gate stand at the level of the Pelennor, facing east (RotK V-1);
 // Mindolluin behind it is left as it rises.
 const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/iron-hills": 180, "place/henneth-annun": 270,
-  "place/east-gate": 90, "place/front-porch": 180, "place/helms-deep": 0, "place/minas-morgul": 270,
+  "place/east-gate": 90, "place/west-gate": 270, "place/front-porch": 180, "place/helms-deep": 0, "place/minas-morgul": 270,
   "place/morannon": 0 };   // the Black Gate looks north over the Dagorlad (TT IV-3)
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
 const OWN_RIVER = new Set(["place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",

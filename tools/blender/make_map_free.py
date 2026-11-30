@@ -3340,7 +3340,7 @@ def last_bridge():
     wy = 1.0 + LIFT + 1.2
     b.face([(-26, wy, -E + 8), (26, wy, -E + 8), (26, wy, E - 8), (-26, wy, E - 8)], PAINT, WATER, d=(0, 1, 0))
     deck = ground(70, 0) + LIFT + 1.0
-    _arched_bridge(b, -72, 72, deck, wy + 1.0, (-24, 24), 11, STONE, (0.8, 0.77, 0.72))
+    _arched_bridge(b, -72, 72, deck, wy + 1.0, (-24, 24), 22, STONE, (0.8, 0.77, 0.72))
     ROAD = (0.6, 0.53, 0.43)
     ribbon(b, [(-E + 8, -10), (-120, -4), (-72, 0)], 10, ground, PAINT, ROAD)
     ribbon(b, [(72, 0), (120, 6), (E - 8, 16)], 10, ground, PAINT, ROAD)
@@ -3376,11 +3376,13 @@ def brandywine_bridge():
     field(b, -E, E, -E, E, 48, 48, ground, paint)
     wy = 1.0 + LIFT + 1.1
     b.face([(-46, wy, -E + 8), (46, wy, -E + 8), (46, wy, E - 8), (-46, wy, E - 8)], PAINT, WATER, d=(0, 1, 0))
-    deck = ground(92, 0) + LIFT + 3.0
-    _arched_bridge(b, -94, 94, deck, wy + 0.6, (-56, -19, 19, 56), 10, STONE, (0.84, 0.8, 0.72))
+    deck = wy + 22.0                                                                  # drawn high and broad, to read
+    _arched_bridge(b, -94, 94, deck, wy + 0.6, (-56, -19, 19, 56), 24, STONE, (0.84, 0.8, 0.72))
+    for s_ in (-1, 1):                                                                # ramps up to the deck
+        obox(b, Frame(s_ * 112, 0, 0, 0), -18, 18, ground(s_ * 112, 0) + LIFT - 2, deck, -12, 12, STONE, (0.78, 0.74, 0.66))
     ROAD = (0.62, 0.55, 0.44)
-    ribbon(b, [(-E + 8, 8), (-130, 3), (-94, 0)], 10, ground, PAINT, ROAD)
-    ribbon(b, [(94, 0), (130, -4), (E - 8, -12)], 10, ground, PAINT, ROAD)
+    ribbon(b, [(-E + 8, 8), (-140, 3), (-130, 0)], 12, ground, PAINT, ROAD)
+    ribbon(b, [(130, 0), (140, -4), (E - 8, -12)], 12, ground, PAINT, ROAD)
     for _ in range(160):
         x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
         if abs(x) < 56 or (abs(z) < 16 and abs(x) < 170):

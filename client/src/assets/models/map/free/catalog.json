@@ -510,11 +510,11 @@
   "kind": "landmark",
   "hero_for": "place/brandywine-bridge",
   "size_m": [
-   348,
+   349,
    345
   ],
-  "height_m": 26.2,
-  "tris": 7882,
+  "height_m": 26.6,
+  "tris": 7918,
   "notes": "FR Prologue: the Bridge of Stonebows, five stone arches carrying the East Road over the broad Brandywine. River along +Z. Original design."
  },
  {
