@@ -121,7 +121,12 @@ function edgeFaded(src, box, hero = null) {
     // Lawns: flat (and the plates' upright edges), below the piece's lawn height.
     // (upright faces only at the piece's outer rim, where a plate's skirt hangs: hedges and green walls inside stay)
     const flatOrSkirt = step(0.93, ny).add(float(1).sub(step(0.35, ny)).mul(smoothstep(0.86, 0.96, e))).min(1);
-    const lawn = flatOrSkirt.max(uniform(GROUND_ALL.has(id) ? 1 : 0)).mul(float(1).sub(step(uniform(LAWN_Y[id] ?? 12.0), g.y))).mul(uniform(/grass|turf|ash/.test(src.name) || ((HIDE_WATER.has(id) || GROUND_ALL.has(id)) && !/stone|white|slate|timber|thatch|roof|sail/.test(src.name)) ? 1 : 0));   // (all ground, where the river runs through)
+    const groundMat = uniform(/grass|turf|ash/.test(src.name) || ((HIDE_WATER.has(id) || GROUND_ALL.has(id)) && !/stone|white|slate|timber|thatch|roof|sail/.test(src.name)) ? 1 : 0);   // (all ground, where the river runs through)
+    // (the flat test goes by whole triangles, and cut a hill's foot in a saw-tooth where flat and sloping faces meet;
+    // the lowest band of ground goes whatever its slope, so the foot ends along a smooth contour instead)
+    const lowCut = Math.min((LAWN_Y[id] ?? 12.0) * 0.4, 3.5);
+    const lawn = flatOrSkirt.max(uniform(GROUND_ALL.has(id) ? 1 : 0)).mul(float(1).sub(step(uniform(LAWN_Y[id] ?? 12.0), g.y)))
+      .max(float(1).sub(smoothstep(lowCut, lowCut + 2.0, g.y))).mul(groundMat);
     // Pieces kept only near their centre; Rauros's low shore in the map's lake and its gorge below the falls.
     const outside = step(uniform(CORE_ONLY[id] ?? 1e6), g.xz.length());
     const lakeCut = mapWater.mul(float(1).sub(step(LAKE_CUT_Y, g.y))).add(step(LAKE_CUT_BELOW_Z, g.z)).min(1)
