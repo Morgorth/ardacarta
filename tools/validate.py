@@ -26,7 +26,7 @@ RULES = {  # layer -> kind -> (geometry types, required properties)
         "plateau": ({"Polygon", "MultiPolygon"}, ["base_m"]),
     },
     "hydro": {"river": ({"LineString", "MultiLineString"}, []), "lake": ({"Polygon", "MultiPolygon"}, [])},
-    "routes": {"road": ({"LineString", "MultiLineString"}, [])},
+    "routes": {"road": ({"LineString", "MultiLineString"}, []), "wall": ({"LineString", "MultiLineString"}, [])},
     "cover": {"cover": ({"Polygon", "MultiPolygon"}, ["biome"])},
     "structures": {
         "settlement": ({"Polygon", "MultiPolygon"}, ["style"]),

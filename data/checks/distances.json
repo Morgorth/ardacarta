@@ -99,13 +99,22 @@
    "source": "TT III-8: five leagues to the coomb's mouth; Helm's Deep a few miles further in"
   },
   {
-   "label": "Minas Tirith to the Causeway Forts on the Anduin",
+   "label": "Minas Tirith to the Causeway Forts",
+   "kind": "point-point",
+   "a": "place/minas-tirith",
+   "b": "place/causeway-forts",
+   "miles": 12,
+   "tol": 0.15,
+   "source": "RotK V-1: four leagues from the Great Gate"
+  },
+  {
+   "label": "Minas Tirith to the Anduin at the Harlond",
    "kind": "point-line",
    "a": "place/minas-tirith",
    "b": "hydro/anduin",
-   "miles": 12,
-   "tol": 0.35,
-   "source": "RotK V-1: four leagues at the Causeway Forts (the Harlond is nearer; the city is a miniature many times its true size)"
+   "miles": 3.5,
+   "abs_tol": 2.5,
+   "source": "RotK V-1; the Harlond 3-4 miles south (Reader's Companion). The city is a miniature many times life size, so the river keeps clear of it."
   },
   {
    "label": "Minas Tirith to Cair Andros",
@@ -151,6 +160,15 @@
    "miles": 33,
    "tol": 0.25,
    "source": "RotK V-3: twelve leagues from Edoras to the confluence, in willow-thickets (TO DO: Rohan's rivers)"
+  },
+  {
+   "label": "Edoras to the Entwade",
+   "kind": "point-point",
+   "a": "place/edoras",
+   "b": "place/entwade",
+   "miles": 55,
+   "tol": 0.15,
+   "source": "map scale (Tolkien Gateway, Entwade)"
   }
  ]
 }

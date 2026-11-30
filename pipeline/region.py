@@ -86,9 +86,13 @@ def _local(grid: Grid, lon, lat):
 # ---------------------------------------------------------- terrain cache
 def _terrain_key(spec, grid, epoch_id, kind) -> str:
     h = hashlib.sha1()
-    for layer in ("land", "relief", "hydro", "places"):      # places pin the river courses
+    for layer in ("land", "relief"):
         for p in sorted((ROOT / "data" / "sources" / layer).glob("*.geojson")):
             h.update(p.read_bytes())
+    # Rivers as the terrain sees them (natural courses, pinned by nearby places): a place added
+    # far from any river leaves the terrain as it was.
+    from .arda.sources import load_layer
+    h.update(json.dumps([f["geometry"] for f in load_layer("hydro")], sort_keys=True).encode())
     for p in ("pipeline/arda/terrain.py", "pipeline/arda/erosion.py", "pipeline/arda/noise.py",
               "pipeline/arda/courses.py"):
         h.update((ROOT / p).read_bytes())

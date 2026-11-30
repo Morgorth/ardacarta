@@ -98,7 +98,7 @@ export function buildJourneys(atlas, { goTo }) {
     const s = j.stops[i];
     const pl = byId[s.place];
     bar.innerHTML = `
-      <div class="jt"><b>${j.title}</b><span>${i + 1} / ${j.stops.length} · ${pl ? pl.label : ""}</span></div>
+      <div class="jt"><b>${j.title}</b><span>${i + 1} / ${j.stops.length} · ${pl ? pl.label : ""}${s.date ? " · " + s.date : ""}</span></div>
       <p>${s.caption}</p>
       <div class="jsrc">${(s.sources || []).join(" · ")}</div>
       <div class="jbtn">
