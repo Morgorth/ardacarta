@@ -53,7 +53,9 @@ export function buildRivers(atlas, cuts = []) {
       for (let k = 0; k < n; k++) pts.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]);
     }
     pts.push(r.points[r.points.length - 1]);
-    for (let pass = 0; pass < 6; pass++) {
+    // (the pipeline already gives rivers their smooth natural course and carves the channel
+    // along it: only a light smoothing here, so the ribbon stays in its channel)
+    for (let pass = 0; pass < 1; pass++) {
       for (let i = 1; i < pts.length - 1; i++) {
         pts[i] = [(pts[i - 1][0] + 2 * pts[i][0] + pts[i + 1][0]) / 4, (pts[i - 1][1] + 2 * pts[i][1] + pts[i + 1][1]) / 4];
       }
@@ -70,6 +72,13 @@ export function buildRivers(atlas, cuts = []) {
     const names = atlas.biomeNames;
     const wet = inside.map(([x, z]) => { const n = names[atlas.biomeAt(x, z)];
       return n === "lake" || n === "ocean" || cuts.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r); });
+    // The water surface only ever runs downhill: a profile that never rises (from the lowest of
+    // centre and banks), so foam marks real falls, not a bank the ribbon brushed.
+    const prof = new Float32Array(inside.length);
+    for (let i = 0; i < inside.length; i++) {
+      const [x, z] = inside[i];
+      prof[i] = Math.min(atlas.heightAt(x, z), i > 0 ? prof[i - 1] : Infinity);
+    }
     let s = 0;
     for (let i = 0; i < inside.length; i++) {
       const [x, z] = inside[i];
@@ -81,7 +90,8 @@ export function buildRivers(atlas, cuts = []) {
       const ox = -tz * w / 2, oz = tx * w / 2;
       const y = Math.min(atlas.heightAt(x, z), atlas.heightAt(x + ox, z + oz), atlas.heightAt(x - ox, z - oz)) + 0.12;
       // Drop per km of river (exaggerated scene units): high where it runs through mountains.
-      const drop = Math.abs(atlas.heightAt(px, pz) - atlas.heightAt(nx, nz)) / Math.max(L, 0.01)
+      const ip = Math.max(i - 1, 0), inx = Math.min(i + 1, inside.length - 1);
+      const drop = Math.abs(prof[ip] - prof[inx]) / Math.max(L, 0.01)
         / (1 + (w - 0.28) * 2.5);                       // great rivers need a real fall to foam
       pos.push(x + ox, y, z + oz, x - ox, y, z - oz);
       acr.push(-1, 1); stp.push(drop, drop); alg.push(s, s); hlf.push(w / 2, w / 2); rnk.push(rk, s / lenKm, rk, s / lenKm);

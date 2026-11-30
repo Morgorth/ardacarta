@@ -30,6 +30,85 @@ const FLOCKS = [
     col: 0x9a2c16, flap: 0.22, geom: "dragon" },
 ];
 
+// Ships on the water: the Elves' white ships at the Grey Havens (FR I-2, RotK VI-9), Gondor's
+// ships at its haven of Pelargir (RotK V-9 names its quays and ships), and the Lake-men's boats
+// on the Long Lake around Lake-town (Hobbit ch. 10). Each fleet sails slow circles on open water
+// found near its haven.
+const FLEETS = [
+  { near: "place/grey-havens", when: () => true, n: 5, span: 0.9, radius: 7, speed: 0.012, kind: "elven" },
+  { near: "place/pelargir", when: () => true, n: 4, span: 0.8, radius: 3, speed: 0.02, kind: "ship" },
+  { near: "place/lake-town", when: () => true, n: 4, span: 0.3, radius: 2.2, speed: 0.03, kind: "boat" },
+];
+const HULL = { elven: [0xe8e6dc, 0xf6f4ee], ship: [0x4a3424, 0xe9e2cf], boat: [0x6b4a2c, 0xd8c8a0] };
+
+/** A ship: a long hull (along +z), a mast and a square sail; vertex colours for hull and sail. */
+function shipGeometry(kind) {
+  const v = [], c = [], idx = [];
+  const [hc, sc] = HULL[kind].map((h) => new THREE.Color(h));
+  const tri = (a, b, d, col) => { const k = v.length / 3; v.push(...a, ...b, ...d); for (let i = 0; i < 3; i++) c.push(col.r, col.g, col.b); idx.push(k, k + 1, k + 2); };
+  const L = 0.5, W = kind === "boat" ? 0.11 : 0.13, H = 0.08;
+  const bow = [0, H * 1.6, L * (kind === "elven" ? 1.25 : 1.05)], stern = [0, H * (kind === "elven" ? 1.8 : 1.3), -L];
+  const keelF = [0, -H, L * 0.6], keelA = [0, -H, -L * 0.75];
+  for (const s of [-1, 1]) {
+    const mid = [s * W, H, 0], midF = [s * W * 0.8, H, L * 0.55], midA = [s * W * 0.85, H, -L * 0.6], low = [s * W * 0.6, -H * 0.6, 0];
+    tri(bow, midF, keelF, hc); tri(midF, mid, low, hc); tri(midF, low, keelF, hc);
+    tri(mid, midA, low, hc); tri(midA, keelA, low, hc); tri(midA, stern, keelA, hc);
+    tri(bow, mid, midF, hc); tri(mid, stern, midA, hc);                      // the deck
+    tri(bow, [0, H, 0], mid, hc); tri([0, H, 0], stern, mid, hc);
+  }
+  if (kind !== "boat") {
+    const mh = kind === "elven" ? 0.95 : 0.8, sw = kind === "elven" ? 0.32 : 0.36;
+    tri([-0.012, H, 0], [0.012, H, 0], [0, H + mh, 0], hc);                     // mast
+    tri([-sw, H + mh * 0.3, 0.02], [sw, H + mh * 0.3, 0.02], [sw * 0.9, H + mh * 0.95, 0.02], sc);   // sail
+    tri([-sw, H + mh * 0.3, 0.02], [sw * 0.9, H + mh * 0.95, 0.02], [-sw * 0.9, H + mh * 0.95, 0.02], sc);
+  } else {
+    tri([-0.15, H, 0.05], [0.15, H, 0.05], [0, H + 0.32, 0.05], sc);           // a small sail
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Open water near a haven: the closest circle of the given radius lying wholly on water. */
+function waterRing(atlas, pl, radius) {
+  const names = atlas.biomeNames;
+  const wet = (x, z) => { const b = names[atlas.biomeAt(x, z)]; return b === "ocean" || b === "lake"; };
+  let best = null;
+  for (let r = 0; r <= 40; r += 1.5) {
+    for (let a = 0; a < 24; a++) {
+      const cx = pl.x + Math.cos(a / 24 * 6.283) * r, cz = pl.z + Math.sin(a / 24 * 6.283) * r;
+      let ok = true;
+      for (let k = 0; k < 16 && ok; k++) ok = wet(cx + Math.cos(k / 16 * 6.283) * radius, cz + Math.sin(k / 16 * 6.283) * radius) && wet(cx, cz);
+      if (ok) { best = { x: cx, z: cz }; break; }
+    }
+    if (best) break;
+  }
+  return best;
+}
+
+function fleet(f, centre, waterY) {
+  const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
+  const im = new THREE.InstancedMesh(shipGeometry(f.kind), m, f.n);
+  im.frustumCulled = false;
+  const obj = new THREE.Object3D();
+  function update(t, landmark = 1) {
+    for (let k = 0; k < f.n; k++) {
+      const a = k / f.n * 6.283 + t * f.speed * (1 + (k % 2) * 0.15);
+      const r = f.radius * (0.65 + 0.35 * ((k * 0.618) % 1));
+      obj.position.set(centre.x + Math.cos(a) * r, waterY + 0.02, centre.z + Math.sin(a) * r);
+      obj.rotation.set(Math.sin(t * 0.9 + k) * 0.04, -a, Math.sin(t * 0.7 + k * 2) * 0.06);   // heading along the circle, a gentle roll
+      obj.scale.setScalar(f.span * (1 + (Math.min(landmark, 7) - 1) * 1.8));   // board-game pieces from afar
+      obj.updateMatrix();
+      im.setMatrixAt(k, obj.matrix);
+    }
+    im.instanceMatrix.needsUpdate = true;
+  }
+  return { mesh: im, update };
+}
+
 /** Zoomed out, plumes and flyers grow with the models (1 close in .. ~2.4 far out). */
 export const effectUniforms = { landmark: uniform(1) };
 
@@ -145,6 +224,15 @@ export function buildEffects(atlas, ys) {
     if (!pl || !f.when(ys)) continue;
     const x = pl.x + f.offset[0], z = pl.z + f.offset[1];
     const fl = flock(f, { x, y: atlas.heightAt(x, z), z }, atlas.heightAt);
+    flocks.push(fl);
+    group.add(fl.mesh);
+  }
+  for (const f of FLEETS) {
+    const pl = byId[f.near];
+    if (!pl || !f.when(ys)) continue;
+    const c = waterRing(atlas, pl, f.radius);
+    if (!c) continue;
+    const fl = fleet(f, c, Math.max(0, atlas.heightAt(c.x, c.z)));
     flocks.push(fl);
     group.add(fl.mesh);
   }

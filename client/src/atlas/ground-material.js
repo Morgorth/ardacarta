@@ -239,7 +239,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   albedo = mix(albedo, color(0x2c4424), copse.mul(grassMid).mul(lush).mul(0.7));   // no copses in dry or barren land
   // The golden wood: mallorn canopy over Lothlórien (the forest draws its trees gold there too).
   const lorienW = float(1).sub(smoothstep(42, 58, p.sub(groundUniforms.lorien).length())).mul(forestW);
-  albedo = mix(albedo, mix(color(0x9c8a2e), color(0xc2a646), nM), lorienW.mul(0.7));
+  albedo = mix(albedo, mix(color(0x8a6a14), color(0xb88a24), nM), lorienW.mul(0.75));
   const canopyMid = mx_fractal_noise_float(p.mul(0.7), 2, 2, 0.5).mul(0.5).add(0.5);
   // Woods from afar: the trees themselves are drawn only within ~260 km of the eye, so beyond
   // that paint tree crowns a few pixels across (they grow with distance: two sizes cross-fade
@@ -267,7 +267,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // (the fine speckle gives way to the painted crowns as they take over)
   albedo = albedo.mul(mix(float(1), mix(float(0.72), float(1.15), canopyMid), forestW.mul(mid).mul(0.8).mul(float(1).sub(crownW))));
   albedo = albedo.mul(mix(float(1), crowns, crownW.mul(0.9)));
-  albedo = mix(albedo, albedo.mul(vec3(1.2, 1.42, 0.82)), crownW.mul(0.75));     // a living green canopy, not a teal ink blot
+  albedo = mix(albedo, albedo.mul(vec3(1.2, 1.42, 0.82)), crownW.mul(0.75).mul(float(1).sub(lorienW)));     // a living green canopy, not a teal ink blot
 
   // ---- From afar: shaded relief, as on a printed map. The land's slopes are far too gentle
   // to shade themselves at this scale, so for the shading only they are exaggerated (more the

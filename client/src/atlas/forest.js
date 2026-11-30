@@ -20,7 +20,7 @@ const SETS = {
   woodland: { "birch-a": 2.5, "birch-b": 2, "oak-a": 1.5, "pine-a": 1 },
   open: { "oak-a": 2, "oak-b": 1, "birch-a": 1 },
 };
-const TINT = { mirkwood: [0.62, 0.74, 0.66], mallorn: [1.25, 1.0, 0.42] };
+const TINT = { mirkwood: [0.62, 0.74, 0.66], mallorn: [3.3, 1.25, 0.25] };   // mallorns: gold (the green leaves shifted well past yellow; FR II-6)
 
 function hash2(x, z, salt) {
   let h = (x * 374761393 + z * 668265263 + salt * 1442695041) | 0;
@@ -63,10 +63,9 @@ export async function buildForest(atlas, clear = []) {
   const lorien = atlas.meta.places.find((p) => p.id === "place/lothlorien");
   const habitat = (x, z) => {
     const b = names[atlas.biomeAt(x, z)];
-    if (b === "ancient-forest") {
-      if (lorien && Math.hypot(x - lorien.x, z - lorien.z) < 55) return ["mallorn", 0.95];
-      return ["mirkwood", 0.95];
-    }
+    const wood = b === "ancient-forest" || b === "broadleaf-forest" || b === "woodland" || b === "conifer-forest";
+    if (wood && lorien && Math.hypot(x - lorien.x, z - lorien.z) < 55) return ["mallorn", 0.97];   // the Golden Wood
+    if (b === "ancient-forest") return ["mirkwood", 0.95];
     if (b === "conifer-forest" || b === "taiga") return ["conifer", 0.9];
     if (b === "broadleaf-forest") return ["broadleaf", 0.9];
     if (b === "woodland") return ["woodland", 0.5];
@@ -127,8 +126,10 @@ export async function buildForest(atlas, clear = []) {
     const id = pick(SETS[hab[0]], hash2(gx, gz, 17));
     if (!models[id]) continue;
     const t = TINT[hab[0]] || [1, 1, 1], v = 0.85 + hash2(gx, gz, 31) * 0.3;
-    giant.push({ x, y: atlas.heightAt(x, z), z, id, rot: hash2(gx, gz, 29) * 6.283, sc: 0.8 + hash2(gx, gz, 23) * 0.45,
-      col: [t[0] * v, t[1] * v, t[2] * v], r: hash2(gx, gz, 41) });
+    // Mallorns are the greatest of trees: larger, and kept more densely as the view thins the woods.
+    const great = hab[0] === "mallorn";
+    giant.push({ x, y: atlas.heightAt(x, z), z, id, rot: hash2(gx, gz, 29) * 6.283, sc: (0.8 + hash2(gx, gz, 23) * 0.45) * (great ? 1.3 : 1),
+      col: [t[0] * v, t[1] * v, t[2] * v], r: hash2(gx, gz, 41) * (great ? 0.4 : 1) });
   }
   giant.sort((a, b) => a.r - b.r);
   const sphere = new THREE.Sphere();
