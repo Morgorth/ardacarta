@@ -55,7 +55,7 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 170, "place/front-gate": 180,
   "place/dale": 162, "place/dale-ruins": 162, "place/ravenhill": 180,
   "place/osgiliath-ruins": 180, "place/osgiliath": 180,   // the river along the model's Z: the Anduin flows south here
-  "place/dunharrow": 0, "place/erech": 180,
+  "place/dunharrow": 90, "place/erech": 180,   // (Dunharrow looks east over Harrowdale from the mountains' lap)
   "place/cair-andros": 113, "place/rauros": 156, "place/minas-morgul": 287, "place/morannon": 343,   // out of its pass over the Dagorlad (TT IV-3)
   "place/bree": 270,   // Bree on the western side of its hill (FR I-9)
   "place/front-porch": 180,

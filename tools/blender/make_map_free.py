@@ -2466,6 +2466,8 @@ def dunharrow():
         if z > ZT - 1:
             if n.y > 0.95 and abs(x) < 104:
                 return PAINT, mul((0.9, 0.8, 0.58), v)                      # the road on its shelves
+            if abs(x) > 112 and n.y > 0.45:                                 # (the grassy slopes either side, not a rock block)
+                return GRASSP, mul((0.86, 0.94, 0.74), v)
             return ROCKP, mul((0.66, 0.65, 0.63), (0.62 + 0.38 * max(n.y, 0)) * v)
         if z < zw(x) - 2 or (z < -286 and n.y < 0.8):
             return ROCKP, mul((0.34, 0.34, 0.38), (0.7 + 0.3 * max(n.y, 0)) * v)   # black wall of the Dwimorberg

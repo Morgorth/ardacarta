@@ -150,6 +150,11 @@ function levelPads(h, T, pads, EXAG = 9, wetAt = () => false, rivers = []) {
           const u = Math.min(Math.max((fw + (p.behind ?? 0.62) * p.R) / (0.3 * p.R), 0), 1);   // reach just behind the cliff face
           w *= u * u * (3 - 2 * u);
         }
+        if (p.back) {                               // only behind the front edge (the land in front left as it is)
+          const fw = (x0 + (c + 0.5) * res - p.x) * p.back[0] + (z0 + (r + 0.5) * res - p.z) * p.back[1];
+          const u = Math.min(Math.max((fw - p.back[2]) / (p.back[3] - p.back[2]), 0), 1);
+          w *= 1 - u * u * (3 - 2 * u);
+        }
         const i = r * W + c;
         // (outside the piece's own plate, the ground in and beside a river's channel is never raised)
         if (level > h[i] && d > p.R && rdist.has(i)) {

@@ -57,7 +57,8 @@ export async function loadHeroCatalog() {
 // the mound of Caras Galadhon).
 const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/caras-galadhon": -0.92,
   "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/east-gate": 6.0, "place/west-gate": 1.5, "place/back-door": 0.3, "place/front-porch": 0.5, "place/helms-deep": 20.5,
-  "place/ravenhill": 0.6 };
+  "place/ravenhill": 0.6,
+  "place/dunharrow": 1.35 };   // (the Firienfeld sunk to meet Harrowdale's floor at the foot of its cliff)
 // Heroes set into a mountainside: only the ground in front of them (towards this compass
 // bearing) is levelled, as a valley-head floor; the mountain behind rises as it is.
 // Helm's Deep opens north onto the Deeping-coomb (TT III-7); Minas Morgul looks west down its vale (TT IV-8).
@@ -66,6 +67,7 @@ const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/car
 const BEHIND = { "place/front-porch": 0.08, "place/back-door": 0.12, "place/cirith-ungol": 0.1, "place/shelobs-lair": 0.1 };   // the Back Door's bay is cut into the flank
 // Pads of another shape (fractions of the piece's radius).
 const PAD_SHAPE = {
+  "place/dunharrow": [1.0, 1.6],          // (the field back to the Dwimorberg's wall; the dale in front is the map's own)
   "place/edoras": [1.05, 1.6],             // (a shorter shoulder: on the long slope a wide one built a shelf over the river)
   // valley pads [kIn, kOut, across]: long toward the front, narrow across, the land closing at the sides
   "place/helms-deep": [0.8, 2.2, 0.38],     // the Deeping-coomb (TT III-7)
@@ -93,7 +95,7 @@ const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/i
   // Durthang's crag thrust out from the Ered Lithui's slope, its gate looking down into Udun (RotK VI-2)
   "place/durthang": 225 };
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
-const OWN_RIVER = new Set(["place/cair-andros", "place/bywater", "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
+const OWN_RIVER = new Set(["place/cair-andros", "place/bywater", "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/dunharrow", "place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
   "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad",
   "place/rauros", "place/carrock", "place/elvenking-halls",
   "place/minas-tirith", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge", "place/ford-of-bruinen",
@@ -185,7 +187,11 @@ const MOVED = { "place/morannon": [22.8, 22.7],
   "place/caras-galadhon": [21.8, 2.7],
   // Dale: the piece's own loop of the River Running round the town's east side laid on the map's river (within
   // ~0.3 km; the piece faces 162, settlements.js), so there are not two rivers, the bridge east of the gate on it
-  "place/dale": [143.1, 1.25], "place/dale-ruins": [143.1, 1.25] };
+  "place/dale": [143.1, 1.25], "place/dale-ruins": [143.1, 1.25],
+  // Dunharrow: the data's Snowbourn rises at the Hold and ran down across the Firienfeld and the cliff-road. The Hold
+  // looks east over Harrowdale (the piece faces 90, settlements.js) from the mountains' lap, the river below the cliff
+  // at the foot of the zig-zag road (RotK V-3)
+  "place/dunharrow": [270, 4.7] };
 // ...and the roads that ended at the old point follow, by these waypoints. The Harad Road leaves the Gate
 // between the Towers of the Teeth, turns west round the northern end of the Ephel Dúath and runs south along
 // its western feet (TT IV-3).
@@ -409,6 +415,10 @@ export function areaGround(areas = []) {
   });
 }
 
+// Pads levelled only behind a piece's front edge (bearing of the front, km along it: flat to the first, none past the
+// second), the land in front left as it is: the Firienfeld above its cliff, Harrowdale below (RotK V-3).
+const BACK_ONLY = { "place/dunharrow": [90, 1.6, 3.4] };
+
 /** Level pads (km) under padded heroes: flat inside `rIn`, blending back by `rOut`. */
 export function heroPads(places, catalog, meta = { places, rivers: [] }) {
   const pads = [];
@@ -423,6 +433,8 @@ export function heroPads(places, catalog, meta = { places, rivers: [] }) {
     const [kIn, kOut, across] = PAD_SHAPE[pl.id] || [1.05, 2.2];
     pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * kIn, rOut: R * kOut, across, sink: SINK[pl.id] || 0, front,
       behind: BEHIND[pl.id] ?? 0.62,
+      back: BACK_ONLY[pl.id] && [Math.sin(BACK_ONLY[pl.id][0] * Math.PI / 180), -Math.cos(BACK_ONLY[pl.id][0] * Math.PI / 180),
+        BACK_ONLY[pl.id][1], BACK_ONLY[pl.id][2]],
       ground: GRASS.has(pl.id) ? "grass" : BLIGHT.has(pl.id) ? "blight" : null, level: !GROUND_ONLY.has(pl.id),
       shape: LANDFORM[pl.id] ? (sample, wetAt) => LANDFORM[pl.id](pl, sample, meta, wetAt) : null });
   }
