@@ -448,3 +448,23 @@ export function doomPlain({ x: cx, z: cz, r, sample }) {
     },
   };
 }
+
+/**
+ * A river widened about an isle in its stream (Cair Andros, RotK V-1; 'Cirion and Eorl'): a broad channel at the
+ * river's level, a little longer and wider than the isle, so the water runs round it. (x, z): the isle; bearing:
+ * downstream along the isle; len, wide: its half-length and half-width, km.
+ */
+export function isleChannel({ x: cx, z: cz, bearing, len, wide, sample }) {
+  const b = (bearing * Math.PI) / 180, fx = Math.sin(b), fz = -Math.cos(b), rx = Math.cos(b), rz = Math.sin(b);
+  const hW = sample(cx, cz) - 6;
+  const R = len + 6;
+  return {
+    box: [cx - R, cz - R, cx + R, cz + R],
+    fn(x, z, h) {
+      const dx = x - cx, dz = z - cz, v = dx * fx + dz * fz, u = dx * rx + dz * rz;
+      const e = Math.hypot(v / (len + 1.8), u / (wide + 1.6));
+      if (e > 1.6 || h <= hW) return h;
+      return h + (hW - h) * (1 - S(1.0, 1.45, e + 0.08 * fbm(x * 0.4, z * 0.4, 311)));
+    },
+  };
+}

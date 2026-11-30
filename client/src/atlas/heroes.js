@@ -1,7 +1,7 @@
 // The map-scale model catalogues (free peoples, shadow) shared by the terrain, which
 // levels a pad under heroes that bring their own landform, and by the settlements.
 import { cirithGorgor, imladMorgul, amonLanc, amonSul, nanCurunir, imladris, spiderCleft, redhorn, beaconHill, argonathGates,
-  barrowDowns, doomPlain } from "./landforms.js";
+  barrowDowns, doomPlain, isleChannel } from "./landforms.js";
 
 export const SCALE = 0.012;        // scene units (km) per metre: town kits, ~12x life size
 export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
@@ -83,7 +83,7 @@ const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/i
   // the head of the Stairs (TT IV-9, IV-10): each on a ledge levelled in front of it on the mountainside
   "place/cirith-ungol": 90, "place/shelobs-lair": 270 };
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
-const OWN_RIVER = new Set(["place/bywater", "place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
+const OWN_RIVER = new Set(["place/cair-andros", "place/bywater", "place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
   "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad",
   "place/rauros", "place/carrock", "place/elvenking-halls",
   "place/minas-tirith", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge", "place/ford-of-bruinen",
@@ -240,6 +240,9 @@ export function placeLandforms(places, areas = []) {
     shape: (sample) => barrowDowns({ x: bd.x, z: bd.z, ring: bd.ring, sample }) });
   areas.filter((a) => BEACONS.includes(a.id)).forEach((a, k) => out.push({ id: a.id, x: a.x, z: a.z, R: 3.6, rIn: 0, rOut: 0,
     level: false, ground: null, shape: (sample) => beaconHill({ x: a.x, z: a.z, sample, seed: k }) }));
+  const isle = places.find((p) => p.id === "place/cair-andros");       // (the isle: 1,030 x 244 m at 0.018 km/m)
+  if (isle) out.push({ id: isle.id, x: isle.x, z: isle.z, R: 9, rIn: 0, rOut: 0, level: false, ground: null,
+    shape: (sample) => isleChannel({ x: isle.x, z: isle.z, bearing: 113, len: 9.3, wide: 2.2, sample }) });
   const doom = places.find((p) => p.id === "place/mount-doom");     // (its piece's base radius: 4,200 m at 0.0019 km/m)
   if (doom) out.push({ id: doom.id, x: doom.x, z: doom.z, R: 8, rIn: 0, rOut: 0, level: false, ground: null,
     shape: (sample) => doomPlain({ x: doom.x, z: doom.z, r: 8.0, sample }) });

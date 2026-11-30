@@ -2679,6 +2679,12 @@ def cair_andros():
         w = half_w(z)
         top = deck(z) + 3.5 * (1 - s * s) + 1.2 * fbm(s * w, z, 40, 2, 3.0)
         return WL - 5 + (top - (WL - 5)) * smooth(1.0, 0.86, abs(s)) + 2.5 * fbm(s * w, z, 18, 2, 4.0) * smooth(1.0, 0.9, abs(s)) * smooth(0.82, 0.9, abs(s))
+    # the Anduin about the isle: its own water, broad around the hull (the land's channel is cut to match)
+    wz = [Z0 - 90 + (Z1 + 90 - (Z0 - 90)) * k / 40 for k in range(41)]
+    ww = [max(half_w(min(max(z, Z0 + 1), Z1 - 1)), 30) + 80 for z in wz]
+    for (za, wa), (zb, wb) in zip(zip(wz[:-1], ww[:-1]), zip(wz[1:], ww[1:])):
+        b.face([(-wa, WL - 1.2, za), (wa, WL - 1.2, za), (wb, WL - 1.2, zb), (-wb, WL - 1.2, zb)], PAINT, (0.3, 0.52, 0.66),
+               d=(0, 1, 0))
     zs = [Z0 + 4] + [Z0 + 4 + (Z1 - 4 - Z0 - 4) * (k / 52) ** 1.0 for k in range(1, 53)]
     rows = [[(s * half_w(z), surf(s, z), z) for s in S] for z in zs]
     for j in range(len(rows) - 1):
