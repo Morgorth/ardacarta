@@ -32,7 +32,9 @@ export function buildRivers(atlas, cuts = []) {
   col = mix(col, color(0x5b8f86), smoothstep(0.45, 1.0, edge));                // shallows
   // Whitewater: streaks that run downstream where the river falls fast.
   const streak = mx_noise_float(vec2(across.mul(3.0), along.mul(1.6).sub(time.mul(1.4)))).mul(0.5).add(0.5);
-  const foam = smoothstep(0.08, 0.2, steep).mul(smoothstep(0.45, 0.8, streak));
+  // (light streaks where a mountain stream runs steadily downhill, so it still reads as a blue river; heavy
+  // white only at real falls: the River Running below the Front Gate, ~120 m a km, was a white band like a road)
+  const foam = smoothstep(0.08, 0.6, steep).mul(0.35).add(smoothstep(1.4, 4.0, steep).mul(0.6)).mul(smoothstep(0.45, 0.8, streak));
   col = mix(col, color(0xe8f0ee), clamp(foam, 0, 0.9));
   col = mix(col, color(0x2a6a9c), farView);
   m.colorNode = col.mul(float(1).sub(groundUniforms.far));
@@ -43,6 +45,16 @@ export function buildRivers(atlas, cuts = []) {
   m.transparent = true;
   m.depthWrite = false;
 
+  // The ground as the terrain mesh draws it close up (terrain-cdlod.js): vertices on the height grid's texel corners,
+  // each quad two flat triangles split along its anti-diagonal. Where a levelled pad ends in a step across a river,
+  // that surface stands well above the smooth height, and a ribbon laid on the smooth height was hidden under it.
+  const TR = atlas.terrain, res = TR.res_km, tox = TR.offset_km[0] - TR.sizeX / 2, toz = TR.offset_km[1] - TR.sizeZ / 2;
+  const meshAt = (x, z) => {
+    const u = (x - tox) / res, v = (z - toz) / res, i = Math.floor(u), j = Math.floor(v), fx = u - i, fz = v - j;
+    const H = (a, b) => atlas.heightAt(tox + a * res, toz + b * res);
+    const ha = H(i, j), hb = H(i, j + 1), hc = H(i + 1, j + 1), hd = H(i + 1, j);
+    return fx + fz <= 1 ? ha + (hd - ha) * fx + (hb - ha) * fz : hc + (hb - hc) * (1 - fx) + (hd - hc) * (1 - fz);
+  };
   const group = new THREE.Group();
   for (const r of atlas.meta.rivers || []) {
     // Densify (~0.4 km), smooth, and keep only what lies on the map.
@@ -92,7 +104,13 @@ export function buildRivers(atlas, cuts = []) {
       // up them, or the coarser terrain mesh seen from afar closes over the water in patches.
       const floor = Math.min(atlas.heightAt(x, z), atlas.heightAt(x + ox, z + oz), atlas.heightAt(x - ox, z - oz));
       const bankL = atlas.heightAt(x + ox * 3, z + oz * 3), bankR = atlas.heightAt(x - ox * 3, z - oz * 3);
-      const y = floor + 0.12 + Math.min(0.6, 0.45 * Math.max(0, Math.min(bankL, bankR) - floor));
+      // (never under the ground at its own centre line: where it runs across a slope, one bank lower than the other,
+      // the lowest of the three left it buried, the River Running vanishing below the Front Gate)
+      // ...nor under the gullies the terrain shader adds on steep, rocky ground (up to ~0.17: terrain-cdlod.js)
+      const e = 0.6, gx = (atlas.heightAt(x + e, z) - atlas.heightAt(x - e, z)) / (2 * e), gz = (atlas.heightAt(x, z + e) - atlas.heightAt(x, z - e)) / (2 * e);
+      const sn = Math.hypot(gx, gz) / Math.sqrt(1 + gx * gx + gz * gz), rocky = Math.min(Math.max((sn - 0.12) / 0.33, 0), 1);
+      const y = Math.max(floor + 0.12 + Math.min(0.6, 0.45 * Math.max(0, Math.min(bankL, bankR) - floor)),
+        (w < 1.0 ? Math.max(atlas.heightAt(x, z), meshAt(x, z)) : atlas.heightAt(x, z)) + 0.06 + 0.18 * rocky * rocky * (3 - 2 * rocky));   // (a great river spans several cells: lifted, its waterline sawed along the bank's facets)
       // Drop per km of river (exaggerated scene units): high where it runs through mountains.
       const ip = Math.max(i - 1, 0), inx = Math.min(i + 1, inside.length - 1);
       const drop = Math.abs(prof[ip] - prof[inx]) / Math.max(L, 0.01)

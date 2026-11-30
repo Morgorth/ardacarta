@@ -25,6 +25,10 @@ export const PADDED = new Set([
 // Heroes that show a gate rather than the whole realm: the model belongs at the gate.
 // (TODO: set hero_for in the Blender generators once nothing else is rebuilding them.)
 const HERO_MOVED = { "place/moria": "place/west-gate" };
+// Places drawn by the terrain itself, their piece never drawn: Erebor is the terrain's Mountain, its Front Gate (a
+// place of its own) carries the miniature. They cut no rivers either (the River Running below the Front Gate had
+// been cut away for 6 km round the Mountain's centre).
+export const NO_MODEL = new Set(["place/erebor", "place/moria"]);
 
 export async function loadHeroCatalog() {
   const lists = await Promise.all(["free", "shadow"].map(async (k) => {
@@ -60,6 +64,7 @@ const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/car
 const BEHIND = { "place/front-porch": 0.08, "place/back-door": 0.12, "place/cirith-ungol": 0.1, "place/shelobs-lair": 0.1 };   // the Back Door's bay is cut into the flank
 // Pads of another shape (fractions of the piece's radius).
 const PAD_SHAPE = {
+  "place/edoras": [1.05, 1.6],             // (a shorter shoulder: on the long slope a wide one built a shelf over the river)
   // valley pads [kIn, kOut, across]: long toward the front, narrow across, the land closing at the sides
   "place/helms-deep": [0.8, 2.2, 0.38],     // the Deeping-coomb (TT III-7)
   "place/front-gate": [0.9, 2.4, 0.34],     // between the Mountain's southern arms, the river running south (Hobbit ch. 11)
@@ -83,7 +88,7 @@ const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/i
   // the head of the Stairs (TT IV-9, IV-10): each on a ledge levelled in front of it on the mountainside
   "place/cirith-ungol": 90, "place/shelobs-lair": 270 };
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
-const OWN_RIVER = new Set(["place/cair-andros", "place/bywater", "place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
+const OWN_RIVER = new Set(["place/cair-andros", "place/bywater", "place/hobbiton", "place/front-gate", "place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
   "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad",
   "place/rauros", "place/carrock", "place/elvenking-halls",
   "place/minas-tirith", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge", "place/ford-of-bruinen",
@@ -94,7 +99,7 @@ export function riverCuts(places, catalog) {
   const out = [];
   for (const pl of places) {
     const id = catalog.heroFor[pl.id];
-    if (!id || OWN_RIVER.has(pl.id)) continue;
+    if (!id || OWN_RIVER.has(pl.id) || NO_MODEL.has(pl.id)) continue;
     const size = catalog.byId[id].size_m || [400, 400];
     out.push({ x: pl.x, z: pl.z, r: Math.max(size[0], size[1]) / 2 * HERO_SCALE * 0.85 });
   }
@@ -158,7 +163,18 @@ const MOVED_TO = { "place/cirith-ungol": [539.4, 458.6], "place/shelobs-lair": [
 const CLEFT = [534.9, 458.1];
 const MOVED = { "place/morannon": [22.8, 22.7],
   // Rivendell: the piece's own stream (0.72 km off its centre) laid on the map's Bruinen
-  "place/rivendell": [149, 0.72] };
+  "place/rivendell": [149, 0.72],
+  // Edoras: the data's point lies 2.3 km from the Snowbourn, inside the hill's dike, so the river ran through the
+  // hill (and was cut away under it). The hill stands beside the river, the stream at its foot, a little out on the
+  // falling land below the mountains' feet, where its levelled ground lies nearest the river's own height
+  "place/edoras": [333.4, 5.59],
+  // Hobbiton: the Hill stands north of the Water, Bag End looking over meadows sloping down to it, the mill by
+  // the Water and the bridge on the road to Bywater (FR I-1); the data's point lies 2.1 km south of the river.
+  // Moved so the piece's own Water, mill and bridge lie on the map's Water (the piece faces 197, settlements.js)
+  "place/hobbiton": [24.0, 5.16],
+  // Caras Galadhon: the Celebrant ran through the city's ring (4.5 km from the data's point); the city stands in the
+  // Naith with the river south of it (FR II-6, II-7)
+  "place/caras-galadhon": [21.8, 2.7] };
 // ...and the roads that ended at the old point follow, by these waypoints. The Harad Road leaves the Gate
 // between the Towers of the Teeth, turns west round the northern end of the Ephel Dúath and runs south along
 // its western feet (TT IV-3).
@@ -181,6 +197,9 @@ const LANDFORM = { "place/morannon": (pl, sample) => cirithGorgor({ x: pl.x, z: 
     river: ((meta.rivers || []).find((r) => r.id === "hydro/bruinen") || { points: [] }).points }) };
 // Roads that end at a piece's centre but should stop short of it, at its foot (km before, along its facing): the
 // Morgul Road comes up the vale floor to the white bridge, below the city's rocky seat.
+// Roads that leave a piece along its river, laid beside the water instead of on it (offsets km from the place, then
+// the road's own course from point `rejoin`): the Dale road leaves the Front Gate down the river's western bank.
+const ROAD_BESIDE = { "place/front-gate": { road: "route/dale-road", via: [[-0.55, 1.6], [-0.65, 4.2], [-0.35, 7.0], [0.5, 9.8]], rejoin: 2 } };
 const ROAD_STOP = { "place/minas-morgul": { road: "route/morgul-road", km: 7.4, bearing: MORGUL_FACING } };
 
 /** Move river-crossing heroes onto the nearest point of their river, and havens onto their shore (before pads
@@ -198,6 +217,17 @@ export function snapToRivers(meta, catalog) {
       if (road && Math.hypot(road.points[0][0] - ox, road.points[0][1] - oz) < 1) {
         road.points = [[pl.x, pl.z], ...rv.via, ...road.points.slice(rv.rejoin)];
       }
+      // (otherwise roads through or to the old point go through or to the new one: the West Road to Edoras's gate)
+      if (!rv) {
+        for (const r of meta.roads || []) {
+          r.points = r.points.map(([x, z]) => (Math.hypot(x - ox, z - oz) < 1.2 ? [x + pl.x - ox, z + pl.z - oz] : [x, z]));
+        }
+      }
+    }
+    const bs = ROAD_BESIDE[pl.id];
+    const broad = bs && catalog.heroFor[pl.id] && (meta.roads || []).find((r) => r.id === bs.road);
+    if (broad && Math.hypot(broad.points[0][0] - pl.x, broad.points[0][1] - pl.z) < 1) {
+      broad.points = [broad.points[0], ...bs.via.map(([dx, dz]) => [pl.x + dx, pl.z + dz]), ...broad.points.slice(bs.rejoin)];
     }
     const st = ROAD_STOP[pl.id];
     const sroad = st && catalog.heroFor[pl.id] && (meta.roads || []).find((r) => r.id === st.road);

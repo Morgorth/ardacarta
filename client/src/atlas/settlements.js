@@ -3,16 +3,13 @@
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { SCALE, HERO_SCALE } from "./heroes.js";
-import { placePriority } from "./heroes.js";
+import { placePriority, NO_MODEL } from "./heroes.js";
 import { positionGeometry, positionWorld, normalGeometry, texture, attribute, materialColor, materialRoughness, color,
   uniform, vec2, vec4, abs, pow, smoothstep, step, mix, float, select } from "three/tsl";
 
 // Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
 // Mount Doom at the text's height: some 4,500 ft above the plain (RotK VI-3), at the land's 9x relief; its base broad.
 const SCALE_OVERRIDE = { "place/mount-doom": [0.0019, 0.009, 0.0019] };
-// Places drawn by the terrain itself: Erebor is the terrain's Mountain; its Front Gate
-// (a place of its own) carries the miniature.
-const NO_MODEL = new Set(["place/erebor", "place/moria"]);
 // Heroes set into a slope: lowered (scene units) so the back sinks into the mountain and
 // the front terrace meets the falling ground instead of overhanging it.
 // Pieces that are mostly landform (a hill, a cliff, a cave mouth): from afar they grow less
@@ -38,7 +35,7 @@ const TINT = { "place/fornost": [0.92, 0.98, 0.62], "place/east-gate": [0.86, 0.
 const GROUND_ALL = new Set(["place/isenmouthe"]);
 // Pieces whose own water always gives way: the map's river runs through them instead.
 const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-halls", "place/rivendell",
-  "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry"]);   // bridges and fords: the map's river
+  "place/hobbiton", "place/front-gate", "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry"]);   // bridges and fords: the map's river
 // Pieces kept only within this radius (model metres) of their centre: the rest (a pool and its banks
 // drawn as a square) is the map's to draw. The Carrock stands alone in the map's Anduin.
 const CORE_ONLY = { "place/carrock": 110, "place/ravenhill": 104 };
@@ -48,6 +45,7 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/fangorn": 180,   // Treebeard on his hill-shelf, facing the way the hobbits came
   "relief/eagles-eyrie": 90,   // the shelf looks east, far over the lands below (Hobbit ch. 7)
   "place/tuckborough": 180,   // the Great Smials' face looks south over its lawn
+  "place/hobbiton": 197,   // Bag End looks south-south-west over the Water, its mill and bridge on the map's river (FR I-1)
   "place/mount-doom": 158,   // the Sammath Naur's door (the model's +X) in the eastern side, toward Barad-dur (RotK VI-3)
   "place/barad-dur": 248,   // its gates and causeway toward Mount Doom, where Sauron's Road leaves (RotK VI-3)
   "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 180, "place/isengard": 180,

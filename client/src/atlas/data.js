@@ -24,7 +24,7 @@ export async function loadAtlas(atlasId, slug, padsFor = null) {
     const r = Math.min(Math.max(Math.floor((z + meta.size_km[1] / 2) / meta.res_km), 0), meta.height - 1);
     return wetNames.has((meta.biomes || [])[biomePx.data[(r * biomePx.width + c) * 4]]);
   };
-  levelPads(heightsM, T, pads, meta.exaggeration, wetAt);
+  levelPads(heightsM, T, pads, meta.exaggeration, wetAt, meta.rivers || []);
   const padTex = padGroundTexture(meta, pads);
   const heightTex = new THREE.DataTexture(heightsM, T.width, T.height, THREE.RedFormat, THREE.FloatType);
   heightTex.minFilter = heightTex.magFilter = THREE.NearestFilter;
@@ -86,9 +86,31 @@ export async function loadAtlas(atlasId, slug, padsFor = null) {
  * Level the terrain under hero models that carry their own landform: flat at the
  * height of the hero's centre inside rIn, blending smoothly back to the land by rOut.
  */
-function levelPads(h, T, pads, EXAG = 9, wetAt = () => false) {
+function levelPads(h, T, pads, EXAG = 9, wetAt = () => false, rivers = []) {
   const W = T.width, H = T.height, res = T.res_km;
   const x0 = T.offset_km[0] - (W * res) / 2, z0 = T.offset_km[1] - (H * res) / 2;
+  // How far each cell near a pad lies from a river's course (km, up to RIV): a pad's shoulder never fills a
+  // river's channel, or the river runs buried under the raised ground (the Snowbourn under Edoras's pad).
+  const RIV = 1.8, rdist = new Map();
+  const lev = pads.filter((p) => p.level !== false);
+  for (const rv of rivers) {
+    const P = rv.points;
+    for (let k = 0; k < P.length - 1; k++) {
+      const [ax, az] = P[k], [bx, bz] = P[k + 1];
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (res * 0.5)));
+      for (let j = 0; j <= n; j++) {
+        const x = ax + (bx - ax) * j / n, z = az + (bz - az) * j / n;
+        if (!lev.some((p) => Math.abs(x - p.x) < p.rOut + RIV && Math.abs(z - p.z) < p.rOut + RIV)) continue;
+        const cc = (x - x0) / res - 0.5, rr = (z - z0) / res - 0.5, m = Math.ceil(RIV / res);
+        for (let r = Math.max(0, Math.round(rr) - m); r <= Math.min(H - 1, Math.round(rr) + m); r++) {
+          for (let c = Math.max(0, Math.round(cc) - m); c <= Math.min(W - 1, Math.round(cc) + m); c++) {
+            const d = Math.hypot((c - cc) * res, (r - rr) * res);
+            if (d < RIV && d < (rdist.get(r * W + c) ?? RIV)) rdist.set(r * W + c, d);
+          }
+        }
+      }
+    }
+  }
   const sample = (x, z) => {
     const c = Math.min(Math.max((x - x0) / res - 0.5, 0), W - 1.001), r = Math.min(Math.max((z - z0) / res - 0.5, 0), H - 1.001);
     const c0 = Math.floor(c), r0 = Math.floor(r), fc = c - c0, fr = r - r0, i = r0 * W + c0;
@@ -129,6 +151,11 @@ function levelPads(h, T, pads, EXAG = 9, wetAt = () => false) {
           w *= u * u * (3 - 2 * u);
         }
         const i = r * W + c;
+        // (outside the piece's own plate, the ground in and beside a river's channel is never raised)
+        if (level > h[i] && d > p.R && rdist.has(i)) {
+          const u = Math.min(Math.max((rdist.get(i) - 0.4) / (RIV - 0.4), 0), 1);
+          w *= u * u * (3 - 2 * u);
+        }
         if (h[i] > 0) h[i] = h[i] * (1 - w) + level * w;
       }
     }

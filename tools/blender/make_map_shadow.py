@@ -1823,8 +1823,12 @@ def front_gate(M):
         obox(b, (sx * 92.7, T0 + 1.3, (zp + ZT) / 2), (2.6, 2.6, ZT - zp), "dwarf_stone", STONE * 0.95)
 
     # The valley floor falling away south; the river in a rocky channel, cascading; a path beside it.
-    river = resample([((CX0 + CX1) / 2, ZT), (10, ZT + 26), (4, 92), (-12, 132), (-15, 172), (-5, 215)], 8)
-    path = resample([(-48, ZT + 15), (-36, 66), (-34, 100), (-44, 138), (-42, 176), (-30, 215)], 8)
+    # (only the foot of the valley: below it the map's own land, river and road run on down to Dale)
+    ZA = ZT + 30
+    river = [q for q in resample([((CX0 + CX1) / 2, ZT), (10, ZT + 26), (4, 92), (-12, 132), (-15, 172), (-5, 215)], 8)
+             if q[1] <= ZA]
+    path = [q for q in resample([(-48, ZT + 15), (-36, 66), (-34, 100), (-44, 138), (-42, 176), (-30, 215)], 8)
+            if q[1] <= ZA]
 
     def apron(x, z):
         y = 0.8 - 34 * smooth(70, 215, z) - 14 * smooth(110, 250, abs(x)) * smooth(-30, 90, z)
@@ -1833,7 +1837,7 @@ def front_gate(M):
         return y - 5.5 * (1 - smooth(5, 17, d)) - 1.5 * (1 - smooth(4, 10, seg_dist(x, z, path)))
 
     axs = lin(-W2, W2, 40)
-    azs = lin(-62, 215, 26)
+    azs = lin(-62, ZA, 14)
 
     def ap_mat(c, n):
         return "erebor_rock" if n.y < 0.72 else "erebor_scree"
@@ -1893,13 +1897,8 @@ def front_gate(M):
             continue
         z = zf(x) + rng.uniform(2, 22)
         b.boulder((x, apron(x, z) - 3, z), rng.uniform(7, 17), "erebor_rock", ROCK * rng.uniform(0.7, 0.92))
-    for k in range(22):
-        x, z = river[rng.randrange(6, len(river))]
-        s_ = rng.choice((-1, 1))
-        b.boulder((x + s_ * rng.uniform(9, 14), apron(x, z) - 1, z + rng.uniform(-4, 4)), rng.uniform(3, 6.5),
-                  "erebor_rock", ROCK * rng.uniform(0.75, 0.95))
     for k in range(46):                                                   # stones strewn over the valley floor
-        x, z = rng.uniform(-235, 235), rng.uniform(40, 205)
+        x, z = rng.uniform(-235, 235), rng.uniform(40, ZA - 6)
         if (abs(x) < 100 and z < ZT + 22) or seg_dist(x, z, river) < 16 or seg_dist(x, z, path) < 9:
             continue
         b.boulder((x, apron(x, z) - 1.5, z), rng.uniform(3, 9), "erebor_rock", ROCK * rng.uniform(0.72, 0.95))
