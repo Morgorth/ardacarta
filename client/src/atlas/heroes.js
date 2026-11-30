@@ -284,6 +284,16 @@ export function extraJourneys(meta) {
   }
 }
 
+// Named points the text gives that the data lacks, where a piece stands: the Eagles' eyrie, high on the Misty
+// Mountains' eastern side above the Anduin vale (The Hobbit ch. 6, 7).
+const EXTRA_POINTS = [{ id: "relief/eagles-eyrie", label: "The Eagles' Eyrie", kind: "peak", x: 8.0, z: -552.0, size_km: 6,
+  sources: ["Hobbit ch. 6", "Hobbit ch. 7"] }];
+export function extraPoints(meta, catalog) {
+  for (const a of EXTRA_POINTS) {
+    if (catalog.heroFor[a.id] && !(meta.areas || []).some((q) => q.id === a.id)) (meta.areas ||= []).push({ ...a });
+  }
+}
+
 export function extraRoutes(meta, catalog) {
   for (const r of ROUTES) {
     if (!catalog.heroFor[r.needs || "place/minas-morgul"]) continue;

@@ -25,7 +25,7 @@ const PLUMES = [
 // Flocks circling a point: Great Eagles near their eyrie east of the Misty Mountains
 // (Hobbit ch. 6), the ravens of Ravenhill (ch. 15), the crebain over Dunland (FR II-3), the Nazgul.
 const FLOCKS = [
-  { near: "place/carrock", offset: [-28, -8], when: () => true, n: 5, span: 2.4, radius: 7, height: 26, speed: 0.11, col: 0x5a4632, flap: 0.35 },
+  { near: "relief/eagles-eyrie", offset: [3, 0], when: () => true, n: 5, span: 2.4, radius: 7, height: 9, speed: 0.11, col: 0x5a4632, flap: 0.35 },
   { near: "place/ravenhill", offset: [0, 0], when: () => true, n: 9, span: 0.9, radius: 3.6, height: 9, speed: 0.22, col: 0x141414, flap: 1.4 },
   { near: "place/dunland", offset: [8, -6], when: (y) => y >= 7040, n: 22, span: 0.6, radius: 5, height: 7, speed: 0.3, col: 0x111111, flap: 2.2 },
   // The Nazgul on their winged steeds in the War of the Ring, slow and dark over Minas Morgul and the Dark Tower

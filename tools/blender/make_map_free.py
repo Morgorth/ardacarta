@@ -4645,6 +4645,59 @@ def treebeard_hill():
     return b, (2 * E, 2 * E), 290
 
 
+def eagles_eyrie():
+    """The Hobbit ch. 6, 7: the eyrie of the Lord of the Eagles high on a mountain-side east of the Misty
+    Mountains: a wide shelf of rock jutting from the slope, a sheer drop below it, the great eagles' nests of
+    stick and branch upon it and the eagles at rest there; the morning view far over the lands below. Drawn
+    many times life. Original design."""
+    b = B(811)
+    rng = b.rng
+    E = 120.0
+
+    def raw(x, z):
+        # a crag thrust out from the mountain-side (behind, -Z), its top a broad flat shelf, its front a sheer face
+        a = math.atan2(z + 10, x)
+        lobes = 1 + 0.16 * math.sin(5 * a + 0.7) + 0.08 * math.sin(11 * a + 2.0)
+        d = math.hypot(x / 1.25, (z + 10)) / lobes
+        crag = 150 * (1 - smooth(40, 96, d)) ** 0.7                           # tapering, buttressed sides
+        back = 150 * smooth(20, -100, z) * (1 - smooth(60, 118, abs(x)))      # running back into the mountain-side
+        rough = 12 * fbm(x, z, 22, 3, 2.0) * smooth(36, 80, d)
+        return max(crag, back) + rough + 2
+    ground = faded(raw, -E, E, -E, E, 28)
+
+    def paint(x, z, y, n):
+        if n.y < 0.8:
+            return ROCKP, mul((0.34, 0.32, 0.3), 0.7 + 0.3 * n.y)
+        return ROCKP, mul((0.44, 0.42, 0.38), 0.95 + 0.08 * fbm(x, z, 15, 3, 3.0))
+    field(b, -E, E, -E, E, 56, 56, ground, paint)
+    STICK = (0.16, 0.11, 0.065)
+    # the nests: great rings of woven branches on the shelf
+    for (nx, nz, nr) in ((-24, 6, 15), (20, -4, 13), (0, 32, 11)):
+        ny = ground(nx, nz)
+        for k in range(26):
+            a = math.tau * k / 26
+            a2 = a + rng.uniform(0.35, 0.6)
+            r1, r2 = nr * rng.uniform(0.85, 1.05), nr * rng.uniform(0.85, 1.05)
+            beam(b, (nx + r1 * math.cos(a), ny + rng.uniform(0.5, 3.5), nz + r1 * math.sin(a)),
+                 (nx + r2 * math.cos(a2), ny + rng.uniform(0.5, 3.5), nz + r2 * math.sin(a2)), 1.1, TIMBER, mul(STICK, rng.uniform(0.8, 1.2)))
+        cyl(b, nx, nz, nr * 0.82, ny - 1, ny + 1.6, 12, PAINT, mul(STICK, 0.6))
+    # the eagles at rest on the shelf's edge, looking out over the lands below
+    for (ex, ez, yaw) in ((-12, 26, 0.2), (26, 18, -0.3)):
+        ey = ground(ex, ez)
+        f0 = Frame(ex, ey, ez, yaw)
+        K2 = 2.0
+
+        def f(u, v, w, f0=f0):
+            return f0(u * K2, v * K2, w * K2)
+        ico(b, f(0, 9, 0), 7 * K2, PAINT, (0.13, 0.085, 0.045), squash=(0.85, 1.25, 1.1))               # body
+        ico(b, f(0, 18.5, 3), 3.6 * K2, PAINT, (0.42, 0.33, 0.18), squash=(1, 1, 1.15))                   # head, gold-brown
+        ico(b, f(0, 18, 7), 1.5 * K2, PAINT, (0.55, 0.45, 0.1), squash=(0.6, 0.6, 1.6))                  # beak
+        for sx in (-1, 1):                                                                               # folded wings
+            ico(b, f(sx * 5.5, 9, -2), 5 * K2, PAINT, (0.1, 0.065, 0.035), squash=(0.35, 1.3, 1.4))
+        ico(b, f(0, 2.5, -9), 3.5 * K2, PAINT, (0.1, 0.065, 0.035), squash=(0.8, 0.3, 1.6))              # tail
+    return b, (2 * E, 2 * E), 170
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -4852,6 +4905,9 @@ CATALOG = [
      "TT III-4 'Treebeard': a steep hill of rock in Fangorn with a great stair of broken shelves, and on its ledge "
      "Treebeard - tall as a tree, hardly any neck, grey-green bark, seven-toed feet, seven-fingered hands, a sweeping "
      "grey beard mossy at the ends, deep eyes with a green light. Drawn many times life. Original design."),
+    ("eagles-eyrie", eagles_eyrie, "wild", "landmark", "relief/eagles-eyrie",
+     "The Hobbit ch. 6, 7: the Eagles' eyrie, a wide shelf of rock jutting from a mountain-side east of the Misty "
+     "Mountains, a sheer drop below, the great nests of woven branches and the eagles at rest. Original design."),
 ]
 
 

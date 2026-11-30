@@ -790,5 +790,19 @@
   "height_m": 384.1,
   "tris": 8502,
   "notes": "TT III-4 'Treebeard': a steep hill of rock in Fangorn with a great stair of broken shelves, and on its ledge Treebeard - tall as a tree, hardly any neck, grey-green bark, seven-toed feet, seven-fingered hands, a sweeping grey beard mossy at the ends, deep eyes with a green light. Drawn many times life. Original design."
+ },
+ {
+  "id": "eagles-eyrie",
+  "file": "eagles-eyrie.glb",
+  "culture": "wild",
+  "kind": "landmark",
+  "hero_for": "relief/eagles-eyrie",
+  "size_m": [
+   231,
+   231
+  ],
+  "height_m": 193.4,
+  "tris": 7842,
+  "notes": "The Hobbit ch. 6, 7: the Eagles' eyrie, a wide shelf of rock jutting from a mountain-side east of the Misty Mountains, a sheer drop below, the great nests of woven branches and the eagles at rest. Original design."
  }
 ]
