@@ -61,8 +61,62 @@ function hillGeometry(rugged) {
   return g;
 }
 
+// Lone mountains that must read from afar as what the story makes them: a great peak standing
+// alone (the Lonely Mountain, Hobbit ch. 1, 11). The terrain has it at its true size; this
+// piece rises over it as the view widens.
+const PEAKS = [{ place: "place/erebor", R: 20, tall: 1.4 }];
+
+/** A lone mountain: a steep, ridged cone with long arms, rock going to scree at the foot. */
+function peakGeometry() {
+  const seg = 28, rings = 10;
+  const pos = [], col = [], idx = [];
+  const foot = new THREE.Color(0x5d5446), crown = new THREE.Color(0x8d8678), c = new THREE.Color();
+  pos.push(0, 1, 0); col.push(crown.r, crown.g, crown.b);
+  for (let r = 1; r <= rings; r++) {
+    const t = r / rings;
+    for (let s = 0; s < seg; s++) {
+      const a = (s / seg) * Math.PI * 2;
+      const arms = 1 + 0.35 * Math.max(0, Math.cos(a * 3 + 0.6)) ** 3 * t;      // spurs reaching out at the foot
+      const ridge = 1 + 0.07 * Math.sin(a * 9 + r) * (1 - t * 0.5);
+      const rad = t * arms * ridge;
+      const h = Math.pow(1 - t, 1.45) * (1 + 0.06 * Math.sin(a * 7 + r * 2));
+      pos.push(Math.cos(a) * rad, Math.max(0, h), Math.sin(a) * rad);
+      c.copy(crown).lerp(foot, Math.pow(t, 0.9));
+      col.push(c.r, c.g, c.b);
+    }
+  }
+  for (let s = 0; s < seg; s++) idx.push(0, 1 + ((s + 1) % seg), 1 + s);
+  for (let r = 1; r < rings; r++) {
+    const a0 = 1 + (r - 1) * seg, a1 = 1 + r * seg;
+    for (let s = 0; s < seg; s++) {
+      const s1 = (s + 1) % seg;
+      idx.push(a0 + s, a0 + s1, a1 + s, a0 + s1, a1 + s1, a1 + s);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 export function buildHills(atlas) {
   const group = new THREE.Group();
+  const peaks = [];
+  const peakMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.92, flatShading: true });
+  for (const pk of PEAKS) {
+    const pl = atlas.meta.places.find((p) => p.id === pk.place);
+    if (!pl) continue;
+    let base = Infinity;                                          // the plain around the mountain's foot
+    for (let a = 0; a < 16; a++) base = Math.min(base, atlas.heightAt(pl.x + Math.cos(a / 16 * 6.283) * pk.R * 1.4, pl.z + Math.sin(a / 16 * 6.283) * pk.R * 1.4));
+    const mesh = new THREE.Mesh(peakGeometry(), peakMat);
+    mesh.position.set(pl.x, base - 0.2, pl.z);
+    mesh.receiveShadow = true;
+    mesh.castShadow = true;
+    group.add(mesh);
+    peaks.push({ mesh, pk, top: atlas.heightAt(pl.x, pl.z) - base });
+  }
   const kinds = { rolling: [], rugged: [] };
   let n = 0;
   for (const a of atlas.meta.areas || []) {
@@ -120,8 +174,15 @@ export function buildHills(atlas) {
   let lastKey = "";
   function update(viewDist) {
     const rise = THREE.MathUtils.smoothstep(viewDist, FROM, FROM * 2);
-    group.visible = rise > 0.01;
+    const peakRise = THREE.MathUtils.smoothstep(viewDist, 180, 380);
+    group.visible = peakRise > 0.01;
     if (!group.visible) return;
+    for (const { mesh, pk, top } of peaks) {
+      // Never smaller than the real mountain: from afar ~30 px across and standing tall over it.
+      const R = Math.max(pk.R, viewDist / 24);
+      mesh.scale.set(R, Math.max(top * 1.1, R * pk.tall) * peakRise, R);
+    }
+    if (rise < 0.01) { for (const k in meshes) meshes[k].im.count = 0; lastKey = ""; return; }
     const S = Math.max(BASE_SPACING, viewDist / 42);             // km between pieces on screen
     const key = `${S.toFixed(1)}|${rise.toFixed(2)}`;
     if (key === lastKey) return;

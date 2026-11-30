@@ -135,7 +135,9 @@ scene.add(forest.group, settlements.group);
 const hills = buildHills(atlas);
 scene.add(hills.group);
 
-// Portals to detailed 3D regions: a golden frame on the map.
+// Portals to detailed 3D regions: a golden frame on the map (only close in: from afar it
+// would be a stray line across the land).
+const portalFrames = [];
 for (const pt of meta.portals) {
   const [[x0, z0], [x1, z1]] = pt.bounds;
   const pts = [];
@@ -145,7 +147,9 @@ for (const pt of meta.portals) {
     const z = corners[i][1] + (corners[i + 1][1] - corners[i][1]) * k / 40;
     pts.push(new THREE.Vector3(x, atlas.heightAt(x, z) + 0.6, z));
   }
-  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicNodeMaterial({ color: 0xe0b04a })));
+  const frame = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicNodeMaterial({ color: 0xe0b04a }));
+  portalFrames.push(frame);
+  scene.add(frame);
 }
 
 // ------------------------------------------------------------------ camera
@@ -406,6 +410,7 @@ renderer.setAnimationLoop(() => {
   terrain.update(camera);
   forest.update(camera, far < 0.5, dist);
   hills.update(dist);
+  for (const f of portalFrames) f.visible = dist < 160;
   if (far > 0.5) hills.group.visible = false;
   effects.group.visible = far < 0.3;
   // Smoke and flyers grow with the models, and keep growing from afar so Mount Doom's plume reads.
