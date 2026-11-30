@@ -23,7 +23,7 @@ import { buildRoads, roadUniforms } from "./roads.js";
 import { buildEffects } from "./effects.js";
 import { buildWalls } from "./walls.js";
 import { buildJourneys, journeyUniforms } from "./journeys.js";
-import { loadHeroCatalog, heroPads, areaGround, placeLandforms, extraRoutes, extraJourneys, extraPoints, clearings, riverCuts,
+import { loadHeroCatalog, heroPads, areaGround, rangeGround, placeLandforms, extraRoutes, extraJourneys, extraPoints, clearings, riverCuts,
   snapToRivers } from "./heroes.js";
 import { buildRivers, riverUniforms } from "./rivers.js";
 import { buildPost, postUniforms } from "./post.js";
@@ -42,7 +42,8 @@ const atlas = await loadAtlas(ATLAS, slug, (meta) => {
   extraRoutes(meta, heroCatalog);
   extraJourneys(meta);
   extraPoints(meta, heroCatalog);
-  return [...heroPads(meta.places, heroCatalog, meta), ...areaGround(meta.areas), ...placeLandforms(meta.places, meta.areas)];
+  return [...heroPads(meta.places, heroCatalog, meta), ...areaGround(meta.areas), ...rangeGround(meta.places),
+    ...placeLandforms(meta.places, meta.areas)];
 });
 const { meta } = atlas;
 { const lo = meta.places.find((p) => p.id === "place/lothlorien"); if (lo) groundUniforms.lorien.value.set(lo.x, lo.z); }

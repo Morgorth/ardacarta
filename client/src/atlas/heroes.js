@@ -305,6 +305,17 @@ export function extraRoutes(meta, catalog) {
 // The beacon-hills of Gondor (RotK V-1): each is raised to a crown of its own (landforms.js beaconHill).
 export const BEACONS = ["relief/amon-din", "relief/eilenach", "relief/nardol", "relief/erelas", "relief/min-rimmon",
   "relief/calenhad", "relief/halifirien"];
+// The Ered Lithui, the Ash Mountains: Mordor's northern fence (RotK VI-2, VI-3). The data's range is broad and gentle
+// and painted like the steppe north of it; its crest (traced from the terrain) is laid with the ash of Mordor.
+const ASH_MOUNTAINS = [[580, 221], [610, 221], [640, 215], [670, 214], [700, 196], [730, 198], [760, 197], [790, 193],
+  [820, 197], [850, 197], [880, 194], [910, 196], [940, 196]];
+export function rangeGround(places = []) {
+  if (!places.some((p) => p.id === "place/ered-lithui")) return [];
+  // (centred a little south of the crest: the flanks above Mordor are ash to their feet)
+  return ASH_MOUNTAINS.map(([x, z], k) => ({ id: `ash-mountains#${k}`, x, z: z + 7, R: 14, rIn: 14, rOut: 25, sink: 0,
+    front: null, ground: "blight", level: false }));
+}
+
 /** Ashen, treeless ground over the named lands of AREA_BLIGHT (ground-only pads, and clearings for the woods). */
 export function areaGround(areas = []) {
   return areas.filter((a) => AREA_BLIGHT[a.id] || AREA_GRASS[a.id]).map((a) => {
