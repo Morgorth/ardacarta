@@ -58,7 +58,7 @@ One feature per line, sorted by id, so diffs stay readable. Common properties:
 | | `peak` | Point | `elevation_m`, `radius_km` |
 | | `hills` | Polygon | `relief_m` |
 | | `plateau` | Polygon | `base_m`, `edge_km` |
-| `hydro` | `river` | LineString, drawn **source → mouth** | `valley_km`. A sketch: the pipeline gives it natural bends when the layer is loaded (`pipeline/arda/courses.py`), pinned at its ends, at confluences, in lakes and beside every place within 25 km, so fords, bridges and towns stay where they are drawn. `ARDAMAP_SKETCH_RIVERS=1` turns this off. |
+| `hydro` | `river` | LineString, drawn **source → mouth** | `valley_km`. A sketch: the pipeline gives it natural bends when the layer is loaded (`pipeline/arda/courses.py`), pinned at its ends, at confluences, in lakes and beside every place within 25 km, so fords, bridges and towns stay where they are drawn. `ARDAMAP_SKETCH_RIVERS=1` turns this off. A delta's arms are rivers of their own, drawn from the head of the delta (a vertex of the main river) to their mouth on the receiving river; arms with no `name` get no label (e.g. `hydro/entwash-mouths-south`). |
 | | `lake` | Polygon | `surface_m` (optional) |
 | `cover` | `cover` | Polygon | `biome` (from `reference/biomes.json`), `character` (e.g. `mallorn`, `dark`). Smaller polygons win over larger ones. |
 | `places` | — | Point (or Polygon/Line) | `type` (from `reference/place-types.json`), `names`, `links.tolkien_gateway`, `links.wikidata`, `featured` |

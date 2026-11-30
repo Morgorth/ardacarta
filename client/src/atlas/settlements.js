@@ -4,7 +4,7 @@ import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { SCALE, HERO_SCALE } from "./heroes.js";
 import { placePriority } from "./heroes.js";
-import { positionGeometry, abs, pow, smoothstep, step, mix, float, select } from "three/tsl";
+import { positionGeometry, positionWorld, normalGeometry, texture, vec2, abs, pow, smoothstep, step, mix, float, select } from "three/tsl";
 
 // Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
 const SCALE_OVERRIDE = { "place/mount-doom": [0.0016, 0.0075, 0.0016] };
@@ -19,12 +19,17 @@ const LANDFORM = new Set(["place/bree", "place/weathertop", "place/hobbiton", "p
   "place/erech", "place/stone-trolls", "place/front-porch", "place/front-gate", "place/elvenking-halls",
   "place/dunharrow", "place/rauros", "place/fornost", "place/helms-deep", "place/amon-hen", "place/caras-galadhon"]);
 const Y_OFFSET = {};
+// Models whose low parts (below this many model metres) give way to the map's own lake.
+const LAKE_CUT = new Set(["place/rauros"]);
+const LAKE_CUT_Y = 52.0;
+const LAWN_CUT_Y = 95.0;
+const LAKE_CUT_BELOW_Z = 70.0;     // model metres downstream of its origin
 // Which way a hero's front (+Z) faces, as a compass bearing (180 = south).
 const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 180, "place/isengard": 180,
-  "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 180, "place/front-gate": 180,
+  "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 170, "place/front-gate": 180,
   "place/dale": 180, "place/dale-ruins": 180, "place/ravenhill": 180,
   "place/osgiliath-ruins": 90, "place/osgiliath": 90, "place/dunharrow": 0, "place/erech": 180,
-  "place/cair-andros": 143, "place/rauros": 180, "place/minas-morgul": 270, "place/morannon": 0,
+  "place/cair-andros": 113, "place/rauros": 156, "place/minas-morgul": 270, "place/morannon": 0,
   "place/bree": 270,   // Bree on the western side of its hill (FR I-9)
   "place/front-porch": 180,
   "place/elvenking-halls": 0 };   // the gates look north across the Forest River (Hobbit ch. 9)
@@ -34,7 +39,7 @@ const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras"
  * so no sorting): the square or round plate of every miniature otherwise reads as a tile.
  * Only near ground level (walls and towers at the edge stay whole). `box`: the plate's bounds (model metres).
  */
-function edgeFaded(src, box) {
+function edgeFaded(src, box, lakeAtlas = null) {
   const m = new THREE.MeshStandardNodeMaterial();
   for (const k of ["name", "map", "vertexColors", "roughness", "metalness", "roughnessMap", "metalnessMap", "normalMap",
     "normalScale", "emissiveMap", "emissiveIntensity", "aoMap", "side", "alphaTest"]) {
@@ -48,7 +53,24 @@ function edgeFaded(src, box) {
   const hz = select(g.z.greaterThan(0), float(box.max.z), float(-box.min.z));
   const e = pow(pow(abs(g.x).div(hx), 4).add(pow(abs(g.z).div(hz), 4)), 0.25);   // 1 at a square or round rim
   const nearGround = float(1).sub(step(30.0, g.y));   // raised banks and plates too; tall walls stand above
-  m.opacityNode = mix(float(1), smoothstep(1.0, 0.9, e), nearGround);
+  let op = mix(float(1), smoothstep(1.0, 0.9, e), nearGround);
+  if (lakeAtlas) {
+    // A model that carries the end of a lake the map also draws (Rauros: the south of Nen Hithoel):
+    // its own low water and shore give way to the map's lake, so the lake is one water, not two.
+    const uv = positionWorld.xz.div(vec2(lakeAtlas.sizeX, lakeAtlas.sizeZ)).add(0.5);
+    const coast = texture(lakeAtlas.sdfTex, uv).r.mul(255).sub(128).div(4);
+    const inLake = float(1).sub(smoothstep(-0.6, 0.2, coast));
+    op = op.mul(float(1).sub(inLake.mul(float(1).sub(step(LAKE_CUT_Y, g.y)))));
+    // ...and its flat low lawns give way to the map's own ground (hills, rock and falls stay).
+    if (src.name === "free_grass") {
+      const ny = normalGeometry.toVarying().y;
+      const flatOrSkirt = step(0.93, ny).add(float(1).sub(step(0.35, ny)));        // lawns, and the plates' edges
+      op = op.mul(float(1).sub(flatOrSkirt.min(1).mul(float(1).sub(step(LAWN_CUT_Y, g.y)))));
+    }
+    // Below the foot of the falls the map's own river and land take over (no gorge walls left standing).
+    op = op.mul(float(1).sub(step(LAKE_CUT_BELOW_Z, g.z)));
+  }
+  m.opacityNode = op;
   m.alphaHash = true;
   return m;
 }
@@ -108,7 +130,7 @@ export async function buildSettlements(atlas, catalog) {
     });
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
-      const im = new THREE.InstancedMesh(o.geometry, fade ? edgeFaded(o.material, bb) : o.material, list.length);
+      const im = new THREE.InstancedMesh(o.geometry, fade ? edgeFaded(o.material, bb, LAKE_CUT.has(list[0].id) ? atlas : null) : o.material, list.length);
       const items = [];
       list.forEach((pl, k) => {
         const bearing = FACING[pl.id] ?? ((pl.x * 7.3 + pl.z * 3.1) % 360);

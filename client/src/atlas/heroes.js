@@ -50,7 +50,8 @@ const FRONT_ONLY = { "place/front-gate": 180, "place/front-porch": 180, "place/h
   "place/morannon": 0 };   // the Black Gate looks north over the Dagorlad (TT IV-3)
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
 const OWN_RIVER = new Set(["place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
-  "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad"]);
+  "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad",
+  "place/rauros"]);   // its gorge gives way to the map below the falls (settlements.js)
 
 /** River ribbons are cut where a hero model covers the ground (its own water shows). */
 export function riverCuts(places, catalog) {

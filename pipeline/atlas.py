@@ -69,7 +69,7 @@ AREA_SKIP = ("erebor", "ered-luin", "white-mountains", "misty-mountains", "ephel
              "fields-of-nurn", "minhiriath-enedwaith")
 
 
-NAME_FIX = {"Udun": "Udûn"}            # source names kept ASCII where the terrain cache hashes them
+NAME_FIX = {"Udun": "Udûn", "Amon Din": "Amon Dîn"}            # source names kept ASCII where the terrain cache hashes them
 
 
 def _named_areas(when, local, wkm, hkm, taken):

@@ -159,7 +159,7 @@
    "b": "hydro/entwash",
    "miles": 33,
    "tol": 0.25,
-   "source": "RotK V-3: twelve leagues from Edoras to the confluence, in willow-thickets (TO DO: Rohan's rivers)"
+   "source": "RotK V-3: twelve leagues from Edoras to the confluence, in willow-thickets"
   },
   {
    "label": "Edoras to the Entwade",
@@ -169,6 +169,49 @@
    "miles": 55,
    "tol": 0.15,
    "source": "map scale (Tolkien Gateway, Entwade)"
+  },
+  {
+   "label": "The Halifirien to Nardol (the beacon seen across Anorien)",
+   "kind": "point-point",
+   "a": "relief/halifirien",
+   "b": "relief/nardol",
+   "miles": 120,
+   "tol": 0.1,
+   "source": "UT: Cirion and Eorl, notes: some 120 miles (via Tolkien Gateway, Nardol)"
+  },
+  {
+   "label": "Rauros to the Entwash (its mouths just south of the falls)",
+   "kind": "point-line",
+   "a": "place/rauros",
+   "b": "hydro/entwash",
+   "miles": 8,
+   "abs_tol": 8,
+   "source": "UT: Cirion and Eorl; FR II-8 (via Tolkien Gateway, Entwash)"
+  },
+  {
+   "label": "Amon Hen to the Ethir Anduin (seen from the seat: over 300 miles)",
+   "kind": "point-point",
+   "a": "place/amon-hen",
+   "b": "place/ethir-anduin",
+   "miles": 340,
+   "abs_tol": 40,
+   "source": "FR II-10 (via Tolkien Gateway, Amon Hen)"
+  },
+  {
+   "label": "Nen Hithoel, north to south",
+   "kind": "extent-y",
+   "a": "hydro/nen-hithoel",
+   "miles": 20,
+   "tol": 0.2,
+   "source": "map scale (Tolkien Gateway, Nen Hithoel)"
+  },
+  {
+   "label": "Nen Hithoel, west to east",
+   "kind": "extent-x",
+   "a": "hydro/nen-hithoel",
+   "miles": 10,
+   "tol": 0.3,
+   "source": "map scale (Tolkien Gateway, Nen Hithoel)"
   }
  ]
 }

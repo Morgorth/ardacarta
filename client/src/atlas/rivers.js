@@ -88,7 +88,11 @@ export function buildRivers(atlas, cuts = []) {
       if (i > 0) s += Math.hypot(x - inside[i - 1][0], z - inside[i - 1][1]);
       const w = Math.min(wMax, 0.28 + s / 260);           // km: a stream at the source, broad downstream
       const ox = -tz * w / 2, oz = tx * w / 2;
-      const y = Math.min(atlas.heightAt(x, z), atlas.heightAt(x + ox, z + oz), atlas.heightAt(x - ox, z - oz)) + 0.12;
+      // On the valley floor; where the banks rise steeply (a narrow valley in hill country) a little
+      // up them, or the coarser terrain mesh seen from afar closes over the water in patches.
+      const floor = Math.min(atlas.heightAt(x, z), atlas.heightAt(x + ox, z + oz), atlas.heightAt(x - ox, z - oz));
+      const bankL = atlas.heightAt(x + ox * 3, z + oz * 3), bankR = atlas.heightAt(x - ox * 3, z - oz * 3);
+      const y = floor + 0.12 + Math.min(0.6, 0.45 * Math.max(0, Math.min(bankL, bankR) - floor));
       // Drop per km of river (exaggerated scene units): high where it runs through mountains.
       const ip = Math.max(i - 1, 0), inx = Math.min(i + 1, inside.length - 1);
       const drop = Math.abs(prof[ip] - prof[inx]) / Math.max(L, 0.01)
