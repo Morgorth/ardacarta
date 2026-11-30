@@ -110,21 +110,67 @@ export async function buildForest(atlas, clear = []) {
     return { per: out, box: new THREE.Box3(new THREE.Vector3(x0, ymin - 1, z0), new THREE.Vector3(x0 + CHUNK, ymax + 6, z0 + CHUNK)) };
   }
 
+  // ---- From afar: the woods as a board-game forest. The pipeline's tree points (one every
+  // ~3.5 km across the whole map) are thinned and scaled up as the view widens, so a wood
+  // still reads as trees when the whole of Rhovanion is in view (the near levels only reach
+  // ~260 km from the eye). Sorted by a random rank: thinning keeps a prefix of the list.
+  const GIANT_FROM = 280;                                         // view distance, km
+  const giant = [];
+  const T = atlas.trees || new Float32Array(0);
+  for (let i = 0; i + 3 < T.length; i += 4) {
+    const x = T[i], z = T[i + 1];
+    const hab = habitat(x, z);
+    if (!hab || hab[0] === "open") continue;
+    const gx = Math.round(x * 10), gz = Math.round(z * 10);
+    const e = 0.8, gxs = atlas.heightAt(x + e, z) - atlas.heightAt(x - e, z), gzs = atlas.heightAt(x, z + e) - atlas.heightAt(x, z - e);
+    if (Math.hypot(gxs, gzs) / (2 * e) > 0.85) continue;
+    const id = pick(SETS[hab[0]], hash2(gx, gz, 17));
+    if (!models[id]) continue;
+    const t = TINT[hab[0]] || [1, 1, 1], v = 0.85 + hash2(gx, gz, 31) * 0.3;
+    giant.push({ x, y: atlas.heightAt(x, z), z, id, rot: hash2(gx, gz, 29) * 6.283, sc: 0.8 + hash2(gx, gz, 23) * 0.45,
+      col: [t[0] * v, t[1] * v, t[2] * v], r: hash2(gx, gz, 41) });
+  }
+  giant.sort((a, b) => a.r - b.r);
+  const sphere = new THREE.Sphere();
+  function updateGiant(viewDist) {
+    const S = Math.max(2.1, viewDist / 80);                       // km between trees on screen
+    const keep = Math.min(1, (3.5 / S) ** 2);
+    const k = S / 1.15;
+    for (const g of giant) {
+      if (g.r > keep) break;
+      p.set(g.x, g.y - 0.05, g.z);
+      if (!frustum.intersectsSphere(sphere.set(p, 3 * k))) continue;
+      if (clear.some((c) => (g.x - c.x) ** 2 + (g.z - c.z) ** 2 < (c.r + 1.2 * k) ** 2)) continue;
+      const mdl = models[g.id];
+      if (mdl.n >= CAPACITY) continue;
+      q.setFromAxisAngle(up, g.rot);
+      s.setScalar(SCALE * g.sc * k);
+      m4.compose(p, q, s);
+      mdl.buf.set(m4.elements, mdl.n * 16);
+      mdl.col.set(g.col, mdl.n * 3);
+      mdl.n++;
+    }
+  }
+
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
   const last = new THREE.Vector3(1e9, 0, 0), lastDir = new THREE.Vector3(), dir = new THREE.Vector3();
-  let close = false;
+  let close = false, isGiant = false;
   function update(camera, visible, viewDist = 1e9) {
     group.visible = visible;
     if (!visible) return;
     const wantClose = close ? viewDist < 75 : viewDist < 55;       // hysteresis
     if (wantClose !== close) { close = wantClose; last.set(1e9, 0, 0); }
+    const wantGiant = isGiant ? viewDist > GIANT_FROM - 20 : viewDist > GIANT_FROM;
+    if (wantGiant !== isGiant) { isGiant = wantGiant; last.set(1e9, 0, 0); }
     const LEVELS = close ? CLOSE_LEVELS : FAR_LEVELS;
     camera.getWorldDirection(dir);
-    if (camera.position.distanceTo(last) < (close ? 0.8 : 2) && dir.dot(lastDir) > 0.9995) return;
+    const moveTol = close ? 0.8 : isGiant ? viewDist * 0.004 : 2;
+    if (camera.position.distanceTo(last) < moveTol && dir.dot(lastDir) > 0.9995) return;
     last.copy(camera.position); lastDir.copy(dir);
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(pv);
     for (const k in models) models[k].n = 0;
+    if (isGiant) { updateGiant(viewDist); upload(); return; }
     const cx = camera.position.x, cz = camera.position.z, cy = camera.position.y;
     const R = LEVELS[LEVELS.length - 1].range;
     const list = [];
@@ -153,6 +199,9 @@ export async function buildForest(atlas, clear = []) {
     }
     if (built > 24) last.set(1e9, 0, 0);
     if (cache.size > 5000) for (const [k] of cache) { cache.delete(k); if (cache.size < 3000) break; }
+    upload();
+  }
+  function upload() {
     for (const id in models) {
       const mdl = models[id];
       for (const im of mdl.parts) {

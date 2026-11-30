@@ -101,3 +101,15 @@ export function heroPads(places, catalog) {
   }
   return pads;
 }
+
+// Who wins when two names (or two landmark pieces) would overlap: the places the children know best first, then by kind.
+const FIRST = ["minas-tirith", "erebor", "rivendell", "hobbiton", "edoras", "isengard", "mount-doom", "barad-dur",
+  "front-gate", "lothlorien", "moria", "helms-deep", "lake-town", "bree", "grey-havens", "osgiliath-ruins", "osgiliath",
+  "dol-amroth", "minas-morgul", "weathertop", "elvenking-halls", "dale", "beorns-hall", "dol-guldur", "fornost"];
+const KIND = ["city", "fortress", "town", "haven", "landmark", "peak", "dwelling", "delving", "village", "ruin", "crossing", "pass"];
+export function placePriority(pl) {
+  const i = FIRST.indexOf(pl.id.replace("place/", ""));
+  if (i >= 0) return i;
+  const k = KIND.indexOf(pl.type);
+  return 100 + (k < 0 ? KIND.length : k);
+}

@@ -3,6 +3,7 @@
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { SCALE, HERO_SCALE } from "./heroes.js";
+import { placePriority } from "./heroes.js";
 import { positionGeometry, abs, pow, smoothstep, step, mix, float, select } from "three/tsl";
 
 // Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
@@ -12,6 +13,11 @@ const SCALE_OVERRIDE = { "place/mount-doom": [0.0016, 0.0075, 0.0016] };
 const NO_MODEL = new Set(["place/erebor", "place/moria"]);
 // Heroes set into a slope: lowered (scene units) so the back sinks into the mountain and
 // the front terrace meets the falling ground instead of overhanging it.
+// Pieces that are mostly landform (a hill, a cliff, a cave mouth): from afar they grow less
+// and are never stretched upward, or they turn into mushrooms. Towers and cities grow freely.
+const LANDFORM = new Set(["place/bree", "place/weathertop", "place/hobbiton", "place/carrock", "place/ravenhill",
+  "place/erech", "place/stone-trolls", "place/front-porch", "place/front-gate", "place/elvenking-halls",
+  "place/dunharrow", "place/rauros", "place/fornost", "place/helms-deep", "place/amon-hen", "place/caras-galadhon"]);
 const Y_OFFSET = {};
 // Which way a hero's front (+Z) faces, as a compass bearing (180 = south).
 const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 180, "place/isengard": 180,
@@ -79,7 +85,8 @@ export async function buildSettlements(atlas, catalog) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   let placed = 0;
-  const scalable = [];          // { im, items: [{ p, q, s }], max } re-scaled with the view distance
+  const scalable = [];          // { im, items: [{ p, q, s, piece }] } re-scaled with the view distance
+  const pieces = [];            // one per placed model: { id, x, z, R0, hero, pri, f }
   await Promise.all(Object.entries(want).map(async ([id, list]) => {
     const e = byId[id];
     let gltf;
@@ -92,6 +99,13 @@ export async function buildSettlements(atlas, catalog) {
     if (bb.isEmpty()) bb.set(new THREE.Vector3(-200, 0, -200), new THREE.Vector3(200, 0, 200));
     bb.expandByScalar(-0.5);
     const fade = !SCALE_OVERRIDE[list[0].id];          // landforms (Mount Doom) keep their skirts
+    const R0 = Math.max(...(e.size_m || [400, 400])) / 2 * (hero ? HERO_SCALE : SCALE);
+    const own = list.map((pl) => {
+      const pc = { id: pl.id, x: pl.x, z: pl.z, R0: Math.max(R0, 0.1), hero, pri: placePriority(pl) - (hero ? 0.5 : 0), f: 1,
+        land: LANDFORM.has(pl.id) };
+      if (fade) pieces.push(pc);                       // landforms keep their own scale
+      return pc;
+    });
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
       const im = new THREE.InstancedMesh(o.geometry, fade ? edgeFaded(o.material, bb) : o.material, list.length);
@@ -104,12 +118,9 @@ export async function buildSettlements(atlas, catalog) {
         if (o) s.set(o[0], o[1], o[2]); else s.setScalar(hero ? HERO_SCALE : SCALE);
         m4.compose(p, q, s);
         im.setMatrixAt(k, m4);
-        items.push({ p: p.clone(), q: q.clone(), s: s.clone() });
+        items.push({ p: p.clone(), q: q.clone(), s: s.clone(), piece: own[k] });
       });
-      // Grow small pieces most: nothing grows past ~18 km in radius (Isengard's ring is already 16).
-      const R0 = Math.max(...(e.size_m || [400, 400])) / 2 * (hero ? HERO_SCALE : SCALE);
-      const cap = Math.max(1, Math.min(hero ? 2.4 : 2.0, 18 / Math.max(R0, 0.1)));
-      if (!SCALE_OVERRIDE[list[0].id]) scalable.push({ im, items, max: cap });
+      if (!SCALE_OVERRIDE[list[0].id]) scalable.push({ im, items });
       im.castShadow = true;
       im.receiveShadow = true;
       im.computeBoundingSphere();
@@ -118,23 +129,40 @@ export async function buildSettlements(atlas, catalog) {
     placed += list.length;
   }));
   console.info(`[ArdaMap] settlements: ${placed} placed from ${all.length} catalogue models`);
-  // Zoomed out, the models grow into landmarks (board-game pieces on the map); close in they
-  // are true miniatures. Positions stay on the ground; only the scale changes.
-  let lastK = -1;
-  function update(dist) {
+  // Zoomed out, the models grow into landmarks: board-game pieces that keep a readable size on
+  // screen (great places largest), so the map from afar shows its towns and fortresses, not
+  // only its mountains. Where pieces would pile up (Dale under the Lonely Mountain), the lesser
+  // one steps aside until you come closer. Positions stay on the ground; only the scale changes.
+  let lastKey = "";
+  function update(dist, kmPerPx = dist * 0.0011) {
     const t = THREE.MathUtils.smoothstep(dist, 150, 700);
-    if (Math.abs(t - lastK) < 0.01) return;
-    lastK = t;
-    const sc = new THREE.Vector3();
-    for (const { im, items, max } of scalable) {
-      const f = 1 + (max - 1) * t;
-      items.forEach(({ p: pp, q: qq, s: ss }, k) => {
-        m4.compose(pp, qq, sc.copy(ss).multiplyScalar(f));
+    const key = `${t.toFixed(3)}|${kmPerPx.toPrecision(3)}`;
+    if (key === lastKey) return;
+    lastKey = key;
+    for (const pc of pieces) {
+      const want = (pc.hero ? 22 : 11) * kmPerPx;                 // on-screen radius, px -> km
+      const grow = Math.min(pc.land ? 2.6 : pc.hero ? 12 : 7, Math.max(1, want / pc.R0));
+      pc.f = 1 + (grow - 1) * t;
+    }
+    if (t > 0.3) {
+      const shown = [];
+      for (const pc of [...pieces].sort((a, b) => a.pri - b.pri)) {
+        const r = pc.R0 * pc.f;
+        if (shown.some((o) => Math.hypot(o.x - pc.x, o.z - pc.z) < (o.R0 * o.f + r) * 0.75)) { pc.f = 0; continue; }
+        shown.push(pc);
+      }
+    }
+    const sc = new THREE.Vector3(), sc2 = new THREE.Vector3();
+    const tall = 1 + 0.7 * t;                                     // pieces stand taller from afar: towers read
+    for (const { im, items } of scalable) {
+      items.forEach(({ p: pp, q: qq, s: ss, piece }, k) => {
+        m4.compose(pp, qq, sc.copy(ss).multiplyScalar(piece.f || 1e-4).multiply(sc2.set(1, piece.f > 1.01 && !piece.land ? tall : 1, 1)));
         im.setMatrixAt(k, m4);
       });
       im.instanceMatrix.needsUpdate = true;
       im.computeBoundingSphere();
     }
   }
-  return { group, count: placed, update };
+  const byPlace = Object.fromEntries(pieces.map((pc) => [pc.id, pc]));
+  return { group, count: placed, update, pieceFor: (id) => byPlace[id] };
 }

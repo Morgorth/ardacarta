@@ -5,7 +5,7 @@ import * as THREE from "three/webgpu";
 import {
   texture, vec2, vec3, float, color, uniform, positionWorld, mix, smoothstep, clamp, abs, normalize, max,
   mx_noise_float, mx_fractal_noise_float, transformNormalToView, dot, pow, fwidth, If, Fn, cameraPosition, dFdx, dFdy,
-  mx_cell_noise_float, select, fract, min,
+  mx_cell_noise_float, select, fract, min, mx_worley_noise_float, log2, floor, exp2,
 } from "three/tsl";
 import { cloudUniforms } from "./clouds.js";
 import { detailHeight } from "./terrain-cdlod.js";
@@ -22,6 +22,15 @@ export const groundUniforms = {
   cloudShadow: uniform(0.4),
   lorien: uniform(new THREE.Vector2(1e6, 1e6)),   // set from the place data (km)
 };
+
+/** 0 on the map, 1 past its edge: the edges dissolve into the parchment (with a slightly
+ * ragged, hand-cut line) instead of stopping at a hard border over empty sea. */
+export function mapEdge(atlas, p) {
+  const uvM = p.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
+  const inset = min(min(uvM.x, float(1).sub(uvM.x)), min(uvM.y, float(1).sub(uvM.y)));
+  const rag = mx_fractal_noise_float(p.mul(0.004), 3, 2, 0.5).mul(0.008);
+  return float(1).sub(smoothstep(0.004, 0.03, inset.add(rag)));
+}
 
 /** Sampler nodes for one texture set, read from the packed texture arrays
  * (albedo RGB + roughness A, normal RG) - 2 samplers for all sets. `gx`, `gy` are the
@@ -208,14 +217,84 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const grassMid = float(1).sub(farmW).mul(open).mul(mid);
   const meadow = mx_fractal_noise_float(p.mul(0.13), 3, 2, 0.5).mul(0.5).add(0.5);
   albedo = albedo.mul(mix(float(1), mix(float(0.86), float(1.12), meadow), grassMid));
-  const copse = smoothstep(0.9, 0.95, mx_cell_noise_float(p.mul(0.55).add(fwarp)));
+  // Copses: round clumps a few pixels across at any zoom (two sizes cross-fade per doubling of
+  // distance), gathered in drifts where the land is wooded-ish, sparse elsewhere.
+  const copse = Fn(() => {
+    const v = float(0).toVar();
+    If(grassMid.greaterThan(0.02), () => {
+      const lv = log2(camD.mul(0.009).div(1.8)).max(0);
+      const l0 = floor(lv), t = fract(lv);
+      const clump = (sz) => {
+        const q = p.div(sz).add(fwarp.mul(0.4));
+        const d = mx_worley_noise_float(q, 0.9);
+        const drift = smoothstep(-0.15, 0.45, mx_noise_float(q.mul(0.21).add(5.3)));
+        return float(1).sub(smoothstep(0.2, 0.3, d)).mul(drift);
+      };
+      const s0 = exp2(l0).mul(1.8);
+      v.assign(mix(clump(s0), clump(s0.mul(2)), t));
+    });
+    return v;
+  })();
   const lush = float(1).sub(steppeW).mul(float(1).sub(barrenW)).mul(float(1).sub(burntW)).mul(float(1).sub(smoothstep(0.4, 0.8, dryW)));
   albedo = mix(albedo, color(0x2c4424), copse.mul(grassMid).mul(lush).mul(0.7));   // no copses in dry or barren land
   // The golden wood: mallorn canopy over Lothlórien (the forest draws its trees gold there too).
   const lorienW = float(1).sub(smoothstep(42, 58, p.sub(groundUniforms.lorien).length())).mul(forestW);
   albedo = mix(albedo, mix(color(0x9c8a2e), color(0xc2a646), nM), lorienW.mul(0.7));
   const canopyMid = mx_fractal_noise_float(p.mul(0.7), 2, 2, 0.5).mul(0.5).add(0.5);
-  albedo = albedo.mul(mix(float(1), mix(float(0.72), float(1.15), canopyMid), forestW.mul(mid).mul(0.8)));
+  // Woods from afar: the trees themselves are drawn only within ~260 km of the eye, so beyond
+  // that paint tree crowns a few pixels across (they grow with distance: two sizes cross-fade
+  // per doubling), each lit from the north-west with a dark gap around it, as on a painted map.
+  const crownW = forestW.mul(smoothstep(140, 320, camD)).mul(float(1).sub(groundUniforms.far));
+  const crowns = Fn(() => {
+    const v = float(1).toVar();
+    If(crownW.greaterThan(0.02), () => {
+      const lv = log2(camD.mul(0.011).div(0.5)).max(0);
+      const l0 = floor(lv), t = fract(lv);
+      const crown = (s) => {
+        const q = p.div(s);
+        const d = mx_worley_noise_float(q, 0.8);
+        const dl = mx_worley_noise_float(q.add(vec2(0.16, 0.16)), 0.8);    // a step towards the light (NW)
+        const dome = float(1).sub(smoothstep(0.3, 0.62, d));
+        const lit = clamp(d.sub(dl).mul(3.2), -1, 1);
+        const tint = mx_noise_float(q.mul(0.37)).mul(0.12);                // crown to crown, a little lighter or darker
+        return mix(float(0.42), float(1.12), dome).add(lit.mul(0.32).mul(dome)).add(tint.mul(dome));
+      };
+      const s0 = exp2(l0).mul(0.5);
+      v.assign(mix(crown(s0), crown(s0.mul(2)), t));
+    });
+    return v;
+  })();
+  // (the fine speckle gives way to the painted crowns as they take over)
+  albedo = albedo.mul(mix(float(1), mix(float(0.72), float(1.15), canopyMid), forestW.mul(mid).mul(0.8).mul(float(1).sub(crownW))));
+  albedo = albedo.mul(mix(float(1), crowns, crownW.mul(0.9)));
+  albedo = mix(albedo, albedo.mul(vec3(1.2, 1.42, 0.82)), crownW.mul(0.75));     // a living green canopy, not a teal ink blot
+
+  // ---- From afar: shaded relief, as on a printed map. The land's slopes are far too gentle
+  // to shade themselves at this scale, so for the shading only they are exaggerated (more the
+  // further out), then softly limited so the mountains don't go black and white. Light from
+  // the north-west, as the sun and the old maps have it.
+  // Slopes are measured across a few pixels' footprint (wider further out), so the shading
+  // shows the shape of the land, not the grain of the height grid.
+  const reliefW = smoothstep(150, 900, camD);
+  const hs = Fn(() => {
+    const v = float(1).toVar();
+    If(reliefW.greaterThan(0.01), () => {
+      const d = camD.mul(0.0035).max(1.2);                                   // km
+      const hx = sampler.heightM(p.add(vec2(d, 0))).sub(sampler.heightM(p.sub(vec2(d, 0))));
+      const hz = sampler.heightM(p.add(vec2(0, d))).sub(sampler.heightM(p.sub(vec2(0, d))));
+      const Z = mix(float(10), float(28), smoothstep(300, 2200, camD));
+      const gS = vec2(hx, hz).div(d.mul(2000)).mul(Z);                        // exaggerated rise per run
+      const gC = gS.div(gS.length().mul(0.45).add(1));
+      const ne = normalize(vec3(gC.x.negate(), 1, gC.y.negate()));
+      const Ld = normalize(vec3(-0.5, 0.75, -0.6));
+      v.assign(clamp(dot(ne, Ld).div(Ld.y), 0.3, 1.45));
+    });
+    return v;
+  })();
+  albedo = albedo.mul(mix(float(1), hs, reliefW.mul(0.85).mul(float(1).sub(waterMask))));
+  // A touch less saturated from afar: greens that read as land, not lime.
+  const luma = dot(albedo, vec3(0.3, 0.55, 0.15));
+  albedo = mix(albedo, mix(vec3(luma), albedo, 0.88), reliefW.mul(float(1).sub(waterMask)));
 
   // Water: lakes (water below the coast line but above sea level) and rivers.
   const lake = float(1).sub(smoothstep(-0.4, 0.4, coast)).mul(smoothstep(2, 8, hM));
@@ -239,11 +318,11 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const tn = g.normal;
   const detail = float(0.55).mul(float(1).sub(waterW));
   // Canopy relief: lumpy crowns and dark gaps over forests, strongest when the trees themselves aren't drawn.
-  const canopyN = vec2(mx_noise_float(p.mul(0.9)), mx_noise_float(p.mul(0.9).add(17.1))).mul(0.55).mul(forestW);
+  const canopyN = vec2(mx_noise_float(p.mul(0.9)), mx_noise_float(p.mul(0.9).add(17.1))).mul(0.55).mul(forestW).mul(float(1).sub(crownW.mul(0.85)));
   const nW = normalize(n.add(vec3(tn.x, 0, tn.y.negate()).mul(detail)).add(vec3(canopyN.x, 0, canopyN.y)));
 
-  // ---- the parchment map takes over when zoomed far out
-  const far = groundUniforms.far;
+  // ---- the parchment map takes over when zoomed far out (and past the map's edges)
+  const far = max(groundUniforms.far, mapEdge(atlas, p));
   m.colorNode = albedo.mul(float(1).sub(far));
   const paper = Fn(() => {
     const v = vec3(0).toVar();

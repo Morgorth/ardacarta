@@ -16,9 +16,12 @@ export function buildRivers(atlas, cuts = []) {
   const m = new THREE.MeshStandardNodeMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const p = positionWorld.xz;
   const across = attribute("rAcross", "float"), steep = attribute("rSteep", "float"), along = attribute("rAlong", "float");
-  const half = attribute("rHalf", "float"), rank = attribute("rRank", "float"), side = attribute("rSide", "vec2");
-  // Screen-space minimum width: 1.2 px for a brook, up to ~3 px for the Anduin.
-  const want = max(half, riverUniforms.px.mul(rank.mul(1.8).add(1.2)));
+  // (rank and how far along the river, packed: WebGPU allows only 8 vertex buffers)
+  const half = attribute("rHalf", "float"), rf = attribute("rRank", "vec2"), rank = rf.x, side = attribute("rSide", "vec2");
+  // Screen-space minimum width, tapering from source to mouth: ~1 px for a brook's springs
+  // up to ~3.5 px at the Anduin's mouth (a map's rivers thicken as they gather water).
+  const frac = rf.y;
+  const want = max(half, riverUniforms.px.mul(rank.mul(0.95).add(0.6)).mul(mix(float(0.5), float(1), frac.sqrt())));
   const grow = want.sub(half);                                    // edge -1 lies on +side
   m.positionNode = positionGeometry.sub(vec3(side.x, 0, side.y).mul(across).mul(grow))
     .add(vec3(0, max(riverUniforms.px.mul(0.9), 0.0), 0));
@@ -31,7 +34,7 @@ export function buildRivers(atlas, cuts = []) {
   const streak = mx_noise_float(vec2(across.mul(3.0), along.mul(1.6).sub(time.mul(1.4)))).mul(0.5).add(0.5);
   const foam = smoothstep(0.08, 0.2, steep).mul(smoothstep(0.45, 0.8, streak));
   col = mix(col, color(0xe8f0ee), clamp(foam, 0, 0.9));
-  col = mix(col, color(0x2f78a8), farView);
+  col = mix(col, color(0x2a6a9c), farView);
   m.colorNode = col.mul(float(1).sub(groundUniforms.far));
   m.roughnessNode = mix(mix(float(0.14), float(0.6), foam), float(0.9), farView);
   m.metalnessNode = float(0);
@@ -81,7 +84,7 @@ export function buildRivers(atlas, cuts = []) {
       const drop = Math.abs(atlas.heightAt(px, pz) - atlas.heightAt(nx, nz)) / Math.max(L, 0.01)
         / (1 + (w - 0.28) * 2.5);                       // great rivers need a real fall to foam
       pos.push(x + ox, y, z + oz, x - ox, y, z - oz);
-      acr.push(-1, 1); stp.push(drop, drop); alg.push(s, s); hlf.push(w / 2, w / 2); rnk.push(rk, rk);
+      acr.push(-1, 1); stp.push(drop, drop); alg.push(s, s); hlf.push(w / 2, w / 2); rnk.push(rk, s / lenKm, rk, s / lenKm);
       sd.push(-tz, tx, -tz, tx);
       if (i > 0 && !wet[i] && !wet[i - 1]) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     }
@@ -92,7 +95,7 @@ export function buildRivers(atlas, cuts = []) {
     geo.setAttribute("rSteep", new THREE.Float32BufferAttribute(stp, 1));
     geo.setAttribute("rAlong", new THREE.Float32BufferAttribute(alg, 1));
     geo.setAttribute("rHalf", new THREE.Float32BufferAttribute(hlf, 1));
-    geo.setAttribute("rRank", new THREE.Float32BufferAttribute(rnk, 1));
+    geo.setAttribute("rRank", new THREE.Float32BufferAttribute(rnk, 2));
     geo.setAttribute("rSide", new THREE.Float32BufferAttribute(sd, 2));
     geo.setIndex(idx);
     geo.computeVertexNormals();

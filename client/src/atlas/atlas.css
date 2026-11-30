@@ -41,9 +41,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
 .al.realm { font-family: Cinzel, serif; font-weight: 600; letter-spacing: .32em; text-transform: uppercase; color: rgba(59, 42, 26, .78); }
 .al.range, .al.forest { font-family: "IM Fell English SC", serif; letter-spacing: .14em; color: rgba(70, 50, 28, .85); }
 .al.water { font-family: "IM Fell English", serif; font-style: italic; letter-spacing: .12em; color: var(--sea-ink); }
+.al.land { font-family: "IM Fell English SC", serif; letter-spacing: .16em; color: rgba(92, 66, 38, .8); text-shadow: 0 0 3px rgba(244, 233, 210, .55); }
+.al.land.k-wetland { color: rgba(46, 88, 92, .85); }
+.al.land.k-broadleaf-forest, .al.land.k-woodland, .al.land.k-conifer-forest, .al.land.k-ancient-forest { color: rgba(40, 66, 34, .85); }
+.al.land.k-barren, .al.land.k-blasted { color: rgba(96, 58, 40, .85); }
 .al.water.river { font-size: 15px !important; letter-spacing: .2em; color: #2a5f86; }
 .al.place { display: flex; align-items: center; gap: 5px; font-size: 15px; color: var(--ink); transform: translate(-9px, -50%); }
 .al.place.featured { font-size: 17px; font-weight: 600; }
+.al.place.below { transform: translate(-50%, 0); }
+.al.place.below svg { display: none; }
+.al.place.left { flex-direction: row-reverse; transform: translate(calc(-100% + 9px), -50%); }
 .al.place svg { width: 16px; height: 16px; flex: none; filter: drop-shadow(0 0 2px var(--paper)); }
 .al.portal { display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%); }
 .al.portal .go { margin-top: 4px; font-family: Cinzel, serif; font-size: 12.5px; letter-spacing: 1.5px; padding: 4px 10px;

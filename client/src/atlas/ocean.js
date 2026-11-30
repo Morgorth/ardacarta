@@ -4,9 +4,9 @@
 import * as THREE from "three/webgpu";
 import {
   texture, vec2, vec3, float, color, positionWorld, mix, smoothstep, clamp, sin, normalize, time,
-  mx_fractal_noise_float, mx_noise_float, transformNormalToView, If, Fn,
+  mx_fractal_noise_float, mx_noise_float, transformNormalToView, If, Fn, max,
 } from "three/tsl";
-import { groundUniforms } from "./ground-material.js";
+import { groundUniforms, mapEdge } from "./ground-material.js";
 import { uniform } from "three/tsl";
 
 /** Sea roughness rises with altitude so the sun glint stays a glint, not a white glare. */
@@ -40,7 +40,7 @@ export function buildOcean(atlas, clouds, sampler) {
   col = mix(col, color(0xf2f6f4), foam);
   if (clouds) col = col.mul(float(1).sub(clouds.shadowAt(positionWorld).mul(0.35)));
 
-  const far = groundUniforms.far;
+  const far = max(groundUniforms.far, mapEdge(atlas, p));
   m.colorNode = col.mul(float(1).sub(far));
   const paper = Fn(() => {
     const v = vec3(0).toVar();

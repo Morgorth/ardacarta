@@ -17,6 +17,7 @@ import { buildOcean, oceanUniforms } from "./ocean.js";
 import { buildClouds, cloudUniforms } from "./clouds.js";
 import { buildForest } from "./forest.js";
 import { buildSettlements } from "./settlements.js";
+import { placePriority as priority } from "./heroes.js";
 import { buildRoads, roadUniforms } from "./roads.js";
 import { buildEffects } from "./effects.js";
 import { buildJourneys, journeyUniforms } from "./journeys.js";
@@ -154,7 +155,7 @@ controls.maxPolarAngle = THREE.MathUtils.degToRad(78);
 controls.zoomSpeed = 1.25;
 const start = meta.places.find((p) => p.id === "place/mirkwood") || { x: 0, z: 0 };
 controls.target.set(start.x - 330, 0, start.z + 330);
-camera.position.set(start.x - 330, 1150, start.z + 330 + 1550);
+camera.position.set(start.x - 330, 1400, start.z + 330 + 1250);     // ~42 degrees from straight down
 const view = params.get("view")?.split(",").map(Number);
 if (view?.length === 6) { camera.position.set(view[0], view[1], view[2]); controls.target.set(view[3], view[4], view[5]); }
 controls.update();
@@ -189,8 +190,8 @@ const labels = meta.places.map((pl) => {
   el.onclick = () => openPlace(pl);
   labelRoot.append(el);
   const rank = portalAt[pl.id] ? 0 : pl.type === "realm" ? 1 : pl.featured ? 2 : area ? 3 : 4;
-  return { pl, el, area, rank, pos: new THREE.Vector3(pl.x, atlas.heightAt(pl.x, pl.z) + (area ? 8 : 4), pl.z) };
-}).sort((a, b) => a.rank - b.rank);
+  return { pl, el, area, rank, pri: priority(pl), pos: new THREE.Vector3(pl.x, atlas.heightAt(pl.x, pl.z) + (area ? 8 : 4), pl.z) };
+});
 // River names, written along the water as on the old maps (rivers of any length).
 for (const r of meta.rivers || []) {
   const pts = r.points.filter(([x, z]) => Math.abs(x) < atlas.sizeX / 2 - 5 && Math.abs(z) < atlas.sizeZ / 2 - 5);
@@ -201,7 +202,9 @@ for (const r of meta.rivers || []) {
   if (total < 60) continue;
   const name = r.name.split(",")[0].replace(/\s*\(.*\)/, "");          // "Anduin", "Brandywine"
   // One name for a river, several along a great one (about every 350 km).
-  const n = Math.max(1, Math.round(total / 350));
+  // A river with two names along its course ("Hoarwell and Greyflood") gets each in turn, source first.
+  const parts = name.split(" and ");
+  const n = Math.max(parts.length, Math.round(total / 350));
   for (let k = 0; k < n; k++) {
     let left = total * (n === 1 ? 0.42 : (k + 0.5) / n), i = 0;
     while (i < seg.length - 1 && left > seg[i]) { left -= seg[i]; i++; }
@@ -209,13 +212,26 @@ for (const r of meta.rivers || []) {
     const x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, z = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t;
     const el = document.createElement("div");
     el.className = "al water river";
-    el.textContent = name;
+    el.textContent = parts[Math.min(parts.length - 1, Math.floor(k * parts.length / n))];
     el.onclick = () => flyTo(x, z, Math.min(camera.position.distanceTo(controls.target), 300));
     labelRoot.append(el);
-    labels.push({ pl: { id: `${r.id}#${k}`, label: name, type: "water" }, el, area: true, rank: 3, pos: new THREE.Vector3(x, atlas.heightAt(x, z) + 6, z) });
+    labels.push({ pl: { id: `${r.id}#${k}`, label: name, type: "water" }, el, area: true, rank: 3, pri: 200 - total / 100, pos: new THREE.Vector3(x, atlas.heightAt(x, z) + 6, z) });
   }
 }
-labels.sort((a, b) => a.rank - b.rank);
+// Named lands, woods, hills and peaks with no place of their own (meta.areas): written lightly
+// across the land, the larger ones from further out.
+for (const a of meta.areas || []) {
+  const peak = a.kind === "peak";
+  const el = document.createElement("div");
+  el.className = peak ? "al place" : `al land k-${a.kind}`;
+  el.innerHTML = peak ? `${svg("peak")}<span>${esc(a.label)}</span>` : esc(a.label);
+  el.onclick = () => flyTo(a.x, a.z, Math.min(camera.position.distanceTo(controls.target), Math.max(140, a.size_km * 2.5)));
+  labelRoot.append(el);
+  labels.push({ pl: { id: a.id, label: a.label, type: peak ? "peak" : "land" }, el, area: !peak, rank: peak ? 4 : 3,
+    pri: 300 - a.size_km / 10, maxDist: peak ? 700 : 300 + a.size_km * 14,
+    pos: new THREE.Vector3(a.x, atlas.heightAt(a.x, a.z) + 6, a.z) });
+}
+labels.sort((a, b) => a.rank - b.rank || a.pri - b.pri);
 
 const v = new THREE.Vector3();
 /** Is the label hidden behind the land? March the sight line against the heightmap. */
@@ -227,27 +243,45 @@ function behindLand(pos) {
   }
   return false;
 }
-function updateLabels(dist) {
+function updateLabels(dist, kmPerPx) {
   const placed = [];
   for (const L of labels) {
     v.copy(L.pos).project(camera);
-    const sx = (v.x * 0.5 + 0.5) * innerWidth, sy = (-v.y * 0.5 + 0.5) * innerHeight;
+    const sx = (v.x * 0.5 + 0.5) * innerWidth;
+    let sy = (-v.y * 0.5 + 0.5) * innerHeight;
     let show = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && (
-      L.rank <= 1 ? dist > 100 : L.rank === 2 ? dist < 3200 : L.rank === 3 ? dist < 2600 : dist < 1100);
+      L.rank <= 1 ? dist > 100 : L.rank === 2 ? dist < 3200 : L.rank === 3 ? dist < 2600 : dist < 1700);
+    if (L.maxDist && dist > L.maxDist) show = false;
     // Close in, name what is near the view, not places far off behind the mountains.
     if (show && L.rank > 0 && dist < 400) {
       show = camera.position.distanceTo(L.pos) < dist * (L.area ? 4 : 5) + 60 && (L.area || !behindLand(L.pos));
     }
     if (!show) { L.el.style.display = "none"; continue; }
     const size = L.pl.type === "realm" ? THREE.MathUtils.clamp(28000 / dist, 14, 30)
+      : L.pl.type === "land" ? THREE.MathUtils.clamp(12000 / dist, 11, 16)
       : L.area ? THREE.MathUtils.clamp(16000 / dist, 12, 20) : null;
     if (size) L.el.style.fontSize = `${size}px`;
-    const w = (L.el.offsetWidth || 90) / 2 + 6, h = (L.el.offsetHeight || 18) / 2 + 3;
-    const cx = L.area || L.rank === 0 ? sx : sx - 9 + w;
-    if (L.rank > 0 && placed.some((b) => Math.abs(b[0] - cx) < b[2] + w && Math.abs(b[1] - sy) < b[3] + h)) {
-      L.el.style.display = "none"; continue;
+    // From afar a place with a landmark piece is named just below the piece (no sign on top of it).
+    const pc = !L.area && settlements.pieceFor(L.pl.id);
+    const under = !!(pc && pc.f > 1.05);
+    L.el.classList.toggle("below", under);
+    let pieceBox = null;
+    if (under) {
+      const r = (pc.R0 * pc.f) / kmPerPx;
+      pieceBox = [sx, sy - r * 0.35, r * 0.8, r * 0.55];
+      sy += r * 0.5 + 6;
     }
+    const w = (L.el.offsetWidth || 90) / 2 + 6, h = (L.el.offsetHeight || 18) / 2 + 3;
+    // A place's name sits right of its sign; if that is taken, try the left, as map-makers do.
+    const hits = (x) => placed.some((b) => Math.abs(b[0] - x) < b[2] + w && Math.abs(b[1] - sy) < b[3] + h);
+    let cx = L.area || L.rank === 0 || under ? sx : sx - 9 + w, left = false;
+    if (L.rank > 0 && hits(cx)) {
+      if (L.area || under || hits(sx + 9 - w)) { L.el.style.display = "none"; continue; }
+      cx = sx + 9 - w; left = true;
+    }
+    if (!L.area) L.el.classList.toggle("left", left);
     placed.push([cx, sy, w, h]);
+    if (pieceBox) placed.push(pieceBox);
     L.el.style.display = "";
     L.el.style.left = `${sx}px`;
     L.el.style.top = `${sy}px`;
@@ -329,13 +363,24 @@ renderer.setAnimationLoop(() => {
     camera.position.y += (flight.arc || 0) * Math.sin(Math.PI * e);
     if (k >= 1) { const then = flight.then; flight = null; then?.(); }
   }
+  // Like a globe app: close in the camera may tilt towards the horizon; zoomed out it looks
+  // more and more straight down, so the far view is never haze, sky or the map's edge.
+  const d0 = camera.position.distanceTo(controls.target);
+  const S = THREE.MathUtils.smoothstep;
+  // (two stages: ~42 degrees over the whole land, so trees, towers and peaks keep their
+  // silhouettes; nearly straight down only when the parchment sheet takes over)
+  controls.maxPolarAngle = THREE.MathUtils.degToRad(78 - 36 * S(d0, 350, 2200) - 26 * S(d0, 2600, 3300));
+  // Keep the view over the map (camera and target move together, so the view doesn't swivel).
+  const tx = THREE.MathUtils.clamp(controls.target.x, -atlas.sizeX * 0.46, atlas.sizeX * 0.46) - controls.target.x;
+  const tz = THREE.MathUtils.clamp(controls.target.z, -atlas.sizeZ * 0.46, atlas.sizeZ * 0.46) - controls.target.z;
+  if (tx || tz) { controls.target.x += tx; controls.target.z += tz; camera.position.x += tx; camera.position.z += tz; }
   controls.update();
   // Never inside the land: stay a little above the ground under the camera.
   const floorY = atlas.heightAt(camera.position.x, camera.position.z) + 1.2;
   if (camera.position.y < floorY) camera.position.y = floorY;
   const dist = camera.position.distanceTo(controls.target);
   // Far out: the parchment map. Close in: the living world.
-  const far = THREE.MathUtils.smoothstep(dist, 2400, 3400);
+  const far = THREE.MathUtils.smoothstep(dist, 2750, 3350);
   groundUniforms.far.value = far;
   // Roads stay ~2.5 px wide however far out; parchment dashes keep their size on screen.
   const kmPerPx = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight;
@@ -353,15 +398,17 @@ renderer.setAnimationLoop(() => {
   sky.visible = far < 0.95;
   scene.background = far > 0.5 ? PAPER : null;
   scene.fog.color.copy(skyCol).lerp(PAPER, far);
-  scene.fog.density = 0.00016 * (1 - far);
+  // Haze is for looking across the land; looking down from high up the air is clear.
+  scene.fog.density = 0.00016 * (1 - far) * THREE.MathUtils.lerp(1, 0.12, THREE.MathUtils.smoothstep(dist, 500, 2400));
   terrain.update(camera);
   forest.update(camera, far < 0.5, dist);
   effects.group.visible = far < 0.3;
-  effects.update(1 + 1.4 * THREE.MathUtils.smoothstep(dist, 150, 700));   // same growth as the models
+  // Smoke and flyers grow with the models, and keep growing from afar so Mount Doom's plume reads.
+  effects.update(1 + 1.4 * THREE.MathUtils.smoothstep(dist, 150, 700) + Math.max(0, kmPerPx - 0.45) * 2.6);
   journeys.update();
   settlements.group.visible = far < 0.6;
-  settlements.update(dist);
-  updateLabels(dist);
+  settlements.update(dist, kmPerPx);
+  updateLabels(dist, kmPerPx);
   updateHud(dist);
   pipeline.render();
 });
