@@ -474,7 +474,7 @@ function stepZoom(dt) {
 // Where a click on a place takes the camera: close enough to see its miniature.
 const FRAME_AT = { "place/erebor": "place/front-gate", "place/moria": "place/west-gate" };
 // Pieces framed closer than their plate's size would have it: the Back Door's little bay on the Mountain's flank.
-const FRAME_DIST = { "place/back-door": 8 };
+const FRAME_DIST = { "place/back-door": 8, "place/fangorn": 30 };   // (Treebeard stands tall on his hill: framed whole)
 function closeUp(pl, piece = false) {
   // (a journey stopping in a forest with a piece of its own, Mirkwood's spiders, closes in on the piece)
   if (["realm", "range", "forest", "water"].includes(pl.type) && !(piece && heroCatalog.heroFor[pl.id])) {

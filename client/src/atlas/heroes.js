@@ -319,6 +319,17 @@ const ROUTES = [
 ];
 // Journeys the text gives that the data lacks (captions in our own words; dates from RotK Appendix B).
 const JOURNEYS = [
+  { id: "journey/merry-and-pippin", title: "Merry and Pippin", subtitle: "Two hobbits, the Ents and the fall of Isengard",
+    colour: "#5a7a2e", when: "TA 3018", stops: [
+      { place: "place/rauros", date: "TA 3019, 26 February", sources: ["TT III-1", "RotK Appendix B"],
+        caption: "Above the falls of Rauros the Fellowship breaks. Orcs carry off Merry and Pippin, and Boromir falls defending them." },
+      { place: "place/fangorn", date: "TA 3019, 29 February", sources: ["TT III-3", "TT III-4", "RotK Appendix B"],
+        caption: "The hobbits escape into Fangorn Forest and meet Treebeard, the oldest of the Ents, who carries them to his home." },
+      { place: "place/isengard", sources: ["TT III-4", "TT III-8", "TT III-9"],
+        caption: "Roused at last, the Ents march on Isengard. They break its walls and let the River Isen in to flood the ring around Orthanc." },
+      { place: "place/minas-tirith", date: "TA 3019, 9 March", sources: ["RotK V-1", "RotK Appendix B"],
+        caption: "Pippin rides with Gandalf on Shadowfax to Minas Tirith, the city of seven walls, and swears to serve its Steward." },
+    ] },
   { id: "journey/paths-of-the-dead", title: "The Paths of the Dead", subtitle: "Aragorn and the Grey Company to Pelargir",
     colour: "#3f6f5a", when: "TA 3018", stops: [
       { place: "place/helms-deep", date: "TA 3019, 6 March", sources: ["RotK V-2", "RotK Appendix B"],
