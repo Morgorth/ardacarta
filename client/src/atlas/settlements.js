@@ -169,7 +169,7 @@ export async function buildSettlements(atlas, catalog) {
     });
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
-      const im = new THREE.InstancedMesh(o.geometry, fade ? edgeFaded(o.material, bb, hero ? { atlas, id: list[0].id } : null) : o.material, list.length);
+      const im = new THREE.InstancedMesh(o.geometry, fade ? edgeFaded(o.material, bb, { atlas, id: hero ? list[0].id : "" }) : o.material, list.length);
       const items = [];
       list.forEach((pl, k) => {
         const bearing = FACING[pl.id] ?? ((pl.x * 7.3 + pl.z * 3.1) % 360);
