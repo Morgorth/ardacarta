@@ -187,11 +187,12 @@ export async function buildSettlements(atlas, catalog) {
     if (bb.isEmpty()) bb.set(new THREE.Vector3(-200, 0, -200), new THREE.Vector3(200, 0, 200));
     bb.expandByScalar(-0.5);
     const fade = !SCALE_OVERRIDE[list[0].id];          // landforms (Mount Doom) keep their skirts
-    const R0 = Math.max(...(e.size_m || [400, 400])) / 2 * (hero ? HERO_SCALE : SCALE);
+    const over = SCALE_OVERRIDE[list[0].id];
+    const R0 = Math.max(...(e.size_m || [400, 400])) / 2 * (over ? over[0] : hero ? HERO_SCALE : SCALE);
     const own = list.map((pl) => {
       const pc = { id: pl.id, x: pl.x, z: pl.z, R0: Math.max(R0, 0.1), hero, pri: placePriority(pl) - (hero ? 0.5 : 0), f: 1,
-        land: LANDFORM.has(pl.id) };
-      if (fade) pieces.push(pc);                       // landforms keep their own scale
+        land: LANDFORM.has(pl.id) || !!over, noClash: !!over };
+      pieces.push(pc);                                 // (Mount Doom grows a little from afar, as a land piece)
       return pc;
     });
     gltf.scene.traverse((o) => {
@@ -208,7 +209,7 @@ export async function buildSettlements(atlas, catalog) {
         im.setMatrixAt(k, m4);
         items.push({ p: p.clone(), q: q.clone(), s: s.clone(), piece: own[k] });
       });
-      if (!SCALE_OVERRIDE[list[0].id]) scalable.push({ im, items });
+      scalable.push({ im, items });
       im.castShadow = true;
       im.receiveShadow = true;
       im.computeBoundingSphere();
@@ -240,6 +241,7 @@ export async function buildSettlements(atlas, catalog) {
       if (t > 0.3) {
         const shown = [];
         for (const pc of order) {
+          if (pc.noClash) continue;                                  // (Mount Doom neither hides nor is hidden)
           const r = pc.R0 * pc.fT;
           if (shown.some((o) => Math.hypot(o.x - pc.x, o.z - pc.z) < (o.R0 * o.fT + r) * 0.75)) { pc.fT = 0; continue; }
           shown.push(pc);
