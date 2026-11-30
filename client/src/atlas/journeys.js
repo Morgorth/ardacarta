@@ -87,7 +87,25 @@ export function buildJourneys(atlas, { goTo }) {
   host.append(menu);
 
   let active = null;          // { j, ribbon, i, arrivedAt, playing }
+  // Read aloud: each stop's place and caption spoken (for children not yet reading), the choice remembered.
+  const synth = typeof speechSynthesis !== "undefined" ? speechSynthesis : null;
+  let voiceOn = !!synth && localStorage.getItem("ardamap.voice") === "1";
+  const pickVoice = () => {
+    const vs = synth ? synth.getVoices() : [];
+    return vs.find((v) => /en-GB/i.test(v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null;
+  };
+  function speak(text) {
+    if (!synth) return;
+    synth.cancel();
+    if (!voiceOn || !text) return;
+    const u = new SpeechSynthesisUtterance(text);
+    const v = pickVoice();
+    if (v) { u.voice = v; u.lang = v.lang; }
+    u.rate = 0.92;
+    synth.speak(u);
+  }
   function stop() {
+    synth?.cancel();
     if (active) group.remove(active.ribbon.mesh);
     active = null;
     bar.hidden = true;
@@ -105,6 +123,7 @@ export function buildJourneys(atlas, { goTo }) {
         <button data-a="prev" ${i === 0 ? "disabled" : ""}>◂</button>
         <button data-a="play">${active.playing ? "❚❚" : "▶"}</button>
         <button data-a="next" ${i === j.stops.length - 1 ? "disabled" : ""}>▸</button>
+        ${synth ? `<button data-a="voice" aria-pressed="${voiceOn}" title="${voiceOn ? "Stop reading aloud" : "Read aloud"}">${voiceOn ? "🔊" : "🔈"}</button>` : ""}
         <button data-a="stop" title="End the journey">×</button>
       </div>`;
     bar.hidden = false;
@@ -117,6 +136,8 @@ export function buildJourneys(atlas, { goTo }) {
     const pl = byId[j.stops[active.i].place];
     if (pl) goTo(pl, () => { if (active) active.arrivedAt = performance.now(); });
     show();
+    const s = j.stops[active.i];
+    speak(`${pl ? pl.label + ". " : ""}${s.caption}`);
   }
   function act(a) {
     if (!active) return;
@@ -124,6 +145,13 @@ export function buildJourneys(atlas, { goTo }) {
     else if (a === "next") go(active.i + 1);
     else if (a === "play") { active.playing = !active.playing; active.arrivedAt = performance.now(); show(); }
     else if (a === "stop") stop();
+    else if (a === "voice") {
+      voiceOn = !voiceOn;
+      localStorage.setItem("ardamap.voice", voiceOn ? "1" : "0");
+      const s = active.j.stops[active.i], pl = byId[s.place];
+      speak(voiceOn ? `${pl ? pl.label + ". " : ""}${s.caption}` : "");
+      show();
+    }
   }
   for (const j of list) {
     const b = document.createElement("button");
@@ -156,7 +184,8 @@ export function buildJourneys(atlas, { goTo }) {
     // The route lights up to the current stop.
     const target = ribbon.stopAt[i] ?? 0;
     ribbon.progress.value += (target - ribbon.progress.value) * 0.04;
-    if (active.playing && active.arrivedAt && performance.now() - active.arrivedAt > DWELL) {
+    // (reading aloud, the journey waits for the end of the caption before it moves on)
+    if (active.playing && active.arrivedAt && performance.now() - active.arrivedAt > DWELL && !(voiceOn && synth?.speaking)) {
       if (i < j.stops.length - 1) go(i + 1);
       else { active.playing = false; show(); }
     }
