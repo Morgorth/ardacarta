@@ -4465,6 +4465,80 @@ def barrow_downs():
     return b, (2 * E, 2 * E), 60 * K
 
 
+def old_man_willow():
+    """FR I-6 'The Old Forest': deep in the Forest, where the Withywindle winds slow and brown between ancient
+    willows, a huge willow-tree, old and hoary, enormous: its sprawling branches go up like reaching arms with
+    many long-fingered hands, its knotted and twisted trunk gapes in wide fissures, its roots sprawl into the
+    water. Drawn many times life so that it stands above the Forest's own trees. Original design."""
+    b = B(791)
+    rng = b.rng
+    E = 130.0
+
+    def stream_x(z):
+        return -30 + 34 * math.sin(z / 70.0 + 0.4)
+
+    def raw(x, z):
+        d = abs(x - stream_x(z))
+        return 3 + 1.5 * fbm(x, z, 40, 3, 2.0) - 4.5 * (1 - smooth(6, 16, d)) + 2.5 * smooth(16, 60, d)
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        v = 0.85 + 0.15 * fbm(x, z, 25, 3, 4.0)
+        return GRASSP, mul((0.62, 0.74, 0.46), v)
+    field(b, -E, E, -E, E, 44, 44, ground, paint)
+    # the Withywindle: slow, dark brown water, winding through the glade
+    ribbon(b, [(stream_x(z), z) for z in range(-130, 131, 8)], 16, ground, PAINT, (0.055, 0.04, 0.022), lift=0.5)
+    BARK = (0.085, 0.072, 0.058)                 # (linear colours: dark, or they read pale under the sky)
+    LEAF = (0.12, 0.155, 0.075)
+    # the great willow on the near bank: a knotted trunk, split by a dark fissure, five reaching limbs
+    tx, tz = stream_x(10) + 34, 10.0
+    ty = ground(tx, tz) - 3
+    beam(b, (tx, ty, tz), (tx + 3, ty + 70, tz - 2), 15, PAINT, BARK)
+    beam(b, (tx + 3, ty + 70, tz - 2), (tx + 1, ty + 104, tz), 12, PAINT, mul(BARK, 1.05))
+    b.face([(tx - 14.5, ty + 8, tz + 9), (tx - 12, ty + 8, tz + 12), (tx - 9, ty + 58, tz + 11), (tx - 11, ty + 58, tz + 8)],
+           PAINT, (0.008, 0.006, 0.005), d=(-0.7, 0, 0.7))                   # the fissure where Merry was caught
+    for k in range(6):                                                     # roots, sprawling to the water
+        a = math.tau * k / 6 + 0.4
+        ex, ez = tx + 42 * math.cos(a), tz + 42 * math.sin(a)
+        if k in (2, 3):
+            ex, ez = stream_x(tz + 20 * math.sin(a)) + 4, tz + 30 * math.sin(a)
+        beam(b, (tx, ty + 8, tz), (ex, ground(ex, ez) + 1, ez), 5.5, PAINT, mul(BARK, 0.9))
+    limbs = []
+    for k in range(5):
+        a = math.tau * k / 5 + rng.uniform(-0.2, 0.2)
+        mx, mz = tx + 46 * math.cos(a), tz + 46 * math.sin(a)
+        my = ty + 150 + rng.uniform(-15, 20)
+        beam(b, (tx + 1, ty + 96, tz), (mx, my, mz), 7, PAINT, BARK)
+        ex, ez = tx + 86 * math.cos(a + 0.25), tz + 86 * math.sin(a + 0.25)
+        ey = my + rng.uniform(20, 45)
+        beam(b, (mx, my, mz), (ex, ey, ez), 4, PAINT, mul(BARK, 1.08))      # the long-fingered hands
+        limbs.append(((mx + ex) / 2, (my + ey) / 2, (mz + ez) / 2))
+        limbs.append((ex, ey, ez))
+    # hoary grey-green foliage: heavy masses, and long fronds hanging from every limb
+    for (lx, ly, lz) in limbs:
+        ico(b, (lx, ly + 6, lz), 30, PAINT, mul(LEAF, rng.uniform(0.9, 1.1)), squash=(1.2, 0.7, 1.2), sub=1)
+        for _ in range(9):
+            a, r = rng.uniform(0, math.tau), rng.uniform(8, 30)
+            ico(b, (lx + r * math.cos(a), ly - rng.uniform(15, 40), lz + r * math.sin(a)), rng.uniform(7, 10), PAINT,
+                mul(LEAF, rng.uniform(0.85, 1.05)), squash=(0.45, 2.4, 0.45))
+    ico(b, (tx, ty + 175, tz), 46, PAINT, mul(LEAF, 0.95), squash=(1.3, 0.6, 1.3), sub=1)
+    # lesser willows along both banks
+    for k in range(9):
+        z = -110 + k * 27 + rng.uniform(-6, 6)
+        if abs(z - tz) < 45:
+            continue
+        side = 1 if k % 2 else -1
+        x = stream_x(z) + side * rng.uniform(18, 28)
+        y = ground(x, z) - 1
+        h = rng.uniform(55, 80)
+        beam(b, (x, y, z), (x + rng.uniform(-6, 6), y + h * 0.6, z), 5, PAINT, BARK)
+        ico(b, (x, y + h * 0.7, z), h * 0.32, PAINT, mul(LEAF, rng.uniform(0.9, 1.08)), squash=(1.2, 0.9, 1.2))
+        for _ in range(4):
+            a = rng.uniform(0, math.tau)
+            ico(b, (x + 12 * math.cos(a), y + h * 0.45, z + 12 * math.sin(a)), 5, PAINT, mul(LEAF, 0.95), squash=(0.5, 2.2, 0.5))
+    return b, (2 * E, 2 * E), 240
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -4664,6 +4738,10 @@ CATALOG = [
      "FR I-7, I-8 'Fog on the Barrow-downs': green barrows on the crown of the downs, the greater ringed with "
      "standing stones; the great barrow's dark door of stone; a lone stone like a finger; two great stones like the "
      "pillars of a headless door. Original design."),
+    ("old-man-willow", old_man_willow, "wild", "landmark", "place/old-forest",
+     "FR I-6 'The Old Forest': the huge, hoary willow by the slow brown Withywindle, its limbs like reaching arms "
+     "with long-fingered hands, its trunk split by wide fissures, its roots in the water; lesser willows along the "
+     "banks. Drawn many times life to stand above the Forest's trees. Original design."),
 ]
 
 

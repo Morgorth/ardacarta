@@ -762,5 +762,19 @@
   "height_m": 72.5,
   "tris": 16970,
   "notes": "FR I-7, I-8 'Fog on the Barrow-downs': green barrows on the crown of the downs, the greater ringed with standing stones; the great barrow's dark door of stone; a lone stone like a finger; two great stones like the pillars of a headless door. Original design."
+ },
+ {
+  "id": "old-man-willow",
+  "file": "old-man-willow.glb",
+  "culture": "wild",
+  "kind": "landmark",
+  "hero_for": "place/old-forest",
+  "size_m": [
+   260,
+   269
+  ],
+  "height_m": 216.9,
+  "tris": 7700,
+  "notes": "FR I-6 'The Old Forest': the huge, hoary willow by the slow brown Withywindle, its limbs like reaching arms with long-fingered hands, its trunk split by wide fissures, its roots in the water; lesser willows along the banks. Drawn many times life to stand above the Forest's trees. Original design."
  }
 ]

@@ -9,11 +9,12 @@ const WALLS = [
     // four leagues from the Great Gate, where the Causeway Forts guard the road to Osgiliath; a gate on the road
     // from Anórien in the north; down to the river by the Harlond, and across the South Road beyond it.
     runs: [
-      [[399.4, 445.8], [403.4, 444.3], [409, 442.6], [415.4, 442.4], [418.8, 444.6], [423.4, 447.6], [427.2, 450.8],
-        [429.6, 454.5], [429.2, 458.3], [426.8, 461.8], [424.4, 464.9]],
+      [[397.6, 446.6], [401.1, 444.6], [405, 442.9], [409.5, 442.2], [415.4, 442.4], [418.8, 444.6], [423.4, 447.6],
+        [427.4, 450.6], [429.8, 453.6], [429.4, 457.9], [426.8, 461.8], [424.4, 464.9]],
       [[415.0, 468.6], [411.4, 469.8], [407.6, 469.6], [403.6, 468.2]],
     ],
-    gates: [[403.4, 444.3, 1], [429.6, 454.5, 2], [409.6, 469.8, 1]],     // x, z, size (2: the Causeway Forts)
+    // (Forannest, the north gate, and the Causeway Forts are the data's own places; their forts are drawn there)
+    gates: [[409.6, 469.8, 1]],                                           // x, z, size
   },
 ];
 
