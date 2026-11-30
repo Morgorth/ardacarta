@@ -2,7 +2,7 @@
 
 The owner authorised overnight iteration and downloads. Rules for the night:
 - Commit to branch `atlas-aaa` at each milestone (local only, never push).
-- Log progress and screenshots to `C:\Users\natha\Documents\ArdaMap\night-log.md`.
+- Log progress and screenshots to a private night log (outside the repo).
 - CC0 assets only (ambientCG, Poly Haven); record their source in each catalogue.
 - Downloads go into their own folders under `build/downloads/` (gitignored); processing scripts live in `tools/`.
 
@@ -52,4 +52,4 @@ stop investing in it. New top priority:
 - [x] D2 Grass and flower instancing near the camera (done before the change of focus).
 
 ### E. Wrap-up
-- [x] E1 Morning report: `C:\Users\natha\Documents\ArdaMap\morning-report.md`.
+- [x] E1 Morning report for the owner (kept outside the repo).
