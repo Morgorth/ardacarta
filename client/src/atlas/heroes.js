@@ -1,6 +1,6 @@
 // The map-scale model catalogues (free peoples, shadow) shared by the terrain, which
 // levels a pad under heroes that bring their own landform, and by the settlements.
-import { cirithGorgor, imladMorgul } from "./landforms.js";
+import { cirithGorgor, imladMorgul, amonLanc } from "./landforms.js";
 
 export const SCALE = 0.012;        // scene units (km) per metre: town kits, ~12x life size
 export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
@@ -73,7 +73,8 @@ const PAD_SHAPE = { "place/rivendell": [0.55, 1.0],
   // look-out, the peak falling away steeply round it (a full pad swelled it into a dome)
   "place/ravenhill": [0.85, 1.8],
   // the Morannon's pad lays only its ground: the Desolation's ash over the pass, its cliffs and the land before it
-  "place/morannon": [2.2, 4.2] };
+  "place/morannon": [2.2, 4.2],
+  "place/dol-guldur": [1.5, 3.2] };   // the hill's dead ground, fading into the forest
 // Minas Tirith: its lowest circle and the Great Gate stand at the level of the Pelennor, facing east (RotK V-1);
 // Mindolluin behind it is left as it rises.
 const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/iron-hills": 180, "place/henneth-annun": 270,
@@ -109,12 +110,12 @@ const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "
 const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur", "place/cirith-ungol", "place/shelobs-lair", "place/dead-marshes", "place/isenmouthe",
   "place/morannon"]);   // the Desolation before the Morannon (TT IV-2)
 // Pads that only lay their ground, leaving the land's shape as it is (a high pass, a mountainside).
-const GROUND_ONLY = new Set(["place/cirith-ungol", "place/shelobs-lair", "place/morannon", "place/minas-morgul"]);   // (the Morannon's pass and the Morgul Vale are landforms of their own)
+const GROUND_ONLY = new Set(["place/cirith-ungol", "place/shelobs-lair", "place/morannon", "place/minas-morgul", "place/dol-guldur"]);   // (the Morannon's pass, the Morgul Vale and Amon Lanc are landforms of their own)
 
 const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delving", "ruin", "dwelling", "tower", "landmark"]);
 
 // Ground kept treeless further out than a piece's footprint (km): Cirith Gorgor and the Desolation before it.
-const CLEAR_KM = { "place/morannon": 26 };
+const CLEAR_KM = { "place/morannon": 26, "place/dol-guldur": 4.6 };   // (Amon Lanc: only its naked top; the woods climb its flanks)
 
 /** Ground kept free of forest trees: hero footprints, and the land around town models. */
 export function clearings(places, catalog) {
@@ -155,7 +156,8 @@ export const MORANNON_FACING = 343;
 export const MORGUL_FACING = 287;      // down its vale toward the Cross-roads (TT IV-8)
 // Landforms a piece needs and the map's terrain lacks (landforms.js): shaped when the atlas loads.
 const LANDFORM = { "place/morannon": (pl, sample) => cirithGorgor({ x: pl.x, z: pl.z, bearing: MORANNON_FACING, sample }),
-  "place/minas-morgul": (pl, sample) => imladMorgul({ x: pl.x, z: pl.z, bearing: MORGUL_FACING, sample }) };
+  "place/minas-morgul": (pl, sample) => imladMorgul({ x: pl.x, z: pl.z, bearing: MORGUL_FACING, sample }),
+  "place/dol-guldur": (pl, sample) => amonLanc({ x: pl.x, z: pl.z, sample }) };
 // Roads that end at a piece's centre but should stop short of it, at its foot (km before, along its facing): the
 // Morgul Road comes up the vale floor to the white bridge, below the city's rocky seat.
 const ROAD_STOP = { "place/minas-morgul": { road: "route/morgul-road", km: 7.4, bearing: MORGUL_FACING } };

@@ -118,3 +118,33 @@ export function imladMorgul({ x: cx, z: cz, bearing, sample }) {
     },
   };
 }
+
+/**
+ * Amon Lanc, the Naked Hill (UT; The Hobbit ch. 7, "the Necromancer's tower"): the highest hill of
+ * southern Mirkwood, its top bare of trees, Dol Guldur upon it. Raised out of the forest's own rolling
+ * land with spurs and gullies and broken crags, its summit levelled for the fortress. (x, z): the summit.
+ */
+export function amonLanc({ x: cx, z: cz, sample }) {
+  const h0 = sample(cx, cz);
+  const HILL = 520;                                 // m above the land about it
+  const R = 10;                                     // km: the hill's foot
+  const FLAT = 3.0;                                 // km: the summit levelled for the fortress
+  return {
+    box: [cx - R - 4, cz - R - 4, cx + R + 4, cz + R + 4],
+    fn(x, z, h) {
+      const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz);
+      if (d > R * 1.5) return h;
+      const a = Math.atan2(dz, dx);
+      const lobes = 1 + 0.17 * Math.sin(5 * a + 1.3) + 0.08 * Math.sin(11 * a + 0.4) + 0.12 * fbm(Math.cos(a) * 2, Math.sin(a) * 2, 101);
+      const rr = d / (R * lobes);
+      const prof = Math.pow(1 - S(0.22, 1.0, rr), 1.3);
+      // gullies down its flanks and broken crags on the upper slopes
+      const gully = 1 - 0.22 * Math.pow(Math.abs(Math.sin(a * 9 + 2 * fbm(dx * 0.2, dz * 0.2, 111))), 3) * S(0.3, 0.6, rr);
+      const crag = 70 * Math.pow(1 - Math.abs(fbm(x * 0.55, z * 0.55, 121)), 2) * S(0.28, 0.42, rr) * (1 - S(0.62, 0.9, rr));
+      let out = h + (HILL * prof * gully + crag) * (1 - S(1.0, 1.45, rr));
+      const top = 1 - S(FLAT - 0.2, FLAT + 0.6, d + 0.3 * fbm(dx * 0.7, dz * 0.7, 131));
+      out += (h0 + HILL - out) * top;
+      return out;
+    },
+  };
+}

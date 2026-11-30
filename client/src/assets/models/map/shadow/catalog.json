@@ -76,12 +76,12 @@
   "kind": "fortress",
   "hero_for": "place/dol-guldur",
   "size_m": [
-   940,
-   940
+   440,
+   440
   ],
-  "height_m": 368,
-  "tris": 5738,
-  "notes": "The Hobbit ch. 7, LotR Appendix A/B: a dark fortress on a bare hill in southern Mirkwood."
+  "height_m": 220,
+  "tris": 2216,
+  "notes": "The Hobbit ch. 7, LotR Appendix A/B, UT: a dark fortress on the summit of Amon Lanc, the Naked Hill of southern Mirkwood (the hill is the atlas's landform); bare rock and scree about its walls. Original design."
  },
  {
   "id": "carn-dum",

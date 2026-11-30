@@ -1108,17 +1108,23 @@ def morannon(M):
 
 
 def dol_guldur(M):
+    """The Hobbit ch. 7, LotR Appendix A/B, UT: the fortress on the summit of Amon Lanc, the Naked Hill of southern
+    Mirkwood. The hill itself is the atlas's landform (landforms.js amonLanc): the summit's level top is y = 0.
+    Walls and towers of black stone about a great keep and its tower; bare broken rock and scree about the walls."""
     b = A.Builder(206)
     rng = random.Random(206)
-    # Amon Lanc, a bare stony hill: uneven spurs and gullies, fine rings so the faces don't step.
-    def lanc(r, a):
-        x, z = math.cos(a) * r, math.sin(a) * r
-        spurs = 1 + 0.12 * math.sin(4 * a + 0.9) + 0.07 * math.sin(11 * a + 2.3)
-        rough = 12 * nz(x, z, 0.02, 13.0) + 6 * nz(x, z, 0.07, 14.0)
-        return 110 * (1 - smooth(150, 470, r) ** (0.9 / spurs)) + rough * min(r / 150, 1) * (1 - smooth(400, 470, r))
-    polar_field(b, 0, 0, [0, 40, 80, 120, 150] + list(range(168, 471, 18)), 96, lanc,
-                lambda c, n: "ash_rock", shade_fn=lambda c, n: 0.4 + 0.6 * max(n.y, 0), centre_h=110)
-    Y = 108
+    Y = 0.0
+    # the naked rock of the summit: crags and scree outside the walls, half-buried in the hilltop
+    for k in range(26):
+        a = rng.uniform(0, TAU)
+        r = rng.uniform(172, 215)
+        x, z = r * math.cos(a), r * math.sin(a)
+        if abs(x) < 26 and z > 120:
+            continue                                                      # (the way to the gate)
+        rr, hh = rng.uniform(7, 16), rng.uniform(6, 20)
+        pyramid(b, ngon(x, z, rr, 6, rng.random(), jitter=0.3, rng=rng), FOUND,
+                (x + rng.uniform(-4, 4), Y + hh, z + rng.uniform(-4, 4)), "ash_rock", rng.uniform(0.5, 0.75))
+    b.rubble(0, 0, 210, 40, Y, "ash_rock", (2, 6), 0.6)
     poly = ngon(0, 0, 150, 8, 0.4, jitter=0.07, rng=rng)
     curtain(b, poly, 11, Y - 20, Y + 34, "shadow_basalt", merlon=(5, 5))
     for (x, z) in poly:
@@ -1129,8 +1135,8 @@ def dol_guldur(M):
           spike_mat="shadow_iron")
     obox(b, (8, Y + 160, 8.8), (6, 14, 1.2), "eye_glow", 0.9)
     obox(b, (0, Y + 12, 150), (30, 44, 16), "shadow_basalt", 0.8)
-    b.dark_fn = lambda p: 0.66 + 0.34 * min(max((p.y - 80) / 200, 0), 1)
-    return b, [940, 940], Y + 260
+    b.dark_fn = lambda p: 0.66 + 0.34 * min(max((p.y + 28) / 200, 0), 1)
+    return b, [440, 440], Y + 220
 
 
 def carn_dum(M):
@@ -2513,7 +2519,8 @@ CAT = [
      "thrust forward from the mouth, bored with caves, the Towers of the Teeth upon them; slag-heaps and ash pools "
      "of the Desolation before it. +Z faces out of the pass. Original design."),
     ("dol-guldur", dol_guldur, "dark", "fortress", "place/dol-guldur", None,
-     "The Hobbit ch. 7, LotR Appendix A/B: a dark fortress on a bare hill in southern Mirkwood."),
+     "The Hobbit ch. 7, LotR Appendix A/B, UT: a dark fortress on the summit of Amon Lanc, the Naked Hill of "
+     "southern Mirkwood (the hill is the atlas's landform); bare rock and scree about its walls. Original design."),
     ("carn-dum", carn_dum, "dark", "fortress", "place/carn-dum", None,
      "LotR Appendix A I(iv): the chief fortress of Angmar at the north end of the Misty Mountains; shown partly ruined."),
     ("orodruin", orodruin, "dark", "volcano", "place/mount-doom", None,
