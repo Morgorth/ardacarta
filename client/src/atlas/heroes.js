@@ -1,6 +1,6 @@
 // The map-scale model catalogues (free peoples, shadow) shared by the terrain, which
 // levels a pad under heroes that bring their own landform, and by the settlements.
-import { cirithGorgor, imladMorgul, amonLanc, amonSul } from "./landforms.js";
+import { cirithGorgor, imladMorgul, amonLanc, amonSul, nanCurunir } from "./landforms.js";
 
 export const SCALE = 0.012;        // scene units (km) per metre: town kits, ~12x life size
 export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
@@ -111,12 +111,13 @@ const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur", "place/cirith-
   "place/morannon"]);   // the Desolation before the Morannon (TT IV-2)
 // Pads that only lay their ground, leaving the land's shape as it is (a high pass, a mountainside).
 const GROUND_ONLY = new Set(["place/cirith-ungol", "place/shelobs-lair", "place/morannon", "place/minas-morgul", "place/dol-guldur",
-  "place/weathertop"]);   // (the Morannon's pass, the Morgul Vale, Amon Lanc and Weathertop are landforms of their own)
+  "place/weathertop", "place/isengard"]);   // (the Morannon's pass, the Morgul Vale, Amon Lanc and Weathertop are landforms of their own)
 
 const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delving", "ruin", "dwelling", "tower", "landmark"]);
 
 // Ground kept treeless further out than a piece's footprint (km): Cirith Gorgor and the Desolation before it.
-const CLEAR_KM = { "place/morannon": 26, "place/dol-guldur": 4.6 };   // (Amon Lanc: only its naked top; the woods climb its flanks)
+const CLEAR_KM = { "place/morannon": 26, "place/dol-guldur": 4.6,   // (Amon Lanc: only its naked top; the woods climb its flanks)
+  "place/isengard": 24 };   // Nan Curunir, its trees felled for Saruman's fires: weeds, thorns and stumps (TT III-8)
 
 /** Ground kept free of forest trees: hero footprints, and the land around town models. */
 export function clearings(places, catalog) {
@@ -159,7 +160,8 @@ export const MORGUL_FACING = 287;      // down its vale toward the Cross-roads (
 const LANDFORM = { "place/morannon": (pl, sample) => cirithGorgor({ x: pl.x, z: pl.z, bearing: MORANNON_FACING, sample }),
   "place/minas-morgul": (pl, sample) => imladMorgul({ x: pl.x, z: pl.z, bearing: MORGUL_FACING, sample }),
   "place/dol-guldur": (pl, sample) => amonLanc({ x: pl.x, z: pl.z, sample }),
-  "place/weathertop": (pl, sample) => amonSul({ x: pl.x, z: pl.z, sample }) };
+  "place/weathertop": (pl, sample) => amonSul({ x: pl.x, z: pl.z, sample }),
+  "place/isengard": (pl, sample) => nanCurunir({ x: pl.x, z: pl.z, bearing: 180, ring: 16.4, sample }) };
 // Roads that end at a piece's centre but should stop short of it, at its foot (km before, along its facing): the
 // Morgul Road comes up the vale floor to the white bridge, below the city's rocky seat.
 const ROAD_STOP = { "place/minas-morgul": { road: "route/morgul-road", km: 7.4, bearing: MORGUL_FACING } };

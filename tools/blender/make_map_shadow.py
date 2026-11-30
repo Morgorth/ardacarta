@@ -630,14 +630,15 @@ def drape_ribbon(b, path, width_fn, hfn, mat, lift=6.0, shade=1.0):
 
 # ============================================================ HERO PIECES
 def orthanc_isengard(M):
-    """TT III-8, III-10. Drawn ~1.6x the 500 ft of the text so the tower reads on the map."""
+    """TT III-8, III-10. Drawn ~1.6x the 500 ft of the text so the tower reads on the map. The ring-wall stands
+    like towering cliffs (the vale and the mountain-side behind it are the atlas's landform, nanCurunir)."""
     b = A.Builder(201)
     rng = random.Random(201)
     R_in, R_out = 760.0, 820.0
     gate_a = math.pi / 2                        # the southern arch faces the front (+Z)
 
     def top_at(a):
-        return 62 + 16 * nz(math.cos(a) * 3, math.sin(a) * 3, 1.0) + 8 * nz(a * 11, 0, 2.0)
+        return 150 + 30 * nz(math.cos(a) * 3, math.sin(a) * 3, 1.0) + 14 * nz(a * 11, 0, 2.0)
 
     def wall_h(r, a):
         da = abs((a - gate_a + math.pi) % TAU - math.pi)
@@ -646,17 +647,20 @@ def orthanc_isengard(M):
             top = 0.4
         if r <= R_in - 6:
             return 0.4
-        if r >= R_out + 70:
+        if r >= R_out + 120:
             return 0.0
         if r > R_out + 6:
-            return top * (1 - (r - R_out - 6) / 64) ** 1.4 * 0.75          # outer talus of the rock
+            return top * (1 - (r - R_out - 6) / 114) ** 1.6 * 0.8 * (1 + 0.12 * nz(a * 30, r * 0.05, 3.0))   # outer talus
+        if r > R_in:                                                                # rough, ribbed cliff faces
+            return top * (1 + 0.06 * nz(a * 60, r * 0.1, 4.0))
         return top
-    polar_field(b, 0, 0, [R_in - 6, R_in, R_in + 10, R_out - 12, R_out + 6, R_out + 30, R_out + 70], 220, wall_h,
+    polar_field(b, 0, 0, [R_in - 6, R_in, R_in + 3, R_in + 10, R_out - 12, R_out - 3, R_out + 6, R_out + 30, R_out + 60,
+                          R_out + 90, R_out + 120], 260, wall_h,
                 lambda c, n: "isengard_rock" if c.y > 1.0 else "pavement",
-                shade_fn=lambda c, n: (0.42 + 0.58 * min(c.y / 70, 1)) * (0.7 + 0.3 * max(n.y, 0)))
+                shade_fn=lambda c, n: (0.42 + 0.58 * min(c.y / 150, 1)) * (0.7 + 0.3 * max(n.y, 0)))
     # Chambers and halls tunnelled into the inner face: countless windows and dark doors.
-    for row, (yw, hh, ww, step) in enumerate(((4.0, 8.0, 6.0, 46.0), (16.0, 5.0, 3.2, 30.0), (28.0, 5.0, 3.2, 30.0),
-                                              (40.0, 4.0, 3.0, 38.0))):
+    for row, (yw, hh, ww, step) in enumerate(((4.0, 10.0, 7.0, 46.0), (22.0, 6.0, 3.6, 30.0), (40.0, 6.0, 3.6, 30.0),
+                                              (60.0, 5.0, 3.2, 34.0), (82.0, 5.0, 3.2, 38.0), (106.0, 4.0, 3.0, 46.0))):
         n_ = int(TAU * R_in / step)
         for k in range(n_):
             a = TAU * (k + 0.5 * (row % 2)) / n_
@@ -666,7 +670,7 @@ def orthanc_isengard(M):
             if yw + hh > top - 6:
                 continue
             ym = yw + hh / 2
-            r = R_in - 6 + 6 * (ym - 0.4) / (top - 0.4) - 0.7
+            r = R_in - 6 + 6 * (ym - 0.4) / (top - 0.4) - 1.2
             ca, sa = math.cos(a), math.sin(a)
             tx, tz = -sa * ww / 2, ca * ww / 2
             cx, cz = r * ca, r * sa
@@ -721,8 +725,8 @@ def orthanc_isengard(M):
     # The great arch in the southern wall: a long tunnel with iron doors at either end.
     gz = (R_in + R_out) / 2
     for x0, x1 in ((-48, -17), (17, 48)):
-        prism(b, [(x0, gz - 40), (x1, gz - 40), (x1, gz + 40), (x0, gz + 40)], 0, 70, "isengard_rock", 0.7)
-    obox(b, (0, 54, gz), (36, 32, 80), "isengard_rock", 0.62)
+        prism(b, [(x0, gz - 40), (x1, gz - 40), (x1, gz + 40), (x0, gz + 40)], 0, 150, "isengard_rock", 0.7)
+    obox(b, (0, 100, gz), (36, 112, 80), "isengard_rock", 0.62)
     for zz in (gz + 38.5, gz - 38.5):
         obox(b, (0, 19, zz), (32, 38, 3), "shadow_iron", 0.5)
     # ORTHANC: four many-sided piers welded into one, opening near the summit into horns with
@@ -763,7 +767,7 @@ def orthanc_isengard(M):
     for k in range(6):                                                                            # high windows
         obox(b, (0, 104 + k * 18, 25.3), (4, 8, 1.0), "shadow_iron", 0.25)
     b.dark_fn = lambda p: 0.72 + 0.28 * min(max(p.y, 0) / 300, 1) if abs(p.x) < 90 and abs(p.z) < 90 else 1.0
-    return b, [2 * (R_out + 70), 2 * (R_out + 70)], TOP + 92
+    return b, [2 * (R_out + 120), 2 * (R_out + 120)], TOP + 92
 
 
 def barad_dur(M):

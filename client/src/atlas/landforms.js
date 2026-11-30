@@ -166,3 +166,44 @@ export function amonLanc({ x, z, sample }) {
 export function amonSul({ x, z, sample }) {
   return raisedHill({ x, z, sample, height: 430, radius: 6.2, flat: 1.15, seed: 7, shoulder: [0, 1.7] });
 }
+
+/**
+ * Nan Curunír, the Wizard's Vale (TT III-8): at its head, under the last peak of the Misty Mountains, the
+ * ring of Isengard stands out from the shelter of the mountain-side, which rises straight behind it; the
+ * vale opens southward between the mountains' arms toward the Isen. The ring's plain is levelled; behind
+ * it the mountain is cut back to a face; the vale's floor falls away south between raised arms.
+ * (x, z): the ring's centre; bearing: down the vale (the ring's gate faces it); ring: its outer radius, km.
+ */
+export function nanCurunir({ x: cx, z: cz, bearing, ring: RING, sample }) {
+  const b = (bearing * Math.PI) / 180;
+  const fx = Math.sin(b), fz = -Math.cos(b), rx = Math.cos(b), rz = Math.sin(b);
+  const hC = sample(cx, cz);
+  const L = RING + 22;                              // km: from the ring's centre to the vale's mouth
+  const hEnd = Math.min(sample(cx + fx * L, cz + fz * L) + 60, hC - 500);
+  const R = L + 10;
+  return {
+    box: [cx - R, cz - R, cx + R, cz + R],
+    fn(x, z, h) {
+      const dx = x - cx, dz = z - cz, v = dx * fx + dz * fz, u = dx * rx + dz * rz, d = Math.hypot(dx, dz);
+      if (d > R) return h;
+      let out = h;
+      // the vale before the ring: a broad floor falling south, arms of the mountains either side
+      const halfW = RING * 0.95 + 2.5 * S(RING, L, v) + 3.2 * fbm(v * 0.12, Math.sign(u) * 3, 181) * S(RING * 0.6, RING * 1.2, v);
+      const floor = hC + (hEnd - hC) * S(RING * 0.7, L, v) + 25 * fbm(x * 0.3, z * 0.3, 141);
+      const e = Math.abs(u) - halfW;
+      const ridge = 1 - Math.abs(fbm(x * 0.13, z * 0.13, 151));
+      const top = hC + 380 - 420 * S(RING * 0.8, L + 4, v) + 320 * ridge * ridge + 160 * fbm(v * 0.2, Math.sign(u) * 5, 201);
+      const k = fbm(x * 0.25, z * 0.25, 161) * 0.5 + 0.5;
+      // (mountain flanks, steep but not sheer: spurs and gullies down to the floor)
+      const spur = 1 + 0.25 * Math.sin(v * 0.55 + 4 * fbm(x * 0.2, z * 0.2, 191));
+      const wall = floor + (top - floor) * (0.15 * S(0, 1.5 + k, e) + 0.85 * S(0.5, (8 + 3 * k) * spur, e)) * (1 - 0.35 * S(9, 17, e));
+      const reach = S(-RING * 0.3, RING * 0.2, v) * (1 - S(L - 8, L + 4, v)) * (1 - S(12, 20, e));
+      if (e > 0 && wall > out) out += (wall - out) * reach * S(0, 0.5, e);
+      out += (floor - out) * reach * (1 - S(-1, 0.5, e));
+      // the ring's plain, levelled; behind it the mountain-side, cut back to a face rising from the ring
+      const plain = 1 - S(RING - 0.4, RING + 2.6 + 2.4 * (fbm(dx * 0.18, dz * 0.18, 171) * 0.5 + 0.5), d);
+      out += (hC - out) * plain;
+      return out;
+    },
+  };
+}
