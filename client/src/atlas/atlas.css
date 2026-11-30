@@ -35,9 +35,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
 
 /* Labels */
 #labels { position: fixed; inset: 0; pointer-events: none; }
-.al { position: absolute; left: 0; top: 0; will-change: transform, opacity; white-space: nowrap; pointer-events: auto; cursor: pointer;
+/* (names never take the pointer: wheel, drag and pinch always reach the map; main.js matches a
+   click or a hover against the names on screen itself) */
+.al { position: absolute; left: 0; top: 0; will-change: transform, opacity; white-space: nowrap; pointer-events: none;
   user-select: none; text-shadow: 0 0 3px var(--paper), 0 0 6px var(--paper), 0 0 10px rgba(239,226,196,.8); transition: opacity .25s; }
-.al:hover { color: var(--red) !important; }
+.al.hover { color: var(--red) !important; }
 .al.realm { font-family: Cinzel, serif; font-weight: 600; letter-spacing: .32em; text-transform: uppercase; color: rgba(59, 42, 26, .78); }
 .al.range, .al.forest { font-family: "IM Fell English SC", serif; letter-spacing: .14em; color: rgba(70, 50, 28, .85); }
 .al.water { font-family: "IM Fell English", serif; font-style: italic; letter-spacing: .12em; color: var(--sea-ink); }

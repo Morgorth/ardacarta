@@ -337,10 +337,14 @@ function updateLabels(dist, kmPerPx) {
           }
           const tf = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) translate(${off})`;
           if (tf !== L.tf) { L.el.style.transform = tf; L.tf = tf; }
+          // its box on screen, for clicks and hover (the names themselves never take the pointer)
+          const bw = L.w || 90, bh = L.h || 18;
+          const x0 = off === OFF.place ? sx - 9 : off === OFF.left ? sx + 9 - bw : sx - bw / 2;
+          const y0 = off === OFF.below ? sy : sy - bh / 2;
+          L.box = [x0, y0, x0 + bw, y0 + bh];
         }
         if (ok !== L.shown) {
           L.el.style.opacity = ok ? "1" : "0";
-          L.el.style.pointerEvents = ok ? "" : "none";
           L.shown = ok;
         }
       }
@@ -351,6 +355,83 @@ function updateLabels(dist, kmPerPx) {
     if (!L.fadeT) L.fadeT = performance.now();
     else if (performance.now() - L.fadeT > 300) { L.el.style.display = "none"; L.fadeT = 0; }
   } else L.fadeT = 0;
+}
+
+// ---------------------------------------------------------------- pointer
+// Names never take the pointer (atlas.css), so the wheel, drags and pinches always reach the map,
+// wherever the pointer is. A click or tap that didn't move is matched against the names on screen;
+// hovering one lights it.
+function labelAt(x, y) {
+  let best = null, bestA = Infinity;
+  for (const L of labels) {
+    if (!L.shown || !L.box) continue;
+    const [x0, y0, x1, y1] = L.box;
+    if (x < x0 - 3 || x > x1 + 3 || y < y0 - 3 || y > y1 + 3) continue;
+    const a = (x1 - x0) * (y1 - y0);               // the smallest box under the pointer: a town's name over its realm's
+    if (a < bestA) { best = L; bestA = a; }
+  }
+  return best;
+}
+let press = null, hoverL = null, pointer = null;
+function setHover(L) {
+  if (L === hoverL) return;
+  hoverL?.el.classList.remove("hover");
+  L?.el.classList.add("hover");
+  hoverL = L;
+  canvas.style.cursor = L ? "pointer" : "";
+}
+canvas.addEventListener("pointerdown", (e) => { press = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+canvas.addEventListener("pointerup", (e) => {
+  const p = press;
+  press = null;
+  if (pointer) pointer.down = false;
+  if (!p || p.id !== e.pointerId || e.button > 0 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) return;
+  labelAt(e.clientX, e.clientY)?.el.onclick();
+});
+canvas.addEventListener("pointermove", (e) => { pointer = e.pointerType === "touch" ? null : { x: e.clientX, y: e.clientY, down: !!e.buttons }; });
+canvas.addEventListener("pointerleave", () => { pointer = null; });
+/** Each frame: the name under the mouse (the names move under a still pointer as the view moves). */
+function updateHover() { setHover(pointer && !pointer.down ? labelAt(pointer.x, pointer.y) : null); }
+
+// The wheel zooms smoothly toward the point under the cursor, about 30% a notch. (The controls' own
+// wheel zoom went 6% a notch toward the middle of the view: some 70 notches from the whole map down
+// to a miniature.) Pinch and the other gestures stay with the controls.
+let zoomGoal = null;                                   // { d: the distance wanted, p: the point kept under the cursor }
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+/** The point of the land under a screen position, marching the view ray against the heightmap. */
+function groundUnder(cx, cy) {
+  ndc.set((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const o = ray.ray.origin, d = ray.ray.direction;
+  const hitAt = (t) => o.y + d.y * t <= atlas.heightAt(o.x + d.x * t, o.z + d.z * t);
+  const far = camera.position.distanceTo(controls.target) * 4 + 60, step = Math.max(0.15, far / 500);
+  for (let t = step; t < far; t += step) {
+    if (!hitAt(t)) continue;
+    let a = t - step, b = t;
+    for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (hitAt(m)) b = m; else a = m; }
+    return new THREE.Vector3(o.x + d.x * b, o.y + d.y * b, o.z + d.z * b);
+  }
+  return null;
+}
+addEventListener("wheel", (e) => {
+  if (e.target !== canvas) return;                     // over a panel: let it scroll
+  e.preventDefault();
+  e.stopPropagation();                                 // (the controls' own wheel zoom never sees it)
+  if (flight) return;
+  const dy = THREE.MathUtils.clamp(e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1), -250, 250);
+  const d = zoomGoal?.d ?? camera.position.distanceTo(controls.target);
+  zoomGoal = { d: THREE.MathUtils.clamp(d * Math.pow(1.0027, dy), controls.minDistance, controls.maxDistance),
+    p: groundUnder(e.clientX, e.clientY) || controls.target.clone() };
+}, { passive: false, capture: true });
+/** One frame of the wheel zoom: scale the view about the point under the cursor, easing to the goal. */
+function stepZoom(dt) {
+  if (!zoomGoal || flight) { zoomGoal = null; return; }
+  const d = camera.position.distanceTo(controls.target);
+  const nd = d * Math.pow(zoomGoal.d / d, 1 - Math.exp(-dt / 0.085));
+  const s = nd / d, P = zoomGoal.p;
+  camera.position.sub(P).multiplyScalar(s).add(P);
+  controls.target.sub(P).multiplyScalar(s).add(P);
+  if (Math.abs(Math.log(zoomGoal.d / nd)) < 0.003) zoomGoal = null;
 }
 
 // ------------------------------------------------------------ place panel
@@ -386,6 +467,7 @@ function flyTo(x, z, dist, dur = 1800, then, pitch = null, arc = 0) {
     dir = new THREE.Vector3(Math.sin(h) * Math.cos(pr), Math.sin(pr), Math.cos(h) * Math.cos(pr));
   }
   const to = new THREE.Vector3(x, atlas.heightAt(x, z), z);
+  zoomGoal = null;
   flight = { t0: performance.now(), dur, fromT: controls.target.clone(), toT: to,
     fromP: camera.position.clone(), toP: to.clone().add(dir.multiplyScalar(dist)), then, arc };
 }
@@ -418,12 +500,30 @@ addEventListener("resize", () => {
   renderer.setSize(innerWidth, innerHeight);
   if (csm.camera) csm.updateFrustums();   // the cascades exist only after the first shadow render
 });
+// While the view moves (wheel, drag, flight) the frame is drawn a little less sharp, so motion keeps the
+// display's pace on high-density screens; full sharpness returns a quarter-second after it stops.
+const PR_FULL = Math.min(devicePixelRatio, 1.5), PR_MOVE = Math.min(PR_FULL, 1.05);
+const lastPos = new THREE.Vector3(), lastQuat = new THREE.Quaternion();
+let prNow = PR_FULL, stillFor = 0;
+function adaptResolution(dt) {
+  const d = camera.position.distanceTo(controls.target);
+  const moving = camera.position.distanceTo(lastPos) > d * 2e-4 || 1 - Math.abs(camera.quaternion.dot(lastQuat)) > 1e-7;
+  lastPos.copy(camera.position);
+  lastQuat.copy(camera.quaternion);
+  stillFor = moving ? 0 : stillFor + dt;
+  const want = stillFor > 0.25 ? PR_FULL : PR_MOVE;
+  if (want !== prNow) { prNow = want; renderer.setPixelRatio(want); }
+}
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const skyCol = new THREE.Color(0xbfcbd6);
 // Dev profiling: set window.__prof = {} in the console; per-section milliseconds accumulate there.
 const prof = (name, fn) => { const P = window.__prof; if (!P) return fn(); const t = performance.now(); const r = fn(); P[name] = (P[name] || 0) + performance.now() - t; return r; };
+let lastT = performance.now();
 renderer.setAnimationLoop(() => {
   if (window.__prof) window.__prof.frames = (window.__prof.frames || 0) + 1;
+  const now = performance.now(), dt = Math.min((now - lastT) / 1000, 0.1);
+  lastT = now;
+  stepZoom(dt);
   if (flight) {
     const k = Math.min((performance.now() - flight.t0) / flight.dur, 1), e = ease(k);
     controls.target.lerpVectors(flight.fromT, flight.toT, e);
@@ -480,7 +580,9 @@ renderer.setAnimationLoop(() => {
   settlements.group.visible = far < 0.6;
   prof("settlements", () => settlements.update(dist, kmPerPx));
   prof("labels", () => updateLabels(dist, kmPerPx));
+  updateHover();
   updateHud(dist);
+  adaptResolution(dt);
   prof("render", () => pipeline.render());
   const gpuT = window.__gpuT;
   if (gpuT && renderer.backend.trackTimestamp) {

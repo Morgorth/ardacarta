@@ -164,6 +164,7 @@ export function buildHills(atlas) {
     const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.95 });
     const im = new THREE.InstancedMesh(hillGeometry(kind === "rugged"), m, list.length);
     im.count = 0;
+    im.visible = false;                 // (hidden while empty: an empty instanced mesh still costs a draw's setup)
     im.frustumCulled = false;
     im.receiveShadow = true;
     group.add(im);
@@ -182,7 +183,7 @@ export function buildHills(atlas) {
       const R = Math.max(pk.R, viewDist / 24);
       mesh.scale.set(R, Math.max(top * 1.1, R * pk.tall) * peakRise, R);
     }
-    if (rise < 0.01) { for (const k in meshes) meshes[k].im.count = 0; lastKey = ""; return; }
+    if (rise < 0.01) { for (const k in meshes) { meshes[k].im.count = 0; meshes[k].im.visible = false; } lastKey = ""; return; }
     const S = Math.max(BASE_SPACING, viewDist / 42);             // km between pieces on screen
     const key = `${S.toPrecision(3)}|${rise.toFixed(3)}`;
     if (key === lastKey) return;
@@ -208,6 +209,7 @@ export function buildHills(atlas) {
         im.setMatrixAt(c++, m4);
       }
       im.count = c;
+      im.visible = c > 0;
       im.instanceMatrix.clearUpdateRanges();
       im.instanceMatrix.addUpdateRange(0, Math.max(c, 1) * 16);
       im.instanceMatrix.needsUpdate = true;

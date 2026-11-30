@@ -55,6 +55,7 @@ export async function buildForest(atlas, clear = []) {
       im.instanceMatrix = matA;
       im.instanceColor = colA;
       im.count = 0;
+      im.visible = false;              // (an empty instanced mesh still costs the renderer ~1 ms a frame: hidden while empty)
       im.frustumCulled = false;
       im.castShadow = false;           // map-scale trees: receive the terrain's shadows, don't cast
       im.receiveShadow = true;
@@ -172,6 +173,7 @@ export async function buildForest(atlas, clear = []) {
   for (const kind of ["conifer", "broad"]) {
     const im = new THREE.InstancedMesh(farTree(kind === "conifer"), new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), FAR_CAP);
     im.count = 0;
+    im.visible = false;
     im.frustumCulled = false;
     im.receiveShadow = true;
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -232,6 +234,7 @@ export async function buildForest(atlas, clear = []) {
       push(fk.im.instanceMatrix, fk.n, fk.prevN);
       push(fk.im.instanceColor, fk.n, fk.prevN);
       fk.im.count = fk.n;
+      fk.im.visible = fk.n > 0;
       fk.prevN = fk.n;
     }
   }
@@ -303,7 +306,7 @@ export async function buildForest(atlas, clear = []) {
     const mesh = new THREE.Mesh(geo, giantMat);
     mesh.receiveShadow = true;
     giantGroup.add(mesh);
-    tiles.push({ geo, rr });
+    tiles.push({ geo, rr, mesh });
   }
   function updateGiant(viewDist) {
     const S = Math.max(2.1, viewDist / 80);                       // km between trees on screen
@@ -313,6 +316,7 @@ export async function buildForest(atlas, clear = []) {
       let lo = 0, hi = t.rr.length;                               // trees kept: rank < keep (a prefix)
       while (lo < hi) { const mid = (lo + hi) >> 1; if (t.rr[mid] < FU.keep.value) lo = mid + 1; else hi = mid; }
       t.geo.instanceCount = lo;
+      t.mesh.visible = lo > 0;
     }
   }
 
@@ -387,7 +391,7 @@ export async function buildForest(atlas, clear = []) {
       const mdl = models[id];
       push(mdl.matA, mdl.n, mdl.prevN);
       push(mdl.colA, mdl.n, mdl.prevN);
-      for (const im of mdl.parts) im.count = mdl.n;
+      for (const im of mdl.parts) { im.count = mdl.n; im.visible = mdl.n > 0; }
       mdl.prevN = mdl.n;
     }
   }
