@@ -1,7 +1,7 @@
 // The map-scale model catalogues (free peoples, shadow) shared by the terrain, which
 // levels a pad under heroes that bring their own landform, and by the settlements.
 import { cirithGorgor, imladMorgul, amonLanc, amonSul, nanCurunir, imladris, spiderCleft, redhorn, beaconHill, argonathGates,
-  barrowDowns } from "./landforms.js";
+  barrowDowns, doomPlain } from "./landforms.js";
 
 export const SCALE = 0.012;        // scene units (km) per metre: town kits, ~12x life size
 export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
@@ -240,6 +240,9 @@ export function placeLandforms(places, areas = []) {
     shape: (sample) => barrowDowns({ x: bd.x, z: bd.z, ring: bd.ring, sample }) });
   areas.filter((a) => BEACONS.includes(a.id)).forEach((a, k) => out.push({ id: a.id, x: a.x, z: a.z, R: 3.6, rIn: 0, rOut: 0,
     level: false, ground: null, shape: (sample) => beaconHill({ x: a.x, z: a.z, sample, seed: k }) }));
+  const doom = places.find((p) => p.id === "place/mount-doom");     // (its piece's base radius: 4,200 m at 0.0019 km/m)
+  if (doom) out.push({ id: doom.id, x: doom.x, z: doom.z, R: 8, rIn: 0, rOut: 0, level: false, ground: null,
+    shape: (sample) => doomPlain({ x: doom.x, z: doom.z, r: 8.0, sample }) });
   const car = places.find((p) => p.id === "place/caradhras");
   if (car) out.push({ id: car.id, x: car.x, z: car.z, R: 9, rIn: 0, rOut: 0, level: false, ground: null,
     shape: (sample) => redhorn({ x: car.x, z: car.z, sample }) });

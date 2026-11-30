@@ -8,7 +8,8 @@ import { positionGeometry, positionWorld, normalGeometry, texture, attribute, ma
   uniform, vec2, vec4, abs, pow, smoothstep, step, mix, float, select } from "three/tsl";
 
 // Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
-const SCALE_OVERRIDE = { "place/mount-doom": [0.0016, 0.0075, 0.0016] };
+// Mount Doom at the text's height: some 4,500 ft above the plain (RotK VI-3), at the land's 9x relief; its base broad.
+const SCALE_OVERRIDE = { "place/mount-doom": [0.0019, 0.009, 0.0019] };
 // Places drawn by the terrain itself: Erebor is the terrain's Mountain; its Front Gate
 // (a place of its own) carries the miniature.
 const NO_MODEL = new Set(["place/erebor", "place/moria"]);

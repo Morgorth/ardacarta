@@ -428,3 +428,23 @@ export function barrowDowns({ x: cx, z: cz, ring, sample }) {
     },
   };
 }
+
+/**
+ * The plain of Gorgoroth under Mount Doom: the map's terrain raises a mound of its own where the piece stands, and
+ * the piece (base and cone, at the text's height, RotK VI-3) would stand on top of it. The mound is levelled to the
+ * plain about it under the piece's footprint. (x, z): the mountain; r: its base radius, km.
+ */
+export function doomPlain({ x: cx, z: cz, r, sample }) {
+  let plain = 0;
+  for (let k = 0; k < 12; k++) { const t = (k * Math.PI) / 6; plain += sample(cx + 2.4 * r * Math.cos(t), cz + 2.4 * r * Math.sin(t)); }
+  plain /= 12;
+  const R = 2.6 * r;
+  return {
+    box: [cx - R, cz - R, cx + R, cz + R],
+    fn(x, z, h) {
+      const d = Math.hypot(x - cx, z - cz);
+      if (d > R || h <= plain) return h;
+      return h + (plain - h) * (1 - S(1.1 * r, 2.2 * r, d));
+    },
+  };
+}
