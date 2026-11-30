@@ -642,5 +642,47 @@
   "height_m": 12.7,
   "tris": 8534,
   "notes": "TT IV-2 'The Passage of the Marshes': dark pools among rotting reeds and sodden ground, the pale candles of the dead flickering over the water, a winding way of tussocks. Original design."
+ },
+ {
+  "id": "back-door",
+  "file": "back-door.glb",
+  "culture": "dwarf",
+  "kind": "landmark",
+  "hero_for": "place/back-door",
+  "size_m": [
+   287,
+   289
+  ],
+  "height_m": 61.5,
+  "tris": 6046,
+  "notes": "The Hobbit ch. 11 'On the Doorstep': the narrow ledge to the little grassy bay on the Mountain's west side, the smooth wall of the hidden door with its keyhole, the grey stone and the thrush. Bay faces +Z. Drawn large. Original design."
+ },
+ {
+  "id": "greenfields",
+  "file": "greenfields.glb",
+  "culture": "hobbit",
+  "kind": "landmark",
+  "hero_for": "place/greenfields",
+  "size_m": [
+   285,
+   285
+  ],
+  "height_m": 34.9,
+  "tris": 9616,
+  "notes": "The Hobbit ch. 1: the Battle of Greenfields - the Bullroarer on his horse, club swung up, and the goblin-king Golfimbul's head by the rabbit-hole it went down; hedged Northfarthing fields. Original design."
+ },
+ {
+  "id": "isenmouthe",
+  "file": "isenmouthe.glb",
+  "culture": "dark",
+  "kind": "landmark",
+  "hero_for": "place/isenmouthe",
+  "size_m": [
+   330,
+   326
+  ],
+  "height_m": 80.2,
+  "tris": 5884,
+  "notes": "RotK VI-2: Carach Angren, the pass from Udun into Gorgoroth - the works across its saddle (the map's ranges make the pass): a rampart of earth with its gate-tower and towers, the deep ditch and its single bridge, forts on rock knolls at the spur-ends, orc-huts behind. Rampart faces +Z. Original design."
  }
 ]

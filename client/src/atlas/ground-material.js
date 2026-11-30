@@ -5,7 +5,7 @@ import * as THREE from "three/webgpu";
 import {
   texture, vec2, vec3, vec4, float, color, uniform, positionWorld, mix, smoothstep, clamp, abs, normalize, max,
   mx_noise_float, mx_fractal_noise_float, transformNormalToView, dot, pow, fwidth, If, Fn, cameraPosition, dFdx, dFdy,
-  mx_cell_noise_float, select, fract, min, mx_worley_noise_float, log2, floor, exp2, sin, cos,
+  mx_cell_noise_float, select, fract, min, mx_worley_noise_float, log2, floor, exp2, sin, cos, step,
 } from "three/tsl";
 import { cloudUniforms } from "./clouds.js";
 import { detailHeight } from "./terrain-cdlod.js";
@@ -342,8 +342,10 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   })();
   albedo = albedo.mul(mix(float(1), hs, reliefW.mul(0.85).mul(float(1).sub(waterMask))));
   // A touch less saturated from afar: greens that read as land, not lime.
-  // Blighted ground under a pad: drained of colour, grey-green and darker.
-  albedo = mix(albedo, vec3(dot(albedo, vec3(0.3, 0.55, 0.15))).mul(vec3(0.6, 0.64, 0.58)), blight.mul(0.85));
+  // Blighted ground under a pad: drained of colour, grey-green and darker; its edge ragged and
+  // mottled, so the blight creeps out over the land instead of lying on it as a disc.
+  const blightE = smoothstep(0.2, 0.8, blight.add(mx_fractal_noise_float(p.mul(0.45), 2, 2, 0.5).mul(0.6))).mul(step(0.002, blight));
+  albedo = mix(albedo, vec3(dot(albedo, vec3(0.3, 0.55, 0.15))).mul(vec3(0.6, 0.64, 0.58)), blightE.mul(0.85));
   const luma = dot(albedo, vec3(0.3, 0.55, 0.15));
   albedo = mix(albedo, mix(vec3(luma), albedo, 0.88), reliefW.mul(float(1).sub(waterMask)));
 

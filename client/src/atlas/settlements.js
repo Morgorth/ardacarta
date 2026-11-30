@@ -33,7 +33,7 @@ const LAWN_Y = { "place/fords-of-isen": 3.2, "place/ford-of-bruinen": 3.6, "plac
 const TINT = { "place/fornost": [0.86, 1.08, 0.74], "place/east-gate": [0.86, 0.9, 0.78] };
 // Pieces whose flat low ground of every material gives way (a shelf or plinth the map's land should
 // carry instead): Minas Morgul's dark rock disc.
-const GROUND_ALL = new Set(["place/minas-morgul"]);
+const GROUND_ALL = new Set(["place/minas-morgul", "place/isenmouthe"]);
 // Pieces whose own water always gives way: the map's river runs through them instead.
 const HIDE_WATER = new Set(["place/carrock", "place/elvenking-halls", "place/rivendell",
   "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry"]);   // bridges and fords: the map's river
@@ -44,7 +44,8 @@ const CORE_ONLY = { "place/carrock": 110 };
 const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 180, "place/isengard": 180,
   "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 170, "place/front-gate": 180,
   "place/dale": 180, "place/dale-ruins": 180, "place/ravenhill": 180,
-  "place/osgiliath-ruins": 180, "place/osgiliath": 180,   // the river along the model's Z: the Anduin flows south here "place/dunharrow": 0, "place/erech": 180,
+  "place/osgiliath-ruins": 180, "place/osgiliath": 180,   // the river along the model's Z: the Anduin flows south here
+  "place/dunharrow": 0, "place/erech": 180,
   "place/cair-andros": 113, "place/rauros": 156, "place/minas-morgul": 270, "place/morannon": 0,
   "place/bree": 270,   // Bree on the western side of its hill (FR I-9)
   "place/front-porch": 180,
@@ -54,7 +55,9 @@ const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras"
   "place/cross-roads": 180, "place/henneth-annun": 270, "place/white-towers": 270, "place/east-gate": 90,
   "place/fords-of-isen": 193, "place/last-bridge": 198, "place/brandywine-bridge": 182,
   "place/ford-of-bruinen": 230, "place/shelobs-lair": 270, "place/field-of-cormallen": 200, "place/rhosgobel": 270,
-  "place/bucklebury-ferry": 184, "place/old-ford": 183, "place/forsaken-inn": 180,   // their water side toward the map's lake and sea
+  "place/bucklebury-ferry": 184, "place/old-ford": 183, "place/forsaken-inn": 180,
+  "place/back-door": 270, "place/greenfields": 180, "place/isenmouthe": 0,
+  "place/pelargir": 92,   // the quays along the Anduin, below the Sirith's mouth (RotK V-9)
   "place/elvenking-halls": 0 };   // the gates look north across the Forest River (Hobbit ch. 9)
 
 /**
@@ -212,14 +215,14 @@ export async function buildSettlements(atlas, catalog) {
   for (const pc of pieces) pc.fT = pc.f;
   function update(dist, kmPerPx = dist * 0.0011) {
     const t = THREE.MathUtils.smoothstep(dist, 150, 700);
-    const key = `${t.toFixed(3)}|${kmPerPx.toPrecision(3)}`;
+    const key = `${t.toFixed(3)}|${kmPerPx.toPrecision(3)}|${pieces.filter((pc) => pc.off).length}`;
     if (key !== lastKey) {
       lastKey = key;
       tall = 1 + 0.7 * t;                                         // pieces stand taller from afar: towers read
       for (const pc of pieces) {
         const want = (pc.hero ? 22 : 11) * kmPerPx;               // on-screen radius, px -> km
         const grow = Math.min(pc.land ? 2.6 : pc.hero ? 12 : 7, Math.max(1, want / pc.R0));
-        pc.fT = 1 + (grow - 1) * t;
+        pc.fT = pc.off ? 0 : 1 + (grow - 1) * t;                  // off: hidden by the dev contact sheet
       }
       if (t > 0.3) {
         const shown = [];

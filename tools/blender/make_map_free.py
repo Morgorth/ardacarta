@@ -120,6 +120,7 @@ def build_materials(s):
     w_rgb, w_n = arch.ashlar(s, 7, 611, (0.86, 0.85, 0.80), 3 if s <= 512 else 5, (1.6, 3.2))
     st_rgb, st_n = arch.ashlar(s, 8, 612, (0.62, 0.58, 0.51), 3 if s <= 512 else 5)
     sl_rgb, sl_n = arch.slate(s, 613)
+    sl_rgb = np.clip(sl_rgb * np.array([1.46, 1.4, 1.32], np.float32), 0, 1)   # lighter, warmer: dark slate under the blue sky read navy
     th_rgb, th_n = thatch(s, 614)
     ti_rgb, ti_n = arch.timber(s, 615)
     go_rgb, go_n = gold(s, 616)
@@ -157,6 +158,16 @@ def _rgb(c):
     return tuple(float(v) for v in c)
 
 
+def leaf(c):
+    """Foliage in paint takes the deep, saturated greens of the map's own trees (forest.js): the
+    palettes below were written pale, and lit by the blue sky they read as teal. Clearly green colours
+    only - not pale lights, dead reeds or yellow."""
+    r, g, b = c
+    if g > r * 1.15 and g > b + 0.06 and g < 0.75:
+        return (r * 0.3, g * 0.38, b * 0.17)
+    return c
+
+
 def mul(c, k):
     c = _rgb(c)
     return (c[0] * k, c[1] * k, c[2] * k)
@@ -187,6 +198,8 @@ class B:
             pts = pts[::-1]
         base = len(self.V)
         c = _rgb(col)
+        if mat == PAINT:
+            c = leaf(c)
         for p in pts:
             self.V.append(p)
             self.C.append(c)
@@ -1685,16 +1698,16 @@ def bree():
         y = hill(x, z)
         f = Frame(x, y, z, rng.uniform(-0.25, 0.25))
         w, d = rng.uniform(8, 12), rng.uniform(7, 10)
-        roof, rc = (SLATE, (0.72, 0.74, 0.8)) if rng.random() < 0.5 else (THATCH, (0.95, 0.88, 0.72))
+        roof, rc = (SLATE, (0.9, 0.82, 0.74)) if rng.random() < 0.5 else (THATCH, (0.95, 0.88, 0.72))
         gable(b, f, w, d, rng.uniform(4.5, 6.5), rng.uniform(42, 52), STONE, roof, mul((0.95, 0.92, 0.88), rng.uniform(0.85, 1.05)),
               rc)
         n += 1
     # The Prancing Pony: a big three-storey inn with wings, by the Road.
     f = Frame(20, hill(20, 95), 95, 0)
-    gable(b, f, 16, 34, 11, 42, STONE, SLATE, (0.92, 0.88, 0.82), (0.7, 0.72, 0.78))
+    gable(b, f, 16, 34, 11, 42, STONE, SLATE, (0.92, 0.88, 0.82), (0.86, 0.79, 0.72))
     for s in (-1, 1):
         wf = Frame(*f(s * 16, 0, -10), math.pi / 2)
-        gable(b, wf, 10, 18, 8, 45, STONE, SLATE, (0.9, 0.86, 0.8), (0.7, 0.72, 0.78))
+        gable(b, wf, 10, 18, 8, 45, STONE, SLATE, (0.9, 0.86, 0.8), (0.86, 0.79, 0.72))
     obox(b, Frame(20, hill(20, 95) + 13, 108, 0), -2, 2, 0, 2.5, -0.3, 0.3, SLATE, (1.3, 1.25, 1.1))     # the sign
     for _ in range(30):
         x, z = rng.uniform(-260, 260), rng.uniform(-290, -150)
@@ -1897,15 +1910,15 @@ def pelargir():
     poly = [P(math.tau * k / 8 + math.pi / 8, 210, 0, -90) for k in range(8)]
     path_wall(b, poly, lambda x, z: ground(x, z), 14, 6, WHITE, w, closed=True, merlon=8)
     for x, z in poly:
-        tower(b, x, z, 9, ground(x, z), 24, WHITE, SLATE, w, (0.6, 0.65, 0.74), n=10, roof_h=14)
-    tower(b, 0, -110, 12, ground(0, -110), 46, WHITE, SLATE, w, (0.6, 0.65, 0.74), n=12, roof_h=22)
+        tower(b, x, z, 9, ground(x, z), 24, WHITE, SLATE, w, (0.8, 0.76, 0.72), n=10, roof_h=14)
+    tower(b, 0, -110, 12, ground(0, -110), 46, WHITE, SLATE, w, (0.8, 0.76, 0.72), n=12, roof_h=22)
     for _ in range(300):
         x, z = rng.uniform(-180, 180), rng.uniform(-280, 90)
         if math.hypot(x, z + 90) > 180 or math.hypot(x, z + 110) < 26:
             continue
         gable(b, Frame(x, ground(x, z), z, rng.choice([0, math.pi / 2]) + rng.uniform(-0.1, 0.1)),
               rng.uniform(9, 13), rng.uniform(10, 15), rng.uniform(7, 12), 38, WHITE, SLATE,
-              mul(w, rng.uniform(0.88, 1.0)), (0.62, 0.66, 0.76))
+              mul(w, rng.uniform(0.88, 1.0)), (0.84, 0.8, 0.75))
     obox(b, Frame(0, -10, 72, 0), -250, 250, 0, 12, -10, 10, TIMBER, (0.7, 0.6, 0.5))           # the quay
     for x in (-160, -40, 80, 190):
         obox(b, Frame(x, -10, 110, 0), -6, 6, 0, 11.5, -30, 30, TIMBER, (0.7, 0.6, 0.5))
@@ -3869,6 +3882,162 @@ def dead_marshes():
     return b, (340, 340), 12
 
 
+def back_door():
+    """The Hobbit ch. 11 'On the Doorstep': on the Mountain's western side a narrow ledge along the cliff leads to
+    a little bay, grassy and quiet, its back a smooth flat wall - the hidden door, 'five feet high, three may walk
+    abreast'; the grey stone where the thrush knocked a snail, and on Durin's Day the last light showing the keyhole.
+    The bay looks +Z. Drawn large so it reads. Original design."""
+    b = B(757)
+    rng = b.rng
+    E = 150.0
+    BAY_Z = -34.0
+
+    def raw(x, z):
+        # a scarp cut into the Mountain's flank, its top rising on into the slope (the map's flank, higher
+        # still, takes over behind); its ends taper into the flank instead of standing as walls
+        cliff = 32 * smooth(-4, -26, z) + 0.3 * max(0.0, -z - 26) + 7 * fbm(x, z, 30, 3, 2.0) * smooth(-10, -40, z)
+        cliff *= 1 - smooth(26 + 0.3 * max(0.0, -z - 30), 80 + 0.3 * max(0.0, -z - 30), abs(x))
+        y = 2 + cliff
+        if abs(x) < 24 and BAY_Z < z < -4:                                          # the little bay, cut into the cliff
+            y = 2 + 1.5 * fbm(x, z, 12, 2, 3.0)
+        return y
+    ground = faded(raw, -E, E, -E, E, 34)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 25, 3, 4.0)
+        if abs(x) < 24 and BAY_Z < z < -4 and n.y > 0.8:
+            return GRASSP, mul((0.72, 0.8, 0.56), v)                                # the bay's grass
+        if y < 12 and n.y > 0.93:
+            return GRASSP, mul((0.66, 0.74, 0.52), v)                                # the floor below (hidden: the map's)
+        return ROCKP, mul((0.38, 0.36, 0.34), (0.62 + 0.38 * n.y) * v)              # the Mountain's bare flank
+    field(b, -E, E, -E, E, 52, 52, ground, paint, jitter=0.2)
+    y0 = 2 + LIFT
+    f = Frame(0, y0, BAY_Z, 0)
+    obox(b, f, -14, 14, 0, 26, -2, 0.5, ROCKP, (0.72, 0.7, 0.66))                     # the smooth wall
+    for u0, u1, v0, v1 in ((-7.5, -6.7, 0, 13), (6.7, 7.5, 0, 13), (-7.5, 7.5, 12.2, 13)):  # the door's outline
+        obox(b, f, u0, u1, v0, v1, 0.5, 0.9, PAINT, (0.24, 0.22, 0.2))
+    obox(b, f, 3.6, 4.6, 6.0, 7.6, 0.5, 1.0, PAINT, (0.05, 0.05, 0.05))              # the keyhole
+    ico(b, (10, y0 + 2.4, BAY_Z + 12), 4.2, ROCKP, (0.6, 0.6, 0.58), squash=(1, 0.65, 1), sub=1, jitter=0.15)   # the grey stone
+    ico(b, (10, y0 + 6.2, BAY_Z + 12), 1.3, PAINT, (0.18, 0.15, 0.12), squash=(1.4, 0.9, 0.9))             # the thrush
+    ico(b, (11.6, y0 + 7.0, BAY_Z + 12), 0.6, PAINT, (0.18, 0.15, 0.12))
+    ledge = [(24, -10), (46, -6), (74, -4), (104, 2), (132, 12)]                     # the narrow ledge-path
+    ribbon(b, ledge, 3.5, ground, PAINT, (0.4, 0.37, 0.33), step=4)
+    return b, (300, 300), 150
+
+
+def greenfields():
+    """The Hobbit ch. 1: the Battle of Greenfields in the Northfarthing, where Bandobras Took, the Bullroarer, so
+    large he could ride a horse, charged the goblins of Mount Gram and knocked their king Golfimbul's head clean off
+    with a wooden club; it sailed a hundred yards and went down a rabbit-hole - and so the battle was won and the
+    game of golf invented. Drawn several times life. Original design."""
+    b = B(758)
+    rng = b.rng
+    E = 150.0
+
+    def raw(x, z):
+        knoll = 9 * (1 - smooth(10, 30, math.hypot(x - 70, z + 40)))
+        return 1.5 + 2.5 * fbm(x, z, 70, 3, 2.0) + knoll
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        return GRASSP, mul((0.8, 0.92, 0.62), v)
+    field(b, -E, E, -E, E, 40, 40, ground, paint)
+    for k in range(-2, 3):                                                           # hedgerows of the fields
+        z0 = k * 52 + 10
+        pts = [(x, z0 + 6 * math.sin(x / 37 + k)) for x in range(-int(E) + 12, int(E) - 11, 10)]
+        for (ax, az), (bx, bz) in zip(pts[:-1], pts[1:]):
+            if math.hypot((ax + bx) / 2 - 70, (az + bz) / 2 + 40) < 40 or math.hypot((ax + bx) / 2 + 20, (az + bz) / 2) < 30:
+                continue
+            for t in (0.0, 0.5):                                                     # a hedge: a line of low bushes
+                hx_, hz_ = ax + (bx - ax) * t, az + (bz - az) * t
+                ico(b, (hx_, ground(hx_, hz_) + LIFT + 1.6, hz_), 3.0, PAINT, (0.2, 0.32, 0.14), squash=(1.2, 0.7, 1.2))
+    # the rabbit-hole in the knoll, and the goblin-king's head going down it
+    hx, hz = 62, -34
+    hy = ground(hx, hz) + LIFT
+    obox(b, Frame(hx, hy - 1, hz, -0.9), -3.2, 3.2, 0, 4.2, -1.5, 1.5, PAINT, (0.06, 0.05, 0.04))
+    ico(b, (hx - 6, hy + 2.6, hz + 5), 3.0, PAINT, (0.32, 0.38, 0.26), sub=1, jitter=0.1)
+    for s in (-1, 1):                                                                # its pointed ears
+        cone(b, hx - 6 + s * 2.6, hz + 5, 0.9, hy + 3.2, hy + 6.4, 5, PAINT, (0.3, 0.36, 0.24))
+    # the Bullroarer on his horse, the club swung up
+    K = 2.6
+    rx, rz = -20.0, 0.0
+    ry = ground(rx, rz) + LIFT
+    ico(b, (rx, ry + 4.4 * K, rz), 2.3 * K, PAINT, (0.42, 0.3, 0.2), squash=(0.7, 0.75, 1.45), sub=1, jitter=0.05)
+    beam(b, (rx, ry + 5.2 * K, rz + 2.6 * K), (rx, ry + 7.6 * K, rz + 4.6 * K), 0.8 * K, PAINT, (0.42, 0.3, 0.2))
+    ico(b, (rx, ry + 7.9 * K, rz + 5.2 * K), 1.0 * K, PAINT, (0.4, 0.29, 0.19), squash=(0.8, 0.8, 1.4))
+    for lx, lz in ((-0.9, -2), (0.9, -2), (-0.9, 2), (0.9, 2)):
+        beam(b, (rx + lx * K, ry, rz + lz * K), (rx + lx * K, ry + 3.6 * K, rz + lz * K), 0.4 * K, PAINT, (0.36, 0.26, 0.18))
+    ico(b, (rx, ry + 8.0 * K, rz - 0.2 * K), 1.3 * K, PAINT, (0.3, 0.45, 0.25), squash=(1, 1.2, 0.9))       # the rider, green-coated
+    ico(b, (rx, ry + 10.0 * K, rz), 0.8 * K, PAINT, (0.9, 0.72, 0.56))                                        # his head
+    beam(b, (rx + 1.2 * K, ry + 8.8 * K, rz), (rx + 3.5 * K, ry + 12.5 * K, rz + 1.5 * K), 0.35 * K, PAINT, (0.45, 0.32, 0.2))  # the club
+    for _ in range(40):
+        x, z = rng.uniform(-E + 12, E - 12), rng.uniform(-E + 12, E - 12)
+        if math.hypot(x - 70, z + 40) < 40 or math.hypot(x + 20, z) < 30:
+            continue
+        if rng.random() < 0.5:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(11, 16), rng.uniform(4.5, 6.5), rng.choice(GREENS))
+    return b, (300, 300), 40
+
+
+def isenmouthe():
+    """RotK VI-2 'The Land of Shadow': the Isenmouthe, Carach Angren, the narrow pass from Udun into Gorgoroth
+    between spurs of the Ephel Duath and the Ered Lithui. Both spurs carry forts and towers; across the passage
+    runs a rampart of earth before a deep ditch spanned by a single bridge. The map's own ranges make the pass:
+    the piece is only the works across its saddle, the forts on rock knolls at either end. The rampart faces +Z.
+    Original design."""
+    b = B(759)
+    rng = b.rng
+    E = 170.0
+    DARK = (0.1, 0.092, 0.088)
+    IRON = (0.06, 0.055, 0.055)
+    KNOLLS = ((-124, -6), (126, -2))
+
+    def raw(x, z):
+        # rock knolls at either end of the works: the spur-ends, rising out of the map's ground (hidden below
+        # the lawn line) and trailing outward toward the ranges
+        y = 2.0
+        for cx, cz in KNOLLS:
+            dx = (x - cx) * (0.55 if (x - cx) * cx > 0 else 1.0)
+            d = math.hypot(dx, (z - cz) * 1.15)
+            y += 38 * (1 - smooth(8, 44, d)) * (0.82 + 0.3 * fbm(x, z, 14, 3, 7.0))
+        return y
+    ground = faded(raw, -E, E, -E, E, 26)
+
+    def paint(x, z, y, n):
+        v = 0.84 + 0.2 * fbm(x, z, 12, 3, 4.0)
+        return ROCKP, mul((0.17, 0.155, 0.145), (0.6 + 0.4 * n.y) * v)                   # dark, scorched rock
+    field(b, -E, E, -E, E, 56, 40, ground, paint, jitter=0.2)
+    y0 = 2 + LIFT
+    f = Frame(0, y0, 0, 0)
+    obox(b, f, -104, 104, -0.6, 0.0, 10, 34, STONE, (0.03, 0.028, 0.026))           # the deep ditch, in shadow
+    obox(b, f, -104, 104, -1, 15, -6, 8, STONE, mul(DARK, 1.25))                    # the rampart of earth
+    for x in range(-101, 102, 6):                                                    # its breastwork
+        if abs(x) > 12:
+            obox(b, f, x - 1.6, x + 1.6, 15, 18.5, 5, 8, STONE, mul(DARK, 1.15))
+    obox(b, f, -11, 11, -1, 27, -9, 11, STONE, DARK)                                 # the gate-tower over the way
+    for x in range(-10, 11, 5):
+        obox(b, f, x - 1.4, x + 1.4, 27, 30.5, 8, 11, STONE, DARK)
+    obox(b, f, -3.5, 3.5, 0, 10, 10.9, 11.4, PAINT, (0.04, 0.04, 0.04))              # the gate
+    obox(b, f, -4, 4, 0, 1.6, 11, 36, STONE, mul(DARK, 1.1))                         # the single bridge over the ditch
+    for x in (-56, 56):                                                              # towers along the rampart
+        tower(b, x, 1, 7.5, y0 - 1, 27, STONE, PAINT, DARK, IRON, 8, 9)
+    for cx, cz in KNOLLS:                                                            # forts and towers on the spurs
+        top = ground(cx, cz) + LIFT
+        cyl(b, cx, cz, 15, top - 8, top + 7, 10, STONE, mul(DARK, 1.1))
+        crown(b, cx, cz, 15, top + 7, 20, 2.6, STONE, mul(DARK, 1.1))
+        tower(b, cx + 3, cz - 3, 6.5, top + 6, 30, STONE, PAINT, DARK, IRON, 8, 11)
+    for _ in range(26):                                                              # orc-huts behind the rampart
+        x, z = rng.uniform(-90, 90), rng.uniform(-100, -22)
+        if abs(x) < 8:
+            continue
+        obox(b, Frame(x, y0 - 1, z, rng.uniform(0, 3)), -4, 4, 0, 4.5, -3, 3, STONE, (0.11, 0.1, 0.09))
+    ribbon(b, [(0, 120), (0, 36)], 7, ground, STONE, (0.09, 0.08, 0.075), lift=0.3)   # the road to the bridge
+    ribbon(b, [(0, -9), (0, -150)], 7, ground, STONE, (0.09, 0.08, 0.075), lift=0.3)  # and on into Gorgoroth
+    return b, (340, 340), 190
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -4038,6 +4207,17 @@ CATALOG = [
     ("dead-marshes", dead_marshes, None, "landmark", "place/dead-marshes",
      "TT IV-2 'The Passage of the Marshes': dark pools among rotting reeds and sodden ground, the pale candles of "
      "the dead flickering over the water, a winding way of tussocks. Original design."),
+    ("back-door", back_door, "dwarf", "landmark", "place/back-door",
+     "The Hobbit ch. 11 'On the Doorstep': the narrow ledge to the little grassy bay on the Mountain's west side, the "
+     "smooth wall of the hidden door with its keyhole, the grey stone and the thrush. Bay faces +Z. Drawn large. "
+     "Original design."),
+    ("greenfields", greenfields, "hobbit", "landmark", "place/greenfields",
+     "The Hobbit ch. 1: the Battle of Greenfields - the Bullroarer on his horse, club swung up, and the goblin-king "
+     "Golfimbul's head by the rabbit-hole it went down; hedged Northfarthing fields. Original design."),
+    ("isenmouthe", isenmouthe, "dark", "landmark", "place/isenmouthe",
+     "RotK VI-2: Carach Angren, the pass from Udun into Gorgoroth - the works across its saddle (the map's ranges "
+     "make the pass): a rampart of earth with its gate-tower and towers, the deep ditch and its single bridge, "
+     "forts on rock knolls at the spur-ends, orc-huts behind. Rampart faces +Z. Original design."),
 ]
 
 

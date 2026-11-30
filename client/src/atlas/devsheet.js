@@ -1,7 +1,7 @@
 // Development aid (loaded only with ?dev): contact sheets of map pieces, for reviewing many
 // miniatures in place at once. window.__sheet(ids, opts) frames each place in turn and copies
 // the rendered view into a grid drawn over the page; window.__hide() removes the grid.
-// An id may be [id, distanceFactor, bearingDeg, elevationDeg] to choose the view.
+// An id may be [id, distanceFactor, bearingDeg, elevationDeg, bare] to choose the view (bare hides the piece).
 export function installDevSheet(A) {
   const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r)); };
   window.__hide = () => { const o = document.getElementById("__ov"); if (o) o.style.display = "none"; };
@@ -21,10 +21,11 @@ export function installDevSheet(A) {
     const P = Object.fromEntries(A.meta.places.map((p) => [p.id, p]));
     let n = 0;
     for (let i = 0; i < ids.length && i < cols * rows; i++) {
-      const [id, kk, bb, ee] = Array.isArray(ids[i]) ? ids[i] : [ids[i]];
+      const [id, kk, bb, ee, bare] = Array.isArray(ids[i]) ? ids[i] : [ids[i]];
       const p = P[id];
       if (!p) continue;
       const pc = A.settlements.pieceFor(id);
+      if (pc) pc.off = !!bare;                                  // [.., true]: the bare map, piece hidden
       const R = pc ? pc.R0 : 5, d = Math.max(minD, R * (kk ?? k));
       const b = (bb ?? bearing) * Math.PI / 180, e = (ee ?? elev) * Math.PI / 180;
       const y = A.atlas.heightAt(p.x, p.z);
@@ -39,6 +40,7 @@ export function installDevSheet(A) {
         g.drawImage(c, (sw - cw) / 2, (sh - ch) / 2, cw, ch, (i % cols) * tw, Math.floor(i / cols) * th, tw - 2, th - 2);
         r();
       }));
+      if (pc) pc.off = false;
       g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect((i % cols) * tw, Math.floor(i / cols) * th, tw - 2, 20);
       g.fillStyle = "#fff"; g.font = "13px sans-serif";
       g.fillText(`${i + 1}. ${p.label}`, (i % cols) * tw + 6, Math.floor(i / cols) * th + 14);
