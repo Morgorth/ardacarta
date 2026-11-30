@@ -111,14 +111,40 @@ export function buildRivers(atlas, cuts = []) {
       const [x, z] = inside[i];
       prof[i] = Math.min(atlas.heightAt(x, z), i > 0 ? prof[i - 1] : Infinity);
     }
+    // Widths: a stream at the source, broad downstream; narrowed in a gorge, where the ground at its edges stands well
+    // above the water (a broad ribbon there cut into the walls along the terrain's facets in a saw-tooth, the Anduin
+    // below the Argonath), then smoothed along the river so it does not narrow and widen in steps.
+    const tan = inside.map((_, i) => {
+      const [nx, nz] = inside[Math.min(i + 1, inside.length - 1)], [px, pz] = inside[Math.max(i - 1, 0)];
+      const L = Math.hypot(nx - px, nz - pz) || 1;
+      return [(nx - px) / L, (nz - pz) / L];
+    });
+    const wide = new Float32Array(inside.length);
+    for (let i = 0, d = 0; i < inside.length; i++) {
+      const [x, z] = inside[i], [tx, tz] = tan[i];
+      if (i > 0) d += Math.hypot(x - inside[i - 1][0], z - inside[i - 1][1]);
+      let w = Math.min(wMax, 0.28 + d / 260);
+      const c0 = atlas.heightAt(x, z);
+      for (let k = 0; k < 5; k++) {
+        const ex = -tz * w / 2, ez = tx * w / 2;
+        if (Math.max(atlas.heightAt(x + ex, z + ez), atlas.heightAt(x - ex, z - ez)) - c0 > 0.35) w *= 0.8;
+        else break;
+      }
+      wide[i] = w;
+    }
+    const wideS = wide.map((_, i) => {
+      let sum = 0, n = 0;
+      for (let k = Math.max(0, i - 4); k <= Math.min(inside.length - 1, i + 4); k++) { sum += wide[k]; n++; }
+      return Math.min(sum / n, wide[i] * 1.25);
+    });
     let s = 0;
     for (let i = 0; i < inside.length; i++) {
       const [x, z] = inside[i];
+      const [tx, tz] = tan[i];
       const [nx, nz] = inside[Math.min(i + 1, inside.length - 1)], [px, pz] = inside[Math.max(i - 1, 0)];
-      let tx = nx - px, tz = nz - pz;
-      const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+      const L = Math.hypot(nx - px, nz - pz) || 1;
       if (i > 0) s += Math.hypot(x - inside[i - 1][0], z - inside[i - 1][1]);
-      const w = Math.min(wMax, 0.28 + s / 260);           // km: a stream at the source, broad downstream
+      const w = wideS[i];
       const ox = -tz * w / 2, oz = tx * w / 2;
       // On the valley floor; where the banks rise steeply (a narrow valley in hill country) a little
       // up them, or the coarser terrain mesh seen from afar closes over the water in patches.
