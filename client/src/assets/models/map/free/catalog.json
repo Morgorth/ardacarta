@@ -530,5 +530,61 @@
   "height_m": 196.4,
   "tris": 10378,
   "notes": "FR II-6 'Lothlorien': the Great Gates of Moria opening east on the Dimrill Dale; the Dimrill Stair beside a falling stream; the long oval Mirrormere with Durin's Stone, a broken column, at its head; the Silverlode running on east. Gate faces +Z. Original design."
+ },
+ {
+  "id": "ford-of-bruinen",
+  "file": "ford-of-bruinen.glb",
+  "culture": "elf",
+  "kind": "landmark",
+  "hero_for": "place/ford-of-bruinen",
+  "size_m": [
+   328,
+   328
+  ],
+  "height_m": 49.8,
+  "tris": 9386,
+  "notes": "FR I-12 'Flight to the Ford': the Road down a steep bank to the stony Ford, the far bank steep; the flood Elrond loosed, its plumed waves white horses with frothing manes charging downstream. River along +Z. Original design."
+ },
+ {
+  "id": "shelobs-lair",
+  "file": "shelobs-lair.glb",
+  "culture": null,
+  "kind": "landmark",
+  "hero_for": "place/shelobs-lair",
+  "size_m": [
+   290,
+   290
+  ],
+  "height_m": 113.6,
+  "tris": 5402,
+  "notes": "TT IV-9 'Shelob's Lair': the dark tunnel mouth of Torech Ungol in a grey-black cliff at the head of the Stairs, webs across it, bones on the ledge. Face +Z. Original design."
+ },
+ {
+  "id": "field-of-cormallen",
+  "file": "field-of-cormallen.glb",
+  "culture": "gondor",
+  "kind": "landmark",
+  "hero_for": "place/field-of-cormallen",
+  "size_m": [
+   334,
+   328
+  ],
+  "height_m": 49.5,
+  "tris": 7542,
+  "notes": "RotK VI-4: the green field among the woods of North Ithilien, pavilions in rows, the banners of Gondor, Rohan and Dol Amroth, the high seats on a green mound; yellow-flowered culumalda among the trees. Original design."
+ },
+ {
+  "id": "rhosgobel",
+  "file": "rhosgobel.glb",
+  "culture": null,
+  "kind": "dwelling",
+  "hero_for": "place/rhosgobel",
+  "size_m": [
+   251,
+   255
+  ],
+  "height_m": 31.9,
+  "tris": 8800,
+  "notes": "FR II-2, II-3; Hobbit ch. 7: Radagast's dwelling near the western eaves of Mirkwood - a low round house of timber and thatch, a store, a garden ringed by a thorn hedge, birds on the roofs. Little is told: a modest, original design."
  }
 ]

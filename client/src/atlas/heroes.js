@@ -15,7 +15,7 @@ export const PADDED = new Set([
   "place/argonath",   // its own gorge and pedestals in the river, not buried in the Emyn Muil
   "place/grey-havens", "place/umbar", "place/iron-hills",
   "place/cross-roads", "place/henneth-annun", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge",
-  "place/east-gate", "place/white-towers",
+  "place/east-gate", "place/white-towers", "place/ford-of-bruinen", "place/field-of-cormallen", "place/rhosgobel",
 ]);
 
 // Heroes that show a gate rather than the whole realm: the model belongs at the gate.
@@ -72,7 +72,7 @@ const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/i
 const OWN_RIVER = new Set(["place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
   "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad",
   "place/rauros", "place/carrock", "place/elvenking-halls",
-  "place/minas-tirith", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge"]);   // (Minas Tirith carries no river: the Anduin runs on past the Harlond)   // their own water gives way to the map's river (settlements.js)
+  "place/minas-tirith", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge", "place/ford-of-bruinen"]);   // (Minas Tirith carries no river: the Anduin runs on past the Harlond)   // their own water gives way to the map's river (settlements.js)
 
 /** River ribbons are cut where a hero model covers the ground (its own water shows). */
 export function riverCuts(places, catalog) {
@@ -90,7 +90,7 @@ export function riverCuts(places, catalog) {
 const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "place/bree", "place/caras-galadhon",
   "place/beorns-hall", "place/weathertop", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",
   "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/carrock",
-  "place/grey-havens", "place/white-towers", "place/cross-roads"]);
+  "place/grey-havens", "place/white-towers", "place/cross-roads", "place/field-of-cormallen", "place/rhosgobel"]);
 
 // Ground drained and darkened under a pad: Morgul Vale, where the flowers were pale and the air
 // stank (TT IV-8); the hill of Dol Guldur.
@@ -114,7 +114,7 @@ export function clearings(places, catalog) {
 // Crossings whose miniature carries a bridge or ford: set on the river itself. The data puts the place
 // by the river; the river's natural course may pass a little off it.
 const ON_RIVER = { "place/last-bridge": "hydro/mitheithel-gwathlo", "place/brandywine-bridge": "hydro/baranduin",
-  "place/fords-of-isen": "hydro/isen" };
+  "place/fords-of-isen": "hydro/isen", "place/ford-of-bruinen": "hydro/bruinen" };
 
 /** Move river-crossing heroes onto the nearest point of their river (before pads and pieces are laid). */
 export function snapToRivers(meta, catalog) {

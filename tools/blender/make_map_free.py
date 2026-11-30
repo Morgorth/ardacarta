@@ -3450,6 +3450,203 @@ def dimrill_gate():
     return b, (440, 540), 210
 
 
+def ford_of_bruinen():
+    """FR I-12 'Flight to the Ford': the Road runs down a steep bank to the Ford of Bruinen, the river shallow
+    and stony, the far bank steep where the path climbs; and the flood Elrond loosed upon the Black Riders -
+    plumed waves like white riders upon white horses with frothing manes, charging down the river. The river
+    runs along +Z; the flood comes from upstream (-Z). Original design."""
+    b = B(748)
+    rng = b.rng
+    E = 170.0
+    WATER = (0.32, 0.5, 0.62)
+    FOAM = (0.97, 0.98, 1.0)
+
+    def raw(x, z):
+        bank = smooth(22, 50, abs(x))
+        return 1.0 + 26 * bank + 6 * fbm(x, z, 50, 3, 2.0) * bank
+    ground = faded(raw, -E, E, -E, E, 34)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        if n.y < 0.72:
+            return ROCKP, mul((0.62, 0.6, 0.56), (0.62 + 0.38 * n.y) * v)
+        if abs(x) < 26 and y < 3.5:
+            return PAINT, mul((0.56, 0.54, 0.5), v)                             # the stony bed
+        return GRASSP, mul((0.76, 0.86, 0.58), v)
+    field(b, -E, E, -E, E, 48, 48, ground, paint, jitter=0.2)
+    wy = 1.0 + LIFT + 1.1
+    b.face([(-24, wy, -E + 8), (24, wy, -E + 8), (24, wy, E - 8), (-24, wy, E - 8)], PAINT, WATER, d=(0, 1, 0))
+    ROAD = (0.6, 0.53, 0.43)
+    ribbon(b, [(-E + 8, -14), (-80, -8), (-46, -3), (-24, 0)], 9, ground, PAINT, ROAD, step=6)
+    ribbon(b, [(24, 0), (46, 4), (80, 10), (E - 8, 22)], 9, ground, PAINT, ROAD, step=6)
+    for x in range(-21, 22, 6):                                                   # the stones of the ford
+        obox(b, Frame(x, wy - 0.8, rng.uniform(-2, 2), rng.uniform(-0.3, 0.3)), -2.4, 2.4, 0, 1.5, -2.6, 2.6, ROCKP, (0.66, 0.64, 0.6))
+    # the flood: a crest of foam, and white horses with plumed manes charging downstream
+    for k in range(9):
+        x = -20 + k * 5.0
+        ico(b, (x, wy + 1.2, -22 + rng.uniform(-2, 2)), 4.2, PAINT, FOAM, squash=(1.0, 0.45, 1.3))
+    for k in range(6):
+        x, z = -15 + k * 6.0 + rng.uniform(-1, 1), -40 - (k % 2) * 9 + rng.uniform(-2, 2)
+        s = 1.0 + 0.15 * (k % 3)
+        body = (x, wy + 4.0 * s, z)
+        ico(b, body, 3.6 * s, PAINT, FOAM, squash=(0.75, 0.75, 1.5), sub=1, jitter=0.05)
+        neck0, head = (x, wy + 6.5 * s, z + 4.0 * s), (x, wy + 10.5 * s, z + 7.5 * s)
+        beam(b, neck0, head, 1.4 * s, PAINT, FOAM)
+        ico(b, head, 1.8 * s, PAINT, FOAM, squash=(0.8, 0.85, 1.4))
+        for q in range(4):                                                        # the frothing mane
+            t = q / 3
+            ico(b, (x, wy + (6.8 + 4.2 * t) * s + 1.2, z + (3.4 + 3.6 * t) * s - 1.4), 1.3 * s, PAINT, (0.92, 0.95, 1.0))
+        for q in range(3):                                                        # spray where the legs would be
+            ico(b, (x + rng.uniform(-2, 2), wy + 0.8, z + rng.uniform(-3, 4)), 2.2 * s, PAINT, FOAM, squash=(1, 0.5, 1))
+    for _ in range(220):
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        if abs(x) < 32 or (abs(z) < 20 and abs(x) < 150):
+            continue
+        if rng.random() < 0.5:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(13, 20), rng.uniform(4.5, 6.5), rng.choice(CONIFER + GREENS[:2]),
+             kind=rng.choice(["cone", "cone", "round"]))
+    return b, (340, 340), 40
+
+
+def shelobs_lair():
+    """TT IV-9 'Shelob's Lair': at the head of the long Stairs of Cirith Ungol a dark tunnel mouth opens in a
+    grey-black cliff - Torech Ungol - breathing a reek of decay; within hang the great webs. Bones lie on the
+    ledge before it. The face looks +Z. Original design."""
+    b = B(749)
+    rng = b.rng
+    E = 150.0
+
+    def raw(x, z):
+        crag = (96 * smooth(-4, -55, z) + 26 * fbm(x, z, 40, 3, 2.0) * smooth(-10, -60, z)) * (1 - smooth(60, 140, abs(x)))
+        spurs = 40 * smooth(70, 130, abs(x)) * (1 - smooth(0, 120, z))
+        return 6 + crag + spurs + 3 * fbm(x, z, 25, 3, 3.0)
+    ground = faded(raw, -E, E, -E, E, 34)
+
+    def paint(x, z, y, n):
+        v = 0.88 + 0.16 * fbm(x, z, 25, 3, 4.0)
+        if n.y < 0.74:
+            return ROCKP, mul((0.36, 0.34, 0.34), (0.6 + 0.4 * n.y) * v)
+        return ROCKP, mul((0.44, 0.42, 0.4), v)
+    field(b, -E, E, -E, E, 48, 48, ground, paint, jitter=0.25)
+    gy = ground(0, 14) + LIFT
+    f = Frame(0, gy - 2, -4, 0)
+    obox(b, f, -15, 15, 0, 30, -14, 2, PAINT, (0.03, 0.03, 0.035))                      # the tunnel mouth
+    WEB = (0.86, 0.86, 0.82)
+    for k in range(9):                                                                   # webs across the mouth
+        a = rng.uniform(0, math.pi)
+        beam(b, f(-14 * math.cos(a), 2 + 26 * rng.random(), 1.6), f(14 * math.cos(a + 1.3), 2 + 26 * rng.random(), 1.8),
+             0.22, PAINT, WEB)
+    for k in range(5):
+        beam(b, f(-14 + k * 7, 29, 1.7), f(-12 + k * 6.5, 14 + 6 * rng.random(), 1.7), 0.2, PAINT, WEB)
+    for k in range(10):                                                                  # bones on the ledge
+        x, z = rng.uniform(-24, 24), rng.uniform(4, 26)
+        y = ground(x, z) + LIFT + 0.3
+        a = rng.uniform(0, math.pi)
+        beam(b, (x, y, z), (x + 3 * math.cos(a), y, z + 3 * math.sin(a)), 0.4, PAINT, (0.88, 0.86, 0.78))
+    for k in range(16):                                                                  # the last of the Stairs
+        z, x = 120 - k * 6.5, -46 + k * 2.2
+        y = ground(x, z) + LIFT
+        obox(b, Frame(x, y - 1.0, z, 0.35), -5, 5, 0, 1.3, -2.5, 2.5, ROCKP, (0.46, 0.44, 0.42))
+    return b, (300, 300), 110
+
+
+def field_of_cormallen():
+    """RotK VI-4 'The Field of Cormallen': a wide green field among the woods of North Ithilien near the Anduin,
+    where the host of the West was gathered - pavilions in rows, the banners of Gondor, Rohan and Dol Amroth -
+    and on a green mound the high seats where the Ring-bearers were honoured. Original design."""
+    b = B(750)
+    rng = b.rng
+    E = 170.0
+
+    def raw(x, z):
+        mound = 9 * (1 - smooth(10, 26, math.hypot(x, z + 52)))
+        return 1.4 + 1.0 * fbm(x, z, 50, 3, 2.0) + mound
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        return GRASSP, mul((0.8, 0.9, 0.62), v)
+    field(b, -E, E, -E, E, 40, 40, ground, paint)
+    # pavilions in a horseshoe round the field, opening south (+Z) toward the river
+    TENTS = [(0.95, 0.94, 0.9), (0.95, 0.94, 0.9), (0.2, 0.22, 0.25), (0.3, 0.5, 0.3), (0.3, 0.4, 0.62)]
+    for ring_r in (88, 108):
+        for k in range(22):
+            a = math.pi * 0.15 + (math.pi * 1.7) * k / 21                             # from SE round by N to SW
+            x, z = ring_r * math.sin(a + math.pi), ring_r * math.cos(a + math.pi)
+            ridge_tent(b, x, ground(x, z) + LIFT, z, -a, 9, 12, 7, rng.choice(TENTS))
+    # the high seats on the mound
+    sy = ground(0, -52) + LIFT
+    for x, col in ((-9, (0.96, 0.95, 0.9)), (0, (0.9, 0.78, 0.3)), (9, (0.96, 0.95, 0.9))):
+        obox(b, Frame(x, sy, -56, 0), -3, 3, 0, 4, -2.5, 2.5, PAINT, col)
+        obox(b, Frame(x, sy, -56, 0), -3, 3, 4, 10, -2.5, -1.5, PAINT, col)
+    # the banners: Gondor (a white tree on black), Rohan (a white horse on green), Dol Amroth (a white ship on blue)
+    for x, cloth, sign in ((-34, (0.06, 0.06, 0.07), (0.95, 0.95, 0.92)), (0, (0.18, 0.42, 0.2), (0.96, 0.96, 0.94)),
+                           (34, (0.16, 0.26, 0.6), (0.97, 0.97, 0.98))):
+        y0 = ground(x, -30) + LIFT
+        beam(b, (x, y0, -30), (x, y0 + 46, -30), 0.7, PAINT, (0.4, 0.32, 0.22))
+        b.face([(x, y0 + 45, -30), (x + 22, y0 + 45, -30), (x + 22, y0 + 31, -30), (x, y0 + 31, -30)], PAINT, cloth, d=(0, 0, 1))
+        b.face([(x, y0 + 45, -30.05), (x + 22, y0 + 45, -30.05), (x + 22, y0 + 31, -30.05), (x, y0 + 31, -30.05)], PAINT, cloth,
+               d=(0, 0, -1))
+        b.face([(x + 8, y0 + 42, -29.8), (x + 14, y0 + 42, -29.8), (x + 14, y0 + 34, -29.8), (x + 8, y0 + 34, -29.8)], PAINT, sign,
+               d=(0, 0, 1))
+    # the woods round about; some culumalda, yellow-flowered
+    for _ in range(260):
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        if math.hypot(x, z) < 126:
+            continue
+        if rng.random() < 0.45:
+            continue
+        crown_c = (0.78, 0.72, 0.26) if rng.random() < 0.18 else rng.choice(GREENS)
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(15, 22), rng.uniform(5.5, 8), crown_c)
+    return b, (340, 340), 50
+
+
+def rhosgobel():
+    """FR II-2, II-3; The Hobbit ch. 7: Rhosgobel, the dwelling of Radagast the Brown near the western eaves of
+    Mirkwood. Little is told of it: an original, modest design - a low round house of timber and thatch with a
+    smaller store, in a garden ringed by a thorn hedge among great trees, birds on the roof."""
+    b = B(751)
+    rng = b.rng
+    E = 130.0
+
+    def raw(x, z):
+        return 1.4 + 1.2 * fbm(x, z, 40, 3, 2.0)
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        if math.hypot(x - 14, z + 18) < 12:
+            return PAINT, mul((0.42, 0.33, 0.22), v)                                   # the garden beds
+        return GRASSP, mul((0.74, 0.86, 0.56), v)
+    field(b, -E, E, -E, E, 32, 32, ground, paint)
+    y = ground(0, 0) + LIFT
+    cyl(b, 0, 0, 10, y - 1, y + 6.5, 12, TIMBER, (0.6, 0.45, 0.3), top=False)
+    cone(b, 0, 0, 13, y + 6.5, y + 17, 12, THATCH, (0.8, 0.68, 0.45))
+    obox(b, Frame(0, y, 10, 0), -1.6, 1.6, 0, 4.2, 0, 0.5, PAINT, (0.28, 0.2, 0.14))      # the door
+    cyl(b, -22, 8, 5, y - 1, y + 4, 10, TIMBER, (0.56, 0.42, 0.28), top=False)
+    cone(b, -22, 8, 6.6, y + 4, y + 10, 10, THATCH, (0.76, 0.64, 0.42))
+    for k in range(7):                                                                      # birds on the roofs
+        a = rng.uniform(0, math.tau)
+        ico(b, (6 * math.cos(a), y + 12 + rng.uniform(-2, 3), 6 * math.sin(a)), 0.9, PAINT, (0.22, 0.2, 0.2), squash=(1.4, 0.8, 0.8))
+    for k in range(40):                                                                     # the thorn hedge ring
+        a = math.tau * k / 40
+        if abs(math.sin(a / 2 - math.pi / 2)) < 0.06:
+            continue
+        r = 46 + rng.uniform(-2, 2)
+        x, z = r * math.sin(a), r * math.cos(a)
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(5, 7), rng.uniform(3, 4), (0.3, 0.42, 0.22))
+    for _ in range(200):
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        if math.hypot(x, z) < 60:
+            continue
+        if rng.random() < 0.4:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(18, 28), rng.uniform(6, 9), rng.choice(GREENS + CONIFER),
+             kind=rng.choice(["round", "round", "tall", "cone"]))
+    return b, (260, 260), 30
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -3593,6 +3790,19 @@ CATALOG = [
      "FR II-6 'Lothlorien': the Great Gates of Moria opening east on the Dimrill Dale; the Dimrill Stair beside a "
      "falling stream; the long oval Mirrormere with Durin's Stone, a broken column, at its head; the Silverlode "
      "running on east. Gate faces +Z. Original design."),
+    ("ford-of-bruinen", ford_of_bruinen, "elf", "landmark", "place/ford-of-bruinen",
+     "FR I-12 'Flight to the Ford': the Road down a steep bank to the stony Ford, the far bank steep; the flood "
+     "Elrond loosed, its plumed waves white horses with frothing manes charging downstream. River along +Z. Original design."),
+    ("shelobs-lair", shelobs_lair, None, "landmark", "place/shelobs-lair",
+     "TT IV-9 'Shelob's Lair': the dark tunnel mouth of Torech Ungol in a grey-black cliff at the head of the Stairs, "
+     "webs across it, bones on the ledge. Face +Z. Original design."),
+    ("field-of-cormallen", field_of_cormallen, "gondor", "landmark", "place/field-of-cormallen",
+     "RotK VI-4: the green field among the woods of North Ithilien, pavilions in rows, the banners of Gondor, Rohan "
+     "and Dol Amroth, the high seats on a green mound; yellow-flowered culumalda among the trees. Original design."),
+    ("rhosgobel", rhosgobel, None, "dwelling", "place/rhosgobel",
+     "FR II-2, II-3; Hobbit ch. 7: Radagast's dwelling near the western eaves of Mirkwood - a low round house of "
+     "timber and thatch, a store, a garden ringed by a thorn hedge, birds on the roofs. Little is told: a modest, "
+     "original design."),
 ]
 
 

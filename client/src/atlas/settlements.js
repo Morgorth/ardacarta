@@ -51,7 +51,8 @@ const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras"
   // the new pieces: the Cross-roads' roads along the map's axes; Henneth Annun's window and the towers look west;
   // bridges and fords span their rivers (the river along the model's Z, flowing as the map's does there)
   "place/cross-roads": 180, "place/henneth-annun": 270, "place/white-towers": 270, "place/east-gate": 90,
-  "place/fords-of-isen": 193, "place/last-bridge": 198, "place/brandywine-bridge": 182,   // their water side toward the map's lake and sea
+  "place/fords-of-isen": 193, "place/last-bridge": 198, "place/brandywine-bridge": 182,
+  "place/ford-of-bruinen": 230, "place/shelobs-lair": 270, "place/field-of-cormallen": 200, "place/rhosgobel": 270,   // their water side toward the map's lake and sea
   "place/elvenking-halls": 0 };   // the gates look north across the Forest River (Hobbit ch. 9)
 
 /**
