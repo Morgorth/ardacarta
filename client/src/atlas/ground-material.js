@@ -165,7 +165,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   };
 
   // ---- weights
-  const forestW = clamp(masks.r.mul(1.25), 0, 1);
+  const forestW = clamp(masks.r.mul(1.25), 0, 1).mul(unpad);      // (a pad's grass is open ground: no forest floor under it)
   const coniferW = float(1).sub(smoothstep(0.34, 0.45, paint.r));
   const farmW = clamp(masks.g.mul(1.1), 0, 1);
   const wetW = smoothstep(0.45, 0.85, masks.a);

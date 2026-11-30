@@ -748,5 +748,19 @@
   "height_m": 39.9,
   "tris": 922,
   "notes": "RotK V-1, V-3: a beacon of Gondor on its hill-top: a round dry-stone platform, a great crib of logs and brushwood ready to be kindled, the beacon-wardens' stone hut and its wood-stack. Original design."
+ },
+ {
+  "id": "barrow-downs",
+  "file": "barrow-downs.glb",
+  "culture": "numenorean",
+  "kind": "landmark",
+  "hero_for": "relief/barrow-downs",
+  "size_m": [
+   522,
+   522
+  ],
+  "height_m": 72.5,
+  "tris": 16970,
+  "notes": "FR I-7, I-8 'Fog on the Barrow-downs': green barrows on the crown of the downs, the greater ringed with standing stones; the great barrow's dark door of stone; a lone stone like a finger; two great stones like the pillars of a headless door. Original design."
  }
 ]

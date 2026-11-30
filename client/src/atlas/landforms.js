@@ -384,3 +384,47 @@ export function argonathGates({ x: cx, z: cz, sample, river, lakeAt = 4.4, wetAt
     },
   };
 }
+
+/**
+ * The Barrow-downs (FR I-7, I-8): green, treeless downs, rounded hill beyond hill, their tops crowned with
+ * barrows; in the midst a broad crown where the great barrow stands. Raised inside the data's outline of the
+ * downs (`ring`, [[x, z], ...]), fading out over its last few kilometres. (x, z): the crown.
+ */
+export function barrowDowns({ x: cx, z: cz, ring, sample }) {
+  const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
+  const inside = (x, z) => {
+    let c = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, zi] = ring[i], [xj, zj] = ring[j];
+      if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+    }
+    return c;
+  };
+  const edge = (x, z) => {                          // distance to the outline, km
+    let m = 1e9;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [ax, az] = ring[j], [bx, bz] = ring[i], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1e-9;
+      const t = Math.min(Math.max(((x - ax) * dx + (z - az) * dz) / L2, 0), 1);
+      m = Math.min(m, Math.hypot(x - ax - t * dx, z - az - t * dz));
+    }
+    return m;
+  };
+  const h0 = sample(cx, cz);
+  return {
+    box: [Math.min(...xs) - 1, Math.min(...zs) - 1, Math.max(...xs) + 1, Math.max(...zs) + 1],
+    fn(x, z, h) {
+      if (!inside(x, z)) return h;
+      const k = S(0, 5, edge(x, z));
+      // rounded downs: smooth swells, their tops broad and green
+      const n = fbm(x * 0.16, z * 0.16, 291) * 0.5 + 0.5;
+      const downs = 170 * Math.pow(S(0.25, 0.85, n), 1.4) + 40 * (fbm(x * 0.45, z * 0.45, 301) * 0.5 + 0.5);
+      let out = h + downs * k;
+      // the crown of the great barrow: a broad round hill-top, level for its barrows and stones
+      const d = Math.hypot(x - cx, z - cz);
+      const crownH = h0 + 230;
+      const crown = (1 - S(4.7, 8.5, d)) * k;
+      out = Math.max(out, out + (crownH - out) * crown);
+      return out;
+    },
+  };
+}

@@ -1,6 +1,7 @@
 // The map-scale model catalogues (free peoples, shadow) shared by the terrain, which
 // levels a pad under heroes that bring their own landform, and by the settlements.
-import { cirithGorgor, imladMorgul, amonLanc, amonSul, nanCurunir, imladris, spiderCleft, redhorn, beaconHill, argonathGates } from "./landforms.js";
+import { cirithGorgor, imladMorgul, amonLanc, amonSul, nanCurunir, imladris, spiderCleft, redhorn, beaconHill, argonathGates,
+  barrowDowns } from "./landforms.js";
 
 export const SCALE = 0.012;        // scene units (km) per metre: town kits, ~12x life size
 export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
@@ -226,10 +227,16 @@ export function snapToRivers(meta, catalog) {
 // Named lands (meta.areas) that lie between the Shadow's pieces and take their ashen ground, treeless:
 // Udûn, the dale behind the Black Gate, full of pits and forges (RotK VI-2, VI-3). [rIn, rOut] km.
 const AREA_BLIGHT = { "relief/udun": [13, 24] };
+// ...and grass, treeless: the crown of the Barrow-downs (FR I-8), which the map's forest cover overruns.
+const AREA_GRASS = { "relief/barrow-downs": [7, 11] };
 
-/** Landforms of places with no piece of their own: Caradhras the Redhorn (FR II-3); the beacon-hills (RotK V-1). */
+/** Landforms of places with no piece of their own: Caradhras the Redhorn (FR II-3); the beacon-hills (RotK V-1);
+ * the Barrow-downs (FR I-8). */
 export function placeLandforms(places, areas = []) {
   const out = [];
+  const bd = areas.find((a) => a.id === "relief/barrow-downs");
+  if (bd && bd.ring) out.push({ id: bd.id, x: bd.x, z: bd.z, R: 15, rIn: 0, rOut: 0, level: false, ground: null,
+    shape: (sample) => barrowDowns({ x: bd.x, z: bd.z, ring: bd.ring, sample }) });
   areas.filter((a) => BEACONS.includes(a.id)).forEach((a, k) => out.push({ id: a.id, x: a.x, z: a.z, R: 3.6, rIn: 0, rOut: 0,
     level: false, ground: null, shape: (sample) => beaconHill({ x: a.x, z: a.z, sample, seed: k }) }));
   const car = places.find((p) => p.id === "place/caradhras");
@@ -257,9 +264,9 @@ export const BEACONS = ["relief/amon-din", "relief/eilenach", "relief/nardol", "
   "relief/calenhad", "relief/halifirien"];
 /** Ashen, treeless ground over the named lands of AREA_BLIGHT (ground-only pads, and clearings for the woods). */
 export function areaGround(areas = []) {
-  return areas.filter((a) => AREA_BLIGHT[a.id]).map((a) => {
-    const [rIn, rOut] = AREA_BLIGHT[a.id];
-    return { id: a.id, x: a.x, z: a.z, R: rIn, rIn, rOut, sink: 0, front: null, ground: "blight", level: false };
+  return areas.filter((a) => AREA_BLIGHT[a.id] || AREA_GRASS[a.id]).map((a) => {
+    const [rIn, rOut] = AREA_BLIGHT[a.id] || AREA_GRASS[a.id];
+    return { id: a.id, x: a.x, z: a.z, R: rIn, rIn, rOut, sink: 0, front: null, ground: AREA_BLIGHT[a.id] ? "blight" : "grass", level: false };
   });
 }
 

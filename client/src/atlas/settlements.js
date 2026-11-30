@@ -16,7 +16,7 @@ const NO_MODEL = new Set(["place/erebor", "place/moria"]);
 // the front terrace meets the falling ground instead of overhanging it.
 // Pieces that are mostly landform (a hill, a cliff, a cave mouth): from afar they grow less
 // and are never stretched upward, or they turn into mushrooms. Towers and cities grow freely.
-const LANDFORM = new Set(["relief/amon-din", "relief/eilenach", "relief/nardol", "relief/erelas", "relief/min-rimmon",
+const LANDFORM = new Set(["relief/barrow-downs", "relief/amon-din", "relief/eilenach", "relief/nardol", "relief/erelas", "relief/min-rimmon",
   "relief/calenhad", "relief/halifirien", "place/bree", "place/weathertop", "place/hobbiton", "place/carrock", "place/ravenhill",
   "place/erech", "place/stone-trolls", "place/front-porch", "place/front-gate", "place/elvenking-halls",
   "place/dunharrow", "place/rauros", "place/fornost", "place/helms-deep", "place/amon-hen", "place/caras-galadhon"]);

@@ -4407,6 +4407,64 @@ def beacon():
     return b, (74 * K, 74 * K), 30 * K
 
 
+def barrow_downs():
+    """FR I-7, I-8 'Fog on the Barrow-downs': on the crown of the downs (the downs themselves are the atlas's
+    landform), green barrows, the greater ones ringed with standing stones; the great barrow with a dark door of
+    stone in its side, where the wight lay; a single stone standing tall like a pointing finger; and on the way
+    north two great stones leaning like the pillars of a headless door. Drawn ~1.6x. Original design."""
+    b = B(781)
+    rng = b.rng
+    K = 1.6
+    E = 175.0 * K
+    MOUNDS = [(0, 0, 40, 20, 16), (-92, 58, 20, 10, 0), (86, -50, 24, 12, 10), (-62, -92, 17, 8, 0),
+              (104, 84, 18, 9, 0), (-118, -14, 15, 7, 0), (30, 118, 14, 6, 0)]     # x, z, radius, height, ring stones
+
+    def raw(x, z):
+        y = 1.0 + 1.5 * fbm(x, z, 60, 3, 2.0)
+        for (mx, mz, r, h, _) in MOUNDS:
+            d = math.hypot(x - mx * K, z - mz * K) / (r * K)
+            if d < 1.15:
+                y += h * K * max(0.0, 1 - d * d) ** 0.6 + 1.2 * K * (1 - smooth(0.9, 1.15, d))
+        return y
+    ground = faded(raw, -E, E, -E, E, 40 * K)
+
+    def paint(x, z, y, n):
+        v = 0.88 + 0.14 * fbm(x, z, 30, 3, 5.0)
+        return GRASSP, mul((0.8, 0.9, 0.64), v * (0.92 if n.y < 0.9 else 1.0))
+    field(b, -E, E, -E, E, 88, 88, ground, paint)
+    GREY = (0.6, 0.6, 0.57)
+
+    def stone(x, z, h, w, lean=0.0, col=GREY):
+        y = ground(x, z) - 2.0
+        ico(b, (x, y + h / 2, z), w, STONE, mul(col, rng.uniform(0.85, 1.05)), squash=(0.55, h / w / 1.6, 0.42))
+    # rings of standing stones about the greater barrows
+    for (mx, mz, r, h, nring) in MOUNDS:
+        for k in range(nring):
+            a = math.tau * k / nring + rng.uniform(-0.08, 0.08)
+            rr = r * K * 1.12
+            stone(mx * K + rr * math.cos(a), mz * K + rr * math.sin(a), rng.uniform(13, 19) * K, rng.uniform(3.6, 5.0) * K)
+    # the great barrow's door: two upright slabs, a lintel, the dark way in (facing south, +Z)
+    dz = 40 * K * 0.82
+    gy = ground(0, dz) - 1
+    f = Frame(0, gy, dz, 0)
+    for u in (-5.2 * K, 5.2 * K):
+        obox(b, f, u - 1.4 * K, u + 1.4 * K, -2, 11 * K, -1.5 * K, 1.5 * K, STONE, mul(GREY, 0.95))
+    obox(b, f, -7 * K, 7 * K, 11 * K, 13.4 * K, -1.8 * K, 1.8 * K, STONE, mul(GREY, 1.02))
+    obox(b, f, -3.8 * K, 3.8 * K, -1, 10.6 * K, -1.0 * K, 0.6 * K, PAINT, (0.04, 0.04, 0.05), top=False)
+    # the single standing stone like a finger, on its own knoll
+    stone(104 * K, 84 * K - 4, 34 * K, 5.5 * K)
+    # two great stones like the pillars of a headless door, on the way north (-Z)
+    for u in (-7, 7):
+        stone(-24 * K + u * 1.6 * K, -150 * K, 28 * K, 5.6 * K)
+    # a few fallen and lesser stones about the crown
+    for _ in range(10):
+        x, z = rng.uniform(-150, 150) * K, rng.uniform(-150, 150) * K
+        if any(math.hypot(x - mx * K, z - mz * K) < r * K * 1.4 for (mx, mz, r, _, _) in MOUNDS):
+            continue
+        stone(x, z, rng.uniform(5, 9) * K, rng.uniform(2.6, 3.8) * K)
+    return b, (2 * E, 2 * E), 60 * K
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -4602,6 +4660,10 @@ CATALOG = [
                                               "relief/min-rimmon", "relief/calenhad", "relief/halifirien"],
      "RotK V-1, V-3: a beacon of Gondor on its hill-top: a round dry-stone platform, a great crib of logs and "
      "brushwood ready to be kindled, the beacon-wardens' stone hut and its wood-stack. Original design."),
+    ("barrow-downs", barrow_downs, "numenorean", "landmark", "relief/barrow-downs",
+     "FR I-7, I-8 'Fog on the Barrow-downs': green barrows on the crown of the downs, the greater ringed with "
+     "standing stones; the great barrow's dark door of stone; a lone stone like a finger; two great stones like the "
+     "pillars of a headless door. Original design."),
 ]
 
 
