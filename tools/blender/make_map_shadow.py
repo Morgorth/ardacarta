@@ -1376,34 +1376,36 @@ def argonath(M):
 
 
 def weathertop(M):
+    """FR I-11 'A Knife in the Dark': on the flattened top of Weathertop (the hill itself is the atlas's landform,
+    landforms.js amonSul: its summit is y = 0), a wide ring of ancient stonework, crumbling or covered with
+    age-long grass; in the middle a cairn of broken stones, and on the topmost stone the marks Gandalf left;
+    the path winding up from the dell on the hill's western side. Original design."""
     b = A.Builder(213)
     rng = random.Random(213)
-
-    # FR I-11: the southern end of the Weather Hills, a little higher than the rest, its top a
-    # flattened crown. Not a cone: spurs and gullies down its flanks, and a high shoulder running
-    # north (-Z) toward the rest of the hills. Fine rings, so the flat-shaded faces don't step.
-    def hill(r, a):
-        x, z = r * math.cos(a), r * math.sin(a)
-        n = 14 * nz(x, z, 0.008, 71.0) + 5 * nz(x, z, 0.03, 72.0) + 7 * nz(x, z, 0.06, 73.0)
-        if r < 70:
-            return 300 + n * 0.2
-        north = max(0.0, -math.sin(a)) ** 2                       # the shoulder toward the Weather Hills
-        spurs = 1 + 0.10 * math.sin(5 * a + 1.3) + 0.06 * math.sin(9 * a + 0.4) + 0.04 * math.sin(14 * a + 2.0)
-        prof = 1 - smooth(70, 610, r) ** (0.85 - 0.45 * north)
-        flank = 300 * prof * (spurs if r > 110 else 1 + (spurs - 1) * smooth(70, 110, r))
-        return max(0.0, flank + n * (1 - smooth(500, 610, r)))
-    radii = [0, 20, 40, 55, 70] + list(range(90, 611, 20))
-    polar_field(b, 0, 0, radii, 112, hill,
-                lambda c, n: "mountain_rock" if n.y < 0.72 else "grass_heath", shade_fn=lambda c, n: 0.55 + 0.45 * n.y,
-                centre_h=300)
-    A.ring_wall(b, ngon(0, 0, 50, 22, 0.1), 7, 294, lambda s, x, z: 296 + max(1.5, 12 * abs(math.sin(s * 17)) + rng.uniform(-2, 3)),
+    # the ring: the old watch-tower's walls, broken to low courses and stumps, a gap toward the path
+    A.ring_wall(b, ngon(0, 0, 52, 26, 0.1, jitter=0.03, rng=rng), 7, -6,
+                lambda s_, x, z: (0.6 if -0.5 < math.atan2(z, x) < 0.0 else
+                                  2 + max(0.0, 11 * abs(math.sin(s_ * 17)) + rng.uniform(-3, 4))),
                 "ruin_stone", seg=6)
-    b.rubble(10, 8, 44, 12, 299, "ruin_stone", (2, 5), 0.8)
-    for k in range(6):
+    for k in range(7):                                                     # stumps of its towers
+        a = TAU * k / 7 + 0.3
+        tower(b, 52 * math.cos(a), 52 * math.sin(a), rng.uniform(5, 7), -6, rng.uniform(6, 17), "ruin_stone", n=7,
+              taper=0.9, shade=rng.uniform(0.75, 0.9))
+    # the cairn of broken stones in the middle, the topmost flat stone with Gandalf's marks
+    for k in range(14):
         a = rng.uniform(0, TAU)
-        obox(b, (58 * math.cos(a), 298, 58 * math.sin(a)), (rng.uniform(4, 8), 3, rng.uniform(3, 5)), "ruin_stone",
+        r = rng.uniform(0, 7)
+        obox(b, (r * math.cos(a), 1.2 + rng.uniform(0, 3.5), r * math.sin(a)),
+             (rng.uniform(3, 6), rng.uniform(2, 3.5), rng.uniform(3, 5)), "ruin_stone", rng.uniform(0.6, 0.85),
+             yaw=rng.uniform(0, 3), pitch=rng.uniform(-0.3, 0.3))
+    obox(b, (0, 6.6, 0), (6, 1.6, 5), "ruin_stone", 0.95, yaw=0.4)
+    b.rubble(8, 6, 46, 18, 0, "ruin_stone", (2, 5), 0.75)
+    for k in range(8):                                                     # fallen blocks down the crown's edge
+        a = rng.uniform(0, TAU)
+        r = rng.uniform(60, 78)
+        obox(b, (r * math.cos(a), 0.5, r * math.sin(a)), (rng.uniform(4, 8), 3, rng.uniform(3, 5)), "ruin_stone",
              0.75, yaw=a, pitch=rng.uniform(-0.3, 0.3))
-    return b, [1220, 1220], 314
+    return b, [170, 170], 24
 
 
 def osgiliath(M):
@@ -2567,7 +2569,8 @@ CAT = [
      "FR II-9 'The Great River': two colossal stone kings on pinnacles either side of the Anduin, helmed, left hand "
      "raised palm outward, an axe in the right. Stylised original figures facing upstream (+Z), ~90 m tall."),
     ("weathertop", weathertop, "numenorean", "ruin", "place/weathertop", None,
-     "FR I-11 'A Knife in the Dark': a bald hill crowned by a ring of broken stone, the remains of Amon Sûl."),
+     "FR I-11 'A Knife in the Dark': the ring of ancient stonework on Weathertop's flattened top, crumbling, a cairn "
+     "of broken stones in the middle (the hill itself is the atlas's landform). Original design."),
     ("osgiliath", osgiliath, "numenorean", "ruin", "place/osgiliath-ruins", ["place/osgiliath"],
      "RotK V-4 'The Siege of Gondor' and Appendix A: the ruined city on both banks of the Anduin, its great bridge "
      "broken, domes and towers fallen."),

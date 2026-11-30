@@ -1,6 +1,6 @@
 // The map-scale model catalogues (free peoples, shadow) shared by the terrain, which
 // levels a pad under heroes that bring their own landform, and by the settlements.
-import { cirithGorgor, imladMorgul, amonLanc } from "./landforms.js";
+import { cirithGorgor, imladMorgul, amonLanc, amonSul } from "./landforms.js";
 
 export const SCALE = 0.012;        // scene units (km) per metre: town kits, ~12x life size
 export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
@@ -100,7 +100,7 @@ export function riverCuts(places, catalog) {
 
 // Ground laid under a pad (default: the land as it is).
 const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "place/bree", "place/caras-galadhon",
-  "place/beorns-hall", "place/weathertop", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",
+  "place/beorns-hall", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",
   "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/carrock",
   "place/grey-havens", "place/white-towers", "place/cross-roads", "place/field-of-cormallen", "place/rhosgobel", "place/greenfields",
   "place/brandy-hall", "place/crickhollow", "place/bywater"]);
@@ -110,7 +110,8 @@ const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "
 const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur", "place/cirith-ungol", "place/shelobs-lair", "place/dead-marshes", "place/isenmouthe",
   "place/morannon"]);   // the Desolation before the Morannon (TT IV-2)
 // Pads that only lay their ground, leaving the land's shape as it is (a high pass, a mountainside).
-const GROUND_ONLY = new Set(["place/cirith-ungol", "place/shelobs-lair", "place/morannon", "place/minas-morgul", "place/dol-guldur"]);   // (the Morannon's pass, the Morgul Vale and Amon Lanc are landforms of their own)
+const GROUND_ONLY = new Set(["place/cirith-ungol", "place/shelobs-lair", "place/morannon", "place/minas-morgul", "place/dol-guldur",
+  "place/weathertop"]);   // (the Morannon's pass, the Morgul Vale, Amon Lanc and Weathertop are landforms of their own)
 
 const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delving", "ruin", "dwelling", "tower", "landmark"]);
 
@@ -157,7 +158,8 @@ export const MORGUL_FACING = 287;      // down its vale toward the Cross-roads (
 // Landforms a piece needs and the map's terrain lacks (landforms.js): shaped when the atlas loads.
 const LANDFORM = { "place/morannon": (pl, sample) => cirithGorgor({ x: pl.x, z: pl.z, bearing: MORANNON_FACING, sample }),
   "place/minas-morgul": (pl, sample) => imladMorgul({ x: pl.x, z: pl.z, bearing: MORGUL_FACING, sample }),
-  "place/dol-guldur": (pl, sample) => amonLanc({ x: pl.x, z: pl.z, sample }) };
+  "place/dol-guldur": (pl, sample) => amonLanc({ x: pl.x, z: pl.z, sample }),
+  "place/weathertop": (pl, sample) => amonSul({ x: pl.x, z: pl.z, sample }) };
 // Roads that end at a piece's centre but should stop short of it, at its foot (km before, along its facing): the
 // Morgul Road comes up the vale floor to the white bridge, below the city's rocky seat.
 const ROAD_STOP = { "place/minas-morgul": { road: "route/morgul-road", km: 7.4, bearing: MORGUL_FACING } };

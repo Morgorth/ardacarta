@@ -230,12 +230,12 @@
   "kind": "ruin",
   "hero_for": "place/weathertop",
   "size_m": [
-   1220,
-   1220
+   170,
+   170
   ],
-  "height_m": 314,
-  "tris": 7618,
-  "notes": "FR I-11 'A Knife in the Dark': a bald hill crowned by a ring of broken stone, the remains of Amon Sûl."
+  "height_m": 24,
+  "tris": 1035,
+  "notes": "FR I-11 'A Knife in the Dark': the ring of ancient stonework on Weathertop's flattened top, crumbling, a cairn of broken stones in the middle (the hill itself is the atlas's landform). Original design."
  },
  {
   "id": "osgiliath",
