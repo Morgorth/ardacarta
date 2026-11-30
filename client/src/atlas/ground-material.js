@@ -243,6 +243,36 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   })();
   const lush = float(1).sub(steppeW).mul(float(1).sub(barrenW)).mul(float(1).sub(burntW)).mul(float(1).sub(smoothstep(0.4, 0.8, dryW)));
   albedo = mix(albedo, color(0x2c4424), copse.mul(grassMid).mul(lush).mul(0.7));   // no copses in dry or barren land
+
+  // ---- Open country from afar: a patchwork of grasses, not one flat green. Broad patches
+  // (tens of km, domain-warped so their edges wander) of lush green, olive, dry gold and sage,
+  // as open land looks from high up; then a painted grain of short strokes a few pixels long
+  // at any zoom, turning with the land. Multiplied in, so each region keeps its painted hue.
+  const openFar = grassMid.mul(smoothstep(120, 600, camD)).mul(float(1).sub(wetW));
+  const patch = Fn(() => {
+    const v = vec3(1).toVar();
+    If(openFar.greaterThan(0.01), () => {
+      const wq = p.add(vec2(mx_fractal_noise_float(p.mul(0.006), 2, 2, 0.5), mx_fractal_noise_float(p.mul(0.006).add(9.1), 2, 2, 0.5)).mul(32));
+      const n1 = mx_fractal_noise_float(wq.mul(0.011), 3, 2, 0.5).mul(0.5).add(0.5);     // ~90 km
+      const n2 = mx_fractal_noise_float(wq.mul(0.04), 2, 2, 0.5).mul(0.5).add(0.5);      // ~25 km
+      let pal = mix(color(0x5a8a30), color(0x86904a), smoothstep(0.3, 0.7, n1));          // lush .. olive
+      pal = mix(pal, color(0xb0a457), smoothstep(0.56, 0.86, n2).mul(smoothstep(0.35, 0.65, n1).mul(0.6).add(0.4)));   // dry gold
+      pal = mix(pal, color(0x6c8c62), smoothstep(0.62, 0.82, float(1).sub(n2)).mul(0.55));                              // sage
+      // Grain: strokes ~3x1 px at any zoom (two sizes cross-fade per doubling of distance).
+      const lv = log2(camD.mul(0.0035).div(0.4)).max(0);
+      const l0 = floor(lv), t = fract(lv);
+      // (two fixed stroke directions, blended across the land: a turning direction would swirl)
+      const ra = vec2(p.x.mul(0.906).sub(p.y.mul(0.423)), p.x.mul(0.423).add(p.y.mul(0.906)));
+      const rb = vec2(p.x.mul(0.819).add(p.y.mul(0.574)), p.x.mul(-0.574).add(p.y.mul(0.819)));
+      const dirW = smoothstep(0.35, 0.65, n2);
+      const stroke = (sz) => mix(mx_noise_float(ra.div(vec2(sz.mul(3.2), sz))), mx_noise_float(rb.div(vec2(sz.mul(3.2), sz)).add(5.3)), dirW);
+      const s0 = exp2(l0).mul(0.4);
+      const grain = mix(stroke(s0), stroke(s0.mul(2)), t);
+      v.assign(pal.div(color(0x7a8d45)).mul(grain.mul(0.09).add(1)));
+    });
+    return v;
+  })();
+  albedo = albedo.mul(mix(vec3(1), patch, openFar.mul(0.85)));
   // The golden wood: mallorn canopy over Lothlórien (the forest draws its trees gold there too).
   const lorienW = float(1).sub(smoothstep(42, 58, p.sub(groundUniforms.lorien).length())).mul(forestW);
   albedo = mix(albedo, mix(color(0x8a6a14), color(0xb88a24), nM), lorienW.mul(0.75));

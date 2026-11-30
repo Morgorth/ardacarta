@@ -194,6 +194,25 @@ export async function buildForest(atlas, clear = []) {
       col: [t[0] * v, t[1] * v, t[2] * v], r: hash2(gx, gz, 41) * (great ? 0.4 : 1) });
   }
   giant.sort((a, b) => a.r - b.r);
+
+  // Copses and lone trees across open country (from afar the plains get small woods that break
+  // up the green), gathered in loose clusters; none on dry, barren or wet land.
+  const SCATTER = 5;                                                // km grid
+  const scatter = [];
+  const OPEN = new Set(["grassland", "farmland", "heath", "mediterranean", "woodland"]);
+  for (let x = -atlas.sizeX / 2 + SCATTER / 2; x < atlas.sizeX / 2; x += SCATTER) {
+    for (let z = -atlas.sizeZ / 2 + SCATTER / 2; z < atlas.sizeZ / 2; z += SCATTER) {
+      const gx = Math.round(x / SCATTER), gz = Math.round(z / SCATTER);
+      const px = x + (hash2(gx, gz, 51) - 0.5) * SCATTER * 0.9, pz = z + (hash2(gx, gz, 52) - 0.5) * SCATTER * 0.9;
+      if (!OPEN.has(names[atlas.biomeAt(px, pz)])) continue;
+      const clump = 0.5 + 0.5 * Math.sin(px * 0.021 + Math.sin(pz * 0.017) * 2.1) * Math.sin(pz * 0.019 + Math.cos(px * 0.013) * 1.7);
+      if (hash2(gx, gz, 53) > 0.008 + 0.34 * clump ** 5) continue;            // groves here and there, open grass between
+      const v = 0.8 + hash2(gx, gz, 54) * 0.35;
+      scatter.push({ x: px, y: atlas.heightAt(px, pz), z: pz, rot: hash2(gx, gz, 55) * 6.283, sc: 0.55 + hash2(gx, gz, 56) * 0.35,
+        kind: hash2(gx, gz, 58) < 0.25 ? "conifer" : "broad", col: [v, v * 1.02, v * 0.9], r: hash2(gx, gz, 57) });
+    }
+  }
+  scatter.sort((a, b) => a.r - b.r);
   const sphere = new THREE.Sphere();
   function updateGiant(viewDist) {
     const S = Math.max(2.1, viewDist / 80);                       // km between trees on screen
@@ -207,6 +226,24 @@ export async function buildForest(atlas, clear = []) {
       q.setFromAxisAngle(up, g.rot);
       const fk = far[farKind(g.id)];
       if (fk.n >= FAR_CAP) continue;
+      s.setScalar(SCALE * TREE_M * g.sc * k);
+      m4.compose(p, q, s);
+      fk.im.setMatrixAt(fk.n, m4);
+      fk.im.instanceColor.setXYZ(fk.n, g.col[0], g.col[1], g.col[2]);
+      fk.n++;
+    }
+  }
+  function updateScatter(viewDist) {
+    const S = Math.max(2.1, viewDist / 80), k = S / 1.15;
+    const keep = Math.min(1, (SCATTER / S) ** 2);
+    for (const g of scatter) {
+      if (g.r > keep) break;
+      p.set(g.x, g.y - 0.05, g.z);
+      if (!frustum.intersectsSphere(sphere.set(p, 3 * k))) continue;
+      if (clear.some((c) => (g.x - c.x) ** 2 + (g.z - c.z) ** 2 < (c.r + 1.2 * k) ** 2)) continue;
+      const fk = far[g.kind];
+      if (fk.n >= FAR_CAP) continue;
+      q.setFromAxisAngle(up, g.rot);
       s.setScalar(SCALE * TREE_M * g.sc * k);
       m4.compose(p, q, s);
       fk.im.setMatrixAt(fk.n, m4);
@@ -243,7 +280,7 @@ export async function buildForest(atlas, clear = []) {
     camPos.copy(camera.position);
     for (const k in models) models[k].n = 0;
     for (const k in far) far[k].n = 0;
-    if (isGiant) { updateGiant(viewDist); upload(); uploadFar(); return; }
+    if (isGiant) { updateGiant(viewDist); updateScatter(viewDist); upload(); uploadFar(); return; }
     const cx = camera.position.x, cz = camera.position.z, cy = camera.position.y;
     const R = LEVELS[LEVELS.length - 1].range;
     const list = [];
