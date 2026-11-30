@@ -110,7 +110,7 @@ const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "
 
 // Ground drained and darkened under a pad: Morgul Vale, where the flowers were pale and the air
 // stank (TT IV-8); the hill of Dol Guldur.
-const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur", "place/cirith-ungol", "place/shelobs-lair", "place/dead-marshes", "place/isenmouthe",
+const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur", "place/cirith-ungol", "place/shelobs-lair", "place/isenmouthe",
   "place/morannon"]);   // the Desolation before the Morannon (TT IV-2)
 // Pads that only lay their ground, leaving the land's shape as it is (a high pass, a mountainside).
 const GROUND_ONLY = new Set(["place/morannon", "place/minas-morgul", "place/dol-guldur",

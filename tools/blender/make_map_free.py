@@ -3935,7 +3935,7 @@ def dead_marshes():
     b = B(756)
     rng = b.rng
     E = 170.0
-    POOL = (0.06, 0.075, 0.07)
+    POOL = (0.085, 0.11, 0.085)                   # (murky, half-strangled water: dark olive, not the rivers' blue)
 
     def raw(x, z):
         return 1.3 + 0.8 * fbm(x, z, 30, 3, 2.0)
@@ -3965,7 +3965,7 @@ def dead_marshes():
         y = ground(x, z) + LIFT
         h = rng.uniform(3, 7)
         beam(b, (x, y, z), (x + rng.uniform(-0.8, 0.8), y + h, z + rng.uniform(-0.8, 0.8)), 0.35, PAINT,
-             rng.choice([(0.3, 0.25, 0.15), (0.26, 0.27, 0.16), (0.34, 0.3, 0.18)]))
+             rng.choice([(0.16, 0.13, 0.07), (0.13, 0.14, 0.07), (0.19, 0.16, 0.08)]))
     for px, pz, pr in pools:                                                       # the candles of the dead
         for _ in range(rng.randint(1, 3)):
             a, rr = rng.uniform(0, math.tau), rng.uniform(0, pr * 0.7)
