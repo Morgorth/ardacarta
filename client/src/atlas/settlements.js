@@ -129,7 +129,7 @@ function edgeFaded(src, box, hero = null) {
     // the lowest band of ground goes whatever its slope, so the foot ends along a smooth contour instead)
     const lowCut = Math.min((LAWN_Y[id] ?? 12.0) * 0.4, 3.5);
     const lawn = flatOrSkirt.max(uniform(GROUND_ALL.has(id) ? 1 : 0)).mul(float(1).sub(step(uniform(LAWN_Y[id] ?? 12.0), g.y)))
-      .max(float(1).sub(smoothstep(lowCut, lowCut + 2.0, g.y))).mul(groundMat);
+      .max(float(1).sub(smoothstep(lowCut, lowCut + 2.0, g.y)).mul(step(0.12, ny))).mul(groundMat);   // (ground however steep, not upright walls)
     // Pieces kept only near their centre; Rauros's low shore in the map's lake and its gorge below the falls.
     const outside = step(uniform(CORE_ONLY[id] ?? 1e6), g.xz.length());
     const lakeCut = mapWater.mul(float(1).sub(step(LAKE_CUT_Y, g.y))).add(step(LAKE_CUT_BELOW_Z, g.z)).min(1)
