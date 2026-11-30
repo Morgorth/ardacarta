@@ -473,6 +473,8 @@ function stepZoom(dt) {
 // ------------------------------------------------------------ place panel
 // Where a click on a place takes the camera: close enough to see its miniature.
 const FRAME_AT = { "place/erebor": "place/front-gate", "place/moria": "place/west-gate" };
+// Pieces framed closer than their plate's size would have it: the Back Door's little bay on the Mountain's flank.
+const FRAME_DIST = { "place/back-door": 8 };
 function closeUp(pl, piece = false) {
   // (a journey stopping in a forest with a piece of its own, Mirkwood's spiders, closes in on the piece)
   if (["realm", "range", "forest", "water"].includes(pl.type) && !(piece && heroCatalog.heroFor[pl.id])) {
@@ -482,7 +484,7 @@ function closeUp(pl, piece = false) {
   const hero = heroCatalog.heroFor[at.id];
   const R = hero ? Math.max(...(heroCatalog.byId[hero].size_m || [400, 400])) / 2 * 0.018 : 3;
   const f = facingOf(at.id);
-  return { pl: at, dist: THREE.MathUtils.clamp(R * 3.6, 16, 75) * (FRAME_AT[pl.id] ? 1.8 : 1),
+  return { pl: at, dist: FRAME_DIST[at.id] ?? THREE.MathUtils.clamp(R * 3.6, 16, 75) * (FRAME_AT[pl.id] ? 1.8 : 1),
     heading: f === null ? null : Math.PI - THREE.MathUtils.degToRad(f) };
 }
 async function openPlace(pl) {

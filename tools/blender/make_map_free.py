@@ -3996,11 +3996,10 @@ def back_door():
     BAY_Z = -34.0
 
     def raw(x, z):
-        # a scarp cut into the Mountain's flank, its top rising on into the slope (the map's flank, higher
-        # still, takes over behind); its ends taper into the flank instead of standing as walls
-        cliff = 32 * smooth(-4, -26, z) + 0.3 * max(0.0, -z - 26) + 7 * fbm(x, z, 30, 3, 2.0) * smooth(-10, -40, z)
-        cliff *= 1 - smooth(26 + 0.3 * max(0.0, -z - 30), 80 + 0.3 * max(0.0, -z - 30), abs(x))
-        y = 2 + cliff
+        # (only the bay's floor and a short scarp about it: the Mountain's own flank, the atlas's land, is the cliff
+        # above; a scarp of the piece's own stood out on the flank as a lump)
+        cliff = 16 * smooth(-4, -22, z) * (1 - smooth(30, 46, abs(x))) * (1 - smooth(-50, -64, z))
+        y = 2 + cliff + 3 * fbm(x, z, 30, 3, 2.0) * smooth(-8, -30, z) * (1 - smooth(-50, -64, z))
         if abs(x) < 24 and BAY_Z < z < -4:                                          # the little bay, cut into the cliff
             y = 2 + 1.5 * fbm(x, z, 12, 2, 3.0)
         return y

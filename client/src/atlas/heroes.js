@@ -73,7 +73,7 @@ const PAD_SHAPE = {
   "place/iron-hills": [0.9, 2.2, 0.45],     // the hall set into the hills' southern face
   "place/east-gate": [0.9, 2.6, 0.42],     // the Dimrill Dale, cut east into the mountains' flank (FR II-6)
   "place/west-gate": [0.8, 2.2, 0.5],      // a level shelf before the Doors for the dammed Sirannon's pool (FR II-4)
-  "place/back-door": [0.7, 1.9, 0.45],     // a little bay on the Mountain's west side (Hobbit ch. 11)
+  "place/back-door": [0.35, 0.7, 0.6],     // a little bay on the Mountain's west side, a ledge before it (Hobbit ch. 11)
   "place/isenmouthe": [0.9, 2.4, 0.4],      // the way through the pass, levelled between the map's ranges
   // Ravenhill, the steep end of the Mountain's southern spur (Hobbit ch. 11): a small summit levelled for the
   // look-out, the peak falling away steeply round it (a full pad swelled it into a dome)
