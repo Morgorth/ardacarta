@@ -1,4 +1,5 @@
 // Floating place labels (DOM) and the place panel with Tolkien Gateway text.
+import { canSpeak, speak, stopSpeaking } from "./speech.js";
 import * as THREE from "three/webgpu";
 
 const TG = "https://tolkiengateway.net";
@@ -47,7 +48,7 @@ export async function showPlace(pl) {
   const tg = pl.links?.tolkien_gateway;
   const others = (pl.names || []).filter((n) => n !== pl.label);
   body.innerHTML = `
-    <h2>${esc(pl.label)}</h2>
+    <h2>${esc(pl.label)}${canSpeak ? ` <button class="say" title="Read aloud" aria-label="Read aloud">🔈</button>` : ""}</h2>
     ${others.length ? `<p class="aka">also called ${others.map(esc).join(", ")}</p>` : ""}
     <div class="wiki"><p><em>Asking Tolkien Gateway…</em></p></div>
     ${tg ? `<p><a class="more" href="${TG}/wiki/${encodeURIComponent(tg.replace(/ /g, "_"))}" target="_blank" rel="noopener">Read more on Tolkien Gateway →</a></p>
@@ -55,7 +56,17 @@ export async function showPlace(pl) {
       <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY-SA 4.0</a>.</p>` : ""}
     <p class="small">Sources: ${(pl.sources || []).map(esc).join(" · ")}${pl.confidence?.geometry === "sketch" ? " · position is a sketch" : ""}</p>`;
   panel.hidden = false;
-  document.getElementById("panel-close").onclick = () => (panel.hidden = true);
+  document.getElementById("panel-close").onclick = () => { panel.hidden = true; stopSpeaking(); };
+  stopSpeaking();
+  const sayBtn = body.querySelector("button.say");
+  if (sayBtn) {
+    sayBtn.onclick = () => {
+      if (sayBtn.getAttribute("aria-pressed") === "true") { stopSpeaking(); sayBtn.setAttribute("aria-pressed", "false"); return; }
+      const text = [pl.label, ...[...body.querySelectorAll(".wiki p")].slice(0, 2).map((p) => p.textContent)].join(". ");
+      sayBtn.setAttribute("aria-pressed", "true");
+      speak(text, () => sayBtn.setAttribute("aria-pressed", "false"));
+    };
+  }
   if (!tg) { body.querySelector(".wiki").innerHTML = "<p>No description yet.</p>"; return; }
   try {
     const paras = (await intro(tg)).split(/\n+/).filter(Boolean).slice(0, 4);

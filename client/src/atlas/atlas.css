@@ -71,6 +71,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
 .panel-close { float: right; border: 0; background: transparent; font-size: 26px; cursor: pointer; color: var(--ink); }
 .panel h2 { margin: 0; font-family: Cinzel, serif; font-size: 28px; color: var(--red); letter-spacing: 1px; }
 .panel .aka { margin: 2px 0 12px; font-style: italic; color: var(--ink-soft); }
+.panel h2 .say { margin-left: 6px; vertical-align: 4px; width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+  border: 1.5px solid var(--ink-soft); background: transparent; font-size: 16px; line-height: 1; }
+.panel h2 .say[aria-pressed="true"] { background: var(--red); border-color: var(--red); }
 .panel .wiki { font-size: 18px; line-height: 1.5; }
 .panel .more { color: var(--red); font-weight: 600; }
 .panel .small { font-size: 13px; color: var(--ink-soft); }

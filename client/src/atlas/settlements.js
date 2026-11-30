@@ -50,7 +50,8 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/hobbiton": 197,   // Bag End looks south-south-west over the Water, its mill and bridge on the map's river (FR I-1)
   "place/mount-doom": 158,   // the Sammath Naur's door (the model's +X) in the eastern side, toward Barad-dur (RotK VI-3)
   "place/barad-dur": 248,   // its gates and causeway toward Mount Doom, where Sauron's Road leaves (RotK VI-3)
-  "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 180, "place/isengard": 180,
+  "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 15,   // (the gate and the barrow-lined way toward the plain, the mountains behind: TT III-6)
+  "place/isengard": 180,
   "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 170, "place/front-gate": 180,
   "place/dale": 162, "place/dale-ruins": 162, "place/ravenhill": 180,
   "place/osgiliath-ruins": 180, "place/osgiliath": 180,   // the river along the model's Z: the Anduin flows south here
