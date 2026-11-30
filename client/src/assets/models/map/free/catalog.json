@@ -684,5 +684,33 @@
   "height_m": 80.2,
   "tris": 5884,
   "notes": "RotK VI-2: Carach Angren, the pass from Udun into Gorgoroth - the works across its saddle (the map's ranges make the pass): a rampart of earth with its gate-tower and towers, the deep ditch and its single bridge, forts on rock knolls at the spur-ends, orc-huts behind. Rampart faces +Z. Original design."
+ },
+ {
+  "id": "brandy-hall",
+  "file": "brandy-hall.glb",
+  "culture": "hobbit",
+  "kind": "dwelling",
+  "hero_for": "place/brandy-hall",
+  "size_m": [
+   232,
+   233
+  ],
+  "height_m": 57.3,
+  "tris": 12516,
+  "notes": "FR I-5 and the Prologue: the Brandybucks' great mansion delved into Buck Hill - three large front-doors, many side-doors and about a hundred round windows on terraces up the hill's west face - with Bucklebury's smials and houses about it and lawns falling toward the River. Front faces +Z. Original design."
+ },
+ {
+  "id": "crickhollow",
+  "file": "crickhollow.glb",
+  "culture": "hobbit",
+  "kind": "dwelling",
+  "hero_for": "place/crickhollow",
+  "size_m": [
+   150,
+   150
+  ],
+  "height_m": 17.4,
+  "tris": 4982,
+  "notes": "FR I-5: the house at Crickhollow - long and low with no upper storey, a roof of turf, round windows and a large round door - behind a hedge with a narrow gate on a lane. Drawn several times life. Original design."
  }
 ]

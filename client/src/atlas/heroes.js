@@ -16,7 +16,7 @@ export const PADDED = new Set([
   "place/grey-havens", "place/umbar", "place/iron-hills",
   "place/cross-roads", "place/henneth-annun", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge",
   "place/cirith-ungol", "place/shelobs-lair", "place/west-gate", "place/bucklebury-ferry", "place/old-ford", "place/forsaken-inn",
-  "place/dead-marshes", "place/back-door", "place/greenfields", "place/isenmouthe",
+  "place/dead-marshes", "place/back-door", "place/greenfields", "place/isenmouthe", "place/brandy-hall", "place/crickhollow",
   "place/east-gate", "place/white-towers", "place/ford-of-bruinen", "place/field-of-cormallen", "place/rhosgobel",
 ]);
 
@@ -97,7 +97,8 @@ export function riverCuts(places, catalog) {
 const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "place/bree", "place/caras-galadhon",
   "place/beorns-hall", "place/weathertop", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",
   "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/carrock",
-  "place/grey-havens", "place/white-towers", "place/cross-roads", "place/field-of-cormallen", "place/rhosgobel", "place/greenfields"]);
+  "place/grey-havens", "place/white-towers", "place/cross-roads", "place/field-of-cormallen", "place/rhosgobel", "place/greenfields",
+  "place/brandy-hall", "place/crickhollow"]);
 
 // Ground drained and darkened under a pad: Morgul Vale, where the flowers were pale and the air
 // stank (TT IV-8); the hill of Dol Guldur.

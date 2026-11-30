@@ -4052,6 +4052,158 @@ def isenmouthe():
     return b, (340, 340), 190
 
 
+def _disc(b, cx, cy, z, r, col, n=12, mat=None):
+    """A round door or window set in a wall facing +Z."""
+    b.face([(cx + r * math.cos(a), cy + r * math.sin(a), z) for a in [math.tau * k / n for k in range(n)]],
+           mat if mat is not None else PAINT, col, d=(0, 0, 1))
+
+
+def brandy_hall():
+    """FR I-5 'A Conspiracy Unmasked' and the Prologue: Brandy Hall, the great mansion the Oldbucks delved into
+    Buck Hill on the east bank of the Brandywine - three large front-doors, many side-doors and about a hundred
+    windows - with Bucklebury on the slopes about it. Here drawn as terraces stepping up the hill's west face,
+    turf on every terrace, gardens and lawns falling toward the River. The front looks west (+Z). Original design."""
+    b = B(760)
+    rng = b.rng
+    E = 120.0
+    CREAM = (0.9, 0.86, 0.76)
+    WOOD = (0.42, 0.3, 0.2)
+    TIERS = [(-4.0, 2.0, 8.5, 66.0), (-16.0, 10.5, 8.0, 58.0), (-27.0, 18.5, 7.5, 49.0), (-37.0, 26.0, 7.0, 38.0)]
+
+    def raw(x, z):
+        # Buck Hill, a rounded down rising behind the Hall, wooded on its crown; the Hall delved into its west
+        # face as terraces in a notch, level lawns before it
+        r = math.hypot(x / 1.25, z + 52)
+        y = 2 + 54 * (1 - smooth(14, 128, r)) ** 1.1 + 3 * fbm(x, z, 40, 3, 2.0) * smooth(0, -40, z)
+        if z > TIERS[0][0] and abs(x) < TIERS[0][3] + 6:
+            return min(y, 2.0 + 0.6 * fbm(x, z, 30, 2, 2.0))
+        for k, (fz, y0, h, L) in enumerate(TIERS):
+            nxt = TIERS[k + 1][0] if k + 1 < len(TIERS) else -1e9
+            if nxt < z <= fz and abs(x) < L + 2 and k + 1 < len(TIERS):
+                return min(y, y0 + h - 0.6)
+        return y
+    ground = faded(raw, -E, E, -E, E, 28)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.12 * fbm(x, z, 30, 3, 4.0)
+        return GRASSP, mul((0.78, 0.9, 0.6), v)
+    field(b, -E, E, -E, E, 64, 64, ground, paint)
+    doors = []
+    for k, (fz, y0, h, L) in enumerate(TIERS):
+        f = Frame(0, y0, fz, 0)
+        obox(b, f, -L, L, -1.5, h + 0.4, -46, -0.6, GRASSP, (0.76, 0.88, 0.58))     # the terrace, turfed on top
+        obox(b, f, -L, L, 0, h - 0.4, -1.2, 0, WHITE, CREAM)                          # its front wall
+        for x in range(-int(L) + 5, int(L) - 4, 9):                                     # flower beds along its edge
+            if rng.random() < 0.55:
+                obox(b, Frame(x + rng.uniform(-2, 2), y0 + h + 0.4, fz - 2.2, 0), -2.6, 2.6, 0, 1.0, -0.9, 0.9, PAINT,
+                     rng.choice([(0.85, 0.3, 0.3), (0.9, 0.8, 0.3), (0.75, 0.45, 0.8), (0.95, 0.95, 0.9)]))
+        dy = y0 + h * 0.42
+        if k == 0:                                                                       # the three great front-doors
+            for x, col in ((-30.0, (0.16, 0.36, 0.18)), (0.0, (0.82, 0.62, 0.18)), (30.0, (0.2, 0.3, 0.55))):
+                _disc(b, x, y0 + 3.4, fz + 0.05, 3.9, WOOD)
+                _disc(b, x, y0 + 3.4, fz + 0.12, 3.3, col)
+                ico(b, (x, y0 + 3.4, fz + 0.5), 0.45, PAINT, (0.85, 0.65, 0.25))
+                doors.append(x)
+        for sx in (-1, 1):                                                               # side-doors at the terrace ends
+            _disc(b, sx * (L - 4.5), y0 + 2.6, fz + 0.05, 2.5, WOOD)
+            _disc(b, sx * (L - 4.5), y0 + 2.6, fz + 0.12, 2.0, rng.choice([(0.5, 0.2, 0.15), (0.2, 0.36, 0.2), (0.6, 0.5, 0.2)]))
+        x = -L + 9.5
+        while x < L - 9:                                                                 # the windows, round
+            if k == 0 and any(abs(x - d) < 6.5 for d in doors):
+                x += 4.6
+                continue
+            lit = rng.random() < 0.3
+            _disc(b, x, dy + (1.2 if k == 0 else 0.6), fz + 0.05, 1.55, WOOD, n=10)
+            _disc(b, x, dy + (1.2 if k == 0 else 0.6), fz + 0.12, 1.15, (0.95, 0.78, 0.4) if lit else (0.1, 0.09, 0.08), n=10)
+            x += 4.6
+    # Bucklebury about the Hall: smials in the hill's flanks and little houses by the lanes
+    for sx in (-1, 1):
+        for j in range(3):
+            x, z = sx * (80 + 12 * j), -10 - 22 * j
+            yy = ground(x, z) + LIFT
+            obox(b, Frame(x, yy - 1, z + 3, 0), -6, 6, 0, 6.5, -6, 0, WHITE, CREAM)
+            _disc(b, x, yy + 2.6, z + 3.05, 2.2, WOOD)
+            _disc(b, x, yy + 2.6, z + 3.12, 1.8, rng.choice([(0.2, 0.36, 0.2), (0.55, 0.2, 0.15), (0.75, 0.6, 0.2)]))
+        for j in range(2):
+            x, z = sx * (94 + 10 * j), 34 + 26 * j
+            gable(b, Frame(x, ground(x, z) + LIFT, z, rng.uniform(-0.2, 0.2)), 12, 16, 5.5, 40, WHITE, THATCH,
+                  CREAM, (0.9, 0.78, 0.55))
+    # the lawn and the path from the middle door down toward the River, hedged
+    ribbon(b, [(0, 0), (0, 30), (4, 60), (0, 90), (-4, 116)], 5, ground, PAINT, (0.76, 0.66, 0.5), step=5)
+    for sx in (-1, 1):
+        for z in range(10, 110, 6):
+            ico(b, (sx * 8 + 0.5 * math.sin(z), ground(sx * 8, z) + LIFT + 1.4, z), 2.4, PAINT, (0.2, 0.32, 0.14),
+                squash=(1.1, 0.75, 1.1))
+    for _ in range(140):                                                                 # trees on Buck Hill and about
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        if (abs(x) < 72 and -60 < z < 6) or abs(x) < 14 or rng.random() < 0.4:
+            continue
+        if z > 6 and rng.random() < 0.7:
+            continue                                                                     # the lawns kept open
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(12, 17), rng.uniform(4.5, 6.5), rng.choice(GREENS))
+    return b, (240, 240), 60
+
+
+def crickhollow():
+    """FR I-5 'A Conspiracy Unmasked': the house at Crickhollow that Frodo took in Buckland, standing back from
+    a lane behind a hedge with a narrow gate: an old-fashioned countrified house, as like a hobbit-hole as could
+    be - long and low with no upper storey, a roof of turf, round windows and a large round door. Drawn several
+    times life. The front looks +Z. Original design."""
+    b = B(761)
+    rng = b.rng
+    E = 80.0
+    CREAM = (0.88, 0.84, 0.74)
+    WOOD = (0.42, 0.3, 0.2)
+
+    def raw(x, z):
+        return 2 + 1.5 * fbm(x, z, 40, 3, 2.0)
+    ground = faded(raw, -E, E, -E, E, 20)
+
+    def paint(x, z, y, n):
+        return GRASSP, mul((0.78, 0.9, 0.6), 0.9 + 0.12 * fbm(x, z, 30, 3, 4.0))
+    field(b, -E, E, -E, E, 32, 32, ground, paint)
+    y0 = 2 + LIFT
+    HL, HD, WH = 30.0, 9.0, 6.0                                                         # half-length, half-depth, wall height
+    obox(b, Frame(0, y0, -8, 0), -HL, HL, -2, WH, -HD, HD, WHITE, CREAM, top=False)
+    ry = WH + 4.2                                                                         # the turf roof, low and rounded
+    for side in (-1, 1):
+        prof = [(HD + 1.2, WH - 0.4), (HD * 0.55, WH + 2.8), (0.0, ry)]
+        for (a0, h0), (a1, h1) in zip(prof[:-1], prof[1:]):
+            b.face([(-HL - 1.2, y0 + h0, -8 + side * a0), (HL + 1.2, y0 + h0, -8 + side * a0),
+                    (HL + 1.2, y0 + h1, -8 + side * a1), (-HL - 1.2, y0 + h1, -8 + side * a1)], GRASSP,
+                   (0.62, 0.78, 0.46), away=(0, y0, -8))
+    for sx in (-1, 1):                                                                   # turf over the gable ends
+        prof = [(-HD - 1.2, WH - 0.4), (-HD * 0.55, WH + 2.8), (0.0, ry), (HD * 0.55, WH + 2.8), (HD + 1.2, WH - 0.4)]
+        b.face([(sx * (HL + 1.2), y0 + h, -8 + a) for a, h in prof], GRASSP, (0.58, 0.74, 0.44), d=(sx, 0, 0))
+    fz = -8 + HD
+    _disc(b, 0, y0 + 2.9, fz + 0.05, 3.4, WOOD)                                          # the large round door
+    _disc(b, 0, y0 + 2.9, fz + 0.12, 2.9, (0.18, 0.34, 0.2))
+    ico(b, (0, y0 + 2.9, fz + 0.45), 0.4, PAINT, (0.85, 0.65, 0.25))
+    for x in (-24.0, -17.0, -10.0, 10.0, 17.0, 24.0):                                   # round windows
+        _disc(b, x, y0 + 3.4, fz + 0.05, 1.7, WOOD, n=10)
+        _disc(b, x, y0 + 3.4, fz + 0.12, 1.25, (0.95, 0.78, 0.4) if rng.random() < 0.35 else (0.1, 0.09, 0.08), n=10)
+    obox(b, Frame(0, y0, fz, 0), -3, 3, -0.6, 0.0, 0, 4, WHITE, (0.75, 0.72, 0.66))      # the doorstep
+    # the garden hedge, with a narrow gate onto the lane
+    HZ = 30.0
+    pts = [(x, HZ) for x in range(-56, 57, 4) if abs(x) > 3] + [(sx * 56, z) for sx in (-1, 1) for z in range(-40, int(HZ), 4)]
+    for x, z in pts:
+        ico(b, (x, ground(x, z) + LIFT + 1.6, z), 2.4, PAINT, (0.2, 0.32, 0.14), squash=(1.1, 0.8, 1.1))
+    for sx in (-1, 1):
+        obox(b, Frame(sx * 2.6, y0 - 0.5, HZ, 0), -0.35, 0.35, 0, 4.2, -0.35, 0.35, PAINT, WOOD)
+    obox(b, Frame(0.4, y0, HZ + 0.2, 0.5), -2.2, 0.2, 0.6, 3.4, -0.12, 0.12, PAINT, (0.55, 0.42, 0.28))   # the gate, ajar
+    ribbon(b, [(0, fz + 4), (0, HZ)], 3, ground, PAINT, (0.74, 0.66, 0.52))               # the path to the door
+    ribbon(b, [(-E + 6, HZ + 12), (-20, HZ + 10), (20, HZ + 11), (E - 6, HZ + 14)], 6, ground, PAINT,
+           (0.66, 0.58, 0.44), step=6)                                                    # the lane
+    for _ in range(36):
+        x, z = rng.uniform(-E + 8, E - 8), rng.uniform(-E + 8, E - 8)
+        if -60 < x < 60 and -44 < z < HZ + 18:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(11, 15), rng.uniform(4, 5.5), rng.choice(GREENS))
+    for x, z in ((-36, 14), (40, 18), (-44, -30)):                                       # garden trees
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(10, 13), rng.uniform(4, 5), rng.choice(GREENS))
+    return b, (160, 160), 20
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -4232,6 +4384,13 @@ CATALOG = [
      "RotK VI-2: Carach Angren, the pass from Udun into Gorgoroth - the works across its saddle (the map's ranges "
      "make the pass): a rampart of earth with its gate-tower and towers, the deep ditch and its single bridge, "
      "forts on rock knolls at the spur-ends, orc-huts behind. Rampart faces +Z. Original design."),
+    ("brandy-hall", brandy_hall, "hobbit", "dwelling", "place/brandy-hall",
+     "FR I-5 and the Prologue: the Brandybucks' great mansion delved into Buck Hill - three large front-doors, many "
+     "side-doors and about a hundred round windows on terraces up the hill's west face - with Bucklebury's smials and "
+     "houses about it and lawns falling toward the River. Front faces +Z. Original design."),
+    ("crickhollow", crickhollow, "hobbit", "dwelling", "place/crickhollow",
+     "FR I-5: the house at Crickhollow - long and low with no upper storey, a roof of turf, round windows and a large "
+     "round door - behind a hedge with a narrow gate on a lane. Drawn several times life. Original design."),
 ]
 
 
