@@ -88,7 +88,7 @@ const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/i
   // the head of the Stairs (TT IV-9, IV-10): each on a ledge levelled in front of it on the mountainside
   "place/cirith-ungol": 90, "place/shelobs-lair": 270 };
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
-const OWN_RIVER = new Set(["place/cair-andros", "place/bywater", "place/hobbiton", "place/front-gate", "place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
+const OWN_RIVER = new Set(["place/cair-andros", "place/bywater", "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
   "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad",
   "place/rauros", "place/carrock", "place/elvenking-halls",
   "place/minas-tirith", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge", "place/ford-of-bruinen",
@@ -174,7 +174,10 @@ const MOVED = { "place/morannon": [22.8, 22.7],
   "place/hobbiton": [24.0, 5.16],
   // Caras Galadhon: the Celebrant ran through the city's ring (4.5 km from the data's point); the city stands in the
   // Naith with the river south of it (FR II-6, II-7)
-  "place/caras-galadhon": [21.8, 2.7] };
+  "place/caras-galadhon": [21.8, 2.7],
+  // Dale: the piece's own loop of the River Running round the town's east side laid on the map's river (within
+  // ~0.3 km; the piece faces 162, settlements.js), so there are not two rivers, the bridge east of the gate on it
+  "place/dale": [143.1, 1.25], "place/dale-ruins": [143.1, 1.25] };
 // ...and the roads that ended at the old point follow, by these waypoints. The Harad Road leaves the Gate
 // between the Towers of the Teeth, turns west round the northern end of the Ephel Dúath and runs south along
 // its western feet (TT IV-3).

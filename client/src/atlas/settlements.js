@@ -35,7 +35,7 @@ const TINT = { "place/fornost": [0.92, 0.98, 0.62], "place/east-gate": [0.86, 0.
 const GROUND_ALL = new Set(["place/isenmouthe"]);
 // Pieces whose own water always gives way: the map's river runs through them instead.
 const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-halls", "place/rivendell",
-  "place/hobbiton", "place/front-gate", "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry"]);   // bridges and fords: the map's river
+  "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry"]);   // bridges and fords: the map's river
 // Pieces kept only within this radius (model metres) of their centre: the rest (a pool and its banks
 // drawn as a square) is the map's to draw. The Carrock stands alone in the map's Anduin.
 const CORE_ONLY = { "place/carrock": 110, "place/ravenhill": 104 };
@@ -50,7 +50,7 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/barad-dur": 248,   // its gates and causeway toward Mount Doom, where Sauron's Road leaves (RotK VI-3)
   "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 180, "place/isengard": 180,
   "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 170, "place/front-gate": 180,
-  "place/dale": 180, "place/dale-ruins": 180, "place/ravenhill": 180,
+  "place/dale": 162, "place/dale-ruins": 162, "place/ravenhill": 180,
   "place/osgiliath-ruins": 180, "place/osgiliath": 180,   // the river along the model's Z: the Anduin flows south here
   "place/dunharrow": 0, "place/erech": 180,
   "place/cair-andros": 113, "place/rauros": 156, "place/minas-morgul": 287, "place/morannon": 343,   // out of its pass over the Dagorlad (TT IV-3)

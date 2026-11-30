@@ -2025,7 +2025,8 @@ def dale(M, ruined=False):
         return (RGB(0.95, 1.0, 0.82) * (1 - ins) + RGB(0.88, 0.88, 0.7) * ins) * v
     gx = lin(-E, E, 30)
     field(b, gx, gx, ground, g_mat, shade_fn=g_shade)
-    strip(b, river, 26, wy, "map_paint", RGB(0.3, 0.38, 0.42) if ruined else WATER_C, lift=0.0)
+    # (blue enough, ruined or whole, for the atlas to know it for water and hand it to the map's own river)
+    strip(b, river, 26, wy, "map_paint", RGB(0.26, 0.36, 0.45) if ruined else WATER_C, lift=0.0)
     PAVE = RGB(0.86, 0.84, 0.8) * (0.56 if ruined else 1.0)
     for st in streets:
         strip(b, st, 8, ground, "dale_stone", PAVE, lift=0.3)
@@ -2269,7 +2270,8 @@ def dale(M, ruined=False):
         hgt = L.uniform(8, 12)
         if not ruined:
             tube(b, (x, y - 1, z), (x, y + hgt * 0.5, z), 0.9, 0.7, 4, "map_paint", RGB(0.4, 0.3, 0.22), caps=False)
-            b.boulder((x, y + hgt * 0.55, z), hgt * 0.62, "map_paint", RGB(0.3, 0.52, 0.26) * L.uniform(0.85, 1.15))
+            # (deep greens: vertex colours are linear, and a mid green read pale blue under the haze)
+            b.boulder((x, y + hgt * 0.55, z), hgt * 0.62, "map_paint", RGB(0.11, 0.17, 0.075) * L.uniform(0.85, 1.15))
         elif L.random() < 0.5:
             tube(b, (x, y - 1, z), (x + L.uniform(-1, 1), y + hgt * 0.7, z), 0.8, 0.3, 4, "map_paint",
                  RGB(0.16, 0.13, 0.11), caps=False)
