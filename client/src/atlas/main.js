@@ -21,6 +21,7 @@ import { buildHills } from "./hills.js";
 import { placePriority as priority } from "./heroes.js";
 import { buildRoads, roadUniforms } from "./roads.js";
 import { buildEffects } from "./effects.js";
+import { buildWalls } from "./walls.js";
 import { buildJourneys, journeyUniforms } from "./journeys.js";
 import { loadHeroCatalog, heroPads, areaGround, placeLandforms, extraRoutes, clearings, riverCuts,
   snapToRivers } from "./heroes.js";
@@ -132,6 +133,8 @@ const [eraKey, eraYear] = String(meta.when).split(" ");
 const ys = (ERA_START[eraKey] ?? 4032) + Number(eraYear) - 1;
 const effects = buildEffects(atlas, ys);
 scene.add(effects.group);
+const walls = buildWalls(atlas, ys);
+scene.add(walls.group);
 // Guided journeys: fly to each stop's miniature, arcing high over long distances.
 const journeys = buildJourneys(atlas, { goTo: (pl, arrived) => {
   const c = closeUp(pl);
@@ -587,6 +590,7 @@ renderer.setAnimationLoop(() => {
   prof("effects", () => effects.update(1 + 1.4 * THREE.MathUtils.smoothstep(dist, 150, 700) + Math.max(0, kmPerPx - 0.45) * 2.6));
   journeys.update();
   settlements.group.visible = far < 0.6;
+  walls.group.visible = dist < 900;
   prof("settlements", () => settlements.update(dist, kmPerPx));
   prof("labels", () => updateLabels(dist, kmPerPx));
   updateHover();
