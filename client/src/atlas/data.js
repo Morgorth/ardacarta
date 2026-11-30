@@ -17,7 +17,14 @@ export async function loadAtlas(atlasId, slug, padsFor = null) {
   const k = (T.hmax - T.hmin) / 65535;
   for (let i = 0; i < q.length; i++) heightsM[i] = T.hmin + q[i] * k;
   const pads = padsFor ? padsFor(meta) : [];
-  levelPads(heightsM, T, pads, meta.exaggeration);
+  // (landforms keep off the map's lakes and sea: their surface is the ground's own water colour)
+  const wetNames = new Set(["lake", "ocean"]);
+  const wetAt = (x, z) => {
+    const c = Math.min(Math.max(Math.floor((x + meta.size_km[0] / 2) / meta.res_km), 0), meta.width - 1);
+    const r = Math.min(Math.max(Math.floor((z + meta.size_km[1] / 2) / meta.res_km), 0), meta.height - 1);
+    return wetNames.has((meta.biomes || [])[biomePx.data[(r * biomePx.width + c) * 4]]);
+  };
+  levelPads(heightsM, T, pads, meta.exaggeration, wetAt);
   const padTex = padGroundTexture(meta, pads);
   const heightTex = new THREE.DataTexture(heightsM, T.width, T.height, THREE.RedFormat, THREE.FloatType);
   heightTex.minFilter = heightTex.magFilter = THREE.NearestFilter;
@@ -79,7 +86,7 @@ export async function loadAtlas(atlasId, slug, padsFor = null) {
  * Level the terrain under hero models that carry their own landform: flat at the
  * height of the hero's centre inside rIn, blending smoothly back to the land by rOut.
  */
-function levelPads(h, T, pads, EXAG = 9) {
+function levelPads(h, T, pads, EXAG = 9, wetAt = () => false) {
   const W = T.width, H = T.height, res = T.res_km;
   const x0 = T.offset_km[0] - (W * res) / 2, z0 = T.offset_km[1] - (H * res) / 2;
   const sample = (x, z) => {
@@ -89,7 +96,7 @@ function levelPads(h, T, pads, EXAG = 9) {
   };
   // Landforms first (heights in metres): the levelling then works on the land they shape.
   for (const p of pads) {
-    const lf = p.shape?.(sample);
+    const lf = p.shape?.(sample, wetAt);
     if (!lf) continue;
     const [bx0, bz0, bx1, bz1] = lf.box;
     for (let r = Math.max(0, Math.floor((bz0 - z0) / res)); r <= Math.min(H - 1, Math.ceil((bz1 - z0) / res)); r++) {

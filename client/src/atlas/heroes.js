@@ -1,6 +1,6 @@
 // The map-scale model catalogues (free peoples, shadow) shared by the terrain, which
 // levels a pad under heroes that bring their own landform, and by the settlements.
-import { cirithGorgor, imladMorgul, amonLanc, amonSul, nanCurunir, imladris, spiderCleft, redhorn, beaconHill } from "./landforms.js";
+import { cirithGorgor, imladMorgul, amonLanc, amonSul, nanCurunir, imladris, spiderCleft, redhorn, beaconHill, argonathGates } from "./landforms.js";
 
 export const SCALE = 0.012;        // scene units (km) per metre: town kits, ~12x life size
 export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
@@ -113,7 +113,7 @@ const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur", "place/cirith-
   "place/morannon"]);   // the Desolation before the Morannon (TT IV-2)
 // Pads that only lay their ground, leaving the land's shape as it is (a high pass, a mountainside).
 const GROUND_ONLY = new Set(["place/morannon", "place/minas-morgul", "place/dol-guldur",
-  "place/weathertop", "place/isengard", "place/rivendell"]);   // (the Morannon's pass, the Morgul Vale, Amon Lanc and Weathertop are landforms of their own)
+  "place/weathertop", "place/isengard", "place/rivendell", "place/argonath"]);   // (the Morannon's pass, the Morgul Vale, Amon Lanc and Weathertop are landforms of their own)
 
 const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delving", "ruin", "dwelling", "tower", "landmark"]);
 
@@ -173,6 +173,8 @@ const LANDFORM = { "place/morannon": (pl, sample) => cirithGorgor({ x: pl.x, z: 
   "place/dol-guldur": (pl, sample) => amonLanc({ x: pl.x, z: pl.z, sample }),
   "place/weathertop": (pl, sample) => amonSul({ x: pl.x, z: pl.z, sample }),
   "place/isengard": (pl, sample) => nanCurunir({ x: pl.x, z: pl.z, bearing: 180, ring: 16.4, sample }),
+  "place/argonath": (pl, sample, meta, wetAt) => argonathGates({ x: pl.x, z: pl.z, sample, wetAt,
+    river: ((meta.rivers || []).find((r) => r.id === "hydro/anduin") || { points: [] }).points }),
   "place/rivendell": (pl, sample, meta) => imladris({ x: pl.x, z: pl.z, bearing: 239, sample,
     river: ((meta.rivers || []).find((r) => r.id === "hydro/bruinen") || { points: [] }).points }) };
 // Roads that end at a piece's centre but should stop short of it, at its foot (km before, along its facing): the
@@ -276,7 +278,7 @@ export function heroPads(places, catalog, meta = { places, rivers: [] }) {
     pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * kIn, rOut: R * kOut, across, sink: SINK[pl.id] || 0, front,
       behind: BEHIND[pl.id] ?? 0.62,
       ground: GRASS.has(pl.id) ? "grass" : BLIGHT.has(pl.id) ? "blight" : null, level: !GROUND_ONLY.has(pl.id),
-      shape: LANDFORM[pl.id] ? (sample) => LANDFORM[pl.id](pl, sample, meta) : null });
+      shape: LANDFORM[pl.id] ? (sample, wetAt) => LANDFORM[pl.id](pl, sample, meta, wetAt) : null });
   }
   return pads;
 }

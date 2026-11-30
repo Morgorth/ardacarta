@@ -22,7 +22,7 @@ const LANDFORM = new Set(["relief/amon-din", "relief/eilenach", "relief/nardol",
   "place/dunharrow", "place/rauros", "place/fornost", "place/helms-deep", "place/amon-hen", "place/caras-galadhon"]);
 // Raised (scene units) where the piece's floor would otherwise sit just under the levelled ground
 // (Isengard's paved ring showed the map's forest through it).
-const Y_OFFSET = { "place/isengard": 0.05, "place/west-gate": 0.06, "place/old-ford": 0.12 };   // rocks and piers stand out of the map's river ribbon
+const Y_OFFSET = { "place/isengard": 0.05, "place/west-gate": 0.06, "place/old-ford": 0.12, "place/argonath": 0.14 };   // rocks and piers stand out of the map's river ribbon
 // Pieces whose low parts (below LAKE_CUT_Y model metres) give way to the map's own lake, and whose
 // gorge below the falls (past LAKE_CUT_BELOW_Z) gives way to the map's river.
 const LAKE_CUT = new Set(["place/rauros"]);

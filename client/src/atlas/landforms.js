@@ -329,3 +329,58 @@ export function imladris({ x: cx, z: cz, bearing, sample, river }) {
 export function beaconHill({ x, z, sample, seed = 0 }) {
   return raisedHill({ x, z, sample, height: 330, radius: 3.6, flat: 0.55, seed: 13 + seed });
 }
+
+/** The nearest point of a river polyline [[x, z], ...]: distance e (km), side, distance along s (km), from `home`. */
+function riverFrame(points, cx, cz, reach = 45) {
+  const pts = points.filter(([x, z]) => Math.hypot(x - cx, z - cz) < reach);
+  const segs = [];
+  let acc = 0;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az) || 1e-6;
+    segs.push({ ax, az, dx: (bx - ax) / L, dz: (bz - az) / L, L, s0: acc });
+    acc += L;
+  }
+  const near = (x, z) => {
+    let best = null;
+    for (const g of segs) {
+      const t = Math.min(Math.max((x - g.ax) * g.dx + (z - g.az) * g.dz, 0), g.L);
+      const px = g.ax + g.dx * t, pz = g.az + g.dz * t, e = Math.hypot(x - px, z - pz);
+      if (!best || e < best.e) best = { e, side: Math.sign(g.dx * (z - pz) - g.dz * (x - px)) || 1, s: g.s0 + t };
+    }
+    return best;
+  };
+  const home = segs.length ? near(cx, cz) : { s: 0 };
+  return { ok: segs.length > 0, near: (x, z) => { const n = near(x, z); n.s -= home.s; return n; } };
+}
+
+/**
+ * The Gates of Argonath and the chasm beyond them (FR II-9): the Pillars of the Kings stand on great pedestals
+ * founded in the deep waters at the river's gate; past them the Anduin runs swiftly between sheer walls in a
+ * dark chasm, and so out into the long lake Nen Hithoel. Above the gate it comes down a narrowing ravine. Cut
+ * along the map's own river: a broad pool at the gate, cliffs closing in below it. (x, z): the gate.
+ */
+export function argonathGates({ x: cx, z: cz, sample, river, lakeAt = 4.4, wetAt = () => false }) {
+  const rf = riverFrame(river, cx, cz);
+  const hW = sample(cx, cz);                         // the river's level at the gate
+  const R = 12;
+  return {
+    box: [cx - R, cz - R, cx + R, cz + R],
+    fn(x, z, h) {
+      if (!rf.ok || Math.hypot(x - cx, z - cz) > R || wetAt(x, z)) return h;     // (never into the lake)
+      const n = rf.near(x, z);
+      if (n.s < -2.5 || n.s > lakeAt + 1.5) return h;
+      let out = h;
+      // the pool at the gate, wide about the pedestals, at the river's own level
+      const pool = (1 - S(1.7, 2.2, n.e)) * (1 - S(1.3, 2.3, Math.abs(n.s)));
+      out += (Math.min(hW, h) - out) * pool;
+      // sheer walls: short ones framing the gate (the statues stand clear of them, seen from upstream), then the
+      // chasm closing in below, its walls lower than the kings' heads, ending before the lake opens
+      const e0 = n.s < 0.6 ? 2.15 : 2.15 - 1.1 * S(0.6, 2.0, n.s);
+      const e1 = e0 + 0.45 + 0.2 * (fbm(x * 0.4, z * 0.4, 271) * 0.5 + 0.5);
+      const along = S(-1.6, -0.4, n.s) * (1 - S(lakeAt - 1.0, lakeAt + 0.6, n.s));
+      const wall = hW + (170 + 60 * fbm(x * 0.3, z * 0.3, 281)) * S(e0, e1, n.e) * (1 - 0.4 * S(e1 + 0.8, e1 + 4, n.e));
+      if (wall > out) out += (wall - out) * along * S(e0 - 0.05, e0 + 0.1, n.e);
+      return out;
+    },
+  };
+}
