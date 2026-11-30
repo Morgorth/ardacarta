@@ -133,30 +133,43 @@ export async function buildSettlements(atlas, catalog) {
   // screen (great places largest), so the map from afar shows its towns and fortresses, not
   // only its mountains. Where pieces would pile up (Dale under the Lonely Mountain), the lesser
   // one steps aside until you come closer. Positions stay on the ground; only the scale changes.
-  let lastKey = "";
+  const order = [...pieces].sort((a, b) => a.pri - b.pri);
+  // Sizes ease towards their targets over a few frames (and a piece stepping aside shrinks away
+  // instead of vanishing), so nothing pops as the view zooms.
+  let lastKey = "", tall = 1;
+  for (const pc of pieces) pc.fT = pc.f;
   function update(dist, kmPerPx = dist * 0.0011) {
     const t = THREE.MathUtils.smoothstep(dist, 150, 700);
     const key = `${t.toFixed(3)}|${kmPerPx.toPrecision(3)}`;
-    if (key === lastKey) return;
-    lastKey = key;
-    for (const pc of pieces) {
-      const want = (pc.hero ? 22 : 11) * kmPerPx;                 // on-screen radius, px -> km
-      const grow = Math.min(pc.land ? 2.6 : pc.hero ? 12 : 7, Math.max(1, want / pc.R0));
-      pc.f = 1 + (grow - 1) * t;
-    }
-    if (t > 0.3) {
-      const shown = [];
-      for (const pc of [...pieces].sort((a, b) => a.pri - b.pri)) {
-        const r = pc.R0 * pc.f;
-        if (shown.some((o) => Math.hypot(o.x - pc.x, o.z - pc.z) < (o.R0 * o.f + r) * 0.75)) { pc.f = 0; continue; }
-        shown.push(pc);
+    if (key !== lastKey) {
+      lastKey = key;
+      tall = 1 + 0.7 * t;                                         // pieces stand taller from afar: towers read
+      for (const pc of pieces) {
+        const want = (pc.hero ? 22 : 11) * kmPerPx;               // on-screen radius, px -> km
+        const grow = Math.min(pc.land ? 2.6 : pc.hero ? 12 : 7, Math.max(1, want / pc.R0));
+        pc.fT = 1 + (grow - 1) * t;
+      }
+      if (t > 0.3) {
+        const shown = [];
+        for (const pc of order) {
+          const r = pc.R0 * pc.fT;
+          if (shown.some((o) => Math.hypot(o.x - pc.x, o.z - pc.z) < (o.R0 * o.fT + r) * 0.75)) { pc.fT = 0; continue; }
+          shown.push(pc);
+        }
       }
     }
+    let moved = false;
+    for (const pc of pieces) {
+      const d = pc.fT - pc.f;
+      if (Math.abs(d) < 0.002 * Math.max(pc.fT, 1)) { if (pc.f !== pc.fT) { pc.f = pc.fT; moved = true; } continue; }
+      pc.f += d * 0.2;
+      moved = true;
+    }
+    if (!moved) return;
     const sc = new THREE.Vector3(), sc2 = new THREE.Vector3();
-    const tall = 1 + 0.7 * t;                                     // pieces stand taller from afar: towers read
     for (const { im, items } of scalable) {
       items.forEach(({ p: pp, q: qq, s: ss, piece }, k) => {
-        m4.compose(pp, qq, sc.copy(ss).multiplyScalar(piece.f || 1e-4).multiply(sc2.set(1, piece.f > 1.01 && !piece.land ? tall : 1, 1)));
+        m4.compose(pp, qq, sc.copy(ss).multiplyScalar(Math.max(piece.f, 1e-4)).multiply(sc2.set(1, piece.f > 1.01 && !piece.land ? 1 + (tall - 1) * Math.min(1, (piece.f - 1) / 0.5) : 1, 1)));
         im.setMatrixAt(k, m4);
       });
       im.instanceMatrix.needsUpdate = true;

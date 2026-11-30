@@ -184,7 +184,7 @@ export function buildHills(atlas) {
     }
     if (rise < 0.01) { for (const k in meshes) meshes[k].im.count = 0; lastKey = ""; return; }
     const S = Math.max(BASE_SPACING, viewDist / 42);             // km between pieces on screen
-    const key = `${S.toFixed(1)}|${rise.toFixed(2)}`;
+    const key = `${S.toPrecision(3)}|${rise.toFixed(3)}`;
     if (key === lastKey) return;
     lastKey = key;
     const keep = Math.min(1, (BASE_SPACING / S) ** 2);
@@ -194,8 +194,12 @@ export function buildHills(atlas) {
       let c = 0;
       for (const h of list) {
         if (h.r > keep) break;
-        const R = S * 0.62 * h.s;                                  // footprint radius, km
-        if (h.clear < R * 0.9 + 2) continue;
+        // Pieces about to be thinned out, or about to grow over a town, shrink away smoothly.
+        const fade = (1 - THREE.MathUtils.smoothstep(h.r, keep * 0.7, keep));
+        const R0 = S * 0.62 * h.s;                                 // footprint radius, km
+        const clearFade = THREE.MathUtils.smoothstep(h.clear, R0 * 0.9 + 2, R0 * 1.3 + 4);
+        const R = R0 * fade * clearFade;
+        if (R < 0.05) continue;
         const H = R * (rugged ? 0.55 : 0.28) * rise;               // they rise out of the ground as you zoom out
         p.set(h.x, h.y - 0.1, h.z);
         q.setFromAxisAngle(up, h.rot);
@@ -204,6 +208,8 @@ export function buildHills(atlas) {
         im.setMatrixAt(c++, m4);
       }
       im.count = c;
+      im.instanceMatrix.clearUpdateRanges();
+      im.instanceMatrix.addUpdateRange(0, Math.max(c, 1) * 16);
       im.instanceMatrix.needsUpdate = true;
     }
   }

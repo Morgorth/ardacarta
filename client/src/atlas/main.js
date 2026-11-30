@@ -66,6 +66,7 @@ const maxTex = adapter?.limits?.maxSampledTexturesPerShaderStage ?? 16;
 const renderer = new THREE.WebGPURenderer({
   canvas, antialias: false, logarithmicDepthBuffer: true,
   requiredLimits: { maxSampledTexturesPerShaderStage: Math.min(maxTex, 64) },
+  trackTimestamp: params.has("gputime"),           // dev: ?gputime measures GPU time per frame
 });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
@@ -76,7 +77,9 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 await renderer.init();
 const scene = new THREE.Scene();
 const PAPER = new THREE.Color(0xefe2c4);
-const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.5, 30000);
+// (near plane 50 m: with the logarithmic depth buffer it costs no precision, and close in the
+// tall landmark pieces are no longer cut by it)
+const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.05, 30000);
 
 // ------------------------------------------------------------- sky, light
 const SUN = new THREE.Vector3(-0.42, 0.62, -0.66).normalize();      // afternoon light from the north-west-ish
@@ -250,49 +253,104 @@ function behindLand(pos) {
   }
   return false;
 }
+// Labels are laid out without ever reading the page's layout mid-frame (sizes are measured once
+// per font size, in a batch), moved with GPU-composited transforms instead of left/top, and faded
+// in and out rather than switched. Collisions are sticky: a name already on screen keeps its place
+// against equal-ranked newcomers, and a newcomer needs a little extra room to appear, so names
+// don't flicker as the view moves.
+for (const L of labels) { L.shown = false; L.fs = 0; L.w = 0; L.h = 0; L.tf = ""; L.off = ""; L.el.style.opacity = "0"; L.el.style.display = "none"; }
+// Placement order by rank: portals, then the featured places, then realm names (a region's name
+// gives way to a town's, as on printed maps), then the rest.
+const RANK_ORDER = [0, 2, 1, 3, 4];
+const rankGroups = RANK_ORDER.map((r) => labels.filter((L) => L.rank === r)).filter((g) => g.length);
+const OFF = { centre: "-50%,-50%", place: "-9px,-50%", below: "-50%,0", left: "calc(-100% + 9px),-50%" };
 function updateLabels(dist, kmPerPx) {
-  const placed = [];
+  const W = innerWidth, H = innerHeight;
+  // ---- 1. where each label would go, and its font size (writes only)
+  const measure = [];
   for (const L of labels) {
     v.copy(L.pos).project(camera);
-    const sx = (v.x * 0.5 + 0.5) * innerWidth;
-    let sy = (-v.y * 0.5 + 0.5) * innerHeight;
-    let show = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && (
+    L.sx = (v.x * 0.5 + 0.5) * W;
+    L.sy = (-v.y * 0.5 + 0.5) * H;
+    let want = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && (
       L.rank <= 1 ? dist > 100 : L.rank === 2 ? dist < 3200 : L.rank === 3 ? dist < 2600 : dist < 1700);
-    if (L.maxDist && dist > L.maxDist) show = false;
+    if (L.maxDist && dist > L.maxDist) want = false;
     // Close in, name what is near the view, not places far off behind the mountains.
-    if (show && L.rank > 0 && dist < 400) {
-      show = camera.position.distanceTo(L.pos) < dist * (L.area ? 4 : 5) + 60 && (L.area || !behindLand(L.pos));
+    if (want && L.rank > 0 && dist < 400) {
+      want = camera.position.distanceTo(L.pos) < dist * (L.area ? 4 : 5) + 60 && (L.area || !behindLand(L.pos));
     }
-    if (!show) { L.el.style.display = "none"; continue; }
+    L.want = want;
+    if (!want) continue;
     const size = L.pl.type === "realm" ? THREE.MathUtils.clamp(28000 / dist, 14, 30)
       : L.pl.type === "land" ? THREE.MathUtils.clamp(12000 / dist, 11, 16)
-      : L.area ? THREE.MathUtils.clamp(16000 / dist, 12, 20) : null;
-    if (size) L.el.style.fontSize = `${size}px`;
-    // From afar a place with a landmark piece is named just below the piece (no sign on top of it).
-    const pc = !L.area && settlements.pieceFor(L.pl.id);
-    const under = !!(pc && pc.f > 1.05);
-    L.el.classList.toggle("below", under);
-    let pieceBox = null;
-    if (under) {
-      const r = (pc.R0 * pc.f) / kmPerPx;
-      pieceBox = [sx, sy - r * 0.35, r * 0.8, r * 0.55];
-      sy += r * 0.5 + 6;
+      : L.area ? THREE.MathUtils.clamp(16000 / dist, 12, 20) : 0;
+    const fs = size ? Math.round(size) : -1;                     // whole pixels: fewer repaints while zooming
+    if (fs !== L.fs) {
+      if (fs > 0) L.el.style.fontSize = `${fs}px`;
+      L.fs = fs;
+      L.w = 0;
     }
-    const w = (L.el.offsetWidth || 90) / 2 + 6, h = (L.el.offsetHeight || 18) / 2 + 3;
-    // A place's name sits right of its sign; if that is taken, try the left, as map-makers do.
-    const hits = (x) => placed.some((b) => Math.abs(b[0] - x) < b[2] + w && Math.abs(b[1] - sy) < b[3] + h);
-    let cx = L.area || L.rank === 0 || under ? sx : sx - 9 + w, left = false;
-    if (L.rank > 0 && hits(cx)) {
-      if (L.area || under || hits(sx + 9 - w)) { L.el.style.display = "none"; continue; }
-      cx = sx + 9 - w; left = true;
-    }
-    if (!L.area) L.el.classList.toggle("left", left);
-    placed.push([cx, sy, w, h]);
-    if (pieceBox) placed.push(pieceBox);
-    L.el.style.display = "";
-    L.el.style.left = `${sx}px`;
-    L.el.style.top = `${sy}px`;
+    if (L.el.style.display === "none") { L.el.style.display = ""; L.w = 0; }
+    if (!L.w) measure.push(L);
   }
+  // ---- 2. measure what changed, in one go (a single layout)
+  for (const L of measure) { L.w = L.el.offsetWidth || 90; L.h = L.el.offsetHeight || 18; }
+  // ---- 3. place: by rank, names already shown first; then write transforms and opacity
+  const placed = [];
+  // (a newcomer needs a few pixels more room than a name already shown, against names of its own rank)
+  const hits = (x, y, w, h, pad, rank) => placed.some((b) => { const q = b[4] === rank ? pad : 0; return Math.abs(b[0] - x) < b[2] + w + q && Math.abs(b[1] - y) < b[3] + h + q; });
+  for (const group of rankGroups) {
+    for (const pass of [true, false]) {
+      for (const L of group) {
+        if (L.shown !== pass) continue;
+        let ok = L.want, sx = L.sx, sy = L.sy, off = L.area || L.rank === 0 ? OFF.centre : OFF.place;
+        let pieceBox = null, cx = sx;
+        if (ok) {
+          // From afar a place with a landmark piece is named just below the piece.
+          const pc = !L.area && settlements.pieceFor(L.pl.id);
+          const under = !!(pc && pc.f > 1.05);
+          if (under) {
+            const rr = (pc.R0 * pc.f) / kmPerPx;
+            pieceBox = [sx, sy - rr * 0.35, rr * 0.8, rr * 0.55];
+            sy += rr * 0.5 + 6;
+            off = OFF.below;
+          }
+          const w = L.w / 2 + 6, h = L.h / 2 + 3, pad = pass ? 0 : 3;
+          const cy = under ? sy + L.h / 2 : sy;                     // a name below its piece hangs from sy
+          cx = L.area || L.rank === 0 || under ? sx : sx - 9 + w;
+          if (L.rank > 0 && hits(cx, cy, w, h, pad, L.rank)) {
+            // A place's name sits right of its sign; if that is taken, try the left, as map-makers do.
+            if (L.area || under || hits(sx + 9 - w, cy, w, h, pad, L.rank)) ok = false;
+            else { cx = sx + 9 - w; off = OFF.left; }
+          }
+          if (ok) {
+            placed.push([cx, cy, w, h, L.rank]);
+            if (pieceBox) placed.push([...pieceBox, -1]);
+          }
+        }
+        if (ok) {
+          if (off !== L.off) {
+            L.el.classList.toggle("left", off === OFF.left);
+            L.el.classList.toggle("below", off === OFF.below);
+            L.off = off;
+            L.w = 0;                                                 // its width changes: measure again next frame
+          }
+          const tf = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) translate(${off})`;
+          if (tf !== L.tf) { L.el.style.transform = tf; L.tf = tf; }
+        }
+        if (ok !== L.shown) {
+          L.el.style.opacity = ok ? "1" : "0";
+          L.el.style.pointerEvents = ok ? "" : "none";
+          L.shown = ok;
+        }
+      }
+    }
+  }
+  // Labels that left the view or the zoom range: hide outright once faded.
+  for (const L of labels) if (!L.want && !L.shown && L.el.style.display !== "none" && L.el.style.opacity === "0") {
+    if (!L.fadeT) L.fadeT = performance.now();
+    else if (performance.now() - L.fadeT > 300) { L.el.style.display = "none"; L.fadeT = 0; }
+  } else L.fadeT = 0;
 }
 
 // ------------------------------------------------------------ place panel
@@ -362,7 +420,10 @@ addEventListener("resize", () => {
 });
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const skyCol = new THREE.Color(0xbfcbd6);
+// Dev profiling: set window.__prof = {} in the console; per-section milliseconds accumulate there.
+const prof = (name, fn) => { const P = window.__prof; if (!P) return fn(); const t = performance.now(); const r = fn(); P[name] = (P[name] || 0) + performance.now() - t; return r; };
 renderer.setAnimationLoop(() => {
+  if (window.__prof) window.__prof.frames = (window.__prof.frames || 0) + 1;
   if (flight) {
     const k = Math.min((performance.now() - flight.t0) / flight.dur, 1), e = ease(k);
     controls.target.lerpVectors(flight.fromT, flight.toT, e);
@@ -407,20 +468,39 @@ renderer.setAnimationLoop(() => {
   scene.fog.color.copy(skyCol).lerp(PAPER, far);
   // Haze is for looking across the land; looking down from high up the air is clear.
   scene.fog.density = 0.00016 * (1 - far) * THREE.MathUtils.lerp(1, 0.12, THREE.MathUtils.smoothstep(dist, 500, 2400));
-  terrain.update(camera);
-  forest.update(camera, far < 0.5, dist);
-  hills.update(dist);
+  prof("terrain", () => terrain.update(camera));
+  prof("forest", () => forest.update(camera, far < 0.5, dist));
+  prof("hills", () => hills.update(dist));
   for (const f of portalFrames) f.visible = dist < 160;
   if (far > 0.5) hills.group.visible = false;
   effects.group.visible = far < 0.3;
   // Smoke and flyers grow with the models, and keep growing from afar so Mount Doom's plume reads.
-  effects.update(1 + 1.4 * THREE.MathUtils.smoothstep(dist, 150, 700) + Math.max(0, kmPerPx - 0.45) * 2.6);
+  prof("effects", () => effects.update(1 + 1.4 * THREE.MathUtils.smoothstep(dist, 150, 700) + Math.max(0, kmPerPx - 0.45) * 2.6));
   journeys.update();
   settlements.group.visible = far < 0.6;
-  settlements.update(dist, kmPerPx);
-  updateLabels(dist, kmPerPx);
+  prof("settlements", () => settlements.update(dist, kmPerPx));
+  prof("labels", () => updateLabels(dist, kmPerPx));
   updateHud(dist);
-  pipeline.render();
+  prof("render", () => pipeline.render());
+  const gpuT = window.__gpuT;
+  if (gpuT && renderer.backend.trackTimestamp) {
+    renderer.resolveTimestampsAsync("render").then((ms) => { if (ms) { gpuT.ms += ms; gpuT.n++; } });
+  }
 });
+// Warm-up, under the loading screen: draw everything once (hidden and off-screen pieces too, and
+// one instance of every empty instanced mesh), so every shader and pipeline is compiled now rather
+// than in the middle of a flight, when a forest, a miniature or a hill piece first comes into view.
+{
+  const undo = [];
+  scene.traverse((o) => {
+    if (!o.visible) { undo.push([o, "visible", false]); o.visible = true; }
+    if ((o.isMesh || o.isSprite || o.isLine) && o.frustumCulled) { undo.push([o, "frustumCulled", true]); o.frustumCulled = false; }
+    if (o.isInstancedMesh && o.count === 0) { undo.push([o, "count", 0]); o.count = 1; }
+    if (o.isSprite && o.count === 0) { undo.push([o, "count", 0]); o.count = 1; }
+    if (o.geometry?.isInstancedBufferGeometry && o.geometry.instanceCount === 0) { undo.push([o.geometry, "instanceCount", 0]); o.geometry.instanceCount = 1; }
+  });
+  try { pipeline.render(); } catch (e) { console.warn("[ArdaMap] warm-up", e); }
+  for (const [o, k, v] of undo.reverse()) o[k] = v;
+}
 loadingEl.classList.add("done");
-window.atlas = { scene, camera, controls, meta, atlas, terrain, forest, settlements, renderer, groundUniforms, cloudUniforms };
+window.atlas = { scene, camera, controls, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms };

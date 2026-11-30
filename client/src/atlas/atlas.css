@@ -35,7 +35,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
 
 /* Labels */
 #labels { position: fixed; inset: 0; pointer-events: none; }
-.al { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: auto; cursor: pointer;
+.al { position: absolute; left: 0; top: 0; will-change: transform, opacity; white-space: nowrap; pointer-events: auto; cursor: pointer;
   user-select: none; text-shadow: 0 0 3px var(--paper), 0 0 6px var(--paper), 0 0 10px rgba(239,226,196,.8); transition: opacity .25s; }
 .al:hover { color: var(--red) !important; }
 .al.realm { font-family: Cinzel, serif; font-weight: 600; letter-spacing: .32em; text-transform: uppercase; color: rgba(59, 42, 26, .78); }
@@ -46,11 +46,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
 .al.land.k-broadleaf-forest, .al.land.k-woodland, .al.land.k-conifer-forest, .al.land.k-ancient-forest { color: rgba(40, 66, 34, .85); }
 .al.land.k-barren, .al.land.k-blasted { color: rgba(96, 58, 40, .85); }
 .al.water.river { font-size: 15px !important; letter-spacing: .2em; color: #2a5f86; }
-.al.place { display: flex; align-items: center; gap: 5px; font-size: 15px; color: var(--ink); transform: translate(-9px, -50%); }
+.al.place { display: flex; align-items: center; gap: 5px; font-size: 15px; color: var(--ink); }
 .al.place.featured { font-size: 17px; font-weight: 600; }
-.al.place.below { transform: translate(-50%, 0); }
 .al.place.below svg { display: none; }
-.al.place.left { flex-direction: row-reverse; transform: translate(calc(-100% + 9px), -50%); }
+.al.place.left { flex-direction: row-reverse; }
 .al.place svg { width: 16px; height: 16px; flex: none; filter: drop-shadow(0 0 2px var(--paper)); }
 .al.portal { display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%); }
 .al.portal .go { margin-top: 4px; font-family: Cinzel, serif; font-size: 12.5px; letter-spacing: 1.5px; padding: 4px 10px;

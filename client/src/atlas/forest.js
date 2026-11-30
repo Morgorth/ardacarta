@@ -3,6 +3,7 @@
 // land-type map. Far away, the canopy texture on the ground stands in for them.
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { attribute, uniform, float, vec3, sin, cos, smoothstep, positionGeometry } from "three/tsl";
 
 const SCALE = 0.18;                 // scene units (km) per metre of tree
 const CHUNK = 24;                   // km
@@ -43,20 +44,24 @@ export async function buildForest(atlas, clear = []) {
   await Promise.all(catalog.filter((e) => want.has(e.id)).map(async (e) => {
     const gltf = await loader.loadAsync(new URL(`../assets/models/veg/${e.file}`, import.meta.url).href);
     const parts = [];
+    // All the parts of a model (trunk, leaves) share one set of instance buffers: one upload.
+    const matA = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 16), 16).setUsage(THREE.DynamicDrawUsage);
+    const colA = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 3), 3).setUsage(THREE.DynamicDrawUsage);
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
       const mat = o.material.clone();
       if (mat.alphaTest > 0) mat.alphaToCoverage = true;
       const im = new THREE.InstancedMesh(o.geometry, mat, CAPACITY);
+      im.instanceMatrix = matA;
+      im.instanceColor = colA;
       im.count = 0;
       im.frustumCulled = false;
       im.castShadow = false;           // map-scale trees: receive the terrain's shadows, don't cast
       im.receiveShadow = true;
-      im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 3), 3);
       parts.push(im);
       group.add(im);
     });
-    models[e.id] = { parts, buf: new Float32Array(CAPACITY * 16), col: new Float32Array(CAPACITY * 3), n: 0 };
+    models[e.id] = { parts, buf: matA.array, col: colA.array, matA, colA, n: 0, prevN: 0 };
   }));
 
   const names = atlas.biomeNames;
@@ -169,9 +174,10 @@ export async function buildForest(atlas, clear = []) {
     im.count = 0;
     im.frustumCulled = false;
     im.receiveShadow = true;
-    im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FAR_CAP * 3), 3);
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FAR_CAP * 3), 3).setUsage(THREE.DynamicDrawUsage);
     group.add(im);
-    far[kind] = { im, n: 0 };
+    far[kind] = { im, n: 0, prevN: 0 };
   }
   const farKind = (id) => (/spruce|fir|pine/.test(id) ? "conifer" : "broad");
   const TREE_M = 15;                     // metres: the far piece stands as tall as a typical tree model
@@ -213,50 +219,100 @@ export async function buildForest(atlas, clear = []) {
     }
   }
   scatter.sort((a, b) => a.r - b.r);
-  const sphere = new THREE.Sphere();
-  function updateGiant(viewDist) {
-    const S = Math.max(2.1, viewDist / 80);                       // km between trees on screen
-    const keep = Math.min(1, (3.5 / S) ** 2);
-    const k = S / 1.15;
-    for (const g of giant) {
-      if (g.r > keep) break;
-      p.set(g.x, g.y - 0.05, g.z);
-      if (!frustum.intersectsSphere(sphere.set(p, 3 * k))) continue;
-      if (clear.some((c) => (g.x - c.x) ** 2 + (g.z - c.z) ** 2 < (c.r + 1.2 * k) ** 2)) continue;
-      q.setFromAxisAngle(up, g.rot);
-      const fk = far[farKind(g.id)];
-      if (fk.n >= FAR_CAP) continue;
-      s.setScalar(SCALE * TREE_M * g.sc * k);
-      m4.compose(p, q, s);
-      fk.im.setMatrixAt(fk.n, m4);
-      fk.im.instanceColor.setXYZ(fk.n, g.col[0], g.col[1], g.col[2]);
-      fk.n++;
-    }
-  }
-  function updateScatter(viewDist) {
-    const S = Math.max(2.1, viewDist / 80), k = S / 1.15;
-    const keep = Math.min(1, (SCATTER / S) ** 2);
-    for (const g of scatter) {
-      if (g.r > keep) break;
-      p.set(g.x, g.y - 0.05, g.z);
-      if (!frustum.intersectsSphere(sphere.set(p, 3 * k))) continue;
-      if (clear.some((c) => (g.x - c.x) ** 2 + (g.z - c.z) ** 2 < (c.r + 1.2 * k) ** 2)) continue;
-      const fk = far[g.kind];
-      if (fk.n >= FAR_CAP) continue;
-      q.setFromAxisAngle(up, g.rot);
-      s.setScalar(SCALE * TREE_M * g.sc * k);
-      m4.compose(p, q, s);
-      fk.im.setMatrixAt(fk.n, m4);
-      fk.im.instanceColor.setXYZ(fk.n, g.col[0], g.col[1], g.col[2]);
-      fk.n++;
-    }
+  /** Upload only the first n instances of an attribute (and nothing when it stays empty). */
+  function push(attr, n, prevN) {
+    if (n === 0 && prevN === 0) return;
+    attr.clearUpdateRanges();
+    attr.addUpdateRange(0, Math.max(n, 1) * attr.itemSize);
+    attr.needsUpdate = true;
   }
   function uploadFar() {
     for (const kind in far) {
       const fk = far[kind];
+      push(fk.im.instanceMatrix, fk.n, fk.prevN);
+      push(fk.im.instanceColor, fk.n, fk.prevN);
       fk.im.count = fk.n;
-      fk.im.instanceMatrix.needsUpdate = true;
-      fk.im.instanceColor.needsUpdate = true;
+      fk.prevN = fk.n;
+    }
+  }
+
+  // ---- The far forest, entirely on the GPU. Every tree point is uploaded once, in tiles
+  // (frustum-culled as wholes), each tile sorted by its thinning rank so the trees kept at a
+  // given zoom are a prefix: per frame only two uniforms and the tiles' instance counts change.
+  // Trees about to be thinned out shrink away smoothly in the shader (no popping), and those
+  // near a town shrink before a grown tree could stand on it.
+  const FU = { k: uniform(1), keep: uniform(1) };
+  const giantMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, flatShading: true });
+  {
+    const ip = attribute("iPos", "vec3"), pr = attribute("iPrm", "vec4"), ic = attribute("iCol", "vec3");
+    const fade = float(1).sub(smoothstep(FU.keep.mul(0.7), FU.keep, pr.z)).mul(smoothstep(FU.k, FU.k.mul(1.4), pr.w));
+    const sc = pr.y.mul(FU.k).mul(SCALE * TREE_M).mul(fade);
+    const c = cos(pr.x), sn = sin(pr.x), g = positionGeometry.mul(sc);
+    giantMat.positionNode = vec3(g.x.mul(c).add(g.z.mul(sn)), g.y, g.z.mul(c).sub(g.x.mul(sn))).add(ip);
+    giantMat.colorNode = attribute("color", "vec3").mul(ic);
+  }
+  const ZC = 60, zones = new Map();
+  for (const c of clear) {
+    const key = `${Math.floor(c.x / ZC)},${Math.floor(c.z / ZC)}`;
+    if (!zones.has(key)) zones.set(key, []);
+    zones.get(key).push(c);
+  }
+  /** Distance from (x, z) to the edge of the nearest clearing (capped at 60 km). */
+  function margin(x, z) {
+    let m = 60;
+    const i0 = Math.floor(x / ZC), j0 = Math.floor(z / ZC);
+    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) {
+      for (const c of zones.get(`${i},${j}`) || []) m = Math.min(m, Math.hypot(x - c.x, z - c.z) - c.r);
+    }
+    return m;
+  }
+  const TILE = 700;                     // km: few, large tiles (each is a draw call; vertices are cheaper than draws)
+  const giantGroup = new THREE.Group();
+  group.add(giantGroup);
+  const farGeo = { conifer: farTree(true), broad: farTree(false) };
+  const buckets = new Map();
+  const add = (it, kind, rr) => {
+    const key = `${kind}|${Math.floor(it.x / TILE)},${Math.floor(it.z / TILE)}`;
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push({ it, rr });
+  };
+  for (const g of giant) add(g, farKind(g.id), g.r / (3.5 * 3.5));          // kept while r < (3.5 km / spacing)^2
+  for (const g of scatter) add(g, g.kind, g.r / (SCATTER * SCATTER));
+  const tiles = [];
+  for (const [key, list] of buckets) {
+    list.sort((a, b) => a.rr - b.rr);
+    const kind = key.split("|")[0], n = list.length;
+    const geo = new THREE.InstancedBufferGeometry();
+    for (const name of ["position", "color", "normal"]) geo.setAttribute(name, farGeo[kind].attributes[name]);
+    const pos = new Float32Array(n * 3), prm = new Float32Array(n * 4), col = new Float32Array(n * 3), rr = new Float32Array(n);
+    const lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = new THREE.Vector3(-1e9, -1e9, -1e9);
+    list.forEach(({ it, rr: r }, i) => {
+      pos.set([it.x, it.y - 0.05, it.z], i * 3);
+      prm.set([it.rot, it.sc, r, margin(it.x, it.z)], i * 4);
+      col.set(it.col, i * 3);
+      rr[i] = r;
+      lo.min(p.set(it.x, it.y, it.z)); hi.max(p);
+    });
+    geo.setAttribute("iPos", new THREE.InstancedBufferAttribute(pos, 3));
+    geo.setAttribute("iPrm", new THREE.InstancedBufferAttribute(prm, 4));
+    geo.setAttribute("iCol", new THREE.InstancedBufferAttribute(col, 3));
+    geo.instanceCount = 0;
+    const centre = lo.clone().add(hi).multiplyScalar(0.5);
+    geo.boundingSphere = new THREE.Sphere(centre, lo.distanceTo(hi) / 2 + 150);       // + the tallest tree from afar
+    geo.boundingBox = new THREE.Box3(lo.clone().subScalar(150), hi.clone().addScalar(150));
+    const mesh = new THREE.Mesh(geo, giantMat);
+    mesh.receiveShadow = true;
+    giantGroup.add(mesh);
+    tiles.push({ geo, rr });
+  }
+  function updateGiant(viewDist) {
+    const S = Math.max(2.1, viewDist / 80);                       // km between trees on screen
+    FU.k.value = S / 1.15;
+    FU.keep.value = 1 / (S * S);
+    for (const t of tiles) {
+      let lo = 0, hi = t.rr.length;                               // trees kept: rank < keep (a prefix)
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (t.rr[mid] < FU.keep.value) lo = mid + 1; else hi = mid; }
+      t.geo.instanceCount = lo;
     }
   }
 
@@ -269,7 +325,17 @@ export async function buildForest(atlas, clear = []) {
     const wantClose = close ? viewDist < 75 : viewDist < 55;       // hysteresis
     if (wantClose !== close) { close = wantClose; last.set(1e9, 0, 0); }
     const wantGiant = isGiant ? viewDist > GIANT_FROM - 20 : viewDist > GIANT_FROM;
-    if (wantGiant !== isGiant) { isGiant = wantGiant; last.set(1e9, 0, 0); }
+    if (wantGiant !== isGiant) {
+      isGiant = wantGiant;
+      last.set(1e9, 0, 0);
+      if (isGiant) {                                                  // the near trees give way
+        for (const k in models) models[k].n = 0;
+        for (const k in far) far[k].n = 0;
+        upload(); uploadFar();
+      }
+    }
+    giantGroup.visible = isGiant;
+    if (isGiant) { updateGiant(viewDist); return; }
     const LEVELS = close ? CLOSE_LEVELS : FAR_LEVELS;
     camera.getWorldDirection(dir);
     const moveTol = close ? 0.8 : isGiant ? viewDist * 0.004 : 2;
@@ -280,7 +346,6 @@ export async function buildForest(atlas, clear = []) {
     camPos.copy(camera.position);
     for (const k in models) models[k].n = 0;
     for (const k in far) far[k].n = 0;
-    if (isGiant) { updateGiant(viewDist); updateScatter(viewDist); upload(); uploadFar(); return; }
     const cx = camera.position.x, cz = camera.position.z, cy = camera.position.y;
     const R = LEVELS[LEVELS.length - 1].range;
     const list = [];
@@ -320,14 +385,12 @@ export async function buildForest(atlas, clear = []) {
   function upload() {
     for (const id in models) {
       const mdl = models[id];
-      for (const im of mdl.parts) {
-        im.instanceMatrix.array.set(mdl.buf.subarray(0, mdl.n * 16));
-        im.instanceMatrix.needsUpdate = true;
-        im.instanceColor.array.set(mdl.col.subarray(0, mdl.n * 3));
-        im.instanceColor.needsUpdate = true;
-        im.count = mdl.n;
-      }
+      push(mdl.matA, mdl.n, mdl.prevN);
+      push(mdl.colA, mdl.n, mdl.prevN);
+      for (const im of mdl.parts) im.count = mdl.n;
+      mdl.prevN = mdl.n;
     }
   }
-  return { group, update, count: () => Object.values(models).reduce((a, m) => a + m.n, 0) + far.conifer.n + far.broad.n };
+  return { group, update, count: () => Object.values(models).reduce((a, m) => a + m.n, 0) + far.conifer.n + far.broad.n +
+    (giantGroup.visible ? tiles.reduce((a, t) => a + t.geo.instanceCount, 0) : 0) };
 }
