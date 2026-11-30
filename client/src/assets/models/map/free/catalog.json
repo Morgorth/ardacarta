@@ -832,5 +832,19 @@
   "height_m": 65.8,
   "tris": 12396,
   "notes": "Prologue, Hobbit ch. 1: the Great Smials of Tuckborough, the Tooks' many-tunnelled smial in a long green ridge - tiers of round windows, many round doors, a great round door at the head of terraced steps, gardens, a lawn and hedges before it. Faces south. Original design."
+ },
+ {
+  "id": "michel-delving",
+  "file": "michel-delving.glb",
+  "culture": "hobbit",
+  "kind": "town",
+  "hero_for": "place/michel-delving",
+  "size_m": [
+   391,
+   390
+  ],
+  "height_m": 57.8,
+  "tris": 18130,
+  "notes": "FR Prologue, RotK Appendix B: Michel Delving on the White Downs, the Shire's chief township - holes delved into the white chalk of the downs, the Town Hole with the Mayor's flag, the Mathom-house, houses and a market along the East Road, the Free Fair's pole and booths below. Faces south. Original design."
  }
 ]

@@ -46,6 +46,7 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/fangorn": 180,   // Treebeard on his hill-shelf, facing the way the hobbits came
   "relief/eagles-eyrie": 90,   // the shelf looks east, far over the lands below (Hobbit ch. 7)
   "place/tuckborough": 180,   // the Great Smials' face looks south over its lawn
+  "place/michel-delving": 180,   // the downs behind the town to the north, the East Road through it, the fair below
   "place/hobbiton": 197,   // Bag End looks south-south-west over the Water, its mill and bridge on the map's river (FR I-1)
   "place/mount-doom": 158,   // the Sammath Naur's door (the model's +X) in the eastern side, toward Barad-dur (RotK VI-3)
   "place/barad-dur": 248,   // its gates and causeway toward Mount Doom, where Sauron's Road leaves (RotK VI-3)

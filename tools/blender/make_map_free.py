@@ -4908,6 +4908,121 @@ def great_smials():
     return b, (2 * E, 2 * E), 70
 
 
+def michel_delving():
+    """FR Prologue 'Concerning Hobbits' and 'Of the Ordering of the Shire'; RotK Appendix B: Michel Delving on the
+    White Downs, the chief township of the Shire, where the Mayor dwelt; the Mathom-house; the Free Fair on the White
+    Downs at Lithe. The East Road runs through the town along X (the map's own road); the downs rise behind it (-Z),
+    their white chalk showing where the holes are delved; houses along the road, a market by it, the fair-field
+    below (+Z). Original design."""
+    b = B(851)
+    rng = b.rng
+    E = 200.0
+    CHALK = (0.86, 0.84, 0.77)
+    DOORS = [(0.16, 0.36, 0.18), (0.55, 0.2, 0.15), (0.75, 0.6, 0.2), (0.2, 0.3, 0.55), (0.45, 0.25, 0.45)]
+    WOOD = (0.42, 0.3, 0.2)
+
+    def face_z(x):                                    # where the downs' face stands, wandering
+        return -44 + 10 * math.sin(x / 70 + 0.6) + 5 * math.sin(x / 27)
+    HOLES = [x for x in range(-162, 163, 36) if abs(x) > 30]           # (green bank between: each its own delving)
+    NOTCH = [(x, 8.5, 12.0) for x in HOLES] + [(0.0, 19.0, 17.0)]      # (x, half width, depth): the Town Hole wider
+
+    def raw(x, z):
+        fz = face_z(x)
+        down = 42 * smooth(fz + 6, fz - 70, z) * (1 + 0.14 * fbm(x, z, 60, 3, 5.0)) * (1 - 0.25 * smooth(-130, -195, z))
+        lawn = 2 + 0.8 * fbm(x, z, 40, 2, 2.0)
+        y = max(lawn, down)
+        for (hx, hw, hd) in NOTCH:                    # the delvings: notches cut back into the chalk
+            if abs(x - hx) < hw + 4 and z > fz - hd - 4:
+                t = smooth(hw + 4, hw, abs(x - hx)) * smooth(fz - hd - 4, fz - hd, z)
+                y = y + (lawn - y) * t
+        return y
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        fz = face_z(x)
+        cut = any(abs(x - hx) < hw + 3 and z > fz - hd - 5 for (hx, hw, hd) in NOTCH)
+        if y > 2.6 and ((cut and n.y < 0.86) or n.y < 0.45):
+            return WHITE, mul(CHALK, v)                         # the white chalk, where the holes are delved
+        return GRASSP, mul((0.78, 0.9, 0.6), v)
+    field(b, -E, E, -E, E, 80, 80, ground, paint, jitter=0.15)
+
+    def disc(x, y, z, r, col, n=12):
+        b.face([(x + r * math.cos(t), y + r * math.sin(t), z) for t in [math.tau * k / n for k in range(n)]],
+               PAINT, col, d=(0, 0, 1))
+    # the holes: a round door at the back of each notch, round windows beside it, a chimney on the down above
+    for hx in HOLES:
+        zb = face_z(hx) - 12 + 0.6
+        disc(hx, 4.6, zb, 4.2, WOOD, 14)
+        disc(hx, 4.6, zb + 0.06, 3.6, rng.choice(DOORS), 14)
+        for sx in (-1, 1):
+            disc(hx + sx * 6.6, 6.4, zb, 1.9, WOOD, 10)
+            disc(hx + sx * 6.6, 6.4, zb + 0.06, 1.5, (0.95, 0.8, 0.45) if rng.random() < 0.4 else (0.12, 0.1, 0.08), 10)
+        cx, cz = hx + rng.uniform(-4, 4), face_z(hx) - 24
+        cy = ground(cx, cz)
+        obox(b, Frame(cx, cy - 1, cz, 0), -1.4, 1.4, 0, 6, -1.4, 1.4, PAINT, (0.55, 0.42, 0.34))
+    # the Town Hole: the Mayor's great round door under a pillared porch, the Shire's flag over it
+    zb = face_z(0) - 17 + 0.6
+    disc(0, 7.0, zb, 6.6, WOOD, 18)
+    disc(0, 7.0, zb + 0.06, 5.8, (0.14, 0.34, 0.16), 18)
+    ico(b, (0, 7.0, zb + 0.6), 0.6, PAINT, (0.85, 0.7, 0.25))
+    for sx in (-1, 1):
+        disc(sx * 11, 8, zb, 2.4, WOOD, 10)
+        disc(sx * 11, 8, zb + 0.06, 1.9, (0.95, 0.8, 0.45), 10)
+        obox(b, Frame(sx * 9, 0, zb + 9, 0), -0.9, 0.9, 0, 14, -0.9, 0.9, PAINT, (0.9, 0.88, 0.82))
+    gable(b, Frame(0, 14, zb + 6, math.pi / 2), 10, 22, 0.5, 30, PAINT, THATCH, WOOD, (0.9, 0.78, 0.55))
+    py = ground(0, face_z(0) - 30)
+    obox(b, Frame(0, py, face_z(0) - 30, 0), -0.5, 0.5, 0, 22, -0.5, 0.5, PAINT, (0.4, 0.3, 0.22))
+    obox(b, Frame(5.5, py + 16, face_z(0) - 30, 0), -5, 5, 0, 6, -0.2, 0.2, PAINT, (0.85, 0.72, 0.2))
+    obox(b, Frame(5.5, py + 18, face_z(0) - 29.7, 0), -1.6, 1.6, 0, 2, -0.2, 0.2, PAINT, (0.55, 0.18, 0.12))
+    # the Mathom-house: long and low, whitewashed under a deep thatch, its sign by the door
+    house2(b, Frame(-78, 0, 30, math.pi / 2), 16, 48, 9, 46, WHITE, THATCH, (0.92, 0.9, 0.84), (0.9, 0.78, 0.55), base=-3)
+    obox(b, Frame(-78, 0, 30 - 10, 0), -0.4, 0.4, 0, 12, 8.6, 9.4, PAINT, (0.4, 0.3, 0.22))
+    obox(b, Frame(-78, 0, 30 - 10, 0), -4.5, 4.5, 9, 13, 9.0, 9.6, PAINT, (0.75, 0.6, 0.3))
+    # houses along the road, in gardens behind hedges
+    for x in range(-176, 177, 19):
+        if abs(x) < 30 or -98 < x < -58 or 40 < x < 86:
+            continue
+        for side in (-1, 1):
+            if rng.random() < 0.35 or (side < 0 and face_z(x) > -40):
+                continue
+            z = side * rng.uniform(15, 22)
+            house2(b, Frame(x + rng.uniform(-3, 3), 0, z, rng.uniform(-0.15, 0.15)), rng.uniform(10, 13), rng.uniform(13, 17),
+                   rng.uniform(5, 6.5), rng.uniform(40, 48), WHITE, THATCH, (0.9, 0.86, 0.78), mul((0.9, 0.78, 0.55), rng.uniform(0.85, 1.05)),
+                   base=-3)
+            for k in range(-2, 3):
+                ico(b, (x + k * 4, 2.6, z - side * 9), 2.3, PAINT, (0.1, 0.17, 0.06), squash=(1.2, 0.85, 1.2))
+    # the market by the road: stalls under striped awnings
+    AWN = [(0.8, 0.25, 0.2), (0.9, 0.75, 0.25), (0.25, 0.42, 0.7), (0.3, 0.55, 0.3), (0.92, 0.9, 0.84)]
+    for k in range(6):
+        sx, sz = 50 + (k % 3) * 13, 22 + (k // 3) * 14
+        for (px, pz) in ((-4, -3), (4, -3), (-4, 3), (4, 3)):
+            obox(b, Frame(sx + px, 0, sz + pz, 0), -0.4, 0.4, 0, 6, -0.4, 0.4, PAINT, WOOD)
+        gable(b, Frame(sx, 6, sz, 0), 9, 7, 0.2, 22, PAINT, PAINT, AWN[k % 5], AWN[(k + 2) % 5], base=-0.2)
+    # the Free Fair below the town: a tall pole with streamers, booths and pavilions round a green
+    fx, fz = 112, 118
+    obox(b, Frame(fx, 0, fz, 0), -0.6, 0.6, 0, 30, -0.6, 0.6, PAINT, (0.9, 0.88, 0.8))
+    for k in range(6):
+        a = math.tau * k / 6
+        beam(b, (fx, 29, fz), (fx + 14 * math.cos(a), 6, fz + 14 * math.sin(a)), 0.35, PAINT, AWN[k % 5])
+    for k in range(9):
+        a = math.tau * k / 9 + 0.3
+        tx, tz = fx + 40 * math.cos(a), fz + 30 * math.sin(a)
+        if k % 3 == 0:
+            cone(b, tx, tz, 7, 0, 14, 10, PAINT, AWN[k % 5])
+        else:
+            gable(b, Frame(tx, 5, tz, a), 8, 10, 0.2, 30, PAINT, PAINT, AWN[(k + 1) % 5], AWN[k % 5], base=-5)
+    # trees about the town and on the downs
+    for _ in range(140):
+        x, z = rng.uniform(-E + 12, E - 12), rng.uniform(-E + 12, E - 12)
+        if abs(z) < 30 or (z > face_z(x) - 30 and z < 0) or math.hypot(x - fx, z - fz) < 52 or (40 < x < 90 and z < 46):
+            continue
+        if rng.random() < 0.55:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(11, 17), rng.uniform(4, 6.5), rng.choice(GREENS))
+    return b, (2 * E, 2 * E), 60
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -5126,6 +5241,10 @@ CATALOG = [
      "Prologue, Hobbit ch. 1: the Great Smials of Tuckborough, the Tooks' many-tunnelled smial in a long green ridge - "
      "tiers of round windows, many round doors, a great round door at the head of terraced steps, gardens, a lawn "
      "and hedges before it. Faces south. Original design."),
+    ("michel-delving", michel_delving, "hobbit", "town", "place/michel-delving",
+     "FR Prologue, RotK Appendix B: Michel Delving on the White Downs, the Shire's chief township - holes delved "
+     "into the white chalk of the downs, the Town Hole with the Mayor's flag, the Mathom-house, houses and a market "
+     "along the East Road, the Free Fair's pole and booths below. Faces south. Original design."),
 ]
 
 
