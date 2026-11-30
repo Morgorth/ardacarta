@@ -15,6 +15,7 @@ export const PADDED = new Set([
   "place/argonath",   // its own gorge and pedestals in the river, not buried in the Emyn Muil
   "place/grey-havens", "place/umbar", "place/iron-hills",
   "place/cross-roads", "place/henneth-annun", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge",
+  "place/cirith-ungol", "place/shelobs-lair",
   "place/east-gate", "place/white-towers", "place/ford-of-bruinen", "place/field-of-cormallen", "place/rhosgobel",
 ]);
 
@@ -45,7 +46,7 @@ export async function loadHeroCatalog() {
 // Negative: raised, where a piece stands on a terrace or headland of its own, so the land rises to
 // meet it instead of the piece sitting on a block (the Grey Havens' terrace, Umbar's terraced hill,
 // the mound of Caras Galadhon).
-const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/umbar": -0.8, "place/caras-galadhon": -0.6,
+const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/umbar": -0.8, "place/caras-galadhon": -0.92,
   "place/rivendell": 2.9, "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/east-gate": 6.0, "place/front-porch": 0.5, "place/helms-deep": 20.5,
   "place/minas-morgul": -1.15, "place/morannon": 0.8 };
 // Heroes set into a mountainside: only the ground in front of them (towards this compass
@@ -94,7 +95,9 @@ const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "
 
 // Ground drained and darkened under a pad: Morgul Vale, where the flowers were pale and the air
 // stank (TT IV-8); the hill of Dol Guldur.
-const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur"]);
+const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur", "place/cirith-ungol", "place/shelobs-lair"]);
+// Pads that only lay their ground, leaving the land's shape as it is (a high pass, a mountainside).
+const GROUND_ONLY = new Set(["place/cirith-ungol", "place/shelobs-lair"]);
 
 const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delving", "ruin", "dwelling", "tower", "landmark"]);
 
@@ -159,7 +162,7 @@ export function heroPads(places, catalog) {
     const [kIn, kOut, across] = PAD_SHAPE[pl.id] || [1.05, 2.2];
     pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * kIn, rOut: R * kOut, across, sink: SINK[pl.id] || 0, front,
       behind: BEHIND[pl.id] ?? 0.62,
-      ground: GRASS.has(pl.id) ? "grass" : BLIGHT.has(pl.id) ? "blight" : null });
+      ground: GRASS.has(pl.id) ? "grass" : BLIGHT.has(pl.id) ? "blight" : null, level: !GROUND_ONLY.has(pl.id) });
   }
   return pads;
 }

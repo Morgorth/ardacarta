@@ -28,7 +28,7 @@ const LAKE_CUT = new Set(["place/rauros"]);
 const LAKE_CUT_Y = 52.0;
 const LAKE_CUT_BELOW_Z = 70.0;
 // Lawn height (model metres) below which a piece's flat grass gives way to the map (default 12).
-const LAWN_Y = { "place/minas-morgul": 64, "place/rauros": 95, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8, "place/rivendell": 6 };
+const LAWN_Y = { "place/caras-galadhon": 54, "place/minas-morgul": 64, "place/rauros": 95, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8, "place/rivendell": 6 };
 // Grass and heath tinted toward the land around a piece (Fornost stands on the green North Downs).
 const TINT = { "place/fornost": [0.86, 1.08, 0.74], "place/east-gate": [0.86, 0.9, 0.78] };
 // Pieces whose flat low ground of every material gives way (a shelf or plinth the map's land should

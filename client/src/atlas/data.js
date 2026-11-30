@@ -88,6 +88,7 @@ function levelPads(h, T, pads, EXAG = 9) {
     return (h[i] * (1 - fc) + h[i + 1] * fc) * (1 - fr) + (h[i + W] * (1 - fc) + h[i + W + 1] * fc) * fr;
   };
   for (const p of pads) {
+    if (p.level === false) continue;                // ground-only pads
     const level0 = sample(p.x, p.z);
     if (!(level0 > 0)) continue;                    // never level the sea
     const level = Math.max(1, level0 - (p.sink || 0) * 1000 / EXAG);   // sunk heroes sit in a hollow

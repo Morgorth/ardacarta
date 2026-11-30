@@ -2525,7 +2525,8 @@ def erech():
         y = 1.5 + 0.7 * fbm(x, z, 50, 3, 1.0)
         r = math.hypot(x - HC[0], (z - HC[1]) * 1.12)
         y += 60 * math.cos(min(r / 132, 1.0) * math.pi / 2) ** 1.25 + 1.5 * fbm(x, z, 30, 2, 2.0) * smooth(20, 60, r)
-        back = (30 + 56 * smooth(-150, -232, z) + 16 * fbm(x, z, 38, 3, 3.0)) * smooth(-118, -172, z)
+        back = (24 + 46 * smooth(-150, -240, z) + 16 * fbm(x, z, 38, 3, 3.0)) * smooth(-110, -235, z) ** 1.3
+        back *= 1 - smooth(40, 170, abs(x - 85))                         # a rocky knoll about the Morthond's cleft
         y = max(y, back)
         d = seg_dist(x, z, stream)
         return y - 2.2 * (1 - smooth(5, 18, d)) * (1 - smooth(-150, -200, z)) - 9 * (1 - smooth(6, 24, d)) * smooth(-150, -200, z)
