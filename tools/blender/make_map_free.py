@@ -1470,17 +1470,29 @@ def grey_havens():
     obox(b, Frame(0, -10, 2, 0), -240, 240, 0, 13, -8, 8, WHITE, w)
     for x in (-150, -10, 130):
         obox(b, Frame(x, -10, 70, 0), -9, 9, 0, 12.5, -60, 60, WHITE, w)
-        ship(b, x + 24, 0, 85, 0.0, 46, swan=True)
+        if x == -10:
+            ship(b, x + 30, 0, 80, 0.0, 78, swan=True)          # the white ship that waits (RotK VI-9)
+        else:
+            ship(b, x + 24, 0, 85, 0.0, 46, swan=True)
     obox(b, Frame(-10, -10, 145, 0), -11, 11, 0, 12.5, -12, 12, WHITE, w)
-    tower(b, -10, 145, 6, 2.5, 34, WHITE, SLATE, w, (0.62, 0.68, 0.74), n=12, roof_h=14)
+    tower(b, -10, 145, 6, 2.5, 34, WHITE, SLATE, w, (0.84, 0.86, 0.9), n=12, roof_h=14)
     # Halls of the Havens.
     for x, z, wd, dp, h in ((-170, -50, 30, 24, 13), (-110, -40, 26, 40, 15), (-40, -45, 30, 26, 12),
                             (40, -60, 38, 26, 16), (110, -45, 26, 32, 13), (175, -50, 24, 30, 12),
                             (-60, -120, 34, 26, 14), (60, -130, 44, 30, 18), (-150, -130, 26, 22, 11)):
         f = Frame(x, ground(x, z), z, rng.uniform(-0.1, 0.1))
         obox(b, f, -wd / 2, wd / 2, -6, h, -dp / 2, dp / 2, WHITE, w, top=False)
-        hip(b, f, wd, dp, h, 24, SLATE, (0.62, 0.68, 0.74), over=2)
-    tower(b, 0, -170, 7, ground(0, -170), 44, WHITE, SLATE, w, (0.62, 0.68, 0.74), n=12, roof_h=18)
+        hip(b, f, wd, dp, h, 42, SLATE, (0.84, 0.86, 0.9), over=2.5)                  # steep, silver-grey
+        for u in [-wd / 2 + 3 + k * 4.2 for k in range(int((wd - 4) / 4.2) + 1)]:       # tall narrow windows
+            obox(b, f, u - 0.7, u + 0.7, h * 0.3, h * 0.82, dp / 2, dp / 2 + 0.3, PAINT, (0.2, 0.24, 0.3))
+        pz = dp / 2 + 5                                                                  # a colonnade toward the sea
+        for u in [-wd / 2 + 1.5 + k * 5.0 for k in range(int((wd - 3) / 5.0) + 1)]:
+            pp = f(u, 0, pz)
+            cyl(b, pp.x, pp.z, 0.9, f.o.y - 2, f.o.y + h * 0.78, 6, WHITE, w)
+        obox(b, f, -wd / 2 - 0.5, wd / 2 + 0.5, h * 0.78, h * 0.78 + 1.6, dp / 2, pz + 1.4, WHITE, w)
+    tower(b, 0, -170, 7, ground(0, -170), 44, WHITE, SLATE, w, (0.84, 0.86, 0.9), n=12, roof_h=18)
+    for x, z, hh in ((-208, -92, 38), (206, -98, 32)):                                  # slender towers by the shore
+        tower(b, x, z, 4.6, ground(x, z), hh, WHITE, SLATE, w, (0.84, 0.86, 0.9), n=10, roof_h=13)
     for _ in range(40):
         x, z = rng.uniform(-250, 250), rng.uniform(-330, -100)
         tree(b, x, ground(x, z), z, rng.uniform(12, 18), rng.uniform(4, 6), rng.choice(GREENS + CONIFER),
