@@ -15,7 +15,7 @@
 - [ ] **Refine the sketch region by region**: Eriador, Rhovanion, Rohan & Gondor, Mordor, Beleriand, Númenor. Each is a good first contribution.
 - [ ] **Ask for permissions**: ME-GIS (andrewheiss), bburns/Arda and Pete Lewis, ME-DEM authors, ArdaCraft. Anything granted gets an importer that keeps provenance.
 - [ ] Geology layer (`data/sources/geology`) driving rock colour.
-- [ ] Choose a final project name (see the research note on "ArdaMaps").
+- [x] Final project name: **Ardacarta** (see the research note on "ArdaMaps").
 
 ## Two clients, one dataset
 

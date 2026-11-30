@@ -1,4 +1,4 @@
-"""ArdaMap vegetation + rock kit, built procedurally in headless Blender.
+"""Ardacarta vegetation + rock kit, built procedurally in headless Blender.
 
     blender -b --factory-startup -P tools/blender/make_vegetation.py -- \
         --out client/src/assets/models/veg --preview <png>

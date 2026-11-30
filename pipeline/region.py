@@ -410,7 +410,7 @@ def build_region(rid: str, seed: int = 1, only: str | None = None) -> None:
                         "size_m": [cg.width * cg.res, cg.height * cg.res],
                         "offset": [ccx - rcx, rcy - ccy], "hmin": clay["hmin"], "hmax": clay["hmax"]},
             "camera": spec.get("camera", {}),
-            "sources": "ArdaMap sources (CC BY-SA 4.0); built by pipeline/region.py",
+            "sources": "Ardacarta sources (CC BY-SA 4.0); built by pipeline/region.py",
         }
         (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"  done      {time.time() - t0:6.1f}s  {len(structures)} structures, {len(meta['places'])} places")

@@ -191,7 +191,7 @@ export async function buildSettlements(atlas, catalog) {
     const e = byId[id];
     let gltf;
     try { gltf = await loader.loadAsync(new URL(`../assets/models/map/${e.dir}/${e.file}`, import.meta.url).href); }
-    catch (err) { console.warn("[ArdaMap] could not load", id, err); return; }
+    catch (err) { console.warn("[Ardacarta] could not load", id, err); return; }
     const hero = !!e.hero_for;
     // The plate's real extent (plates need not be centred on the origin): the union of the meshes' bounds.
     const bb = new THREE.Box3();
@@ -229,7 +229,7 @@ export async function buildSettlements(atlas, catalog) {
     });
     placed += list.length;
   }));
-  console.info(`[ArdaMap] settlements: ${placed} placed from ${all.length} catalogue models`);
+  console.info(`[Ardacarta] settlements: ${placed} placed from ${all.length} catalogue models`);
   // Zoomed out, the models grow into landmarks: board-game pieces that keep a readable size on
   // screen (great places largest), so the map from afar shows its towns and fortresses, not
   // only its mountains. Where pieces would pile up (Dale under the Lonely Mountain), the lesser

@@ -1,4 +1,4 @@
-"""Download CC0 photo-scanned PBR textures and import them for ArdaMap.
+"""Download CC0 photo-scanned PBR textures and import them for Ardacarta.
 
     python -I tools/textures/import_cc0.py                 # download (resumable) + import
     python -I tools/textures/import_cc0.py --no-download   # re-import from build/downloads only
@@ -41,7 +41,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DL = ROOT / "build" / "downloads"
 GROUND = ROOT / "client" / "src" / "assets" / "textures" / "ground"
 TERRAIN = ROOT / "client" / "src" / "assets" / "textures" / "terrain"
-UA = "ArdaMap/0.1 (open-source non-commercial fan map; CC0 texture import)"
+UA = "Ardacarta/0.1 (open-source non-commercial fan map; CC0 texture import)"
 IMG_EXT = (".jpg", ".jpeg", ".png")
 
 # id -> (source, asset, output size, notes)
@@ -323,7 +323,7 @@ def import_atlas(download: bool) -> list[dict]:
         save(rough, TERRAIN / e["rough"], "L", q=90)
         url = f"https://polyhaven.com/a/{asset}" if src == "polyhaven" else f"https://ambientcg.com/a/{asset}"
         e["source"] = f"procedural (tools/textures/make_terrain_textures.py) + {'Poly Haven' if src == 'polyhaven' else 'ambientCG'} {asset}"
-        e["license"] = "CC0 1.0 (photo scan); procedural part: ArdaMap, CC BY-SA 4.0"
+        e["license"] = "CC0 1.0 (photo scan); procedural part: Ardacarta, CC BY-NC-SA 4.0"
         e["photo_url"] = url
         changed.append(aid)
     cat_path.write_text(json.dumps(catalog, indent=1, ensure_ascii=False), encoding="utf-8")

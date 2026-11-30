@@ -1,8 +1,10 @@
-# ArdaMap
+# Ardacarta
 
 An open, explorable 3D map of Arda through the Ages: Beleriand in the First Age, Númenor in the Second, Middle-earth in the Third. Built so that anyone (a family with kids, a Tolkien scholar, a GIS nerd, a 3D modeller) can fly over it, click a place to learn about it, and help make it better.
 
-> **Unofficial, non-commercial fan project.** Not affiliated with the Tolkien Estate, HarperCollins, Middle-earth Enterprises or Warner Bros. Tolkien's works, names and maps belong to their owners. Our licences cover only the original work contributed here.
+Created by Nathan Rudman, with contributions from everyone listed in the git history.
+
+> **Unofficial, free, non-commercial fan project.** Not affiliated with, sponsored or approved by the Tolkien Estate, the Tolkien Trust, HarperCollins, Middle-earth Enterprises or Warner Bros. The map is drawn from the texts, never traced from a published map. Tolkien's works, names and maps belong to their owners, and our licences cover only the original work contributed here. Rights holders: see [`NOTICE.md`](NOTICE.md) to request a change or removal.
 
 ## The idea in one picture
 
@@ -95,6 +97,9 @@ Read `CONTRIBUTING.md`. The two golden rules: **cite the text** for anything you
 
 ## Licences
 
-- Code (`pipeline/`, `tools/`, `web/`): MIT, see `LICENSE`.
+- Code (`pipeline/`, `tools/`, `web/`, `client/` except its assets): MIT, see `LICENSE`.
 - Data we create (`data/`): CC BY-SA 4.0, see `LICENSE-DATA.md`.
-- Text shown from Tolkien Gateway: CC BY-SA 4.0 by its contributors, attributed and linked in the viewer.
+- 3D models and textures (`client/src/assets/`): CC BY-NC-SA 4.0, non-commercial, see `LICENSE-ASSETS.md`. Textures are adapted from CC0 scans by Poly Haven and ambientCG.
+- Place summaries shown from Tolkien Gateway: short extracts, CC BY-SA 4.0 by its contributors, credited and linked in the viewer. Quoted passages and verse are left out.
+
+Credit: "Ardacarta by Nathan Rudman and contributors". Full notice, trademarks and removal requests: `NOTICE.md`.

@@ -1,4 +1,4 @@
-"""Aerial terrain texture sets for the ArdaMap atlas (campaign map).
+"""Aerial terrain texture sets for the Ardacarta atlas (campaign map).
 
     python -I tools/textures/make_terrain_textures.py [--only id1,id2] [--preview sheet.png]
 

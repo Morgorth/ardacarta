@@ -26,7 +26,7 @@ export async function buildStructures(region) {
   const want = {};
   for (const it of items) (want[it.model] ||= []).push(it);
   const missing = Object.keys(want).filter((id) => !byId[id]);
-  if (missing.length) console.warn("[ArdaMap] structures without a model:", missing);
+  if (missing.length) console.warn("[Ardacarta] structures without a model:", missing);
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);

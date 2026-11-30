@@ -1,4 +1,4 @@
-// ArdaMap viewer (v0). Reads what `python -m pipeline.build --all` writes to /build.
+// Ardacarta viewer (v0). Reads what `python -m pipeline.build --all` writes to /build.
 // Serve the repository root (e.g. `python -m http.server`) and open /web/.
 import * as maplibregl from "https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.mjs";
 
@@ -164,6 +164,29 @@ async function wikiIntro(title) {
   return p;
 }
 
+// Tolkien Gateway's CC BY-SA licence covers its editors' prose, not Tolkien's own words quoted in it:
+// show at most two sentences of summary, skip any sentence carrying a quotation and any verse.
+// Same logic as client/src/tg-summary.js (this viewer has no bundler); keep the two in sync.
+function summariseTG(extract) {
+  const LONG_QUOTE = /["“”]\s*(?:\S+\s+){4,}\S*?\s*["“”]/;
+  const NO_BREAK = /(?:\b[A-Z]|\b(?:c|ca|cf|e\.g|i\.e|vol|ch|pp?|St|Mt|Mr|Dr))\.$/;
+  const sentences = (t) => t.split(/(?<=[.!?]["”’)]?)\s+(?=["“(]?[A-Z0-9])/).reduce((out, p) => {
+    if (out.length && NO_BREAK.test(out[out.length - 1])) out[out.length - 1] += ` ${p}`; else out.push(p);
+    return out;
+  }, []);
+  const prose = String(extract || "").split(/\n+/).map((p) => p.trim())
+    .filter((p) => p.length >= 60 && /[.!?]["”)]?$/.test(p));
+  const kept = [];
+  for (const s of prose.flatMap(sentences)) {
+    if (LONG_QUOTE.test(s)) continue;
+    if (kept.length && kept.join(" ").length + s.length + 1 > 320) break;
+    kept.push(s);
+    if (kept.length >= 2) break;
+  }
+  const text = kept.join(" ");
+  return text.length > 320 ? `${text.slice(0, 320).replace(/\s+\S*$/, "")}…` : text;
+}
+
 async function showPlace(props) {
   const names = JSON.parse(props.names_json || "[]");
   const links = JSON.parse(props.links_json || "{}");
@@ -182,7 +205,7 @@ async function showPlace(props) {
     </div>
     <div class="wiki">${tg ? "<p><em>Asking Tolkien Gateway…</em></p>" : "<p>No description yet.</p>"}</div>
     ${tg ? `<a class="more" href="${TG}/wiki/${encodeURIComponent(tg.replace(/ /g, "_"))}" target="_blank" rel="noopener">Read more on Tolkien Gateway →</a>
-      <p class="attrib">Text from the Tolkien Gateway article “${esc(tg)}”, by its contributors, licensed
+      <p class="attrib">Summary from the Tolkien Gateway article “${esc(tg)}”, by its contributors, licensed
       <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>` : ""}
     <div class="sources">Sources for this place: <ul>${sources.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
       ${links.wikidata ? `Wikidata: <a href="https://www.wikidata.org/wiki/${esc(links.wikidata)}" target="_blank" rel="noopener">${esc(links.wikidata)}</a>` : ""}
@@ -190,9 +213,8 @@ async function showPlace(props) {
   panel.hidden = false;
   if (tg) {
     try {
-      const text = await wikiIntro(tg);
-      const paras = text.split(/\n+/).filter(Boolean).slice(0, 4);
-      panelBody.querySelector(".wiki").innerHTML = paras.length ? paras.map((p) => `<p>${esc(p)}</p>`).join("") : "<p>No description yet.</p>";
+      const summary = summariseTG(await wikiIntro(tg));
+      panelBody.querySelector(".wiki").innerHTML = summary ? `<p>${esc(summary)}</p>` : "<p>No description yet.</p>";
     } catch {
       panelBody.querySelector(".wiki").innerHTML = "<p>Couldn't reach Tolkien Gateway right now.</p>";
     }
@@ -208,4 +230,4 @@ for (const id of ["places-dot", "places-featured", "places-major", "places-minor
 // Start in the Third Age (the most familiar map for kids).
 const start = index.snapshots.find((s) => s.epoch.id === "middle-earth") || index.snapshots[0];
 showSnapshot(start, false);
-window.ardamap = { map, showSnapshot, index };
+window.ardacarta = { map, showSnapshot, index };

@@ -1,6 +1,6 @@
 # Research: what exists, what we can use, what to build on (November 2026)
 
-This is the research behind ArdaMap's first choices. "Verified" means the licence was read on the primary source (repository LICENSE, API `rightsinfo`, or the site's own terms) in November 2026.
+This is the research behind Ardacarta's first choices. "Verified" means the licence was read on the primary source (repository LICENSE, API `rightsinfo`, or the site's own terms) in November 2026.
 
 ## 1. Geographic data: nothing is both good and open
 
@@ -16,7 +16,7 @@ This is the research behind ArdaMap's first choices. "Verified" means the licenc
 | MCME world | Minecraft world | Third (fixed at TA 3001) | Mixed and unclear. | No. |
 | LOTR Mod biome map | Per-pixel biome PNG | Third | "All rights … reserved." Verified. | No. |
 
-**Consequence:** ArdaMap's sources are drawn by us, from the texts, with citations. The v0 sketch is placeholder geometry with honest confidence flags. If ME-GIS, bburns/Arda or ArdaCraft grant permission, an importer can replace sketch geometry region by region, keeping provenance in each feature's `sources`.
+**Consequence:** Ardacarta's sources are drawn by us, from the texts, with citations. The v0 sketch is placeholder geometry with honest confidence flags. If ME-GIS, bburns/Arda or ArdaCraft grant permission, an importer can replace sketch geometry region by region, keeping provenance in each feature's `sources`.
 
 **Best reference implementation:** [earthwalker17/map-of-middle-earth](https://github.com/earthwalker17/map-of-middle-earth) (MIT code). A three.js WebGPU diorama whose Python bake snaps rivers to valleys, solves lake levels and derives land cover. Very close to our pipeline's goals.
 
@@ -29,11 +29,11 @@ This is the research behind ArdaMap's first choices. "Verified" means the licenc
 | [Wikidata](https://www.wikidata.org) | **CC0.** Verified. | SPARQL | 1,668 Tolkien items, **none with coordinates**. 1,554 carry a Tolkien Gateway ID (P11935). Ideal as stable IDs and a crosswalk. Hobbiton = Q2630981. |
 | the-one-api.dev | No formal licence | Token, rate-limited | No places endpoint. Not useful. |
 
-ArdaMap stores the Tolkien Gateway title and the Wikidata QID on each place. The viewer fetches the intro live and shows it with attribution and a "Read more" link. Kid-friendly rewrites can come later as CC BY-SA derivatives, attributed the same way.
+Ardacarta stores the Tolkien Gateway title and the Wikidata QID on each place. The viewer fetches the intro live and shows it with attribution and a "Read more" link. Kid-friendly rewrites can come later as CC BY-SA derivatives, attributed the same way.
 
 ## 3. Projects to learn from
 
-- **[Micah Vander Lugt: Middle-earth in 3D](https://www.micahvanderlugt.com/middle-earth).** A GIS analyst (floodplain mapping) and ArdaCraft contributor since 2015. An Esri 3D globe built on **ArdaCraft's heightmap**, plus a photoreal render, watershed and biome maps. Strengths: real cartographic craft. Limits: Third Age only, proprietary stack, inherits Minecraft-scale distortions (Minas Tirith comes out 25–30 km across), no open data. Reachable via the ArdaCraft Discord, Ko-fi, or Reddit u/MicahVanderman. A natural future collaborator once ArdaMap has something to show.
+- **[Micah Vander Lugt: Middle-earth in 3D](https://www.micahvanderlugt.com/middle-earth).** A GIS analyst (floodplain mapping) and ArdaCraft contributor since 2015. An Esri 3D globe built on **ArdaCraft's heightmap**, plus a photoreal render, watershed and biome maps. Strengths: real cartographic craft. Limits: Third Age only, proprietary stack, inherits Minecraft-scale distortions (Minas Tirith comes out 25–30 km across), no open data. Reachable via the ArdaCraft Discord, Ko-fi, or Reddit u/MicahVanderman. A natural future collaborator once Ardacarta has something to show.
 - **[ArdaCraft](https://www.ardacraft.me).** 1:58 Minecraft build since 2014, "texts first, maps second" (worth adopting as a rule). Its [web map](https://www.ardacraft.me/map/middle-earth-interactive-map) uses Leaflet + PMTiles: static hosting, no tile server.
 - **LotR Project** (Emil Johansson). Time slider and character journeys on a 2D map. The feature most likely to delight kids. Closed.
 - **Lalaith's Middle-earth Science Pages** (Andreas Möhn). Topographic maps of Beleriand and Númenor at the same scale, with altitudes and vegetation interpolated from the texts. A model of the "derive from text" method.
@@ -74,7 +74,7 @@ Meanwhile MCME (since 2010), ArdaCraft (since 2014), the LotR Project (since 201
 
 Note on "facts": invented facts are themselves expression (*Castle Rock v. Carol*, 1998). A reference work that is transformative and quotes little is the most defensible position (*Warner Bros. v. RDR Books*, 2008).
 
-Rules ArdaMap adopts:
+Rules Ardacarta adopts:
 
 1. Original cartography from the texts, with a citation per feature. **Never trace** a published map: Tolkien's, Christopher Tolkien's, Fonstad's, film or game.
 2. No film or game imagery, designs or fonts.

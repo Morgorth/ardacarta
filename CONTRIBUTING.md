@@ -1,13 +1,17 @@
-# Contributing to ArdaMap
+# Contributing to Ardacarta
 
-Thank you! ArdaMap only gets good if many people who love these books improve it a piece at a time.
+Thank you! Ardacarta only gets good if many people who love these books improve it a piece at a time.
 
 ## Two golden rules
 
 1. **Cite the text.** Every feature you add or move needs a `sources` entry pointing at where Tolkien says so: `"FR I-11"`, `"Silm: Of Beleriand and its Realms"`, `"UT: A Description of Númenor"`, `"LotR: Appendix B"`, `"Letters: 294"`. If it's your interpretation, say so in `confidence` and explain in `notes`.
 2. **Never trace a published map.** Not Tolkien's, not Christopher Tolkien's, not Fonstad's *Atlas*, not film, game or other fan maps. Read the text, reason about distances and directions, and draw your own. You may *compare* against maps to catch mistakes. You may not copy their lines.
 
-By opening a pull request you confirm that your contribution is your own work, not traced or copied from any published map or artwork, and that you license it under MIT (code) or CC BY-SA 4.0 (data).
+By opening a pull request you confirm that your contribution is your own work, not traced or copied from any published map, artwork, or film or game design, and that you license it under MIT (code), CC BY-SA 4.0 (data under `data/`) or CC BY-NC-SA 4.0 (models and textures under `client/src/assets/`).
+
+Sign off each commit (`git commit -s`) to certify the [Developer Certificate of Origin](https://developercertificate.org/): that you wrote the change, or have the right to submit it under these licences. The sign-off adds a `Signed-off-by:` line with your name and email; a GitHub noreply address is fine.
+
+Ardacarta is free and stays free: please don't add advertising, donation links, paid features, Tolkien's own text beyond short attributed mentions, Elvish scripts, or anything modelled on the films' or games' designs.
 
 ## Ways to help
 
@@ -43,4 +47,4 @@ Tolkien changed his mind, and texts disagree. When they do, prefer the published
 
 ## Takedown and contact
 
-If you represent a rights holder and have a concern, open an issue or contact the maintainers. We will respond promptly and in good faith.
+If you represent a rights holder and have a concern, write to webmaster@rudman.com (see `NOTICE.md`). We will respond promptly and in good faith, and take the material down while we discuss it.

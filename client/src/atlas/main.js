@@ -1,4 +1,4 @@
-// ArdaMap atlas: an AAA-style campaign map of an age, in three.js (WebGPU).
+// Ardacarta atlas: an AAA-style campaign map of an age, in three.js (WebGPU).
 // Far out it is a parchment map; zooming in, it becomes a living 3D world.
 import "@fontsource/cinzel/600.css";
 import "@fontsource/cinzel/700.css";
@@ -647,7 +647,7 @@ renderer.setAnimationLoop(() => {
     if (o.isSprite && o.count === 0) { undo.push([o, "count", 0]); o.count = 1; }
     if (o.geometry?.isInstancedBufferGeometry && o.geometry.instanceCount === 0) { undo.push([o.geometry, "instanceCount", 0]); o.geometry.instanceCount = 1; }
   });
-  try { pipeline.render(); } catch (e) { console.warn("[ArdaMap] warm-up", e); }
+  try { pipeline.render(); } catch (e) { console.warn("[Ardacarta] warm-up", e); }
   for (const [o, k, v] of undo.reverse()) o[k] = v;
 }
 loadingEl.classList.add("done");

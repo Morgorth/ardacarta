@@ -1,4 +1,4 @@
-"""ArdaMap map-scale settlements of the Free Peoples (campaign-map pieces).
+"""Ardacarta map-scale settlements of the Free Peoples (campaign-map pieces).
 
 Run headless:
   "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe" -b --factory-startup \\

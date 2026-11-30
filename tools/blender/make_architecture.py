@@ -1,4 +1,4 @@
-"""ArdaMap architecture kit: Dale houses, hall, towers, town wall, bridge, rubble and
+"""Ardacarta architecture kit: Dale houses, hall, towers, town wall, bridge, rubble and
 the Front Gate of Erebor, each as an intact / ruined pair. Original designs.
 
 Run headless:
@@ -198,7 +198,7 @@ def make_image(name, rgb, non_color=False):
     global _TMP
     import tempfile
     if _TMP is None:
-        _TMP = tempfile.mkdtemp(prefix="ardamap_arch_")
+        _TMP = tempfile.mkdtemp(prefix="ardacarta_arch_")
     H, W, _ = rgb.shape
     img = bpy.data.images.new(name, W, H, alpha=False)
     px = np.ones((H, W, 4), np.float32)

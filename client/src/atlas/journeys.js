@@ -89,7 +89,7 @@ export function buildJourneys(atlas, { goTo }) {
 
   let active = null;          // { j, ribbon, i, arrivedAt, playing }
   // Read aloud: each stop's place and caption spoken (for children not yet reading), the choice remembered.
-  let voiceOn = canSpeak && localStorage.getItem("ardamap.voice") === "1";
+  let voiceOn = canSpeak && localStorage.getItem("ardacarta.voice") === "1";
   const say = (text) => (voiceOn ? speak(text) : stopSpeaking());
   function stop() {
     stopSpeaking();
@@ -134,7 +134,7 @@ export function buildJourneys(atlas, { goTo }) {
     else if (a === "stop") stop();
     else if (a === "voice") {
       voiceOn = !voiceOn;
-      localStorage.setItem("ardamap.voice", voiceOn ? "1" : "0");
+      localStorage.setItem("ardacarta.voice", voiceOn ? "1" : "0");
       const s = active.j.stops[active.i], pl = byId[s.place];
       say(`${pl ? pl.label + ". " : ""}${s.caption}`);
       show();

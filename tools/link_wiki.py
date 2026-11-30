@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PLACES = ROOT / "data" / "sources" / "places"
-UA = "ArdaMap/0.1 (open-source fan map; https://github.com/ - link checker)"
+UA = "Ardacarta/0.1 (open-source fan map; https://github.com/Morgorth/ardacarta - link checker)"
 TG_API = "https://tolkiengateway.net/w/api.php"
 WD_SPARQL = "https://query.wikidata.org/sparql"
 

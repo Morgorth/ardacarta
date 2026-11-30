@@ -1,4 +1,4 @@
-// ArdaMap premium client: one high-resolution region in three.js (WebGPU).
+// Ardacarta premium client: one high-resolution region in three.js (WebGPU).
 import * as THREE from "three/webgpu";
 import { pass } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
@@ -29,7 +29,7 @@ renderer.toneMappingExposure = 0.85;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 await renderer.init();
-if (!renderer.backend.isWebGPUBackend) console.warn("[ArdaMap] WebGPU unavailable, running on WebGL2 fallback");
+if (!renderer.backend.isWebGPUBackend) console.warn("[Ardacarta] WebGPU unavailable, running on WebGL2 fallback");
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.5, 600000);
@@ -54,7 +54,7 @@ for (const d of index.dates) {
     if (d.slug === dateSlug) return;
     const u = new URL(location.href);
     u.searchParams.set("when", d.slug);
-    const c = window.ardamap?.camera, t = window.ardamap?.controls?.target;
+    const c = window.ardacarta?.camera, t = window.ardacarta?.controls?.target;
     if (c && t) u.searchParams.set("view", [c.position.x, c.position.y, c.position.z, t.x, t.y, t.z].map((v) => v.toFixed(0)).join(","));
     document.getElementById("loading").classList.remove("done");
     setTimeout(() => (location.href = u.href), 350);
@@ -204,4 +204,4 @@ renderer.setAnimationLoop(() => {
 });
 
 document.getElementById("loading").classList.add("done");
-window.ardamap = { scene, camera, controls, region, renderer, setTimeOfDay, vegetation, structures, grass };
+window.ardacarta = { scene, camera, controls, region, renderer, setTimeOfDay, vegetation, structures, grass };

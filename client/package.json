@@ -1,7 +1,7 @@
 {
-  "name": "ardamap-client",
+  "name": "ardacarta-client",
   "version": "1.0.0",
-  "description": "ArdaMap premium 3D client (three.js WebGPU)",
+  "description": "Ardacarta premium 3D client (three.js WebGPU)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

@@ -1,5 +1,6 @@
 // Floating place labels (DOM) and the place panel with Tolkien Gateway text.
 import { canSpeak, speak, stopSpeaking } from "./speech.js";
+import { summariseTG } from "./tg-summary.js";
 import * as THREE from "three/webgpu";
 
 const TG = "https://tolkiengateway.net";
@@ -52,7 +53,7 @@ export async function showPlace(pl) {
     ${others.length ? `<p class="aka">also called ${others.map(esc).join(", ")}</p>` : ""}
     <div class="wiki"><p><em>Asking Tolkien Gateway…</em></p></div>
     ${tg ? `<p><a class="more" href="${TG}/wiki/${encodeURIComponent(tg.replace(/ /g, "_"))}" target="_blank" rel="noopener">Read more on Tolkien Gateway →</a></p>
-      <p class="small">Text from the Tolkien Gateway article “${esc(tg)}” by its contributors, licensed
+      <p class="small">Summary from the Tolkien Gateway article “${esc(tg)}” by its contributors, licensed
       <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY-SA 4.0</a>.</p>` : ""}
     <p class="small">Sources: ${(pl.sources || []).map(esc).join(" · ")}${pl.confidence?.geometry === "sketch" ? " · position is a sketch" : ""}</p>`;
   panel.hidden = false;
@@ -69,8 +70,8 @@ export async function showPlace(pl) {
   }
   if (!tg) { body.querySelector(".wiki").innerHTML = "<p>No description yet.</p>"; return; }
   try {
-    const paras = (await intro(tg)).split(/\n+/).filter(Boolean).slice(0, 4);
-    body.querySelector(".wiki").innerHTML = paras.map((p) => `<p>${esc(p)}</p>`).join("") || "<p>No description yet.</p>";
+    const summary = summariseTG(await intro(tg));
+    body.querySelector(".wiki").innerHTML = summary ? `<p>${esc(summary)}</p>` : "<p>No description yet.</p>";
   } catch {
     body.querySelector(".wiki").innerHTML = "<p>Couldn't reach Tolkien Gateway right now.</p>";
   }

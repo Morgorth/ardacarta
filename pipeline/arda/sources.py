@@ -7,8 +7,8 @@ from pathlib import Path
 
 from .timeline import exists_at
 
-# ARDAMAP_SOURCES lets tests point the pipeline at fixture data.
-SOURCES = Path(os.environ.get("ARDAMAP_SOURCES")
+# ARDACARTA_SOURCES lets tests point the pipeline at fixture data.
+SOURCES = Path(os.environ.get("ARDACARTA_SOURCES")
                or Path(__file__).resolve().parents[2] / "data" / "sources")
 
 
@@ -20,7 +20,7 @@ def load_layer(layer: str) -> list[dict]:
         for f in fc.get("features", []):
             f.setdefault("properties", {})["_file"] = f"{layer}/{path.name}"
             feats.append(f)
-    if layer == "hydro" and not os.environ.get("ARDAMAP_SKETCH_RIVERS"):
+    if layer == "hydro" and not os.environ.get("ARDACARTA_SKETCH_RIVERS"):
         # Sketched rivers get natural bends (pinned at places, ends, confluences, lakes).
         from .courses import natural_courses
         feats = natural_courses(feats, load_layer("places"))

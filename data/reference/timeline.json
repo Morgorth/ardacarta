@@ -1,5 +1,5 @@
 {
-  "$comment": "Canonical time reference for every time-aware feature in ArdaMap. Dates in source data are written as '<AGE> <year>' (e.g. 'TA 3019'); the pipeline converts them to an absolute 'YS' (Years of the Sun) integer so features from different ages can be compared and filtered on one slider. FA 1 = YS 1.",
+  "$comment": "Canonical time reference for every time-aware feature in Ardacarta. Dates in source data are written as '<AGE> <year>' (e.g. 'TA 3019'); the pipeline converts them to an absolute 'YS' (Years of the Sun) integer so features from different ages can be compared and filtered on one slider. FA 1 = YS 1.",
   "reckoning": {
     "id": "YS",
     "name": "Years of the Sun (absolute)",

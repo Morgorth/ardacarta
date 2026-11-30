@@ -47,7 +47,7 @@
   "tile_km": 2.0,
   "notes": "Mountain rock from above: bare faces, debris slopes, dark gullies. Neutral grey-buff; tint for local rock colour.",
   "source": "procedural (tools/textures/make_terrain_textures.py) + Poly Haven aerial_rocks_02",
-  "license": "CC0 1.0 (photo scan); procedural part: ArdaMap, CC BY-SA 4.0",
+  "license": "CC0 1.0 (photo scan); procedural part: Ardacarta, CC BY-NC-SA 4.0",
   "photo_url": "https://polyhaven.com/a/aerial_rocks_02"
  },
  {
@@ -58,7 +58,7 @@
   "tile_km": 0.8,
   "notes": "Stratified wall for steep faces. Side view: project on XY/ZY planes (triplanar), strata run along image X.",
   "source": "procedural (tools/textures/make_terrain_textures.py) + Poly Haven dark_rock_02",
-  "license": "CC0 1.0 (photo scan); procedural part: ArdaMap, CC BY-SA 4.0",
+  "license": "CC0 1.0 (photo scan); procedural part: Ardacarta, CC BY-NC-SA 4.0",
   "photo_url": "https://polyhaven.com/a/dark_rock_02"
  },
  {
@@ -69,7 +69,7 @@
   "tile_km": 1.5,
   "notes": "Gravel and boulder fans below cliffs.",
   "source": "procedural (tools/textures/make_terrain_textures.py) + Poly Haven aerial_ground_rock",
-  "license": "CC0 1.0 (photo scan); procedural part: ArdaMap, CC BY-SA 4.0",
+  "license": "CC0 1.0 (photo scan); procedural part: Ardacarta, CC BY-NC-SA 4.0",
   "photo_url": "https://polyhaven.com/a/aerial_ground_rock"
  },
  {
@@ -80,7 +80,7 @@
   "tile_km": 2.0,
   "notes": "Snowfield with wind ridges and blue hollows. Do not tint (or barely).",
   "source": "procedural (tools/textures/make_terrain_textures.py) + Poly Haven snow_field_aerial",
-  "license": "CC0 1.0 (photo scan); procedural part: ArdaMap, CC BY-SA 4.0",
+  "license": "CC0 1.0 (photo scan); procedural part: Ardacarta, CC BY-NC-SA 4.0",
   "photo_url": "https://polyhaven.com/a/snow_field_aerial"
  },
  {
@@ -91,7 +91,7 @@
   "tile_km": 4.0,
   "notes": "Desert dunes (Harad) with ripples.",
   "source": "procedural (tools/textures/make_terrain_textures.py) + Poly Haven aerial_sand",
-  "license": "CC0 1.0 (photo scan); procedural part: ArdaMap, CC BY-SA 4.0",
+  "license": "CC0 1.0 (photo scan); procedural part: Ardacarta, CC BY-NC-SA 4.0",
   "photo_url": "https://polyhaven.com/a/aerial_sand"
  },
  {
@@ -110,7 +110,7 @@
   "tile_km": 2.5,
   "notes": "Volcanic ash and cracked lava plates with rust (Gorgoroth, the Desolation's heart).",
   "source": "procedural (tools/textures/make_terrain_textures.py) + Poly Haven burned_ground_01",
-  "license": "CC0 1.0 (photo scan); procedural part: ArdaMap, CC BY-SA 4.0",
+  "license": "CC0 1.0 (photo scan); procedural part: Ardacarta, CC BY-NC-SA 4.0",
   "photo_url": "https://polyhaven.com/a/burned_ground_01"
  },
  {

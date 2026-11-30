@@ -83,7 +83,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
 .loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--paper); font-style: italic;
   font-size: 26px; color: var(--ink-soft); transition: opacity .9s; z-index: 10; }
 .loading.done { opacity: 0; pointer-events: none; }
-.foot { position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 12px; color: var(--ink-soft); font-style: italic; }
+.foot { position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 12px; color: var(--ink-soft); font-style: italic;
+  pointer-events: none; }
+.foot a { color: inherit; pointer-events: auto; }
 
 /* Journeys */
 .journeys { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }

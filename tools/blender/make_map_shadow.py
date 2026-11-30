@@ -1,4 +1,4 @@
-"""ArdaMap map-scale models: dwarves, the Shadow, ruins and landmarks for the atlas.
+"""Ardacarta map-scale models: dwarves, the Shadow, ruins and landmarks for the atlas.
 
 Run headless:
   "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe" -b --factory-startup \\
