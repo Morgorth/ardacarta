@@ -68,6 +68,7 @@ const BEHIND = { "place/front-porch": 0.08, "place/back-door": 0.12, "place/ciri
 // Pads of another shape (fractions of the piece's radius).
 const PAD_SHAPE = {
   "place/dunharrow": [1.0, 1.6],          // (the field back to the Dwimorberg's wall; the dale in front is the map's own)
+  "place/front-porch": [0.35, 0.8, 0.6],  // a ledge before the cave high in the Pass, not a broad shelf (Hobbit ch. 4)
   "place/edoras": [1.05, 1.6],             // (a shorter shoulder: on the long slope a wide one built a shelf over the river)
   // valley pads [kIn, kOut, across]: long toward the front, narrow across, the land closing at the sides
   "place/helms-deep": [0.8, 2.2, 0.38],     // the Deeping-coomb (TT III-7)

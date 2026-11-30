@@ -3143,8 +3143,7 @@ def front_porch():
 
     def paint(x, z, y, n):
         v = 0.88 + 0.16 * fbm(x, z, 30, 3, 4.0)
-        if abs(z - 18) < 7 and y < 8:
-            return PAINT, mul((0.62, 0.58, 0.52), v)                      # the stony path along the ledge
+        # (no path painted of its own: it floated as a pale strip; the High Pass is the map's road, the cairns mark it)
         if n.y < 0.8 or y > 12:
             return ROCKP, mul((0.6, 0.59, 0.58), (0.58 + 0.42 * n.y) * v)
         return GRASSP, mul((0.66, 0.72, 0.56), v)                         # thin mountain turf
