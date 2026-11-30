@@ -2162,21 +2162,21 @@ def ravenhill(M):
     b = TintBuilder(241)
     rng = random.Random(241)
     E = 200.0
-    LEDGE, CTOP, FZ = 114.0, 150.0, 14.0         # ledge before the chambers; crag top; the crag's south face
+    LEDGE, CTOP, FZ = 58.0, 94.0, 14.0          # (low: the map's own peak gives the height)         # ledge before the chambers; crag top; the crag's south face
     ROCK = RGB(0.88, 0.83, 0.76)
     STONE = RGB(0.97, 0.93, 0.86)
 
     def hill(x, z):
         r = math.hypot(x * 1.04, z)
-        u = min(r / 198.0, 1.0)
-        h = 70 * (1 - u) ** 1.2 + 62 * (1 - smooth(10, 82, r))
+        u = min(r / 100.0, 1.0)                  # a steep summit on the map's own peak (the land falls ~300 m around)
+        h = 34 * (1 - u) ** 1.2 + 24 * (1 - smooth(10, 82, r))
         dx_, dz_ = max(0.0, abs(x) - 38), max(0.0, FZ - z, z - (FZ + 18))      # the shelf before the chambers
         h = max(h, LEDGE - 1.1 * math.hypot(dx_, dz_)) if z > FZ - 30 else h
-        spur = 56 * math.exp(-((x + 0.1 * z) / 46) ** 2) * smooth(-10, -70, z) * (1 - smooth(110, 198, -z))
+        spur = 26 * math.exp(-((x + 0.1 * z) / 46) ** 2) * smooth(-10, -70, z) * (1 - smooth(60, 98, -z))
         h = max(h, spur)
-        h += (1 - abs(nz(x, z, 0.014, 31.0))) ** 3 * 13 * smooth(36, 70, r) * (1 - smooth(130, 175, r))
-        h += 2.5 * nz(x, z, 0.045, 32.0) * (1 - smooth(160, 196, r))
-        return max(0.0, h) * (1 - smooth(186, 199, r))
+        h += (1 - abs(nz(x, z, 0.014, 31.0))) ** 3 * 13 * smooth(36, 60, r) * (1 - smooth(80, 98, r))
+        h += 2.5 * nz(x, z, 0.045, 32.0) * (1 - smooth(90, 99, r))
+        return max(0.0, h) * (1 - smooth(96, 100, r))
 
     def h_mat(c, n):
         r = math.hypot(c.x, c.z)
@@ -2187,7 +2187,7 @@ def ravenhill(M):
             return ROCK * (0.6 + 0.4 * max(n.y, 0) ** 1.2)
         v = 0.88 + 0.14 * nz(c.x, c.z, 0.03, 33.0)
         return RGB(0.96, 0.96, 0.84) * v * (0.82 + 0.18 * n.y)
-    radii = [0, 12, 24, 34, 44, 54, 64, 76, 90, 106, 124, 144, 164, 182, 199]
+    radii = [0, 12, 24, 34, 44, 54, 64, 72, 80, 88, 94, 100, 106]
     polar_field(b, 0, 0, radii, 56, lambda r, a: hill(r * math.cos(a), r * math.sin(a)), h_mat, shade_fn=h_shade,
                 centre_h=hill(0, 0))
     # The summit crag: a knob of rock on the hill top, its south face cut sheer for the chambers.
@@ -2239,19 +2239,19 @@ def ravenhill(M):
             obox(b, ((ax + cx_) / 2, CTOP + 1.0, (az + cz_) / 2), (1.6, 2.0, L_ + 0.8), "dwarf_stone", STONE * 0.9,
                  yaw=math.atan2(cx_ - ax, cz_ - az))
     # the climbing path with steps, up the south-west slope to the ledge
-    path = resample([(-104, 172), (-58, 140), (-92, 108), (-44, 84), (-66, 58), (-24, 44), (-12, FZ + 22)], 6)
+    path = resample([(-66, 72), (-40, 62), (-58, 46), (-30, 42), (-12, FZ + 22)], 5)
     strip(b, path, 7, hill, "dwarf_stone", STONE * 0.85, lift=2.2)
     for (ax, az), (cx_, cz_) in zip(path[:-1], path[1:]):
         if hill(ax, az) - hill(cx_, cz_) < -2.5:
             obox(b, (cx_, hill(cx_, cz_) + 2.2, cz_), (8, 1.6, 1.6), "dwarf_stone", STONE * 0.95,
                  yaw=math.atan2(cx_ - ax, cz_ - az))
     for k in range(40):
-        a, r = rng.uniform(0, TAU), rng.uniform(60, 180)
+        a, r = rng.uniform(0, TAU), rng.uniform(58, 94)
         x, z = r * math.cos(a), r * math.sin(a)
         if seg_dist(x, z, path) < 10:
             continue
         b.boulder((x, hill(x, z) - 2, z), rng.uniform(4, 11), "erebor_rock", ROCK * rng.uniform(0.75, 0.95))
-    return b, [2 * E, 2 * E], max(v.y for v in b.verts)
+    return b, [212, 212], max(v.y for v in b.verts)
 
 
 # ============================================================ generic kits

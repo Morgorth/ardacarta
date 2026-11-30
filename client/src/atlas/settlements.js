@@ -39,7 +39,7 @@ const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-hal
   "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry"]);   // bridges and fords: the map's river
 // Pieces kept only within this radius (model metres) of their centre: the rest (a pool and its banks
 // drawn as a square) is the map's to draw. The Carrock stands alone in the map's Anduin.
-const CORE_ONLY = { "place/carrock": 110 };
+const CORE_ONLY = { "place/carrock": 110, "place/ravenhill": 104 };
 // Which way a hero's front (+Z) faces, as a compass bearing (180 = south).
 const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 180, "place/isengard": 180,
   "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 170, "place/front-gate": 180,

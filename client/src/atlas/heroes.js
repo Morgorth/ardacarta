@@ -49,7 +49,7 @@ export async function loadHeroCatalog() {
 // the mound of Caras Galadhon).
 const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/caras-galadhon": -0.92,
   "place/rivendell": 2.9, "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/east-gate": 6.0, "place/west-gate": 1.5, "place/back-door": 0.3, "place/front-porch": 0.5, "place/helms-deep": 20.5,
-  "place/minas-morgul": -1.15, "place/morannon": 0.8 };
+  "place/minas-morgul": -1.15, "place/morannon": 0.8, "place/ravenhill": 0.6 };
 // Heroes set into a mountainside: only the ground in front of them (towards this compass
 // bearing) is levelled, as a valley-head floor; the mountain behind rises as it is.
 // Helm's Deep opens north onto the Deeping-coomb (TT III-7); Minas Morgul looks west down its vale (TT IV-8).
@@ -68,7 +68,10 @@ const PAD_SHAPE = { "place/rivendell": [0.55, 1.0],
   "place/west-gate": [0.8, 2.2, 0.5],      // a level shelf before the Doors for the dammed Sirannon's pool (FR II-4)
   "place/back-door": [0.7, 1.9, 0.45],     // a little bay on the Mountain's west side (Hobbit ch. 11)
   "place/isenmouthe": [0.9, 2.4, 0.4],
-  "place/minas-morgul": [0.8, 2.6, 0.5] };   // the Morgul Vale, running west from the city's rocky seat (TT IV-8)   // the way through the pass, levelled between the map's ranges
+  "place/minas-morgul": [0.8, 2.6, 0.5],
+  // Ravenhill, the steep end of the Mountain's southern spur (Hobbit ch. 11): a small summit levelled for the
+  // look-out, the peak falling away steeply round it (a full pad swelled it into a dome)
+  "place/ravenhill": [0.85, 1.8] };   // the Morgul Vale, running west from the city's rocky seat (TT IV-8)   // the way through the pass, levelled between the map's ranges
 // Minas Tirith: its lowest circle and the Great Gate stand at the level of the Pelennor, facing east (RotK V-1);
 // Mindolluin behind it is left as it rises.
 const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/iron-hills": 180, "place/henneth-annun": 270,
