@@ -46,6 +46,7 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/cirith-ungol": 90,   // the tower looks east into Mordor, its back to the cleft (TT IV-10)
   "place/fangorn": 180,   // Treebeard on his hill-shelf, facing the way the hobbits came
   "relief/eagles-eyrie": 90,   // the shelf looks east, far over the lands below (Hobbit ch. 7)
+  "place/tuckborough": 180,   // the Great Smials' face looks south over its lawn
   "place/mount-doom": 158,   // the Sammath Naur's door (the model's +X) in the eastern side, toward Barad-dur (RotK VI-3)
   "place/barad-dur": 248,   // its gates and causeway toward Mount Doom, where Sauron's Road leaves (RotK VI-3)
   "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 180, "place/isengard": 180,

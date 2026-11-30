@@ -818,5 +818,19 @@
   "height_m": 184.2,
   "tris": 8995,
   "notes": "The Hobbit ch. 8 'Flies and Spiders': a glade among great dark trees of Mirkwood strung with grey webs, the dwarves hanging bound in silk from a bough, the great spiders on the glade floor. Drawn many times life. Original design."
+ },
+ {
+  "id": "great-smials",
+  "file": "great-smials.glb",
+  "culture": "hobbit",
+  "kind": "dwelling",
+  "hero_for": "place/tuckborough",
+  "size_m": [
+   251,
+   256
+  ],
+  "height_m": 63.2,
+  "tris": 11418,
+  "notes": "Prologue, Hobbit ch. 1: the Great Smials of Tuckborough, the Tooks' many-tunnelled smial in a long green ridge - tiers of round windows, many round doors, a great round door at the head of terraced steps, gardens, a lawn and hedges before it. Faces south. Original design."
  }
 ]
