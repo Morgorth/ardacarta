@@ -826,11 +826,11 @@
   "kind": "dwelling",
   "hero_for": "place/tuckborough",
   "size_m": [
-   251,
-   256
+   248,
+   249
   ],
-  "height_m": 63.2,
-  "tris": 11418,
+  "height_m": 65.8,
+  "tris": 12396,
   "notes": "Prologue, Hobbit ch. 1: the Great Smials of Tuckborough, the Tooks' many-tunnelled smial in a long green ridge - tiers of round windows, many round doors, a great round door at the head of terraced steps, gardens, a lawn and hedges before it. Faces south. Original design."
  }
 ]

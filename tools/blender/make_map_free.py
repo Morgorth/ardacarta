@@ -4807,11 +4807,26 @@ def great_smials():
     def ridge_face(x):                                   # where the ridge's face stands (its line bows forward)
         return -18 + 10 * (1 - (x / 110) ** 2)
 
+    # the face is three terraces stepped back into the hill, each a whitewashed wall under a turf ledge
+    TOP = (12, 22, 32)
+    WIDE = (94, 76, 56)
+
+    def terraces(x, z, fz):
+        h, d = 0.0, fz - z
+        for t in range(3):
+            d0 = 8 * t + 4.1                            # (the step lies just behind the wall's line; a turf cap bridges it)
+            if d > d0:
+                h = max(h, TOP[t] * (1 - smooth(WIDE[t] - 4, WIDE[t] + 8, abs(x))) * (1 - smooth(d0 + 12, d0 + 40, d)))
+        return h
+
     def raw(x, z):
         fz = ridge_face(x)
-        crest = 46 * (1 - smooth(60, 128, abs(x))) * smooth(fz + 2, fz - 46, z) * (1 - smooth(-110, -150, z) * 0.4)
+        # (the ridge's back is no loaf: knolls and hollows along it, its ends falling away in spurs)
+        ends = 1 - smooth(48 + 14 * math.sin(z / 23), 126, abs(x))
+        crest = 46 * ends * smooth(fz + 2, fz - 46, z) * (1 - smooth(-110, -150, z) * 0.4)
+        crest *= 1 + 0.22 * fbm(x, z, 55, 3, 7.0) * smooth(fz - 12, fz - 40, z)
         lawn = 2 + 0.8 * fbm(x, z, 30, 2, 2.0)
-        return max(lawn, crest) + 2 * fbm(x, z, 40, 3, 3.0) * smooth(fz, fz - 30, z)
+        return max(lawn, crest, terraces(x, z, fz)) + 4 * fbm(x, z, 24, 3, 3.0) * smooth(fz - 28, fz - 44, z)
     ground = faded(raw, -E, E, -E, E, 26)
 
     def paint(x, z, y, n):
@@ -4822,38 +4837,48 @@ def great_smials():
     def disc(x, y, z, r, col, n=12, mat=PAINT):
         b.face([(x + r * math.cos(t), y + r * math.sin(t), z) for t in [math.tau * k / n for k in range(n)]],
                mat, col, d=(0, 0, 1))
-    # the face of the smial: a long curving front wall of whitewash, windows in three tiers, round doors
-    for i in range(-104, 105, 8):
-        x0, x1 = i, i + 8
-        z0, z1 = ridge_face(x0) + 0.4, ridge_face(x1) + 0.4
-        top = 34 * (1 - smooth(70, 108, abs((x0 + x1) / 2)))
-        if top < 6:
-            continue
-        b.face([(x0, -1, z0), (x1, -1, z1), (x1, top, z1), (x0, top, z0)], WHITE, (0.9, 0.87, 0.78), d=(0, 0, 1))
-    for tier, (wy, step) in enumerate(((7, 9), (17, 10), (27, 12))):
-        for x in range(-96 + tier * 6, 97 - tier * 6, step):
-            if abs(x) < 10 and tier == 0:
+    # the face of the smial: three tiers of whitewashed wall stepping back into the hill, turf over each,
+    # round windows along every tier, round doors on the lower two
+    def wall_z(x, t):
+        return ridge_face(x) - 8 * t + 0.4
+    DOOR_X = (-64, -36, 36, 64)
+    for t in range(3):
+        W, y0, y1 = WIDE[t], (-1 if t == 0 else TOP[t - 1] - 0.5), TOP[t] + 0.25
+        n = math.ceil(2 * W / 8)
+        for k in range(n):
+            x0, x1 = -W + 2 * W * k / n, -W + 2 * W * (k + 1) / n
+            z0, z1 = wall_z(x0, t), wall_z(x1, t)
+            b.face([(x0, y0, z0), (x1, y0, z1), (x1, y1, z1), (x0, y1, z0)], WHITE,
+                   mul((0.74, 0.68, 0.56), rng.uniform(0.9, 1.04)), d=(0, 0, 1))
+            b.face([(x0, y1, z0), (x0, y1, z0 - 5.2), (x1, y1, z1 - 5.2), (x1, y1, z1)], GRASSP,
+                   mul((0.72, 0.84, 0.55), rng.uniform(0.92, 1.05)), d=(0, 1, 0))
+        wy = (TOP[t - 1] if t else 0) + (7.5 if t == 0 else 5.2)
+        step = (9, 10, 11)[t]
+        for x in range(-W + 8, W - 6, step):
+            if t == 0 and (abs(x) < 13 or any(abs(x - dx) < 6.5 for dx in DOOR_X)):
                 continue
-            zf = ridge_face(x) + 0.7
-            if 34 * (1 - smooth(70, 108, abs(x))) < wy + 3:
+            if t == 1 and any(abs(x - dx) < 6.5 for dx in (-22, 22)):
                 continue
-            disc(x, wy, zf, 2.6, WOOD, 12)
-            disc(x, wy, zf + 0.06, 2.1, GLASS if rng.random() < 0.35 else (0.12, 0.1, 0.08), 12)
-    for x in (-64, -36, 36, 64):                                       # side doors
-        zf = ridge_face(x) + 0.7
-        disc(x, 3.2, zf, 3.2, WOOD, 14)
-        disc(x, 3.2, zf + 0.06, 2.7, rng.choice(DOORS), 14)
-    # the great round door at the head of terraced steps, a porch on posts before it
-    zf = ridge_face(0) + 0.7
-    disc(0, 5.4, zf, 5.6, WOOD, 18)
-    disc(0, 5.4, zf + 0.06, 4.9, (0.16, 0.36, 0.18), 18)
-    ico(b, (0, 5.4, zf + 0.5), 0.55, PAINT, (0.85, 0.7, 0.25))       # the brass knob
-    for k in range(5):
-        obox(b, Frame(0, 0, zf + 3 + k * 3.2, 0), -9 - k * 1.5, 9 + k * 1.5, -2, 1.4 * (5 - k) - 0.6, -1.6, 1.6, WHITE,
-             (0.86, 0.84, 0.78))
+            zf = wall_z(x, t) + 0.3
+            disc(x, wy, zf, 2.4, WOOD, 12)
+            disc(x, wy, zf + 0.06, 1.95, GLASS if rng.random() < 0.35 else (0.12, 0.1, 0.08), 12)
+    for t, xs in ((0, DOOR_X), (1, (-22, 22))):                         # side doors
+        for x in xs:
+            zf = wall_z(x, t) + 0.3
+            yb = TOP[t - 1] if t else 0
+            disc(x, yb + 3.6, zf, 3.4, WOOD, 14)
+            disc(x, yb + 3.6, zf + 0.06, 2.9, rng.choice(DOORS), 14)
+    # the great round door at the head of three steps, a porch on posts before it
+    zf = wall_z(0, 0) + 0.3
+    disc(0, 6.9, zf, 4.9, WOOD, 18)
+    disc(0, 6.9, zf + 0.06, 4.3, (0.16, 0.36, 0.18), 18)
+    ico(b, (0, 6.9, zf + 0.5), 0.5, PAINT, (0.85, 0.7, 0.25))        # the brass knob
+    for k in range(3):
+        obox(b, Frame(0, 0, zf + 1.6 + k * 2.4, 0), -7 - k * 1.5, 7 + k * 1.5, -2, 0.8 * (3 - k), -1.2, 1.2, WHITE,
+             (0.8, 0.76, 0.68))
     for sx in (-1, 1):
-        obox(b, Frame(sx * 10, 0, zf + 5, 0), -0.7, 0.7, 0, 11, -0.7, 0.7, PAINT, WOOD)
-    gable(b, Frame(0, 11, zf + 3, math.pi / 2), 8, 24, 0.5, 30, PAINT, THATCH, WOOD, (0.9, 0.78, 0.55))
+        obox(b, Frame(sx * 10, 0, zf + 5, 0), -0.7, 0.7, 0, 12.5, -0.7, 0.7, PAINT, WOOD)
+    gable(b, Frame(0, 12.5, zf + 3, math.pi / 2), 8, 24, 0.5, 30, PAINT, THATCH, WOOD, (0.9, 0.78, 0.55))
     # gardens: flower beds in front of the face, a lawn, hedges, trees about
     for x in range(-90, 91, 12):
         if abs(x) < 16:
@@ -4865,6 +4890,10 @@ def great_smials():
         if abs(x) < 14:
             continue
         ico(b, (x, 3.2, 62 + 4 * math.sin(x / 17)), 3.0, PAINT, (0.08, 0.16, 0.05), squash=(1.2, 0.85, 1.2))
+    for _ in range(22):                                                # trees along the ridge's back
+        x = rng.uniform(-100, 100)
+        z = ridge_face(x) - rng.uniform(42, 90)
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(12, 17), rng.uniform(4.5, 6.5), rng.choice(GREENS))
     for _ in range(26):
         x, z = rng.uniform(-125, 125), rng.uniform(-125, 125)
         if -40 < z - ridge_face(x) < 70 and abs(x) < 112:
