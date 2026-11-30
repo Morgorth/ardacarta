@@ -432,5 +432,103 @@
   "height_m": 58.2,
   "tris": 3512,
   "notes": "Hobbit ch. 4 'Over Hill and Under Hill': the narrow path up the High Pass between a cliff and a fall, and the dry cave beside it - the goblins' Front Porch - with the crack at its back; grey crags, scree and cairns, a few wind-bent pines below. Original design."
+ },
+ {
+  "id": "cross-roads",
+  "file": "cross-roads.glb",
+  "culture": "gondor",
+  "kind": "landmark",
+  "hero_for": "place/cross-roads",
+  "size_m": [
+   328,
+   329
+  ],
+  "height_m": 67.2,
+  "tris": 8932,
+  "notes": "TT IV-7 'Journey to the Cross-roads': the ring of great trees about the crossing of the roads in Ithilien; the seated king of old, defaced by Orcs - a rough stone with a daubed face and one red eye set in place of his head - and the king's head by the roadside crowned with small white and yellow flowers. Roads along X and Z. Drawn several times life. Original design."
+ },
+ {
+  "id": "henneth-annun",
+  "file": "henneth-annun.glb",
+  "culture": "gondor",
+  "kind": "landmark",
+  "hero_for": "place/henneth-annun",
+  "size_m": [
+   332,
+   330
+  ],
+  "height_m": 87.6,
+  "tris": 13534,
+  "notes": "TT IV-5 'The Window on the West': a stream falling in a thin curtain over a rocky lip before a wide cave in the wooded hills of North Ithilien; a basin below, the stream running on west. The face looks +Z (west). Original design."
+ },
+ {
+  "id": "white-towers",
+  "file": "white-towers.glb",
+  "culture": "elf",
+  "kind": "landmark",
+  "hero_for": "place/white-towers",
+  "size_m": [
+   366,
+   367
+  ],
+  "height_m": 206.0,
+  "tris": 8926,
+  "notes": "FR Prologue, 'The Grey Havens': the three white Elf-towers on the Tower Hills, Elostirion the tallest, along a green ridge. Original design."
+ },
+ {
+  "id": "fords-of-isen",
+  "file": "fords-of-isen.glb",
+  "culture": "rohan",
+  "kind": "landmark",
+  "hero_for": "place/fords-of-isen",
+  "size_m": [
+   345,
+   344
+  ],
+  "height_m": 27.2,
+  "tris": 6118,
+  "notes": "TT III-8, UT 'The Battles of the Fords of Isen': the wide stony shallows of the Isen with an eyot in the midst; on it the mound ringed with stones and set about with many spears; the roads down to the fords from both banks. River along +Z. Original design."
+ },
+ {
+  "id": "last-bridge",
+  "file": "last-bridge.glb",
+  "culture": null,
+  "kind": "landmark",
+  "hero_for": "place/last-bridge",
+  "size_m": [
+   331,
+   329
+  ],
+  "height_m": 46.3,
+  "tris": 10792,
+  "notes": "FR I-12 'Flight to the Ford': the Last Bridge, three stone arches carrying the East Road over the Hoarwell in a rocky channel between wooded banks. River along +Z. Original design."
+ },
+ {
+  "id": "brandywine-bridge",
+  "file": "brandywine-bridge.glb",
+  "culture": "hobbit",
+  "kind": "landmark",
+  "hero_for": "place/brandywine-bridge",
+  "size_m": [
+   348,
+   345
+  ],
+  "height_m": 26.2,
+  "tris": 7882,
+  "notes": "FR Prologue: the Bridge of Stonebows, five stone arches carrying the East Road over the broad Brandywine. River along +Z. Original design."
+ },
+ {
+  "id": "dimrill-gate",
+  "file": "dimrill-gate.glb",
+  "culture": null,
+  "kind": "landmark",
+  "hero_for": "place/east-gate",
+  "size_m": [
+   427,
+   525
+  ],
+  "height_m": 196.4,
+  "tris": 10378,
+  "notes": "FR II-6 'Lothlorien': the Great Gates of Moria opening east on the Dimrill Dale; the Dimrill Stair beside a falling stream; the long oval Mirrormere with Durin's Stone, a broken column, at its head; the Silverlode running on east. Gate faces +Z. Original design."
  }
 ]

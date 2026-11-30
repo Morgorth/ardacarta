@@ -3078,6 +3078,378 @@ def front_porch():
     return b, (300, 300), 80
 
 
+# ============================================================ new pieces (C3): crossings, towers and gates
+def cross_roads():
+    """TT IV-7 'Journey to the Cross-roads': where the road from Osgiliath to Minas Morgul crosses the road
+    running south from the Black Gate, a ring of great ancient trees open to the sky. At the crossing sits
+    the huge figure of a king of old, defaced by Orcs: his head knocked off and a round rough-hewn stone set
+    in its place, daubed with a leering face and one large red eye; the king's head lies by the roadside,
+    crowned with a trailing plant of small white and yellow flowers. Drawn several times life. Original design."""
+    b = B(741)
+    rng = b.rng
+    E, R = 170.0, 98.0
+
+    def raw(x, z):
+        return 1.2 + 1.0 * fbm(x, z, 50, 3, 2.0)
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        return GRASSP, mul((0.78, 0.86, 0.6), v)
+    field(b, -E, E, -E, E, 40, 40, ground, paint)
+    ROAD = (0.6, 0.54, 0.44)
+    ribbon(b, [(3 * math.sin(z / 55), z) for z in range(-int(E) + 8, int(E) - 7, 10)], 15, ground, PAINT, ROAD)
+    ribbon(b, [(x, 3 * math.sin(x / 65)) for x in range(-int(E) + 8, int(E) - 7, 10)], 15, ground, PAINT, ROAD, lift=0.7)
+    # the ring of great trees, their crowns meeting overhead, gaps where the roads pass
+    for k in range(34):
+        a = math.tau * k / 34 + rng.uniform(-0.04, 0.04)
+        if min(abs(math.sin(a)), abs(math.cos(a))) < 0.13:
+            continue
+        x, z = R * math.sin(a), R * math.cos(a)
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(56, 70), rng.uniform(14, 18), rng.choice(GREENS + CONIFER[:1]))
+    # the seated king, by the crossing, looking toward it
+    sx, sz = -36.0, -34.0
+    K = 1.8
+    STONE_C = (0.66, 0.64, 0.6)
+    f = Frame(sx, ground(sx, sz) + LIFT, sz, math.atan2(-sx, -sz))
+    obox(b, f, -9 * K, 9 * K, 0, 3 * K, -8 * K, 9 * K, ROCKP, mul(STONE_C, 0.85))            # plinth
+    obox(b, f, -7 * K, 7 * K, 3 * K, 9 * K, -6 * K, 4 * K, ROCKP, STONE_C)                    # seat
+    obox(b, f, -7 * K, 7 * K, 9 * K, 21 * K, -6 * K, -3.5 * K, ROCKP, mul(STONE_C, 0.92))       # throne back
+    for s in (-1, 1):
+        obox(b, f, s * 1.2 * K, s * 5.2 * K, 9 * K, 12 * K, -2 * K, 7 * K, ROCKP, STONE_C)      # thighs
+        obox(b, f, s * 1.4 * K, s * 5.0 * K, 3 * K, 9 * K, 4.5 * K, 7.5 * K, ROCKP, STONE_C)    # shins
+        obox(b, f, s * 1.2 * K, s * 5.2 * K, 3 * K, 4.4 * K, 6 * K, 10 * K, ROCKP, mul(STONE_C, 0.95))   # feet
+        obox(b, f, s * 5.4 * K, s * 7.4 * K, 12 * K, 14 * K, -3 * K, 7 * K, ROCKP, mul(STONE_C, 0.96))  # forearms on the knees
+        obox(b, f, s * 5.6 * K, s * 7.6 * K, 14 * K, 23 * K, -3.5 * K, -0.5 * K, ROCKP, mul(STONE_C, 0.9))  # upper arms
+    obox(b, f, -5.4 * K, 5.4 * K, 12 * K, 23 * K, -4.2 * K, 1.2 * K, ROCKP, STONE_C)             # body
+    obox(b, f, -6.8 * K, 6.8 * K, 22 * K, 25 * K, -4.2 * K, 1.2 * K, ROCKP, mul(STONE_C, 1.04))  # shoulders
+    hc = f(0, 28.5 * K, -1.4 * K)                                                              # the Orcs' head-stone
+    ico(b, hc, 3.6 * K, ROCKP, (0.5, 0.48, 0.44), squash=(1.05, 0.95, 1.0), sub=1, jitter=0.2)
+    obox(b, Frame(*f(1.2 * K, 29.2 * K, 2.0 * K), math.atan2(-sx, -sz)), -0.9 * K, 0.9 * K, -0.9 * K, 0.9 * K, 0, 0.6 * K,
+         PAINT, (0.85, 0.08, 0.05))                                                           # one large red eye
+    obox(b, Frame(*f(0, 26.6 * K, 2.2 * K), math.atan2(-sx, -sz)), -2.2 * K, 2.2 * K, -0.3 * K, 0.3 * K, 0, 0.4 * K,
+         PAINT, (0.92, 0.9, 0.86))                                                            # the daubed grin
+    # the king's own head, rolled aside, crowned with white and yellow flowers
+    kh = f(12 * K, 3.4 * K, 9 * K)
+    ico(b, kh, 3.2 * K, ROCKP, STONE_C, squash=(1, 0.92, 1.05), sub=1, jitter=0.1)
+    for q in range(16):
+        a = math.tau * q / 16
+        ico(b, (kh.x + 3.0 * K * math.cos(a), kh.y + 2.0 * K + 0.4 * K * math.sin(3 * a), kh.z + 3.0 * K * math.sin(a)),
+            0.75 * K, PAINT, (0.97, 0.96, 0.9) if q % 2 else (0.95, 0.82, 0.2))
+    # the Ithilien wood beyond the ring
+    for _ in range(160):
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        r = math.hypot(x, z)
+        if r < R + 22 or min(abs(x), abs(z)) < 14:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(16, 24), rng.uniform(6, 8), rng.choice(GREENS),
+             kind=rng.choice(["round", "round", "cone"]))
+    return b, (340, 340), 120
+
+
+def henneth_annun():
+    """TT IV-5 'The Window on the West': in the wooded hills of North Ithilien a stream falls over a rocky
+    lip in a thin curtain before a wide cave; through the water the setting sun shines as through a window
+    of the West. A basin below; the stream runs on westward among the trees. The face looks west (+Z).
+    Original design."""
+    b = B(742)
+    rng = b.rng
+    E, CZ = 170.0, -18.0
+    WATER = (0.32, 0.52, 0.62)
+
+    def sx(z):
+        return 6 * math.sin(z / 30)
+
+    def raw(x, z):
+        # a wooded hill whose face is steep only over the cave; its sides and back fall away gently
+        behind = smooth(CZ + 6, CZ - 46, z) * (1 - smooth(60, 165, abs(x))) * smooth(-E + 10, -E + 120, z)
+        y = 3 + 66 * behind + 14 * fbm(x, z, 60, 3, 2.0) * behind + 2 * fbm(x, z, 40, 3, 3.0)
+        d = abs(x - sx(z))
+        y -= 8 * (1 - smooth(5, 13, d)) * smooth(CZ - 8, CZ - 30, z)             # the stream's bed above
+        y -= 3 * (1 - smooth(6, 15, d)) * smooth(CZ + 24, CZ + 60, z)            # and below
+        y -= 5 * (1 - smooth(12, 24, math.hypot(x, z - (CZ + 24))))              # the basin
+        return y
+    ground = faded(raw, -E, E, -E, E, 34)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        if n.y < 0.72:
+            return ROCKP, mul((0.62, 0.6, 0.56), (0.62 + 0.38 * n.y) * v)
+        return GRASSP, mul((0.74, 0.86, 0.58), v)
+    field(b, -E, E, -E, E, 52, 52, ground, paint, jitter=0.2)
+    gy = ground(0, CZ + 14) + LIFT
+    obox(b, Frame(0, gy - 2, CZ - 2, 0), -17, 17, 0, 24, -8, 2, PAINT, (0.05, 0.05, 0.06))   # the cave mouth
+    top = ground(0, CZ - 12) + LIFT
+    fall(b, (0, top, CZ - 4), ground(0, CZ + 24) + LIFT, 28, (0, 1), col=(0.8, 0.88, 0.92))
+    wy = ground(0, CZ + 24) + LIFT + 1.2
+    b.face([(x, wy, z) for x, z in circle(0, CZ + 24, 17, 16)], PAINT, WATER, d=(0, 1, 0))
+    ribbon(b, [(sx(z), z) for z in range(int(CZ + 40), int(E) - 12, 12)], 8, ground, PAINT, WATER)
+    ribbon(b, [(sx(z), z) for z in range(-int(E) + 12, int(CZ - 8), 12)], 6, ground, PAINT, WATER)
+    for _ in range(400):
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        if abs(x - sx(z)) < 16 or (abs(x) < 40 and CZ - 30 < z < CZ + 50):
+            continue
+        if rng.random() < 0.45:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(14, 22), rng.uniform(5, 7.5), rng.choice(GREENS + CONIFER),
+             kind=rng.choice(["round", "round", "cone", "tall"]))
+    return b, (340, 340), 80
+
+
+def white_towers():
+    """FR Prologue and 'The Grey Havens': the three white Elf-towers on the Tower Hills (Emyn Beraid),
+    west of the Shire; from the tallest, Elostirion, the Sea could be seen, and the palantir was kept
+    there. Slender white towers along the green ridge. Original design."""
+    b = B(743)
+    rng = b.rng
+    E = 190.0
+
+    def raw(x, z):
+        ridge = 34 * math.exp(-((z + 0.12 * x) / 90) ** 2) * (1 - smooth(110, 185, abs(x)))
+        knolls = 14 * math.exp(-((x + 75) ** 2 + (z + 6) ** 2) / 2200) + 9 * math.exp(-((x - 78) ** 2 + (z - 10) ** 2) / 1800)
+        return 2 + ridge + knolls + 5 * fbm(x, z, 50, 3, 2.0)
+    ground = faded(raw, -E, E, -E, E, 44)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        if n.y < 0.76:
+            return ROCKP, mul((0.66, 0.64, 0.6), (0.62 + 0.38 * n.y) * v)
+        return GRASSP, mul((0.8, 0.88, 0.62), v)
+    field(b, -E, E, -E, E, 48, 48, ground, paint, jitter=0.2)
+    W = (0.97, 0.97, 0.95)
+    for (x, z, h, r) in ((-75, -6, 120, 9.0), (0, 2, 92, 7.6), (78, 10, 82, 7.0)):     # Elostirion the tallest
+        y = ground(x, z) + LIFT - 2
+        cyl(b, x, z, r * 1.5, y, y + 6, 12, WHITE, mul(W, 0.92))                         # a stepped foot
+        tower(b, x, z, r, y + 6, h, WHITE, WHITE, W, mul(W, 0.96), n=14, roof_h=r * 3.2)
+        cyl(b, x, z, r * 1.3, y + 6 + h - 7, y + 6 + h - 4, 14, WHITE, mul(W, 0.9))         # the high gallery
+    for _ in range(90):
+        x, z = rng.uniform(-E + 12, E - 12), rng.uniform(-E + 12, E - 12)
+        if abs(z) < 50 and abs(x) < 120:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(13, 19), rng.uniform(5, 7), rng.choice(GREENS))
+    return b, (380, 380), 140
+
+
+def fords_of_isen():
+    """TT III-8 'The Road to Isengard' and UT 'The Battles of the Fords of Isen': the Isen runs wide and
+    shallow over stones at the Fords, an eyot in the midst; on the eyot a mound ringed with stones and
+    set about with many spears, where the Riders who fell there were laid. The roads come down from both
+    banks. The river runs along +Z. Original design."""
+    b = B(744)
+    rng = b.rng
+    E = 180.0
+    WATER = (0.33, 0.52, 0.62)
+
+    def raw(x, z):
+        bank = smooth(52, 120, abs(x))
+        y = 1.2 + 10 * bank + 2 * fbm(x, z, 50, 3, 2.0) * bank
+        return max(y, 1.6 + 4.6 * (1 - smooth(16, 34, math.hypot(x, z / 1.7))))     # the eyot
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        if abs(x) < 60 and y < 3.4:
+            return PAINT, mul((0.56, 0.54, 0.5), v)                                 # stony shallows
+        return GRASSP, mul((0.8, 0.88, 0.62), v)
+    field(b, -E, E, -E, E, 44, 44, ground, paint)
+    wy = 1.2 + LIFT + 1.0
+    for z0 in range(-int(E) + 10, int(E) - 10, 20):                                  # the water, round the eyot
+        for side in (-1, 1):
+            x_in = 0 if abs(z0 + 10) > 58 else side * 30 * math.sqrt(max(0.0, 1 - ((z0 + 10) / 58) ** 2))
+            xa, xb = sorted((x_in, side * 56))
+            b.face([(xa, wy, z0), (xb, wy, z0), (xb, wy, z0 + 20), (xa, wy, z0 + 20)], PAINT, WATER, d=(0, 1, 0))
+    for z in (-78, 74):                                                               # the fords: lines of stones
+        for x in range(-52, 53, 7):
+            if abs(x) < 22 and abs(z) < 60:
+                continue
+            obox(b, Frame(x, wy - 0.6, z + rng.uniform(-2, 2), rng.uniform(-0.3, 0.3)), -2.6, 2.6, 0, 1.6, -2.2, 2.2,
+                 ROCKP, (0.66, 0.64, 0.6))
+    ROAD = (0.62, 0.55, 0.45)
+    for z in (-78, 74):
+        ribbon(b, [(-E + 10, z - 30 * (1 if z < 0 else -1)), (-90, z - 6), (-56, z)], 12, ground, PAINT, ROAD)
+        ribbon(b, [(56, z), (90, z + 6), (E - 10, z + 30 * (1 if z < 0 else -1))], 12, ground, PAINT, ROAD)
+    # the mound on the eyot, ringed with stones and set about with many spears
+    my = ground(0, 0) + LIFT
+    ico(b, (0, my + 1.0, 0), 13, GRASSP, (0.68, 0.8, 0.52), squash=(1, 0.55, 1), sub=1, jitter=0.05)
+    for q in range(16):
+        a = math.tau * q / 16
+        obox(b, Frame(16.5 * math.cos(a), my - 0.5, 16.5 * math.sin(a), a), -1.6, 1.6, 0, 2.4, -1.2, 1.2, ROCKP, (0.72, 0.7, 0.66))
+    for q in range(26):
+        a = math.tau * q / 26 + 0.1
+        rr = 9.5 + (q % 3) * 1.6
+        x, z = rr * math.cos(a), rr * math.sin(a)
+        y0 = my + 5.5 * (1 - (rr / 13) ** 2) * 0.55
+        beam(b, (x, y0, z), (x * 1.08, y0 + 11, z * 1.08), 0.28, PAINT, (0.36, 0.28, 0.2))
+        beam(b, (x * 1.08, y0 + 11, z * 1.08), (x * 1.1, y0 + 12.8, z * 1.1), 0.36, PAINT, (0.82, 0.82, 0.86))
+    for _ in range(110):
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        if abs(x) < 70 or min(abs(z + 78), abs(z - 74)) < 22:
+            continue
+        if rng.random() < 0.5:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(11, 17), rng.uniform(4, 6.5), rng.choice(GREENS))
+    return b, (360, 360), 30
+
+
+def _arched_bridge(b, x0, x1, deck_y, spring_y, piers, width, stone, col):
+    """A stone bridge along X from x0 to x1: deck, parapets, piers and round arches between supports."""
+    f = Frame(0, 0, 0, 0)
+    obox(b, f, x0, x1, deck_y - 2.4, deck_y, -width / 2, width / 2, stone, col)
+    for s in (-1, 1):
+        obox(b, f, x0, x1, deck_y, deck_y + 1.7, s * width / 2 - 0.7, s * width / 2 + 0.7, stone, mul(col, 1.04))
+    sup = [x0] + list(piers) + [x1]
+    for p in piers:
+        obox(b, f, p - 3.2, p + 3.2, spring_y - 16, deck_y - 2.4, -width / 2 - 0.6, width / 2 + 0.6, stone, mul(col, 0.92))
+        for s in (-1, 1):                                                   # cutwaters
+            obox(b, Frame(p, 0, s * (width / 2 + 2.2), math.pi / 4), -2.2, 2.2, spring_y - 16, spring_y + 3, -2.2, 2.2,
+                 stone, mul(col, 0.88))
+    for a, c in zip(sup[:-1], sup[1:]):
+        xa, xb = a + (3.2 if a in piers else 0), c - (3.2 if c in piers else 0)
+        half, xm = (xb - xa) / 2, (xb + xa) / 2
+        rise = min(half, deck_y - 2.4 - spring_y)
+        n = max(6, int((xb - xa) / 2.5))
+        for k in range(n):
+            u0, u1 = xa + (xb - xa) * k / n, xa + (xb - xa) * (k + 1) / n
+            um = (u0 + u1) / 2
+            t = (um - xm) / half
+            soffit = spring_y + rise * math.sqrt(max(0.0, 1 - t * t))
+            obox(b, f, u0, u1, soffit, deck_y - 2.4, -width / 2, width / 2, stone, mul(col, 0.97), top=False)
+
+
+def last_bridge():
+    """FR I-12 'Flight to the Ford': the East Road crosses the Hoarwell (Mitheithel) by the Last Bridge, a
+    bridge of three stone arches, the river running in a rocky channel between wooded banks. The river
+    runs along +Z. Original design."""
+    b = B(745)
+    rng = b.rng
+    E = 170.0
+    WATER = (0.32, 0.5, 0.6)
+
+    def raw(x, z):
+        return 1.0 + 22 * smooth(24, 70, abs(x)) + 4 * fbm(x, z, 50, 3, 2.0) * smooth(30, 70, abs(x))
+    ground = faded(raw, -E, E, -E, E, 34)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        if n.y < 0.74:
+            return ROCKP, mul((0.62, 0.6, 0.56), (0.62 + 0.38 * n.y) * v)
+        return GRASSP, mul((0.76, 0.86, 0.58), v)
+    field(b, -E, E, -E, E, 48, 48, ground, paint, jitter=0.2)
+    wy = 1.0 + LIFT + 1.2
+    b.face([(-26, wy, -E + 8), (26, wy, -E + 8), (26, wy, E - 8), (-26, wy, E - 8)], PAINT, WATER, d=(0, 1, 0))
+    deck = ground(70, 0) + LIFT + 1.0
+    _arched_bridge(b, -72, 72, deck, wy + 1.0, (-24, 24), 11, STONE, (0.8, 0.77, 0.72))
+    ROAD = (0.6, 0.53, 0.43)
+    ribbon(b, [(-E + 8, -10), (-120, -4), (-72, 0)], 10, ground, PAINT, ROAD)
+    ribbon(b, [(72, 0), (120, 6), (E - 8, 16)], 10, ground, PAINT, ROAD)
+    for _ in range(260):
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        if abs(x) < 34 or (abs(z) < 16 and abs(x) < 150):
+            continue
+        if rng.random() < 0.4:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(13, 20), rng.uniform(5, 7), rng.choice(GREENS + CONIFER),
+             kind=rng.choice(["round", "round", "cone"]))
+    return b, (340, 340), 40
+
+
+def brandywine_bridge():
+    """FR Prologue: the Bridge of Stonebows over the Brandywine, by which the East Road leaves the Shire:
+    a long bridge of five stone arches over the broad slow river, the low green Shire on the west bank.
+    The river runs along +Z. Original design."""
+    b = B(746)
+    rng = b.rng
+    E = 180.0
+    WATER = (0.33, 0.52, 0.6)
+
+    def raw(x, z):
+        return 1.0 + 7 * smooth(46, 90, abs(x)) + 2 * fbm(x, z, 60, 3, 2.0) * smooth(50, 90, abs(x))
+    ground = faded(raw, -E, E, -E, E, 34)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        if abs(x) < 52 and y < 2.6:
+            return PAINT, mul((0.5, 0.52, 0.42), v)                                   # muddy margins
+        return GRASSP, mul((0.8, 0.9, 0.62), v)
+    field(b, -E, E, -E, E, 48, 48, ground, paint)
+    wy = 1.0 + LIFT + 1.1
+    b.face([(-46, wy, -E + 8), (46, wy, -E + 8), (46, wy, E - 8), (-46, wy, E - 8)], PAINT, WATER, d=(0, 1, 0))
+    deck = ground(92, 0) + LIFT + 3.0
+    _arched_bridge(b, -94, 94, deck, wy + 0.6, (-56, -19, 19, 56), 10, STONE, (0.84, 0.8, 0.72))
+    ROAD = (0.62, 0.55, 0.44)
+    ribbon(b, [(-E + 8, 8), (-130, 3), (-94, 0)], 10, ground, PAINT, ROAD)
+    ribbon(b, [(94, 0), (130, -4), (E - 8, -12)], 10, ground, PAINT, ROAD)
+    for _ in range(160):
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        if abs(x) < 56 or (abs(z) < 16 and abs(x) < 170):
+            continue
+        if rng.random() < 0.55:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(11, 17), rng.uniform(4.5, 6.5), rng.choice(GREENS))
+    return b, (360, 360), 30
+
+
+def dimrill_gate():
+    """FR II-6 'Lothlorien': the Great Gates of Moria open east onto the Dimrill Dale; the Dimrill Stair
+    runs down beside a falling stream; below lies the long oval Mirrormere, Kheled-zaram, with Durin's
+    Stone, a broken column, at its head; the stream, the Silverlode, runs on east out of the dale. The gate
+    faces +Z. Original design."""
+    b = B(747)
+    rng = b.rng
+    W, Z0, Z1 = 220.0, -220.0, 320.0
+    LAKE = (0.16, 0.26, 0.4)
+    WATER = (0.32, 0.5, 0.62)
+
+    def raw(x, z):
+        # a cliff over the gate, the mountain-side rising behind and falling away at the sides; the map's
+        # own mountains stand round it
+        mtn = (120 * smooth(-30, -110, z) * (1 - smooth(70, 190, abs(x))) + 40 * smooth(-30, -160, z)) * smooth(Z0, Z0 + 110, z)
+        mtn += 36 * smooth(130, 215, abs(x)) * (1 - smooth(100, 260, z))
+        dale = 46 * (1 - smooth(-30, 50, z))                                  # down from the gate, then level
+        y = dale + mtn + 6 * fbm(x, z, 40, 3, 2.0)
+        lr = math.hypot((x + 10) / 46, (z - 130) / 82)
+        return y - 9 * (1 - smooth(0.82, 1.06, lr))
+    ground = faded(raw, -W, W, Z0, Z1, 40)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        if n.y < 0.72:
+            return ROCKP, mul((0.6, 0.58, 0.55), (0.62 + 0.38 * n.y) * v)
+        return GRASSP, mul((0.72, 0.8, 0.56), v)
+    field(b, -W, W, Z0, Z1, 56, 64, ground, paint, jitter=0.2)
+    # the Great Gates: a dark doorway between pillars under a lintel, cut in the cliff at the dale's head
+    gz = -36.0
+    gy = ground(0, gz + 18) + LIFT
+    f = Frame(0, gy - 2, gz, 0)
+    obox(b, f, -14, 14, 0, 30, -10, 1, PAINT, (0.04, 0.04, 0.05))
+    for s in (-1, 1):
+        obox(b, f, s * 14, s * 20, 0, 32, -2, 3, STONE, (0.74, 0.72, 0.68))
+    obox(b, f, -22, 22, 32, 37, -2, 3.5, STONE, (0.78, 0.76, 0.72))
+    # the stream from springs beside the gate, down the stair, through the lake and on east
+    sxz = [(24, gz + 12), (26, 10), (22, 46), (-10, 60), (-12, 120), (-6, 200), (4, 260), (8, Z1 - 12)]
+    ribbon(b, sxz, 7, ground, PAINT, WATER, step=6)
+    for k in range(14):                                                              # the Dimrill Stair
+        z = gz + 16 + k * 5.5
+        x = 40
+        y = ground(x, z) + LIFT
+        obox(b, Frame(x, y - 1.2, z, 0), -5, 5, 0, 1.4, -2.6, 2.6, STONE, (0.7, 0.68, 0.64))
+    wl = ground(-10, 130) + LIFT + 6.5                                                # the lake fills its basin
+    lake = [(-10 + 44 * math.cos(a), 130 + 80 * math.sin(a)) for a in [math.tau * k / 24 for k in range(24)]]
+    b.face([(x, wl, z) for x, z in lake], PAINT, LAKE, d=(0, 1, 0))
+    dy = ground(-12, 40) + LIFT                                                       # Durin's Stone
+    cyl(b, -12, 40, 3.2, dy - 1, dy + 14, 8, STONE, (0.7, 0.68, 0.64))
+    obox(b, Frame(-12, dy + 14, 40, 0.5), -2.5, 2.0, 0, 2.5, -2, 2.2, STONE, (0.66, 0.64, 0.6))
+    for _ in range(120):
+        x, z = rng.uniform(-W + 14, W - 14), rng.uniform(120, Z1 - 14)
+        if math.hypot((x + 10) / 52, (z - 130) / 90) < 1.0 or abs(x - 4) < 14:
+            continue
+        if rng.random() < 0.5:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(12, 18), rng.uniform(4, 6), rng.choice(CONIFER + GREENS[:2]),
+             kind=rng.choice(["cone", "cone", "round"]))
+    return b, (440, 540), 210
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -3196,6 +3568,31 @@ CATALOG = [
      "Hobbit ch. 4 'Over Hill and Under Hill': the narrow path up the High Pass between a cliff and a fall, and the "
      "dry cave beside it - the goblins' Front Porch - with the crack at its back; grey crags, scree and cairns, "
      "a few wind-bent pines below. Original design."),
+    ("cross-roads", cross_roads, "gondor", "landmark", "place/cross-roads",
+     "TT IV-7 'Journey to the Cross-roads': the ring of great trees about the crossing of the roads in Ithilien; the "
+     "seated king of old, defaced by Orcs - a rough stone with a daubed face and one red eye set in place of his "
+     "head - and the king's head by the roadside crowned with small white and yellow flowers. Roads along X and Z. "
+     "Drawn several times life. Original design."),
+    ("henneth-annun", henneth_annun, "gondor", "landmark", "place/henneth-annun",
+     "TT IV-5 'The Window on the West': a stream falling in a thin curtain over a rocky lip before a wide cave in the "
+     "wooded hills of North Ithilien; a basin below, the stream running on west. The face looks +Z (west). Original design."),
+    ("white-towers", white_towers, "elf", "landmark", "place/white-towers",
+     "FR Prologue, 'The Grey Havens': the three white Elf-towers on the Tower Hills, Elostirion the tallest, along a "
+     "green ridge. Original design."),
+    ("fords-of-isen", fords_of_isen, "rohan", "landmark", "place/fords-of-isen",
+     "TT III-8, UT 'The Battles of the Fords of Isen': the wide stony shallows of the Isen with an eyot in the midst; "
+     "on it the mound ringed with stones and set about with many spears; the roads down to the fords from both banks. "
+     "River along +Z. Original design."),
+    ("last-bridge", last_bridge, None, "landmark", "place/last-bridge",
+     "FR I-12 'Flight to the Ford': the Last Bridge, three stone arches carrying the East Road over the Hoarwell in a "
+     "rocky channel between wooded banks. River along +Z. Original design."),
+    ("brandywine-bridge", brandywine_bridge, "hobbit", "landmark", "place/brandywine-bridge",
+     "FR Prologue: the Bridge of Stonebows, five stone arches carrying the East Road over the broad Brandywine. "
+     "River along +Z. Original design."),
+    ("dimrill-gate", dimrill_gate, None, "landmark", "place/east-gate",
+     "FR II-6 'Lothlorien': the Great Gates of Moria opening east on the Dimrill Dale; the Dimrill Stair beside a "
+     "falling stream; the long oval Mirrormere with Durin's Stone, a broken column, at its head; the Silverlode "
+     "running on east. Gate faces +Z. Original design."),
 ]
 
 

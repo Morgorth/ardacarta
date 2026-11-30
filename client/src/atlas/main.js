@@ -22,7 +22,7 @@ import { placePriority as priority } from "./heroes.js";
 import { buildRoads, roadUniforms } from "./roads.js";
 import { buildEffects } from "./effects.js";
 import { buildJourneys, journeyUniforms } from "./journeys.js";
-import { loadHeroCatalog, heroPads, clearings, riverCuts } from "./heroes.js";
+import { loadHeroCatalog, heroPads, clearings, riverCuts, snapToRivers } from "./heroes.js";
 import { buildRivers, riverUniforms } from "./rivers.js";
 import { buildPost, postUniforms } from "./post.js";
 import { mapUniforms } from "./map-material.js";
@@ -35,7 +35,7 @@ const slug = params.get("when") || index.dates.find((d) => d.when === index.defa
 const loadingEl = document.getElementById("loading");
 
 const heroCatalog = await loadHeroCatalog();
-const atlas = await loadAtlas(ATLAS, slug, (meta) => heroPads(meta.places, heroCatalog));
+const atlas = await loadAtlas(ATLAS, slug, (meta) => { snapToRivers(meta, heroCatalog); return heroPads(meta.places, heroCatalog); });
 const { meta } = atlas;
 { const lo = meta.places.find((p) => p.id === "place/lothlorien"); if (lo) groundUniforms.lorien.value.set(lo.x, lo.z); }
 document.getElementById("atlas-title").textContent = meta.label.replace(/ of Middle-earth$/, "");

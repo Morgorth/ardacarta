@@ -14,6 +14,8 @@ export const PADDED = new Set([
   "place/carrock", "place/front-porch", "place/elvenking-halls",
   "place/argonath",   // its own gorge and pedestals in the river, not buried in the Emyn Muil
   "place/grey-havens", "place/umbar", "place/iron-hills",
+  "place/cross-roads", "place/henneth-annun", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge",
+  "place/east-gate", "place/white-towers",
 ]);
 
 // Heroes that show a gate rather than the whole realm: the model belongs at the gate.
@@ -44,7 +46,7 @@ export async function loadHeroCatalog() {
 // meet it instead of the piece sitting on a block (the Grey Havens' terrace, Umbar's terraced hill,
 // the mound of Caras Galadhon).
 const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/umbar": -0.8, "place/caras-galadhon": -0.6,
-  "place/rivendell": 2.9, "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/front-porch": 0.5, "place/helms-deep": 20.5,
+  "place/rivendell": 2.9, "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/east-gate": 6.0, "place/front-porch": 0.5, "place/helms-deep": 20.5,
   "place/minas-morgul": -1.15, "place/morannon": 0.8 };
 // Heroes set into a mountainside: only the ground in front of them (towards this compass
 // bearing) is levelled, as a valley-head floor; the mountain behind rises as it is.
@@ -56,18 +58,21 @@ const BEHIND = { "place/front-porch": 0.08 };
 // the valley floor, the land climbing back to the rim inside the valley walls, so the walls' outer
 // faces are buried and the house lies in a hidden valley, not on a block.
 const PAD_SHAPE = { "place/rivendell": [0.55, 1.0],
-  "place/helms-deep": [0.8, 2.2, 0.38],
-  "place/front-gate": [0.9, 2.4, 0.34],
-  "place/iron-hills": [0.9, 2.2, 0.45] };   // the hall set into the hills' southern face   // the valley between the Mountain's southern arms, the river running south to Dale (Hobbit ch. 11)   // a coomb: long toward the front, narrow across, the mountains close at the sides
+  // valley pads [kIn, kOut, across]: long toward the front, narrow across, the land closing at the sides
+  "place/helms-deep": [0.8, 2.2, 0.38],     // the Deeping-coomb (TT III-7)
+  "place/front-gate": [0.9, 2.4, 0.34],     // between the Mountain's southern arms, the river running south (Hobbit ch. 11)
+  "place/iron-hills": [0.9, 2.2, 0.45],     // the hall set into the hills' southern face
+  "place/east-gate": [0.9, 2.6, 0.42] };    // the Dimrill Dale, cut east into the mountains' flank (FR II-6)
 // Minas Tirith: its lowest circle and the Great Gate stand at the level of the Pelennor, facing east (RotK V-1);
 // Mindolluin behind it is left as it rises.
-const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/iron-hills": 180, "place/front-porch": 180, "place/helms-deep": 0, "place/minas-morgul": 270,
+const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/iron-hills": 180, "place/henneth-annun": 270,
+  "place/east-gate": 90, "place/front-porch": 180, "place/helms-deep": 0, "place/minas-morgul": 270,
   "place/morannon": 0 };   // the Black Gate looks north over the Dagorlad (TT IV-3)
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
 const OWN_RIVER = new Set(["place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
   "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad",
   "place/rauros", "place/carrock", "place/elvenking-halls",
-  "place/minas-tirith"]);   // (Minas Tirith carries no river: the Anduin runs on past the Harlond)   // their own water gives way to the map's river (settlements.js)
+  "place/minas-tirith", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge"]);   // (Minas Tirith carries no river: the Anduin runs on past the Harlond)   // their own water gives way to the map's river (settlements.js)
 
 /** River ribbons are cut where a hero model covers the ground (its own water shows). */
 export function riverCuts(places, catalog) {
@@ -85,7 +90,7 @@ export function riverCuts(places, catalog) {
 const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "place/bree", "place/caras-galadhon",
   "place/beorns-hall", "place/weathertop", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",
   "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/carrock",
-  "place/grey-havens"]);
+  "place/grey-havens", "place/white-towers", "place/cross-roads"]);
 
 // Ground drained and darkened under a pad: Morgul Vale, where the flowers were pale and the air
 // stank (TT IV-8); the hill of Dol Guldur.
@@ -104,6 +109,31 @@ export function clearings(places, catalog) {
     } else if (SETTLED.has(pl.type)) out.push({ x: pl.x, z: pl.z, r: 2.2 });
   }
   return out;
+}
+
+// Crossings whose miniature carries a bridge or ford: set on the river itself. The data puts the place
+// by the river; the river's natural course may pass a little off it.
+const ON_RIVER = { "place/last-bridge": "hydro/mitheithel-gwathlo", "place/brandywine-bridge": "hydro/baranduin",
+  "place/fords-of-isen": "hydro/isen" };
+
+/** Move river-crossing heroes onto the nearest point of their river (before pads and pieces are laid). */
+export function snapToRivers(meta, catalog) {
+  for (const pl of meta.places) {
+    const rid = ON_RIVER[pl.id];
+    if (!rid || !catalog.heroFor[pl.id]) continue;
+    let best = null;
+    for (const r of meta.rivers || []) {
+      if (r.id !== rid) continue;
+      for (let i = 0; i < r.points.length - 1; i++) {
+        const [ax, az] = r.points[i], [bx, bz] = r.points[i + 1];
+        const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+        const t = Math.min(1, Math.max(0, ((pl.x - ax) * dx + (pl.z - az) * dz) / L2));
+        const x = ax + dx * t, z = az + dz * t, d = Math.hypot(x - pl.x, z - pl.z);
+        if (!best || d < best.d) best = { x, z, d };
+      }
+    }
+    if (best && best.d < 6) { pl.x = best.x; pl.z = best.z; }
+  }
 }
 
 /** Level pads (km) under padded heroes: flat inside `rIn`, blending back by `rOut`. */

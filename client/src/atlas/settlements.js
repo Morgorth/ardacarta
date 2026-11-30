@@ -30,7 +30,7 @@ const LAKE_CUT_BELOW_Z = 70.0;
 // Lawn height (model metres) below which a piece's flat grass gives way to the map (default 12).
 const LAWN_Y = { "place/minas-morgul": 64, "place/rauros": 95, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8, "place/rivendell": 6 };
 // Grass and heath tinted toward the land around a piece (Fornost stands on the green North Downs).
-const TINT = { "place/fornost": [0.86, 1.08, 0.74] };
+const TINT = { "place/fornost": [0.86, 1.08, 0.74], "place/east-gate": [0.86, 0.9, 0.78] };
 // Pieces whose flat low ground of every material gives way (a shelf or plinth the map's land should
 // carry instead): Minas Morgul's dark rock disc.
 const GROUND_ALL = new Set(["place/minas-morgul"]);
@@ -47,7 +47,11 @@ const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras"
   "place/cair-andros": 113, "place/rauros": 156, "place/minas-morgul": 270, "place/morannon": 0,
   "place/bree": 270,   // Bree on the western side of its hill (FR I-9)
   "place/front-porch": 180,
-  "place/annuminas": 10, "place/umbar": 28, "place/iron-hills": 180,   // their water side toward the map's lake and sea
+  "place/annuminas": 10, "place/umbar": 28, "place/iron-hills": 180,
+  // the new pieces: the Cross-roads' roads along the map's axes; Henneth Annun's window and the towers look west;
+  // bridges and fords span their rivers (the river along the model's Z, flowing as the map's does there)
+  "place/cross-roads": 180, "place/henneth-annun": 270, "place/white-towers": 270, "place/east-gate": 90,
+  "place/fords-of-isen": 193, "place/last-bridge": 198, "place/brandywine-bridge": 182,   // their water side toward the map's lake and sea
   "place/elvenking-halls": 0 };   // the gates look north across the Forest River (Hobbit ch. 9)
 
 /**
