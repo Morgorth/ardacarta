@@ -16,6 +16,7 @@ export const PADDED = new Set([
   "place/grey-havens", "place/umbar", "place/iron-hills",
   "place/cross-roads", "place/henneth-annun", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge",
   "place/cirith-ungol", "place/shelobs-lair", "place/west-gate", "place/bucklebury-ferry", "place/old-ford", "place/forsaken-inn",
+  "place/dead-marshes",
   "place/east-gate", "place/white-towers", "place/ford-of-bruinen", "place/field-of-cormallen", "place/rhosgobel",
 ]);
 
@@ -97,7 +98,7 @@ const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "
 
 // Ground drained and darkened under a pad: Morgul Vale, where the flowers were pale and the air
 // stank (TT IV-8); the hill of Dol Guldur.
-const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur", "place/cirith-ungol", "place/shelobs-lair"]);
+const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur", "place/cirith-ungol", "place/shelobs-lair", "place/dead-marshes"]);
 // Pads that only lay their ground, leaving the land's shape as it is (a high pass, a mountainside).
 const GROUND_ONLY = new Set(["place/cirith-ungol", "place/shelobs-lair"]);
 

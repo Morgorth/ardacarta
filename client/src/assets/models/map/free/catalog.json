@@ -347,7 +347,7 @@
   ],
   "height_m": 205.0,
   "tris": 9684,
-  "notes": "RotK V-3 'The Muster of Rohan': at the head of Harrowdale the road climbs the cliff in seven zig-zag legs, now on the left hand, now on the right, with a low kerb; at every turn a squat carved Púkel-man sitting cross-legged, stumpy arms folded on a fat belly, dark eye-holes. Above, the Firienfeld, a high green field with heather, divided by a double line of unshapen standing stones that dwindle into the dark pines of the Dimholt under the black wall of the Dwimorberg, with the Dark Door at its foot and the pillar of stone before it; the muster's tents and booths in rows on both halves of the field, the king's pavilion with a green banner; the Snowbourn on the valley floor. The field is at the origin, the valley floor ~96 m below. Rock and grass from CC0 Poly Haven rock_face_03 / ambientCG Grass004 (re-toned). Original design."
+  "notes": "RotK V-3 'The Muster of Rohan': at the head of Harrowdale the road climbs the cliff in seven zig-zag legs, now on the left hand, now on the right, with a low kerb; at every turn a squat carved P\u00fakel-man sitting cross-legged, stumpy arms folded on a fat belly, dark eye-holes. Above, the Firienfeld, a high green field with heather, divided by a double line of unshapen standing stones that dwindle into the dark pines of the Dimholt under the black wall of the Dwimorberg, with the Dark Door at its foot and the pillar of stone before it; the muster's tents and booths in rows on both halves of the field, the king's pavilion with a green banner; the Snowbourn on the valley floor. The field is at the origin, the valley floor ~96 m below. Rock and grass from CC0 Poly Haven rock_face_03 / ambientCG Grass004 (re-toned). Original design."
  },
  {
   "id": "erech",
@@ -375,7 +375,7 @@
   ],
   "height_m": 169.3,
   "tris": 8320,
-  "notes": "RotK V-1, V-10 'The Black Gate Opens'; LotR Appendix A (refortified by Túrin II); the ship-shape from Unfinished Tales, 'Cirion and Eorl': the isle in the Anduin shaped like a great ship, its high rocky prow pointing north (-Z, upstream) and the white foam breaking on sharp rocks at its point and trailing long down both sides; white walls with merlons along the cliff-tops and towers under slate cones, a fort at the prow with an inner ward, a tall keep and a white flag, barracks along the deck, a water-gate and quay with boats at the stern. River water about the isle at 8.5 m, just above the map's own river ribbon. Rock from CC0 Poly Haven rock_face_03 (re-toned). Original design."
+  "notes": "RotK V-1, V-10 'The Black Gate Opens'; LotR Appendix A (refortified by T\u00farin II); the ship-shape from Unfinished Tales, 'Cirion and Eorl': the isle in the Anduin shaped like a great ship, its high rocky prow pointing north (-Z, upstream) and the white foam breaking on sharp rocks at its point and trailing long down both sides; white walls with merlons along the cliff-tops and towers under slate cones, a fort at the prow with an inner ward, a tall keep and a white flag, barracks along the deck, a water-gate and quay with boats at the stern. River water about the isle at 8.5 m, just above the map's own river ribbon. Rock from CC0 Poly Haven rock_face_03 (re-toned). Original design."
  },
  {
   "id": "rauros",
@@ -628,5 +628,19 @@
   "height_m": 24.0,
   "tris": 3298,
   "notes": "FR I-11: the last inn on the East Road, lonely in the Lone-lands: an old stone house with a walled yard and a well, a few wind-bent trees. Original design."
+ },
+ {
+  "id": "dead-marshes",
+  "file": "dead-marshes.glb",
+  "culture": null,
+  "kind": "landmark",
+  "hero_for": "place/dead-marshes",
+  "size_m": [
+   323,
+   323
+  ],
+  "height_m": 12.7,
+  "tris": 8534,
+  "notes": "TT IV-2 'The Passage of the Marshes': dark pools among rotting reeds and sodden ground, the pale candles of the dead flickering over the water, a winding way of tussocks. Original design."
  }
 ]

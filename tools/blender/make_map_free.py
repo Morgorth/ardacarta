@@ -3816,6 +3816,58 @@ def forsaken_inn():
     return b, (240, 240), 20
 
 
+def dead_marshes():
+    """TT IV-2 'The Passage of the Marshes': an endless network of pools, soft mires and winding half-strangled
+    water-courses, rotting reeds and grasses; at night the candles of corpses, pale lights flickering over the
+    pools - and in the dark water the faces of the dead of an old battle. A narrow way of tussocks winds through.
+    Original design."""
+    b = B(756)
+    rng = b.rng
+    E = 170.0
+    POOL = (0.06, 0.075, 0.07)
+
+    def raw(x, z):
+        return 1.3 + 0.8 * fbm(x, z, 30, 3, 2.0)
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        v = 0.85 + 0.2 * fbm(x, z, 20, 3, 4.0)
+        return GRASSP, mul((0.56, 0.6, 0.4), v)                                   # sodden ground (gives way to the map's wetland)
+    field(b, -E, E, -E, E, 40, 40, ground, paint)
+    pools = []
+    for _ in range(46):                                                            # the pools, dark and still
+        x, z = rng.uniform(-E + 24, E - 24), rng.uniform(-E + 24, E - 24)
+        r = rng.uniform(8, 22)
+        if any(math.hypot(x - px, z - pz) < r + pr + 3 for px, pz, pr in pools):
+            continue
+        pools.append((x, z, r))
+        yy = ground(x, z) + LIFT + 0.3
+        pts = [(x + r * (1 + 0.25 * math.sin(3 * a + x)) * math.cos(a), z + r * (1 + 0.25 * math.sin(2 * a + z)) * math.sin(a))
+               for a in [math.tau * k / 20 for k in range(20)]]
+        b.face([(px, yy, pz) for px, pz in pts], PAINT, POOL, d=(0, 1, 0))
+    for _ in range(900):                                                           # reeds and rotting grass
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        if any(math.hypot(x - px, z - pz) < pr for px, pz, pr in pools):
+            continue
+        if rng.random() < 0.55:
+            continue
+        y = ground(x, z) + LIFT
+        h = rng.uniform(3, 7)
+        beam(b, (x, y, z), (x + rng.uniform(-0.8, 0.8), y + h, z + rng.uniform(-0.8, 0.8)), 0.35, PAINT,
+             rng.choice([(0.3, 0.25, 0.15), (0.26, 0.27, 0.16), (0.34, 0.3, 0.18)]))
+    for px, pz, pr in pools:                                                       # the candles of the dead
+        for _ in range(rng.randint(1, 3)):
+            a, rr = rng.uniform(0, math.tau), rng.uniform(0, pr * 0.7)
+            ico(b, (px + rr * math.cos(a), ground(px, pz) + LIFT + rng.uniform(4, 9), pz + rr * math.sin(a)), 1.9, PAINT,
+                (0.85, 1.0, 0.55))
+    path = [(-E + 12 + k * 22, 18 * math.sin(k * 0.9)) for k in range(int(2 * E / 22))]
+    for x, z in path:                                                               # the way of tussocks
+        if any(math.hypot(x - px, z - pz) < pr + 2 for px, pz, pr in pools):
+            continue
+        ico(b, (x, ground(x, z) + LIFT + 0.6, z), 3.2, PAINT, (0.44, 0.46, 0.3), squash=(1, 0.45, 1))
+    return b, (340, 340), 12
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -3982,6 +4034,9 @@ CATALOG = [
     ("forsaken-inn", forsaken_inn, None, "dwelling", "place/forsaken-inn",
      "FR I-11: the last inn on the East Road, lonely in the Lone-lands: an old stone house with a walled yard and a "
      "well, a few wind-bent trees. Original design."),
+    ("dead-marshes", dead_marshes, None, "landmark", "place/dead-marshes",
+     "TT IV-2 'The Passage of the Marshes': dark pools among rotting reeds and sodden ground, the pale candles of "
+     "the dead flickering over the water, a winding way of tussocks. Original design."),
 ]
 
 
