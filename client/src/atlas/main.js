@@ -291,7 +291,7 @@ addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-  csm.updateFrustums();
+  if (csm.camera) csm.updateFrustums();   // the cascades exist only after the first shadow render
 });
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const skyCol = new THREE.Color(0xbfcbd6);

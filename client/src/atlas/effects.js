@@ -4,7 +4,7 @@
 import * as THREE from "three/webgpu";
 import {
   instanceIndex, hash, time, fract, vec3, float, mix, smoothstep, uniform, sin, cos, color, uv, length,
-  positionLocal, abs, mx_noise_float, vec2,
+  positionLocal, positionGeometry, abs, mx_noise_float, vec2,
 } from "three/tsl";
 
 const PLUMES = [
@@ -26,8 +26,8 @@ const FLOCKS = [
   { near: "place/ravenhill", offset: [0, 0], when: () => true, n: 9, span: 0.9, radius: 3.6, height: 9, speed: 0.22, col: 0x141414, flap: 1.4 },
   { near: "place/dunland", offset: [8, -6], when: (y) => y >= 7040, n: 22, span: 0.6, radius: 5, height: 7, speed: 0.3, col: 0x111111, flap: 2.2 },
   // Smaug, flying round the Mountain in the year of the Quest (Hobbit ch. 12): TA 2770-2941.
-  { near: "place/erebor", offset: [0, 9], when: (y) => y >= 6801 && y < 6973, n: 1, span: 5.5, radius: 11, height: 4, speed: 0.07,
-    col: 0x5e1a10, flap: 0.22, geom: "dragon" },
+  { near: "place/erebor", offset: [0, 9], when: (y) => y >= 6801 && y < 6973, n: 1, span: 4.2, radius: 11, height: 4, speed: 0.07, amp: 0.1,
+    col: 0x9a2c16, flap: 0.22, geom: "dragon" },
 ];
 
 /** One rising, drifting, fading plume of soft sprites. */
@@ -98,11 +98,13 @@ function dragonGeometry() {
 
 function flock(f, centre, groundAt) {
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, color: f.col, roughness: 0.9 });
-  if (f.geom === "dragon") { m.metalness = 0.55; m.roughness = 0.38; m.emissive = new THREE.Color(0x160401); }   // red-gold scales
+  if (f.geom === "dragon") { m.metalness = 0.3; m.roughness = 0.42; m.emissive = new THREE.Color(0x2c0a04); }   // red-gold scales
   const phase = hash(instanceIndex).mul(6.283);
-  const tip = abs(positionLocal.x).mul(2);                                  // 0 at the body, 1 at the wing tips
+  // Instancing is applied before positionNode: measure the wing on the raw geometry and
+  // scale the beat by the bird's size (positionLocal here is already in world units).
+  const tip = abs(positionGeometry.x).mul(2);                               // 0 at the body, 1 at the wing tips
   const beat = sin(time.mul(f.flap * 6).add(phase)).mul(0.5).add(sin(time.mul(0.4).add(phase)).mul(0.3));
-  m.positionNode = positionLocal.add(vec3(0, tip.mul(beat).mul(0.35), 0));
+  m.positionNode = positionLocal.add(vec3(0, tip.mul(beat).mul((f.amp ?? 0.35) * f.span), 0));
   const im = new THREE.InstancedMesh(f.geom === "dragon" ? dragonGeometry() : birdGeometry(), m, f.n);
   im.frustumCulled = false;
   const obj = new THREE.Object3D(), seeds = Array.from({ length: f.n }, (_, k) => [Math.sin(k * 12.9898) * 0.5 + 0.5, Math.sin(k * 78.233) * 0.5 + 0.5]);

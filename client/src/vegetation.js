@@ -6,7 +6,7 @@
 // biome, forest-density, wetness and slope layers built by the pipeline.
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { positionLocal, time, instanceIndex, sin, vec3, hash, float } from "three/tsl";
+import { positionLocal, positionGeometry, time, instanceIndex, sin, vec3, hash, float } from "three/tsl";
 
 const CHUNK = 240;
 const LEVELS = [
@@ -220,7 +220,8 @@ function swayMaterial(src, sway) {
   if (src.alphaTest > 0) m.alphaToCoverage = true;
   if (sway) {
     const ph = hash(instanceIndex).mul(6.283);
-    const h = positionLocal.y.max(0);
+    // Instancing runs before positionNode, so use the raw geometry's height above the base.
+    const h = positionGeometry.y.max(0);
     const bend = sin(time.mul(1.15).add(ph)).mul(h.pow(1.5)).mul(0.0032)
       .add(sin(time.mul(3.1).add(ph.mul(2.0))).mul(h).mul(0.002));
     m.positionNode = positionLocal.add(vec3(bend, float(0), bend.mul(0.6)));
