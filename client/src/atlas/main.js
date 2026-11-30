@@ -400,12 +400,33 @@ canvas.addEventListener("pointerup", (e) => {
   press = null;
   if (pointer) pointer.down = false;
   if (!p || p.id !== e.pointerId || e.button > 0 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) return;
-  labelAt(e.clientX, e.clientY)?.el.onclick();
+  const L = labelAt(e.clientX, e.clientY);
+  if (L) { L.el.onclick(); return; }
+  // ...or on a miniature itself: fly to it and open its place (a named land's piece just flies there)
+  ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const id = settlements.pickAt(ray);
+  if (!id) return;
+  const pl = meta.places.find((q) => q.id === id);
+  if (pl) openPlace(pl);
+  else { const ar = (meta.areas || []).find((q) => q.id === id); if (ar) flyTo(ar.x, ar.z, 22, 2000, null, 32); }
 });
 canvas.addEventListener("pointermove", (e) => { pointer = e.pointerType === "touch" ? null : { x: e.clientX, y: e.clientY, down: !!e.buttons }; });
 canvas.addEventListener("pointerleave", () => { pointer = null; });
-/** Each frame: the name under the mouse (the names move under a still pointer as the view moves). */
-function updateHover() { setHover(pointer && !pointer.down ? labelAt(pointer.x, pointer.y) : null); }
+/** Each frame: the name under the mouse (the names move under a still pointer as the view moves); and, every few
+ * frames once the pointer has moved, whether a miniature is under it (a hand: the piece itself can be clicked). */
+let hoverTick = 0, lastPick = "";
+function updateHover() {
+  const L = pointer && !pointer.down ? labelAt(pointer.x, pointer.y) : null;
+  setHover(L);
+  if (L || !pointer || pointer.down || ++hoverTick % 6) return;
+  const key = `${pointer.x},${pointer.y},${camera.position.x.toFixed(2)},${camera.position.z.toFixed(2)}`;
+  if (key === lastPick) return;
+  lastPick = key;
+  ndc.set((pointer.x / innerWidth) * 2 - 1, -(pointer.y / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  canvas.style.cursor = settlements.pickAt(ray) ? "pointer" : "";
+}
 
 // The wheel zooms smoothly toward the point under the cursor, about 30% a notch. (The controls' own
 // wheel zoom went 6% a notch toward the middle of the view: some 70 notches from the whole map down

@@ -271,5 +271,15 @@ export async function buildSettlements(atlas, catalog) {
     }
   }
   const byPlace = Object.fromEntries(pieces.map((pc) => [pc.id, pc]));
-  return { group, count: placed, update, pieceFor: (id) => byPlace[id] };
+  /** The place whose miniature is under a view ray (a click on the piece itself), or null. */
+  const owner = new Map(scalable.map(({ im, items }) => [im, items]));
+  function pickAt(raycaster) {
+    const meshes = scalable.filter(({ im }) => im.visible).map(({ im }) => im);
+    for (const hit of raycaster.intersectObjects(meshes, false)) {
+      const it = owner.get(hit.object)?.[hit.instanceId];
+      if (it && it.piece.f > 0.05) return it.piece.id;
+    }
+    return null;
+  }
+  return { group, count: placed, update, pieceFor: (id) => byPlace[id], pickAt };
 }
