@@ -21,7 +21,7 @@ const LANDFORM = new Set(["place/bree", "place/weathertop", "place/hobbiton", "p
   "place/dunharrow", "place/rauros", "place/fornost", "place/helms-deep", "place/amon-hen", "place/caras-galadhon"]);
 // Raised (scene units) where the piece's floor would otherwise sit just under the levelled ground
 // (Isengard's paved ring showed the map's forest through it).
-const Y_OFFSET = { "place/isengard": 0.05, "place/west-gate": 0.06 };
+const Y_OFFSET = { "place/isengard": 0.05, "place/west-gate": 0.06, "place/old-ford": 0.12 };   // rocks and piers stand out of the map's river ribbon
 // Pieces whose low parts (below LAKE_CUT_Y model metres) give way to the map's own lake, and whose
 // gorge below the falls (past LAKE_CUT_BELOW_Z) gives way to the map's river.
 const LAKE_CUT = new Set(["place/rauros"]);
@@ -36,7 +36,7 @@ const TINT = { "place/fornost": [0.86, 1.08, 0.74], "place/east-gate": [0.86, 0.
 const GROUND_ALL = new Set(["place/minas-morgul"]);
 // Pieces whose own water always gives way: the map's river runs through them instead.
 const HIDE_WATER = new Set(["place/carrock", "place/elvenking-halls", "place/rivendell",
-  "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen"]);   // bridges and fords: the map's river
+  "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry"]);   // bridges and fords: the map's river
 // Pieces kept only within this radius (model metres) of their centre: the rest (a pool and its banks
 // drawn as a square) is the map's to draw. The Carrock stands alone in the map's Anduin.
 const CORE_ONLY = { "place/carrock": 110 };
@@ -53,7 +53,8 @@ const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras"
   // bridges and fords span their rivers (the river along the model's Z, flowing as the map's does there)
   "place/cross-roads": 180, "place/henneth-annun": 270, "place/white-towers": 270, "place/east-gate": 90,
   "place/fords-of-isen": 193, "place/last-bridge": 198, "place/brandywine-bridge": 182,
-  "place/ford-of-bruinen": 230, "place/shelobs-lair": 270, "place/field-of-cormallen": 200, "place/rhosgobel": 270,   // their water side toward the map's lake and sea
+  "place/ford-of-bruinen": 230, "place/shelobs-lair": 270, "place/field-of-cormallen": 200, "place/rhosgobel": 270,
+  "place/bucklebury-ferry": 184, "place/old-ford": 183, "place/forsaken-inn": 180,   // their water side toward the map's lake and sea
   "place/elvenking-halls": 0 };   // the gates look north across the Forest River (Hobbit ch. 9)
 
 /**

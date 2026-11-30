@@ -347,7 +347,7 @@
   ],
   "height_m": 205.0,
   "tris": 9684,
-  "notes": "RotK V-3 'The Muster of Rohan': at the head of Harrowdale the road climbs the cliff in seven zig-zag legs, now on the left hand, now on the right, with a low kerb; at every turn a squat carved P\u00fakel-man sitting cross-legged, stumpy arms folded on a fat belly, dark eye-holes. Above, the Firienfeld, a high green field with heather, divided by a double line of unshapen standing stones that dwindle into the dark pines of the Dimholt under the black wall of the Dwimorberg, with the Dark Door at its foot and the pillar of stone before it; the muster's tents and booths in rows on both halves of the field, the king's pavilion with a green banner; the Snowbourn on the valley floor. The field is at the origin, the valley floor ~96 m below. Rock and grass from CC0 Poly Haven rock_face_03 / ambientCG Grass004 (re-toned). Original design."
+  "notes": "RotK V-3 'The Muster of Rohan': at the head of Harrowdale the road climbs the cliff in seven zig-zag legs, now on the left hand, now on the right, with a low kerb; at every turn a squat carved Púkel-man sitting cross-legged, stumpy arms folded on a fat belly, dark eye-holes. Above, the Firienfeld, a high green field with heather, divided by a double line of unshapen standing stones that dwindle into the dark pines of the Dimholt under the black wall of the Dwimorberg, with the Dark Door at its foot and the pillar of stone before it; the muster's tents and booths in rows on both halves of the field, the king's pavilion with a green banner; the Snowbourn on the valley floor. The field is at the origin, the valley floor ~96 m below. Rock and grass from CC0 Poly Haven rock_face_03 / ambientCG Grass004 (re-toned). Original design."
  },
  {
   "id": "erech",
@@ -375,7 +375,7 @@
   ],
   "height_m": 169.3,
   "tris": 8320,
-  "notes": "RotK V-1, V-10 'The Black Gate Opens'; LotR Appendix A (refortified by T\u00farin II); the ship-shape from Unfinished Tales, 'Cirion and Eorl': the isle in the Anduin shaped like a great ship, its high rocky prow pointing north (-Z, upstream) and the white foam breaking on sharp rocks at its point and trailing long down both sides; white walls with merlons along the cliff-tops and towers under slate cones, a fort at the prow with an inner ward, a tall keep and a white flag, barracks along the deck, a water-gate and quay with boats at the stern. River water about the isle at 8.5 m, just above the map's own river ribbon. Rock from CC0 Poly Haven rock_face_03 (re-toned). Original design."
+  "notes": "RotK V-1, V-10 'The Black Gate Opens'; LotR Appendix A (refortified by Túrin II); the ship-shape from Unfinished Tales, 'Cirion and Eorl': the isle in the Anduin shaped like a great ship, its high rocky prow pointing north (-Z, upstream) and the white foam breaking on sharp rocks at its point and trailing long down both sides; white walls with merlons along the cliff-tops and towers under slate cones, a fort at the prow with an inner ward, a tall keep and a white flag, barracks along the deck, a water-gate and quay with boats at the stern. River water about the isle at 8.5 m, just above the map's own river ribbon. Rock from CC0 Poly Haven rock_face_03 (re-toned). Original design."
  },
  {
   "id": "rauros",
@@ -586,5 +586,47 @@
   "height_m": 31.9,
   "tris": 8800,
   "notes": "FR II-2, II-3; Hobbit ch. 7: Radagast's dwelling near the western eaves of Mirkwood - a low round house of timber and thatch, a store, a garden ringed by a thorn hedge, birds on the roofs. Little is told: a modest, original design."
+ },
+ {
+  "id": "bucklebury-ferry",
+  "file": "bucklebury-ferry.glb",
+  "culture": "hobbit",
+  "kind": "landmark",
+  "hero_for": "place/bucklebury-ferry",
+  "size_m": [
+   305,
+   304
+  ],
+  "height_m": 36.3,
+  "tris": 6044,
+  "notes": "FR I-5 'A Conspiracy Unmasked': the flat ferry-raft between two lamp-lit landing stages on the Brandywine, Buckland rising on the east bank; a Black Rider on the far stage. River along +Z, Buckland +X. Original design."
+ },
+ {
+  "id": "old-ford",
+  "file": "old-ford.glb",
+  "culture": null,
+  "kind": "landmark",
+  "hero_for": "place/old-ford",
+  "size_m": [
+   304,
+   304
+  ],
+  "height_m": 32.8,
+  "tris": 4998,
+  "notes": "The Hobbit ch. 7; UT 'The Disaster of the Gladden Fields': the ford of the Old Forest Road over the Anduin, its line of stones beside the broken piers of the fallen bridge. River along +Z. Original design."
+ },
+ {
+  "id": "forsaken-inn",
+  "file": "forsaken-inn.glb",
+  "culture": null,
+  "kind": "dwelling",
+  "hero_for": "place/forsaken-inn",
+  "size_m": [
+   225,
+   225
+  ],
+  "height_m": 24.0,
+  "tris": 3298,
+  "notes": "FR I-11: the last inn on the East Road, lonely in the Lone-lands: an old stone house with a walled yard and a well, a few wind-bent trees. Original design."
  }
 ]

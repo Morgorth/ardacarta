@@ -3651,6 +3651,171 @@ def rhosgobel():
     return b, (260, 260), 30
 
 
+def bucklebury_ferry():
+    """FR I-5 'A Conspiracy Unmasked': the Bucklebury Ferry, a flat raft worked across the Brandywine between two
+    landing stages with lamps on posts; on the east bank the land of Buckland rises toward Buck Hill. On the far
+    (west) stage a Black Rider stands, too late. River along +Z, Buckland on +X. Original design."""
+    b = B(752)
+    rng = b.rng
+    E = 160.0
+    WATER = (0.33, 0.52, 0.6)
+    TIMB = (0.5, 0.38, 0.26)
+
+    def raw(x, z):
+        bank = smooth(44, 80, abs(x))
+        rise = 18 * smooth(80, 160, x)                                               # Buckland rising east
+        return 1.0 + 6 * bank + rise + 2 * fbm(x, z, 50, 3, 2.0) * bank
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        return GRASSP, mul((0.8, 0.9, 0.62), v)
+    field(b, -E, E, -E, E, 40, 40, ground, paint)
+    wy = 1.0 + LIFT + 1.0
+    b.face([(-44, wy, -E + 8), (44, wy, -E + 8), (44, wy, E - 8), (-44, wy, E - 8)], PAINT, WATER, d=(0, 1, 0))
+    for s in (-1, 1):                                                                # the landing stages
+        x0 = s * 46
+        obox(b, Frame(x0 - s * 12, wy - 1, 0, 0), -15, 15, 0, 5, -14, 14, TIMBER, TIMB)
+        for zz in (-12, 12):
+            beam(b, (x0 - s * 26, wy - 2, zz), (x0 - s * 26, wy + 16, zz), 0.9, TIMBER, TIMB)
+            ico(b, (x0 - s * 26, wy + 17.2, zz), 2.0, PAINT, (1.0, 0.86, 0.4))               # the lamps
+    obox(b, Frame(12, wy - 0.6, 3, 0.05), -17, 17, 0, 3.4, -10, 10, TIMBER, (0.56, 0.42, 0.28))   # the raft, mid-stream
+    for zz in (-9, 9):
+        beam(b, (-4, wy + 4, 3 + zz), (28, wy + 4, 3 + zz), 0.6, TIMBER, TIMB)
+    # the Black Rider on the west stage: a black horse and its cloaked rider (drawn large, to read)
+    K = 2.6
+    rx, ry = -50, wy + 4
+    ico(b, (rx, ry + 4.2 * K, 0), 2.4 * K, PAINT, (0.06, 0.06, 0.07), squash=(0.7, 0.75, 1.4), sub=1, jitter=0.05)
+    beam(b, (rx, ry + 5 * K, 2.4 * K), (rx, ry + 7.5 * K, 4.8 * K), 0.8 * K, PAINT, (0.06, 0.06, 0.07))
+    for lx, lz in ((-0.9, -2), (0.9, -2), (-0.9, 2), (0.9, 2)):
+        beam(b, (rx + lx * K, ry, lz * K), (rx + lx * K, ry + 3.4 * K, lz * K), 0.45 * K, PAINT, (0.05, 0.05, 0.06))
+    cone(b, rx, -0.3 * K, 1.6 * K, ry + 5.6 * K, ry + 10.5 * K, 8, PAINT, (0.04, 0.04, 0.05))
+    ROAD = (0.62, 0.55, 0.44)
+    ribbon(b, [(-E + 8, -18), (-90, -6), (-56, 0)], 9, ground, PAINT, ROAD)
+    ribbon(b, [(56, 0), (100, 4), (E - 8, 10)], 9, ground, PAINT, ROAD)
+    for _ in range(150):
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        if abs(x) < 52 or (abs(z) < 14 and abs(x) < 140):
+            continue
+        if rng.random() < 0.55:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(11, 17), rng.uniform(4.5, 6.5), rng.choice(GREENS))
+    return b, (320, 320), 30
+
+
+def sarn_gebir():
+    """FR II-9 'The Great River': the rapids of Sarn Gebir, where the Anduin runs fast over rocks and stony eyots
+    between steep hills of the Emyn Muil; on the west bank the old portage-way the Company carried its boats along.
+    River along +Z, the west bank on -X. Original design."""
+    b = B(753)
+    rng = b.rng
+    E = 170.0
+    FOAM = (0.96, 0.97, 1.0)
+
+    def raw(x, z):
+        bank = smooth(26, 80, abs(x))
+        return 1.0 + 44 * bank + 12 * fbm(x, z, 40, 3, 2.0) * bank
+    ground = faded(raw, -E, E, -E, E, 34)
+
+    def paint(x, z, y, n):
+        v = 0.88 + 0.16 * fbm(x, z, 25, 3, 4.0)
+        if n.y < 0.74:
+            return ROCKP, mul((0.56, 0.54, 0.5), (0.62 + 0.38 * n.y) * v)
+        return GRASSP, mul((0.7, 0.8, 0.54), v)
+    field(b, -E, E, -E, E, 48, 48, ground, paint, jitter=0.25)
+    wy = 1.0 + LIFT + 1.0
+    for _ in range(70):                                                              # rocks and stony eyots, bank to bank
+        x, z = rng.uniform(-58, 58), rng.uniform(-E + 20, E - 20)
+        r = rng.uniform(3.5, 9.0)
+        ico(b, (x, wy + r * 0.35, z), r, ROCKP, (0.52, 0.5, 0.47), squash=(1, 0.7, 1.3), sub=1, jitter=0.2)
+        ico(b, (x + rng.uniform(-1, 1), wy + 0.8, z + r * 1.5), r * 1.1, PAINT, FOAM, squash=(1.1, 0.3, 2.0))   # foam behind it
+    path = [(-60 + 4 * math.sin(z / 40), z) for z in range(-int(E) + 10, int(E) - 9, 12)]
+    ribbon(b, path, 7, ground, PAINT, (0.6, 0.53, 0.42), step=6)
+    for _ in range(120):
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        if abs(x) < 40 or abs(x + 60) < 10:
+            continue
+        if rng.random() < 0.6:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(10, 16), rng.uniform(4, 6), rng.choice(CONIFER + GREENS[:2]),
+             kind=rng.choice(["cone", "round"]))
+    return b, (340, 340), 60
+
+
+def old_ford():
+    """The Hobbit ch. 7; UT 'The Disaster of the Gladden Fields': the Old Ford, where the Old Forest Road crossed
+    the Anduin; the old bridge long fallen, its broken piers still standing in the stream beside the ford's line of
+    stones. River along +Z. Original design."""
+    b = B(754)
+    rng = b.rng
+    E = 160.0
+
+    def raw(x, z):
+        bank = smooth(50, 90, abs(x))
+        return 1.0 + 5 * bank + 2 * fbm(x, z, 50, 3, 2.0) * bank
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        return GRASSP, mul((0.8, 0.9, 0.62), v)
+    field(b, -E, E, -E, E, 40, 40, ground, paint)
+    wy = 1.0 + LIFT + 1.0
+    for x in range(-60, 61, 8):                                                      # the ford's stones
+        obox(b, Frame(x, wy - 0.8, 16 + rng.uniform(-2, 2), rng.uniform(-0.3, 0.3)), -3.6, 3.6, 0, 3.0, -3.4, 3.4,
+             ROCKP, (0.66, 0.64, 0.6))
+    for x, h in ((-38, 26), (-13, 14), (13, 22), (38, 10)):                           # the broken piers
+        obox(b, Frame(x, wy - 2, -16, 0), -6.5, 6.5, 0, h, -9, 9, STONE, (0.68, 0.65, 0.6))
+    obox(b, Frame(-60, wy - 2, -16, 0), -10, 6, 0, 30, -10, 10, STONE, (0.66, 0.63, 0.58))    # an abutment
+    obox(b, Frame(-60, wy + 26, -16, 0), -10, 18, 0, 4, -9, 9, STONE, (0.7, 0.67, 0.62))      # a stub of the arch
+    ROAD = (0.6, 0.53, 0.43)
+    ribbon(b, [(-E + 8, 14), (-90, 12), (-52, 12)], 9, ground, PAINT, ROAD)
+    ribbon(b, [(52, 12), (90, 13), (E - 8, 16)], 9, ground, PAINT, ROAD)
+    for _ in range(120):
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        if abs(x) < 56 or abs(z - 12) < 14:
+            continue
+        if rng.random() < 0.55:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(12, 18), rng.uniform(4.5, 6.5), rng.choice(GREENS))
+    return b, (320, 320), 30
+
+
+def forsaken_inn():
+    """FR I-11: the Forsaken Inn, the last inn on the East Road, a day's journey east of
+    Bree, standing lonely in the empty Lone-lands: an old stone house with a sagging roof, a walled yard, a well,
+    a few wind-bent trees. Original design."""
+    b = B(755)
+    rng = b.rng
+    E = 120.0
+
+    def raw(x, z):
+        return 1.4 + 3 * fbm(x, z, 60, 3, 2.0)
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        return GRASSP, mul((0.86, 0.84, 0.6), v)                                   # dry, tired grass
+    field(b, -E, E, -E, E, 32, 32, ground, paint)
+    ROAD = (0.62, 0.55, 0.44)
+    ribbon(b, [(-E + 8, 26), (-30, 22), (30, 22), (E - 8, 18)], 12, ground, PAINT, ROAD)
+    y = ground(0, -6) + LIFT
+    f = Frame(0, y, -6, 0.0)
+    gable(b, f, 34, 18, 9, 40, STONE, SLATE, (0.7, 0.66, 0.6), (0.42, 0.44, 0.48))
+    gable(b, Frame(-24, y, -14, math.pi / 2), 12, 10, 6, 40, STONE, SLATE, (0.66, 0.62, 0.56), (0.42, 0.44, 0.48))
+    for (x0, z0, x1, z1) in ((-36, -30, 30, -30), (30, -30, 30, 10), (-36, -30, -36, 10)):     # the yard wall
+        L = math.hypot(x1 - x0, z1 - z0)
+        yaw = math.atan2(x1 - x0, z1 - z0)
+        obox(b, Frame((x0 + x1) / 2, ground((x0 + x1) / 2, (z0 + z1) / 2) + LIFT - 1, (z0 + z1) / 2, yaw), -0.8, 0.8, 0, 2.6,
+             -L / 2, L / 2, STONE, (0.62, 0.58, 0.52))
+    cyl(b, 16, -20, 2.0, y - 1, y + 1.6, 8, STONE, (0.6, 0.57, 0.52))                       # the well
+    for _ in range(18):
+        x, z = rng.uniform(-E + 12, E - 12), rng.uniform(-E + 12, E - 12)
+        if abs(x) < 46 and -40 < z < 34:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(9, 14), rng.uniform(3.5, 5), (0.42, 0.48, 0.3))
+    return b, (240, 240), 20
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -3807,6 +3972,16 @@ CATALOG = [
      "FR II-2, II-3; Hobbit ch. 7: Radagast's dwelling near the western eaves of Mirkwood - a low round house of "
      "timber and thatch, a store, a garden ringed by a thorn hedge, birds on the roofs. Little is told: a modest, "
      "original design."),
+    ("bucklebury-ferry", bucklebury_ferry, "hobbit", "landmark", "place/bucklebury-ferry",
+     "FR I-5 'A Conspiracy Unmasked': the flat ferry-raft between two lamp-lit landing stages on the Brandywine, "
+     "Buckland rising on the east bank; a Black Rider on the far stage. River along +Z, Buckland +X. Original design."),
+    # (sarn-gebir: built but not placed - the Emyn Muil gorge's river steps hide or strand it; see sarn_gebir())
+    ("old-ford", old_ford, None, "landmark", "place/old-ford",
+     "The Hobbit ch. 7; UT 'The Disaster of the Gladden Fields': the ford of the Old Forest Road over the Anduin, "
+     "its line of stones beside the broken piers of the fallen bridge. River along +Z. Original design."),
+    ("forsaken-inn", forsaken_inn, None, "dwelling", "place/forsaken-inn",
+     "FR I-11: the last inn on the East Road, lonely in the Lone-lands: an old stone house with a walled yard and a "
+     "well, a few wind-bent trees. Original design."),
 ]
 
 
