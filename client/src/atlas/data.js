@@ -135,13 +135,14 @@ function levelPads(h, T, pads, EXAG = 9, wetAt = () => false) {
   }
 }
 
-/** RG8 map on the 1.2 km land grid: how much a pad lays grass over the painted land (R), and how
- * much it blights it (G: the drained, deathly ground of Morgul Vale and the like). */
+/** RGBA8 map on the 1.2 km land grid: how much a pad lays grass over the painted land (R), how much it
+ * blights it (G: the drained, deathly ground of Morgul Vale and the like), and how much it lays the
+ * ash of Mordor (B: the ash texture of Gorgoroth, for plains of ash the data paints like steppe). */
 function padGroundTexture(meta, pads) {
   const W = meta.width, H = meta.height, res = meta.res_km, [sx, sz] = meta.size_km;
-  const out = new Uint8Array(W * H * 2);
+  const out = new Uint8Array(W * H * 4);
   for (const p of pads) {
-    const ch = p.ground === "grass" ? 0 : p.ground === "blight" ? 1 : -1;
+    const ch = p.ground === "grass" ? 0 : p.ground === "blight" ? 1 : p.ground === "ash" ? 2 : -1;
     if (ch < 0) continue;
     const r1 = p.rOut * 0.95, r0 = p.rIn;
     const c0 = Math.max(0, Math.floor((p.x - r1 + sx / 2) / res)), c1 = Math.min(W - 1, Math.ceil((p.x + r1 + sx / 2) / res));
@@ -152,11 +153,11 @@ function padGroundTexture(meta, pads) {
         ? Math.hypot((dx * p.front[0] + dz * p.front[1]), (-dx * p.front[1] + dz * p.front[0]) / p.across)
         : Math.hypot(dx, dz);
       const t = Math.min(Math.max((d - r0) / (r1 - r0), 0), 1);
-      const i = (r * W + c) * 2 + ch;
+      const i = (r * W + c) * 4 + ch;
       out[i] = Math.max(out[i], Math.round(255 * (1 - t * t * (3 - 2 * t))));
     }
   }
-  const t = new THREE.DataTexture(out, W, H, THREE.RGFormat, THREE.UnsignedByteType);
+  const t = new THREE.DataTexture(out, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
   t.colorSpace = THREE.NoColorSpace;
   t.minFilter = t.magFilter = THREE.LinearFilter;
   t.generateMipmaps = false;

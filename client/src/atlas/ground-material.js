@@ -169,7 +169,9 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const coniferW = float(1).sub(smoothstep(0.34, 0.45, paint.r));
   const farmW = clamp(masks.g.mul(1.1), 0, 1);
   const wetW = smoothstep(0.45, 0.85, masks.a);
-  const builtW = masks2.r, burntW = masks2.g, barrenW = masks2.b, dryW = masks2.a;
+  // (a pad's ash: Mordor's plains the data paints like steppe; its edge ragged, creeping out over the land)
+  const ashPad = smoothstep(0.25, 0.75, padS.b.add(mx_fractal_noise_float(p.mul(0.06), 3, 2, 0.5).mul(0.55))).mul(step(0.002, padS.b));
+  const builtW = masks2.r, burntW = max(masks2.g, ashPad), barrenW = masks2.b.mul(float(1).sub(ashPad)), dryW = masks2.a.mul(float(1).sub(ashPad));
   const steppeW = clamp(smoothstep(0.1, 0.22, paint.r.sub(paint.g.mul(0.9))).mul(0.8).add(dryW.mul(0.5)), 0, 1);
   // Slopes look ~9x steeper than they are (vertical exaggeration): low hills keep their
   // grass on all but the steepest faces; bare rock belongs to the high mountains.

@@ -230,6 +230,10 @@ export function snapToRivers(meta, catalog) {
 const AREA_BLIGHT = { "relief/udun": [13, 24] };
 // ...and grass, treeless: the crown of the Barrow-downs (FR I-8), which the map's forest cover overruns.
 const AREA_GRASS = { "relief/barrow-downs": [7, 11] };
+// ...and the ash of Mordor: Lithlad, "the plain of ash" below the Ered Lithui (TT IV-3), painted like steppe: laid
+// along the mountains' foot from the Dark Tower's spur eastward (offsets from the data's point, km).
+const AREA_ASH = { "cover/lithlad": [32, 62] };
+const ASH_ALONG = { "cover/lithlad": [[-88, -8], [0, 0], [82, -6]] };
 
 /** Landforms of places with no piece of their own: Caradhras the Redhorn (FR II-3); the beacon-hills (RotK V-1);
  * the Barrow-downs (FR I-8). */
@@ -324,9 +328,11 @@ export function rangeGround(places = []) {
 
 /** Ashen, treeless ground over the named lands of AREA_BLIGHT (ground-only pads, and clearings for the woods). */
 export function areaGround(areas = []) {
-  return areas.filter((a) => AREA_BLIGHT[a.id] || AREA_GRASS[a.id]).map((a) => {
-    const [rIn, rOut] = AREA_BLIGHT[a.id] || AREA_GRASS[a.id];
-    return { id: a.id, x: a.x, z: a.z, R: rIn, rIn, rOut, sink: 0, front: null, ground: AREA_BLIGHT[a.id] ? "blight" : "grass", level: false };
+  return areas.filter((a) => AREA_BLIGHT[a.id] || AREA_GRASS[a.id] || AREA_ASH[a.id]).flatMap((a) => {
+    const [rIn, rOut] = AREA_BLIGHT[a.id] || AREA_GRASS[a.id] || AREA_ASH[a.id];
+    const ground = AREA_BLIGHT[a.id] ? "blight" : AREA_GRASS[a.id] ? "grass" : "ash";
+    return (ASH_ALONG[a.id] || [[0, 0]]).map(([ox, oz], k) => ({ id: `${a.id}#${k}`, x: a.x + ox, z: a.z + oz, R: rIn, rIn, rOut,
+      sink: 0, front: null, ground, level: false }));
   });
 }
 
