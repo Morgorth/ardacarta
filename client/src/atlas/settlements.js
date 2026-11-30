@@ -44,7 +44,7 @@ const FACING = { "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras"
   "place/cair-andros": 113, "place/rauros": 156, "place/minas-morgul": 270, "place/morannon": 0,
   "place/bree": 270,   // Bree on the western side of its hill (FR I-9)
   "place/front-porch": 180,
-  "place/annuminas": 10, "place/umbar": 28,   // their water side toward the map's lake and sea
+  "place/annuminas": 10, "place/umbar": 28, "place/iron-hills": 180,   // their water side toward the map's lake and sea
   "place/elvenking-halls": 0 };   // the gates look north across the Forest River (Hobbit ch. 9)
 
 /**

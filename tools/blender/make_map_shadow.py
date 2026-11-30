@@ -1140,8 +1140,21 @@ def moria_gate(M):
 
 
 def iron_hills_hall(M):
+    """The Hobbit ch. 17, LotR Appendix A III: Dain's halls in the Iron Hills. A gate cut into the
+    southern face of worn grey hills (original design): rounded rocky ridges rise behind it (-Z) and
+    fall away to the plate's edges, so the hall sits in the hills rather than on a lone rock."""
     b = A.Builder(211)
-    rock_shell(b, 0, -20, 560, 380, 260, 120, 51.0, "mountain_rock", nx=30)
+
+    def hills(x, z):
+        behind = smooth(10, -150, z)
+        crest = 118 + 34 * nz(x, z, 0.006, 21.0) + 16 * nz(x, z, 0.02, 22.0)
+        y = crest * behind ** 1.5
+        face = (1 - smooth(50, 120, abs(x))) * smooth(-12, -32, z)          # the steep face over the gate
+        y = max(y, 112 * face + 0.35 * y)
+        y *= (1 - smooth(130, 345, abs(x)) ** 0.8) * (1 - smooth(-200, -295, z))
+        return max(0.0, y + 5 * nz(x, z, 0.05, 23.0) * smooth(0, 30, y))
+    field(b, lin(-350, 350, 72), lin(-300, 160, 48), hills,
+          lambda c, n: "mountain_rock", shade_fn=lambda c, n: 0.62 + 0.5 * max(n.y, 0) ** 1.5)
     obox(b, (0, 38, -16), (110, 84, 12), "dwarf_stone", 0.9)
     obox(b, (0, 28, -9.6), (36, 50, 1.2), "fire_glow", 0.55)
     for x in (-44, -22, 22, 44):
@@ -1377,7 +1390,14 @@ def umbar(M):
     hdl = lambda x, z: max(0.0, (14 + max(0.0, (-z - 40) * 0.1) + 6 * nz(x, z, 0.01, 111.0)
                                  + 46 * (1 - smooth(80, 150, math.hypot(x - 280, z + 230)))) * (1 - smooth(420, 560, abs(x)))
                            * (1 - smooth(-560, -460, -z) * 0 - smooth(430, 560, -z)))
-    field(b, lin(-560, 560, 26), lin(-560, -30, 14), hdl, lambda c, n: "corsair_stone",
+    # The land is dry heath; only the city itself (the streets and squares round the harbour, up to
+    # the citadel) is paved. Fine cells, so the terraced hill isn't a slab.
+    def city(x, z):
+        rag = 0.16 * nz(x, z, 0.012, 117.0) + 0.07 * nz(x, z, 0.04, 118.0)         # a ragged, built-up edge
+        return math.hypot((x + 160) / 340.0, (z + 280) / 230.0) + rag < 1.0 or math.hypot(x - 280, z + 230) + 60 * rag < 140
+
+    field(b, lin(-560, 560, 64), lin(-560, -30, 32), hdl,
+          lambda c, n: "corsair_stone" if city(c.x, c.z) and n.y > 0.8 else "grass_heath",
           shade_fn=lambda c, n: 0.55 + 0.45 * n.y)
     for side in (-1, 1):                                                     # harbour moles
         prev = None
@@ -1403,10 +1423,10 @@ def umbar(M):
         obox(b, (x, g + h / 2 - 4, z), (rng.uniform(16, 28), h + 8, rng.uniform(14, 24)), "corsair_stone",
              rng.uniform(0.72, 0.95), yaw=rng.uniform(-0.15, 0.15))
     for k in range(5):
-        obox(b, (-300 + k * 120, 2, -10), (16, 3.4, 80), "wood_dark", 0.8)
+        obox(b, (-300 + k * 120, 2, -10), (16, 3.4, 80), "sail_black", 0.8)
     for k, (x, z, yaw) in enumerate([(-330, 70, 0.1), (-190, 110, -0.2), (-50, 170, 0.3), (100, 130, -0.1),
                                      (230, 250, 0.6), (-420, 280, -0.4), (20, 320, 0.2)]):
-        ship(b, x, z, yaw + math.pi / 2, 130, "wood_dark", "sail_black", 0.95)
+        ship(b, x, z, yaw + math.pi / 2, 130, "sail_black", "sail_black", 0.95)
     return b, [1100, 1050], 180
 
 

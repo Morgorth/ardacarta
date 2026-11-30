@@ -13,7 +13,7 @@ export const PADDED = new Set([
   "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/minas-morgul", "place/morannon",
   "place/carrock", "place/front-porch", "place/elvenking-halls",
   "place/argonath",   // its own gorge and pedestals in the river, not buried in the Emyn Muil
-  "place/grey-havens", "place/umbar",
+  "place/grey-havens", "place/umbar", "place/iron-hills",
 ]);
 
 // Heroes that show a gate rather than the whole realm: the model belongs at the gate.
@@ -44,7 +44,7 @@ export async function loadHeroCatalog() {
 // meet it instead of the piece sitting on a block (the Grey Havens' terrace, Umbar's terraced hill,
 // the mound of Caras Galadhon).
 const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/umbar": -0.8, "place/caras-galadhon": -0.6,
-  "place/rivendell": 2.9, "place/front-gate": 1.6, "place/front-porch": 0.5, "place/helms-deep": 20.5,
+  "place/rivendell": 2.9, "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/front-porch": 0.5, "place/helms-deep": 20.5,
   "place/minas-morgul": 0.6, "place/morannon": 0.8 };
 // Heroes set into a mountainside: only the ground in front of them (towards this compass
 // bearing) is levelled, as a valley-head floor; the mountain behind rises as it is.
@@ -56,10 +56,12 @@ const BEHIND = { "place/front-porch": 0.08 };
 // the valley floor, the land climbing back to the rim inside the valley walls, so the walls' outer
 // faces are buried and the house lies in a hidden valley, not on a block.
 const PAD_SHAPE = { "place/rivendell": [0.55, 1.0],
-  "place/helms-deep": [0.8, 2.2, 0.38] };   // a coomb: long toward the front, narrow across, the mountains close at the sides
+  "place/helms-deep": [0.8, 2.2, 0.38],
+  "place/front-gate": [0.9, 2.4, 0.34],
+  "place/iron-hills": [0.9, 2.2, 0.45] };   // the hall set into the hills' southern face   // the valley between the Mountain's southern arms, the river running south to Dale (Hobbit ch. 11)   // a coomb: long toward the front, narrow across, the mountains close at the sides
 // Minas Tirith: its lowest circle and the Great Gate stand at the level of the Pelennor, facing east (RotK V-1);
 // Mindolluin behind it is left as it rises.
-const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/front-porch": 180, "place/helms-deep": 0, "place/minas-morgul": 270,
+const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/iron-hills": 180, "place/front-porch": 180, "place/helms-deep": 0, "place/minas-morgul": 270,
   "place/morannon": 0 };   // the Black Gate looks north over the Dagorlad (TT IV-3)
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
 const OWN_RIVER = new Set(["place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",

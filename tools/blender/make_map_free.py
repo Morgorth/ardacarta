@@ -1833,18 +1833,26 @@ def dol_amroth():
     b = B(710)
     rng = b.rng
 
+    # A promontory into the bay (+Z): tapering seaward, with coves in its cliffs and a rounded tip,
+    # its top rising toward the castle near the point (not a box with a flat lid).
     def ground(x, z):
-        width = 130 - 0.2 * max(0.0, z) + 18 * fbm(x, z, 80, 3, 4.0)
-        land = smooth(width + 12, width - 26, abs(x)) * smooth(330 + 20 * fbm(x, z, 60), 250, z)
-        y = 64 * land + 10 * fbm(x, z, 40, 4, 5.0) * land
-        y *= smooth(-260, -170, z)
+        t = smooth(-200, 320, z)
+        width = 150 - 72 * t + 22 * fbm(x * 0.3, z, 70, 3, 4.0) + 14 * math.sin(z / 31.0) + 8 * math.sin(z / 13.0)
+        width = max(width, 30.0)
+        tip = 300 + 22 * fbm(x, 0, 60, 2, 7.0)
+        w_eff = width * math.sqrt(max(0.0, 1 - (max(0.0, z - (tip - width)) / width) ** 2))
+        land = smooth(w_eff + 8, w_eff - 34, abs(x)) if w_eff > 0 else 0.0
+        top = 46 + 24 * smooth(-120, 170, z) * (1 - smooth(240, 300, z)) + 8 * fbm(x, z, 50, 3, 5.0)
+        gully = 7 * (1 - abs(fbm(x, z, 22, 2, 9.0))) * (1 - land) * smooth(0.0, 0.4, land + 0.2)
+        y = top * land - gully
+        y *= smooth(-260, -160, z)
         return y - 10 * (1 - land) - 2
 
     def paint(x, z, y, nrm):
         if nrm.y < 0.7:
-            return ROCK, mul((0.9, 0.88, 0.85), 0.7 + 0.3 * nrm.y)
+            return ROCK, mul((0.7, 0.67, 0.62), (0.66 + 0.34 * nrm.y) * (0.9 + 0.2 * fbm(x, z, 30, 2, 3.0)))
         return PAINT, mul((0.5, 0.62, 0.36), 0.88 + 0.14 * fbm(x, z, 40))
-    field(b, -260, 260, -260, 360, 30, 34, ground, paint, keep=lambda x, z: ground(x, z) > -9.5)
+    field(b, -260, 260, -260, 360, 64, 72, ground, paint, keep=lambda x, z: ground(x, z) > -9.5)
     w = (0.94, 0.94, 0.92)
     cz = 160
     wall = [(-58, cz - 70), (58, cz - 70), (78, cz + 10), (40, cz + 90), (-40, cz + 90), (-78, cz + 10)]

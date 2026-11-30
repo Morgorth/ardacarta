@@ -504,3 +504,4 @@ renderer.setAnimationLoop(() => {
 }
 loadingEl.classList.add("done");
 window.atlas = { scene, camera, controls, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms };
+if (params.has("dev")) import("./devsheet.js").then((m) => m.installDevSheet(window.atlas));
