@@ -3334,16 +3334,16 @@ def fords_of_isen():
     E = 180.0
     WATER = (0.33, 0.52, 0.62)
 
+    EX = 74.0                                                                         # the eyot's centre, off the river line
+
     def raw(x, z):
-        bank = smooth(52, 120, abs(x))
-        y = 1.2 + 10 * bank + 2 * fbm(x, z, 50, 3, 2.0) * bank
-        return max(y, 1.6 + 4.6 * (1 - smooth(16, 34, math.hypot(x, z / 1.7))))     # the eyot
+        # (no banks of its own: the river bends at the Fords, and the map's own valley and meadow lie about them)
+        # the eyot, drawn large to read, beside the map's river line (its one ribbon cannot part round it)
+        return max(1.2, 1.6 + 7 * (1 - smooth(32, 62, math.hypot(x - EX, z / 1.4))))
     ground = faded(raw, -E, E, -E, E, 30)
 
     def paint(x, z, y, n):
         v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
-        if abs(x) < 60 and y < 3.4:
-            return PAINT, mul((0.56, 0.54, 0.5), v)                                 # stony shallows
         return GRASSP, mul((0.8, 0.88, 0.62), v)
     field(b, -E, E, -E, E, 44, 44, ground, paint)
     wy = 1.2 + LIFT + 1.0
@@ -3352,36 +3352,22 @@ def fords_of_isen():
             x_in = 0 if abs(z0 + 10) > 58 else side * 30 * math.sqrt(max(0.0, 1 - ((z0 + 10) / 58) ** 2))
             xa, xb = sorted((x_in, side * 56))
             b.face([(xa, wy, z0), (xb, wy, z0), (xb, wy, z0 + 20), (xa, wy, z0 + 20)], PAINT, WATER, d=(0, 1, 0))
-    for z in (-78, 74):                                                               # the fords: lines of stones
-        for x in range(-52, 53, 7):
-            if abs(x) < 22 and abs(z) < 60:
-                continue
-            obox(b, Frame(x, wy - 0.6, z + rng.uniform(-2, 2), rng.uniform(-0.3, 0.3)), -2.6, 2.6, 0, 1.6, -2.2, 2.2,
-                 ROCKP, (0.66, 0.64, 0.6))
-    ROAD = (0.62, 0.55, 0.45)
-    for z in (-78, 74):
-        ribbon(b, [(-E + 10, z - 30 * (1 if z < 0 else -1)), (-90, z - 6), (-56, z)], 12, ground, PAINT, ROAD)
-        ribbon(b, [(56, z), (90, z + 6), (E - 10, z + 30 * (1 if z < 0 else -1))], 12, ground, PAINT, ROAD)
+    # (the roads down to the Fords are the map's own)
     # the mound on the eyot, ringed with stones and set about with many spears
-    my = ground(0, 0) + LIFT
-    ico(b, (0, my + 1.0, 0), 13, GRASSP, (0.68, 0.8, 0.52), squash=(1, 0.55, 1), sub=1, jitter=0.05)
-    for q in range(16):
-        a = math.tau * q / 16
-        obox(b, Frame(16.5 * math.cos(a), my - 0.5, 16.5 * math.sin(a), a), -1.6, 1.6, 0, 2.4, -1.2, 1.2, ROCKP, (0.72, 0.7, 0.66))
-    for q in range(26):
-        a = math.tau * q / 26 + 0.1
-        rr = 9.5 + (q % 3) * 1.6
+    my = ground(EX, 0) + LIFT
+    K = 2.6                                                                           # (drawn large, to read)
+    ico(b, (EX, my + 1.0 * K, 0), 13 * K, GRASSP, (0.68, 0.8, 0.52), squash=(1, 0.55, 1), sub=1, jitter=0.05)
+    for q in range(20):
+        a = math.tau * q / 20
+        obox(b, Frame(EX + 16.5 * K * math.cos(a), my - 0.5, 16.5 * K * math.sin(a), a), -1.6 * K, 1.6 * K, 0, 2.4 * K, -1.2 * K, 1.2 * K,
+             ROCKP, (0.72, 0.7, 0.66))
+    for q in range(30):
+        a = math.tau * q / 30 + 0.1
+        rr = (9.5 + (q % 3) * 1.6) * K
         x, z = rr * math.cos(a), rr * math.sin(a)
-        y0 = my + 5.5 * (1 - (rr / 13) ** 2) * 0.55
-        beam(b, (x, y0, z), (x * 1.08, y0 + 11, z * 1.08), 0.28, PAINT, (0.36, 0.28, 0.2))
-        beam(b, (x * 1.08, y0 + 11, z * 1.08), (x * 1.1, y0 + 12.8, z * 1.1), 0.36, PAINT, (0.82, 0.82, 0.86))
-    for _ in range(110):
-        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
-        if abs(x) < 70 or min(abs(z + 78), abs(z - 74)) < 22:
-            continue
-        if rng.random() < 0.5:
-            continue
-        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(11, 17), rng.uniform(4, 6.5), rng.choice(GREENS))
+        y0 = my + K * (1.0 + 5.5 * (1 - (rr / (13 * K)) ** 2) * 0.55)
+        beam(b, (EX + x, y0, z), (EX + x * 1.08, y0 + 11 * K, z * 1.08), 0.28 * K, PAINT, (0.36, 0.28, 0.2))
+        beam(b, (EX + x * 1.08, y0 + 11 * K, z * 1.08), (EX + x * 1.1, y0 + 12.8 * K, z * 1.1), 0.36 * K, PAINT, (0.82, 0.82, 0.86))
     return b, (360, 360), 30
 
 

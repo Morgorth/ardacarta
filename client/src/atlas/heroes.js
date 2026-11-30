@@ -111,7 +111,7 @@ const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "
   "place/beorns-hall", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",
   "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/carrock",
   "place/grey-havens", "place/white-towers", "place/cross-roads", "place/field-of-cormallen", "place/rhosgobel", "place/greenfields",
-  "place/brandy-hall", "place/crickhollow", "place/bywater"]);
+  "place/brandy-hall", "place/crickhollow", "place/bywater", "place/fords-of-isen"]);
 
 // Ground drained and darkened under a pad: Morgul Vale, where the flowers were pale and the air
 // stank (TT IV-8); the hill of Dol Guldur.
@@ -126,7 +126,10 @@ const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delvin
 // Ground kept treeless further out than a piece's footprint (km): Cirith Gorgor and the Desolation before it.
 const CLEAR_KM = { "place/morannon": 26, "place/dol-guldur": 4.6,   // (Amon Lanc: only its naked top; the woods climb its flanks)
   "place/isengard": 24,   // Nan Curunir, its trees felled for Saruman's fires: weeds, thorns and stumps (TT III-8)
-  "place/crickhollow": 3.4 };   // its garden and lane in the open, not lost among the map's great trees
+  "place/crickhollow": 3.4,   // its garden and lane in the open, not lost among the map's great trees
+  // the Fords: the open river-bed and the eyot with the mound of the fallen (TT III-8), which the map's woods of
+  // the west bank had closed round in a small clearing
+  "place/fords-of-isen": 6 };
 
 /** Ground kept free of forest trees: hero footprints, and the land around town models. */
 export function clearings(places, catalog) {
