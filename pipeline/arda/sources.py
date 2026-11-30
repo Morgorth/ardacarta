@@ -20,6 +20,10 @@ def load_layer(layer: str) -> list[dict]:
         for f in fc.get("features", []):
             f.setdefault("properties", {})["_file"] = f"{layer}/{path.name}"
             feats.append(f)
+    if layer == "hydro" and not os.environ.get("ARDAMAP_SKETCH_RIVERS"):
+        # Sketched rivers get natural bends (pinned at places, ends, confluences, lakes).
+        from .courses import natural_courses
+        feats = natural_courses(feats, load_layer("places"))
     return feats
 
 

@@ -86,10 +86,11 @@ def _local(grid: Grid, lon, lat):
 # ---------------------------------------------------------- terrain cache
 def _terrain_key(spec, grid, epoch_id, kind) -> str:
     h = hashlib.sha1()
-    for layer in ("land", "relief", "hydro"):
+    for layer in ("land", "relief", "hydro", "places"):      # places pin the river courses
         for p in sorted((ROOT / "data" / "sources" / layer).glob("*.geojson")):
             h.update(p.read_bytes())
-    for p in ("pipeline/arda/terrain.py", "pipeline/arda/erosion.py", "pipeline/arda/noise.py"):
+    for p in ("pipeline/arda/terrain.py", "pipeline/arda/erosion.py", "pipeline/arda/noise.py",
+              "pipeline/arda/courses.py"):
         h.update((ROOT / p).read_bytes())
     h.update(json.dumps([grid.x0, grid.y1, grid.width, grid.height, grid.zoom, spec.get("erosion"), kind, epoch_id]).encode())
     return h.hexdigest()[:12]

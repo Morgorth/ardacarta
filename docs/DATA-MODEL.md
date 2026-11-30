@@ -30,7 +30,7 @@ Every time-aware feature has a `valid` range, inclusive, where `null` means open
 "valid": [{"from": "TA 1999", "to": "TA 2770"}, {"from": "TA 2941"}]
 ```
 
-The list form covers places that were abandoned and later re-occupied (Erebor, Dale, Barad-dûr). Names change over time too: `"names": [{"name": "Minas Anor", "valid": {"from": "SA 3320", "to": "TA 2001"}}, {"name": "Minas Tirith", "valid": {"from": "TA 2002"}}]`.
+The list form covers places that were abandoned and later re-occupied (Erebor, Dale, Barad-dûr). Names change over time too: `"names": [{"name": "Minas Anor", "valid": {"from": "SA 3320", "to": "TA 2001"}}, {"name": "Minas Tirith", "valid": {"from": "TA 2002"}}]`. The map label is the current name flagged `"common": true` if there is one (Lake-town over Esgaroth), else the first current name without a `lang` (Rivendell over Imladris [Sindarin]), else the first.
 
 **Epochs.** `timeline.json` defines *terrain epochs*, during which the land itself is stable: Beleriand (FA), Númenor (SA 1–3319) and Middle-earth (after the Downfall). It also lists *landscape changes* within an epoch, such as the burning of Ard-galen in FA 455 or Greenwood becoming Mirkwood in TA 1050. A snapshot can be built for any date.
 
@@ -54,7 +54,7 @@ One feature per line, sorted by id, so diffs stay readable. Common properties:
 | | `peak` | Point | `elevation_m`, `radius_km` |
 | | `hills` | Polygon | `relief_m` |
 | | `plateau` | Polygon | `base_m`, `edge_km` |
-| `hydro` | `river` | LineString, drawn **source → mouth** | `valley_km` |
+| `hydro` | `river` | LineString, drawn **source → mouth** | `valley_km`. A sketch: the pipeline gives it natural bends when the layer is loaded (`pipeline/arda/courses.py`), pinned at its ends, at confluences, in lakes and beside every place within 7 km, so fords, bridges and towns stay where they are drawn. `ARDAMAP_SKETCH_RIVERS=1` turns this off. |
 | | `lake` | Polygon | `surface_m` (optional) |
 | `cover` | `cover` | Polygon | `biome` (from `reference/biomes.json`), `character` (e.g. `mallorn`, `dark`). Smaller polygons win over larger ones. |
 | `places` | — | Point (or Polygon/Line) | `type` (from `reference/place-types.json`), `names`, `links.tolkien_gateway`, `links.wikidata`, `featured` |

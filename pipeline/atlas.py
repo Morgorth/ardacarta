@@ -59,6 +59,60 @@ def atlas_window(spec):
     return g, (r0, r1, c0, c1), g.window(r0, r1, c0, c1)
 
 
+# Named lands, woods and hills that have no place of their own: written across the map
+# as on the old maps (Brown Lands, Emyn Muil, the Downs...). Sub-parts and near-duplicates skipped.
+AREA_SKIP = ("erebor", "ered-luin", "white-mountains", "misty-mountains", "ephel-duath", "ered-lithui",
+             "grey-mountains", "weathertop", "orodruin", "caradhras", "gundabad", "ravenhill", "gorgoroth",
+             "desolation-heart", "greenwood", "eriador-old-forests", "rohan", "shire", "lothlorien", "mirkwood",
+             "fangorn", "old-forest", "dead-marshes", "northern-ice", "forodwaith", "trollshaws", "mordor-wastes",
+             "fields-of-nurn", "minhiriath-enedwaith")
+
+
+def _named_areas(when, local, wkm, hkm, taken):
+    out = []
+    for layer, kinds in (("cover", None), ("relief", {"hills", "ridge", "plateau", "peak"})):
+        for f in at(load_layer(layer), when):
+            p = f["properties"]
+            fid, name = p.get("id", ""), p.get("name")
+            if not name or (kinds and p.get("kind") not in kinds) or any(k in fid.split("/")[-1] for k in AREA_SKIP):
+                continue
+            name = name.split(" (")[0].split(",")[0].split(" and the ")[0].strip()
+            if name in taken:
+                continue
+            g = f["geometry"]
+            if g["type"] == "Polygon":
+                ring = np.array(g["coordinates"][0], float)
+                pts = np.array([local(*c[:2]) for c in ring])
+                x, z = pts[:, 0], pts[:, 1]
+                a = 0.5 * (np.dot(x, np.roll(z, 1)) - np.dot(z, np.roll(x, 1)))
+                if abs(a) < 1e-6:
+                    continue
+                cx = float(np.sum((x + np.roll(x, 1)) * (x * np.roll(z, 1) - np.roll(x, 1) * z)) / (6 * a))
+                cz = float(np.sum((z + np.roll(z, 1)) * (x * np.roll(z, 1) - np.roll(x, 1) * z)) / (6 * a))
+                size = float(np.sqrt(abs(a)))
+            elif g["type"] == "LineString":
+                pts = np.array([local(*c[:2]) for c in g["coordinates"]])
+                seg = np.hypot(*np.diff(pts, axis=0).T)
+                half, i = seg.sum() / 2, 0
+                while i < len(seg) - 1 and half > seg[i]:
+                    half -= seg[i]
+                    i += 1
+                t = half / seg[i] if seg[i] else 0
+                cx, cz = (pts[i] + (pts[i + 1] - pts[i]) * t).tolist()
+                size = float(seg.sum())
+            elif g["type"] == "Point":
+                cx, cz = local(*g["coordinates"][:2])
+                size = 10.0
+            else:
+                continue
+            if abs(cx) > wkm / 2 - 10 or abs(cz) > hkm / 2 - 10:
+                continue
+            taken.add(name)
+            out.append({"id": fid, "label": name, "kind": p.get("biome") or p.get("kind"), "x": cx, "z": cz,
+                        "size_km": round(size, 1), "sources": p.get("sources", [])})
+    return out
+
+
 def build_atlas(aid: str, only: str | None = None) -> None:
     spec = json.loads((ROOT / "data" / "atlas" / f"{aid}.json").read_text(encoding="utf-8"))
     root = BUILD / "atlas" / aid
@@ -169,11 +223,16 @@ def build_atlas(aid: str, only: str | None = None) -> None:
             p = f["properties"]
             names = p.get("names", [])
             cur = [nm for nm in names if exists_at(nm.get("valid"), when)] or names
-            places.append({"id": p["id"], "label": cur[0]["name"], "type": p["type"], "x": x, "z": z,
+            # The map uses the name children know from the books: one flagged "common", else the
+            # first not given in an Elvish or Dwarvish tongue (Rivendell, not Imladris).
+            pick = next((nm for nm in cur if nm.get("common")), None) or next((nm for nm in cur if not nm.get("lang")), cur[0])
+            places.append({"id": p["id"], "label": pick["name"], "type": p["type"], "x": x, "z": z,
                            "featured": bool(p.get("featured")), "culture": p.get("culture"),
                            "names": [nm["name"] for nm in names],
                            "links": p.get("links", {}), "sources": p.get("sources", []),
                            "confidence": p.get("confidence", {})})
+
+        areas = _named_areas(when, local, W * km, H * km, {pl["label"] for pl in places})
 
         portals = []
         for rid in spec.get("regions", []):
@@ -217,7 +276,7 @@ def build_atlas(aid: str, only: str | None = None) -> None:
         meta = {"id": aid, "label": spec["label"], "when": when, "era": spec["eras"].get(when, ""),
                 "rivers": rivers_out, "roads": roads_out, "journeys": journeys_out,
                 "width": W, "height": H, "res_km": km, "size_km": [W * km, H * km], "hmax": hmax,
-                "exaggeration": ex, "places": places, "portals": portals,
+                "exaggeration": ex, "places": places, "areas": areas, "portals": portals,
                 "biomes": [b["id"] for b in BIOMES],
                 "terrain": {"width": w8.width, "height": w8.height, "res_km": w8.res / 1000, "hmin": h8min, "hmax": h8max,
                             "offset_km": [((w8.x0 + w8.width * w8.res / 2) - cx) / 1000, (cy - (w8.y1 - w8.height * w8.res / 2)) / 1000]},
