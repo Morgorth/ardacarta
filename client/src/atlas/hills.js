@@ -47,11 +47,11 @@ function hillGeometry(rugged, variant) {
     k.add(lump(Math.cos(a) * d, -0.1, Math.sin(a) * d, 0.5, 0.4, 0.5, 1, variant + i * 5, 0.1), heath);
   }
   // Tors: angular blocks of grey rock, leaning together on the crown.
-  const rock = grad(0x5c554a, 0x948a77, 0.2, 1.0, 0.16, 0.7);
-  const n = 3 + variant;
+  const rock = grad(0x4f4a42, 0x80776a, 0.2, 1.0, 0.16, 0.7);
+  const n = 2 + (variant % 2);
   for (let i = 0; i < n; i++) {
     const a = r() * 6.283, d = i === 0 ? 0 : 0.18 + r() * 0.32;
-    const w = (i === 0 ? 0.4 : 0.22 + r() * 0.14), h = (i === 0 ? 0.7 : 0.34 + r() * 0.3);
+    const w = (i === 0 ? 0.32 : 0.18 + r() * 0.1), h = (i === 0 ? 0.62 : 0.3 + r() * 0.25);
     k.add(lump(Math.cos(a) * d, 0.32 + h * 0.35 - d * 0.35, Math.sin(a) * d, w, h, w * (0.7 + r() * 0.5), 0, variant * 11 + i, 0.6), rock);
   }
   return k.build();
@@ -203,7 +203,7 @@ export function buildHills(atlas) {
         if (h.r > keep) break;
         // Pieces about to be thinned out, or about to grow over a town, shrink away smoothly.
         const fade = (1 - THREE.MathUtils.smoothstep(h.r, keep * 0.7, keep));
-        const R0 = S * 0.62 * h.s;                                 // footprint radius, km
+        const R0 = S * 0.55 * h.s;                                 // footprint radius, km
         const clearFade = THREE.MathUtils.smoothstep(h.clear, R0 * 0.9 + 2, R0 * 1.3 + 4);
         const R = R0 * fade * clearFade;
         if (R < 0.05) continue;

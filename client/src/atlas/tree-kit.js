@@ -273,7 +273,7 @@ function broadleaf(seed, near, o) {
       lumps.push([C.x + Math.cos(a) * rad * Rc * 0.62, C.y + yy * Vc * 0.62, C.z + Math.sin(a) * rad * Rc * 0.62, Rc * (0.4 + r() * 0.14)]);
     }
   }
-  for (const [x, y, z, s2] of lumps) k.add(lump(x, y, z, s2, s2 * sq, s2, near ? 0 : 1, seed + x * 3.1 + z, clusters ? 0.3 : 0.5), shade);
+  for (const [i, [x, y, z, s2]] of lumps.entries()) k.add(lump(x, y, z, s2, s2 * sq, s2, near || i > 0 ? 0 : 1, seed + x * 3.1 + z, clusters ? 0.3 : 0.5), shade);
   // Hanging strands under the crown: lichen beards (Fangorn), switches (willows).
   if (o.strands && near) {
     const sShade = grad(o.strands.lo, o.strands.hi, 0, H, 0.15);
