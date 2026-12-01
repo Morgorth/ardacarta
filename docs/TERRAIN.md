@@ -24,7 +24,7 @@ Micah Vanderlugt's [Middle-earth 3D](https://www.micahvanderlugt.com/middle-eart
 | Stage | Where | What it does |
 |---|---|---|
 | 1. Sources | `data/sources/relief`, `hydro`, `land` | Ridges (`crest_m`, `width_km`), peaks, hills, plateaus, rivers, lakes, coasts, each dated and cited. |
-| 2. Raw relief | `pipeline/arda/terrain.py` `build()` | Coast and base level. Each ridge becomes a cosine profile across its crest line, multiplied by ridged noise. Peaks, hills and plateaus are added, then rivers are cut into valleys. This gives the right heights in the right places, but the ranges are only scattered crags. |
+| 2. Raw relief | `pipeline/arda/terrain.py` `build()` | Coast and base level. Each ridge becomes a cosine profile across its crest line, multiplied by ridged noise. Peaks, hills and plateaus are added, then rivers are cut into valleys. This gives the right heights in the right places, but the ranges are only scattered crags. The spec's `plains` setting scales the small rolls of open country (see below). |
 | 3. Carving | `pipeline/arda/streampower.py`, the atlas's `carve` block | Ranges are carved by their own drainage into crests, spurs and valleys. Details below. |
 | 4. Droplet erosion | `pipeline/arda/erosion.py`, the `erosion` block | Fine rills and sediment on all land. |
 | 5. Normals and curvature | `client/src/atlas/data.js` | Computed on the CPU from the exaggerated heights. Fine curvature (one cell) finds the gullies, and coarse curvature (four cells) finds valleys and ridges. |
@@ -63,6 +63,22 @@ What each knob does, and what going wrong looks like:
 
 **Scale with the cell size.** These values are for 611 m cells. A regional build (38 m cells) needs re-tuning, since `k` and `talus_deg` act per cell. Regional builds don't use `carve` yet.
 
+### Plains: flat country makes tall mountains
+
+The base level of open country carries two noise layers of small rolls, at about 4 km and 18 km. At 9× exaggeration they read as lumpy ground, and lumpy plains make the mountains look smaller. An atlas spec's `"plains"` setting scales just those two layers, so the open country lies flatter. The Third Age atlas uses `0.4`. Broad swells of tens of km stay, so the land still shades from afar.
+
+Hills, plateaus, ranges and river valleys are all added after the base level or cut into it, so they keep their full relief.
+
+Measure the result rather than eyeballing it: take the slope of the exaggerated lowlands near Bree.
+
+| `plains` | Median slope | 90th percentile |
+|---|---|---|
+| 1.0 | 8.4° | 14.5° |
+| 0.4 | 3.7° | 6.5° |
+| 0.35 | 3.3° | 5.9° |
+
+Below about 0.3 the plains look like a sheet of glass. Regional builds and the continental build keep 1.0, because their erosion needs the small rolls to work on.
+
 ### Stage 6: shading
 
 Slope here is `1 - n.y` of the **exaggerated** normal, so every threshold already allows for the 9× exaggeration.
@@ -98,6 +114,7 @@ Use it for any new age, atlas, range or setting change.
 
 ## Lessons learned the hard way
 
+- **Flat plains make tall mountains.** Turn down the small rolls of open country (`plains`) rather than turning up the exaggeration. At 9× the ranges are already as steep as they can look without becoming needles.
 - **Noise is not a range.** Only drainage gives the branching. Don't try to fake it with more noise octaves.
 - **Gullies need talus as well as incision**, or they become one-cell slots.
 - **Update all cells at once** in any slumping or smoothing step. A raster-order update leaves diagonal streaks.
@@ -109,7 +126,7 @@ Use it for any new age, atlas, range or setting change.
 
 ## Starting a new age (for example the First Age)
 
-1. Create `data/atlas/<age>.json` from `third-age.json`: bounds, dates, `exaggeration`, `erosion`, and a `carve` block copied from the Third Age as the starting point.
+1. Create `data/atlas/<age>.json` from `third-age.json`: bounds, dates, `exaggeration`, `erosion`, `plains`, and a `carve` block copied from the Third Age as the starting point.
 2. Write that age's relief and hydro sources with their date ranges. The same coordinate system holds for all ages.
 3. Look in the text for landforms that erosion won't make, and draw them as sources. Possible candidates, to be checked against *The Silmarillion* before drawing anything:
    - a mountain-ringed plain with a flat floor (Tumladen within the Echoriath);

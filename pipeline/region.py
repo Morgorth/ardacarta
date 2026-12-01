@@ -96,7 +96,8 @@ def _terrain_key(spec, grid, epoch_id, kind) -> str:
     for p in ("pipeline/arda/terrain.py", "pipeline/arda/erosion.py", "pipeline/arda/noise.py",
               "pipeline/arda/courses.py") + (("pipeline/arda/streampower.py",) if spec.get("carve") else ()):
         h.update((ROOT / p).read_bytes())
-    h.update(json.dumps([grid.x0, grid.y1, grid.width, grid.height, grid.zoom, spec.get("erosion"), kind, epoch_id] + ([spec["carve"]] if spec.get("carve") else [])).encode())
+    h.update(json.dumps([grid.x0, grid.y1, grid.width, grid.height, grid.zoom, spec.get("erosion"), kind, epoch_id] + ([spec["carve"]] if spec.get("carve") else [])
+                        + ([spec["plains"]] if spec.get("plains", 1.0) != 1.0 else [])).encode())
     return h.hexdigest()[:12]
 
 
@@ -106,7 +107,7 @@ def _cached_terrain(spec, grid, when, seed, out_root, kind):
     if path.exists():
         d = np.load(path)
         return d["elev"], d["land"], d["water"], d["river"], True
-    tr = terrain.build(grid, when, seed)
+    tr = terrain.build(grid, when, seed, plains=spec.get("plains", 1.0))
     elev = tr.elevation
     if kind != "context" and spec.get("erosion"):
         lake = tr.water & tr.land & ~tr.river

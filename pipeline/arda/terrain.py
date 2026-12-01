@@ -76,7 +76,10 @@ def _densify(coords, step=1.0):
     return out
 
 
-def build(grid: Grid, when: str, seed: int = 1) -> TerrainResult:
+def build(grid: Grid, when: str, seed: int = 1, plains: float = 1.0) -> TerrainResult:
+    """`plains` scales the small rolls of open country (the 4 and 18 km noise): below 1 the
+    lowlands lie flatter, so the mountains rise from them more sharply. The broad swells,
+    hills, plateaus, ranges and river valleys are not affected."""
     shape = grid.shape
     km = grid.res / 1000.0
     land_f = at(load_layer("land"), when)
@@ -101,14 +104,14 @@ def build(grid: Grid, when: str, seed: int = 1) -> TerrainResult:
                     -(20.0 + 3800.0 * (1 - np.exp(-d_sea / 140.0)))).astype(np.float32)
     coast_fade = np.clip(d_land / 25.0, 0, 1)
     base += land * coast_fade * 90.0 * noise.fbm(grid, 250.0, 6, 0.55, seed)
-    base += land * coast_fade * 95.0 * noise.fbm(grid, 18.0, None, 0.55, seed + 3)   # rolling country
+    base += land * coast_fade * 95.0 * plains * noise.fbm(grid, 18.0, None, 0.55, seed + 3)   # rolling country
     # Broad swells and vales (tens of km) inland: the rise and fall of open country that
     # shows in shaded relief from afar (without it the lowlands read as a flat sheet).
     inland = np.clip(d_land / 60.0, 0, 1)
     base += land * inland * 130.0 * noise.fbm(grid, 60.0, None, 0.55, seed + 31)
     # Landscape-scale detail (1-5 km knolls and swales). Invisible on the continental
     # grid, it gives regional builds something for erosion to work on.
-    base += land * coast_fade * 22.0 * 6.0 * noise.fbm(grid, 4.0, None, 0.6, seed + 21)
+    base += land * coast_fade * 22.0 * 6.0 * plains * noise.fbm(grid, 4.0, None, 0.6, seed + 21)
     base = np.where(land, np.maximum(base, 2.0), base)
 
     # 2. Plateaus and basins replace the base level, blended across their edge.
