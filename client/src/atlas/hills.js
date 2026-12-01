@@ -207,8 +207,9 @@ export function buildHills(atlas) {
         const clearFade = THREE.MathUtils.smoothstep(h.clear, R0 * 0.9 + 2, R0 * 1.3 + 4);
         const R = R0 * fade * clearFade;
         if (R < 0.05) continue;
-        const H = R * (rugged ? 0.55 : 0.28) * rise;               // they rise out of the ground as you zoom out
-        p.set(h.x, h.y - 0.1, h.z);
+        // They rise out of the ground as you zoom out, whole (squashed flat, they read as pale discs).
+        const H = R * (rugged ? 0.55 : 0.28);
+        p.set(h.x, h.y - 0.1 - (1 - rise) * H * 1.05, h.z);
         q.setFromAxisAngle(up, h.rot);
         s.set(R, Math.max(H, 0.01), R);
         m4.compose(p, q, s);
