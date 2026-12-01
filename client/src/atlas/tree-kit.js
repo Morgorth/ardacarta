@@ -30,7 +30,7 @@ const V = THREE.Vector3;
 const tmpC = new THREE.Color();
 
 /** Collects triangles with one colour each; `shade(c, n)` picks a face's colour from its centre and normal. */
-class Kit {
+export class Kit {
   constructor(seed) { this.P = []; this.C = []; this.r = rng(seed); }
   tri(a, b, c, color) {
     this.P.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
@@ -61,7 +61,7 @@ class Kit {
 }
 
 /** A gradient from `lo` at y0 to `hi` at y1, each facet nudged by `jit`; faces turned down darker. */
-function grad(lo, hi, y0, y1, jit = 0.08, under = 0.75) {
+export function grad(lo, hi, y0, y1, jit = 0.08, under = 0.75) {
   const L = new THREE.Color(lo), H = new THREE.Color(hi), out = new THREE.Color();
   return (m, n, r) => {
     const t = THREE.MathUtils.clamp((m.y - y0) / (y1 - y0), 0, 1);
@@ -81,7 +81,7 @@ function speckle(base, spots) {
 }
 
 /** A faceted crown lump: an icosahedron, lumpy, its underside flattened. */
-function lump(cx, cy, cz, rx, ry, rz, detail, seed, flatBelow = 0.35) {
+export function lump(cx, cy, cz, rx, ry, rz, detail, seed, flatBelow = 0.35) {
   const g = new THREE.IcosahedronGeometry(1, detail);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {

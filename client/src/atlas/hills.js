@@ -5,6 +5,7 @@
 // Rolling country (the Downs) gets rounded green hills; rugged country (Emyn Muil, the
 // Ettenmoors, the Trollshaws) gets craggy grey-brown knolls.
 import * as THREE from "three/webgpu";
+import { Kit, grad, lump } from "./tree-kit.js";
 
 const BASE_SPACING = 7;            // km between pieces when every one is shown
 const FROM = 300;                  // view distance where the pieces start to rise
@@ -24,42 +25,44 @@ function inside(x, z, ring) {
   return c;
 }
 
-/** A hill: a round dome of radius 1 and height 1 (scaled per instance), slightly lumpy,
- * with vertex colours from the foot to the crown. Rugged ones are steeper with a rocky top. */
-function hillGeometry(rugged) {
-  const seg = 18, rings = 7;
-  const pos = [], col = [], idx = [];
-  const foot = new THREE.Color(rugged ? 0x5e5644 : 0x55642f);
-  const crown = new THREE.Color(rugged ? 0x9a8f78 : 0x8c8f52);        // turf going to dry grass on the tops
-  const c = new THREE.Color();
-  pos.push(0, 1, 0); c.copy(crown); col.push(c.r, c.g, c.b);
-  for (let r = 1; r <= rings; r++) {
-    const t = r / rings;                                   // 0 top .. 1 foot
-    for (let s = 0; s < seg; s++) {
-      const a = (s / seg) * Math.PI * 2;
-      const lump = 1 + 0.12 * Math.sin(a * 3 + r) + 0.08 * Math.sin(a * 5 - r * 2);
-      const rad = t * lump;
-      const h = rugged ? Math.pow(1 - t, 1.25) * (1 + 0.18 * Math.sin(a * 4 + r * 1.7) * (1 - t)) : Math.cos(t * Math.PI / 2) ** 1.6;
-      pos.push(Math.cos(a) * rad, Math.max(0, h) - (r === rings ? 0.04 : 0), Math.sin(a) * rad);
-      c.copy(crown).lerp(foot, Math.pow(t, rugged ? 0.8 : 1.3));
-      col.push(c.r, c.g, c.b);
+/** A hill piece, faceted like the tree miniatures: radius 1, height 1 (scaled per instance).
+ * Rolling: a green swell, paler on its crown. Rugged: a heath-brown mound crowned with
+ * angular grey tors (the Ettenmoors, the Trollshaws, the Emyn Muil). */
+function hillGeometry(rugged, variant) {
+  const k = new Kit(71 + variant * 13 + (rugged ? 500 : 0)), r = k.r;
+  if (!rugged) {
+    k.add(lump(0, -0.12, 0, 1, 1.05, 1, 1, variant * 3.3, 0.1), grad(0x3f5a24, 0x7a9844, -0.1, 0.9, 0.08, 0.8));
+    // A shoulder or two, so the downs roll rather than repeat.
+    for (let i = 0; i < 1 + variant % 2; i++) {
+      const a = r() * 6.283, d = 0.45 + r() * 0.2;
+      k.add(lump(Math.cos(a) * d, -0.15, Math.sin(a) * d, 0.55, 0.62, 0.55, 1, variant + i * 7, 0.1), grad(0x3f5a24, 0x72903f, -0.1, 0.6, 0.08, 0.8));
     }
+    return k.build();
   }
-  for (let s = 0; s < seg; s++) idx.push(0, 1 + ((s + 1) % seg), 1 + s);
-  for (let r = 1; r < rings; r++) {
-    const a0 = 1 + (r - 1) * seg, a1 = 1 + r * seg;
-    for (let s = 0; s < seg; s++) {
-      const s1 = (s + 1) % seg;
-      idx.push(a0 + s, a0 + s1, a1 + s, a0 + s1, a1 + s1, a1 + s);
-    }
+  // The mound: olive turf at the foot, heather and dead bracken higher.
+  const heath = grad(0x46562a, 0x66643a, -0.05, 0.4, 0.12, 0.8);
+  k.add(lump(0, -0.1, 0, 1, 0.48, 1, 1, variant * 2.1, 0.1), heath);
+  for (let i = 0; i < 2; i++) {
+    const a = r() * 6.283, d = 0.5 + r() * 0.2;
+    k.add(lump(Math.cos(a) * d, -0.1, Math.sin(a) * d, 0.5, 0.4, 0.5, 1, variant + i * 5, 0.1), heath);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
+  // Tors: angular blocks of grey rock, leaning together on the crown.
+  const rock = grad(0x5c554a, 0x948a77, 0.2, 1.0, 0.16, 0.7);
+  const n = 3 + variant;
+  for (let i = 0; i < n; i++) {
+    const a = r() * 6.283, d = i === 0 ? 0 : 0.18 + r() * 0.32;
+    const w = (i === 0 ? 0.4 : 0.22 + r() * 0.14), h = (i === 0 ? 0.7 : 0.34 + r() * 0.3);
+    k.add(lump(Math.cos(a) * d, 0.32 + h * 0.35 - d * 0.35, Math.sin(a) * d, w, h, w * (0.7 + r() * 0.5), 0, variant * 11 + i, 0.6), rock);
+  }
+  return k.build();
 }
+/** Every hill piece, for the development sheet. */
+export function hillPieces() {
+  const out = {};
+  for (let v = 0; v < VARIANTS; v++) { out[`rolling-${v}`] = hillGeometry(false, v); out[`rugged-${v}`] = hillGeometry(true, v); }
+  return out;
+}
+const VARIANTS = 3;
 
 // Lone mountains that must read from afar as what the story makes them: a great peak standing
 // alone (the Lonely Mountain, Hobbit ch. 1, 11). The terrain has it at its true size; this
@@ -153,22 +156,26 @@ export function buildHills(atlas) {
   const names = atlas.biomeNames;
   const spots = atlas.meta.places.filter((pl) => !["realm", "range", "forest", "water"].includes(pl.type));
   const meshes = {};
+  const hillMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
   for (const kind of ["rolling", "rugged"]) {
-    const list = kinds[kind].filter((h) => { const b = names[atlas.biomeAt(h.x, h.z)]; return b !== "lake" && b !== "ocean"; });
-    if (!list.length) continue;
-    list.sort((p, q) => p.r - q.r);
-    for (const h of list) {
+    const all = kinds[kind].filter((h) => { const b = names[atlas.biomeAt(h.x, h.z)]; return b !== "lake" && b !== "ocean"; });
+    for (const h of all) {
       h.y = atlas.heightAt(h.x, h.z);
       h.clear = Math.min(...spots.map((pl) => Math.hypot(pl.x - h.x, pl.z - h.z)));
     }
-    const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.95 });
-    const im = new THREE.InstancedMesh(hillGeometry(kind === "rugged"), m, list.length);
-    im.count = 0;
-    im.visible = false;                 // (hidden while empty: an empty instanced mesh still costs a draw's setup)
-    im.frustumCulled = false;
-    im.receiveShadow = true;
-    group.add(im);
-    meshes[kind] = { im, list };
+    for (let v = 0; v < VARIANTS; v++) {
+      const list = all.filter((h) => Math.floor(hash(Math.round(h.x * 7 + h.z * 13), 9) * VARIANTS) === v);
+      if (!list.length) continue;
+      list.sort((p, q) => p.r - q.r);
+      const im = new THREE.InstancedMesh(hillGeometry(kind === "rugged", v), hillMat, list.length);
+      im.count = 0;
+      im.visible = false;                 // (hidden while empty: an empty instanced mesh still costs a draw's setup)
+      im.frustumCulled = false;
+      im.receiveShadow = true;
+      im.castShadow = true;
+      group.add(im);
+      meshes[`${kind}-${v}`] = { im, list, rugged: kind === "rugged" };
+    }
   }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
@@ -190,8 +197,7 @@ export function buildHills(atlas) {
     lastKey = key;
     const keep = Math.min(1, (BASE_SPACING / S) ** 2);
     for (const kind in meshes) {
-      const { im, list } = meshes[kind];
-      const rugged = kind === "rugged";
+      const { im, list, rugged } = meshes[kind];
       let c = 0;
       for (const h of list) {
         if (h.r > keep) break;
