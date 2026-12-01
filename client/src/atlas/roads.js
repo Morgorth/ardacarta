@@ -10,7 +10,8 @@ const WIDTH = 0.32;     // km: a miniature road, as wide as the town models expe
  * `dash` (km) keeps the parchment map's dashes the same size on screen. */
 export const roadUniforms = { halfWidth: uniform(WIDTH / 2), dash: uniform(8), lift: uniform(0) };
 
-export function buildRoads(atlas) {
+/** `cuts`: circles [{x, z, r}] (km) the roads stop short of, where a piece's own paving takes over. */
+export function buildRoads(atlas, cuts = []) {
   const m = new THREE.MeshStandardNodeMaterial({ polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   const across = attribute("rdAcross", "float"), side = attribute("rdSide", "vec2"), along = attribute("rdAlong", "float");
   // Widen from the centre line as the camera pulls back (geometry is built at WIDTH).
@@ -55,34 +56,41 @@ export function buildRoads(atlas) {
         pts[i] = [(pts[i - 1][0] + 2 * pts[i][0] + pts[i + 1][0]) / 4, (pts[i - 1][1] + 2 * pts[i][1] + pts[i + 1][1]) / 4];
       }
     }
-    const inside = pts.filter(([x, z]) => Math.abs(x) < atlas.sizeX / 2 - 5 && Math.abs(z) < atlas.sizeZ / 2 - 5);
-    if (inside.length < 2) continue;
-    const pos = [], idx = [], acr = [], sd = [], alg = [];
-    let s = 0;
-    for (let i = 0; i < inside.length; i++) {
-      const [x, z] = inside[i];
-      const [nx, nz] = inside[Math.min(i + 1, inside.length - 1)], [px, pz] = inside[Math.max(i - 1, 0)];
-      let tx = nx - px, tz = nz - pz;
-      const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
-      const ox = -tz * WIDTH / 2, oz = tx * WIDTH / 2;
-      if (i > 0) s += Math.hypot(x - inside[i - 1][0], z - inside[i - 1][1]);
-      // Each edge follows the ground under it, so the road drapes over hills.
-      pos.push(x + ox, atlas.heightAt(x + ox, z + oz) + 0.05, z + oz, x - ox, atlas.heightAt(x - ox, z - oz) + 0.05, z - oz);
-      acr.push(-1, 1); sd.push(-tz, tx, -tz, tx); alg.push(s, s);
-      if (i > 0) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    const runs = [[]];
+    for (const p of pts) {
+      const out = Math.abs(p[0]) >= atlas.sizeX / 2 - 5 || Math.abs(p[1]) >= atlas.sizeZ / 2 - 5 ||
+        cuts.some((c) => Math.hypot(p[0] - c.x, p[1] - c.z) < c.r);
+      if (out) { if (runs[runs.length - 1].length) runs.push([]); } else runs[runs.length - 1].push(p);
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute("rdAcross", new THREE.Float32BufferAttribute(acr, 1));
-    geo.setAttribute("rdSide", new THREE.Float32BufferAttribute(sd, 2));
-    geo.setAttribute("rdAlong", new THREE.Float32BufferAttribute(alg, 1));
-    geo.setIndex(idx);
-    geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, m);
-    mesh.receiveShadow = true;
-    mesh.renderOrder = 1;
-    mesh.name = r.id;
-    group.add(mesh);
+    for (const inside of runs) {
+      if (inside.length < 2) continue;
+      const pos = [], idx = [], acr = [], sd = [], alg = [];
+      let s = 0;
+      for (let i = 0; i < inside.length; i++) {
+        const [x, z] = inside[i];
+        const [nx, nz] = inside[Math.min(i + 1, inside.length - 1)], [px, pz] = inside[Math.max(i - 1, 0)];
+        let tx = nx - px, tz = nz - pz;
+        const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+        const ox = -tz * WIDTH / 2, oz = tx * WIDTH / 2;
+        if (i > 0) s += Math.hypot(x - inside[i - 1][0], z - inside[i - 1][1]);
+        // Each edge follows the ground under it, so the road drapes over hills.
+        pos.push(x + ox, atlas.heightAt(x + ox, z + oz) + 0.05, z + oz, x - ox, atlas.heightAt(x - ox, z - oz) + 0.05, z - oz);
+        acr.push(-1, 1); sd.push(-tz, tx, -tz, tx); alg.push(s, s);
+        if (i > 0) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute("rdAcross", new THREE.Float32BufferAttribute(acr, 1));
+      geo.setAttribute("rdSide", new THREE.Float32BufferAttribute(sd, 2));
+      geo.setAttribute("rdAlong", new THREE.Float32BufferAttribute(alg, 1));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, m);
+      mesh.receiveShadow = true;
+      mesh.renderOrder = 1;
+      mesh.name = r.id;
+      group.add(mesh);
+    }
   }
   return group;
 }

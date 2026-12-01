@@ -24,7 +24,7 @@ import { buildEffects } from "./effects.js";
 import { buildWalls } from "./walls.js";
 import { buildJourneys, journeyUniforms } from "./journeys.js";
 import { loadHeroCatalog, heroPads, areaGround, rangeGround, placeLandforms, extraRoutes, extraJourneys, extraPoints, clearings, riverCuts,
-  snapToRivers } from "./heroes.js";
+  snapToRivers, roadCuts } from "./heroes.js";
 import { buildRivers, riverUniforms } from "./rivers.js";
 import { tarnTexture } from "./tarns.js";
 import { waterUniforms } from "./water-look.js";
@@ -138,7 +138,7 @@ const sampler = terrainSampler(atlas);
 const clouds = buildClouds();
 atlas.tarnTex = tarnTexture(atlas);   // mountain tarns, painted as water by the ground shader
 const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds), sampler);
-scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog), riverFalls(meta.places)), buildLakes(atlas), buildRoads(atlas));
+scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog), riverFalls(meta.places)), buildLakes(atlas), buildRoads(atlas, roadCuts(meta.places)));
 const seaRocks = buildSeaRocks(atlas);
 scene.add(seaRocks.group);
 // Where a miniature's falls land on the map's river: Rauros, whose foot is the piece's origin (FR II-10).

@@ -114,6 +114,15 @@ export function riverCuts(places, catalog) {
   return out;
 }
 
+// Roads stop this far (km) from these places: their own quays, courts and stairs take over. (Close in the map's roads
+// ride a little above the land, and ran across the Grey Havens' terraces.)
+const ROAD_END_KM = { "place/grey-havens": 4.9 };
+
+/** Circles (km) the map's roads stop short of. */
+export function roadCuts(places) {
+  return places.filter((pl) => ROAD_END_KM[pl.id]).map((pl) => ({ x: pl.x, z: pl.z, r: ROAD_END_KM[pl.id] }));
+}
+
 // Ground laid under a pad (default: the land as it is).
 const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "place/bree", "place/caras-galadhon",
   "place/beorns-hall", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",

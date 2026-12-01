@@ -573,7 +573,6 @@ def radial(b, cx, cz, R, nr, na, fn, paint_fn, skirt=-10.0, rings=None, warp=Non
             b.face([p, q, (q[0], skirt, q[2]), (p[0], skirt, p[2])], mat, mul(col, 0.7), away=(cx, 0, cz))
 
 
-FACE_FALLS = False  # Rivendell's falls on the atlas's valley walls (see rivendell())
 LIFT = 0.8          # built-in ground sits a little above y=0 so it never z-fights with the map terrain
 
 
@@ -1212,190 +1211,683 @@ def fall(b, top, bottom, width, out, col=(0.9, 0.95, 1.0), foam=(1.0, 1.0, 1.0))
     b.face([(x, bottom + 0.6, z) for x, z in circle(px, pz, width * 0.9, 10)], PAINT, foam, d=(0, 1, 0))
 
 
-CLIFF_BLOCKS = False
+# ============================================================ elven kit
+# The Eldar's houses, worked out from the texts' few words (fair halls with many windows, white towers, terraces,
+# gardens, the sound of falling water, white ships) in a style of our own: steep roofs whose eaves sweep out, tall
+# pointed windows, slender round towers with a balcony and a flared needle spire, open round pavilions under
+# leaf-shaped domes, arcades of pointed arches, garden terraces with curving walls, arched bridges, swan ships.
+# Faceted and flat-shaded like the map's other pieces; nothing copied from films, games or paintings.
+class Elf:
+    """One elven place's palette: walls, roofs, the gold of the finials, window glass in shadow."""
+
+    def __init__(self, wall_col=(0.88, 0.84, 0.75), roof_col=(0.11, 0.27, 0.22), trim_col=(1.0, 0.86, 0.56),
+                 glass_col=(0.13, 0.16, 0.21), terrace_col=(0.72, 0.69, 0.61), trim=GOLD):
+        # (roofs in paint, which takes its colour whole from the tint: slate's dark texture made them navy. Keep a
+        # roof's blue no higher than its green, or settlements.js takes flat faces of it for water.)
+        self.wall, self.roof, self.trim, self.glass = WHITE, PAINT, trim, PAINT
+        self.wall_col, self.roof_col, self.trim_col, self.glass_col = wall_col, roof_col, trim_col, glass_col
+        self.terrace_col = terrace_col
+
+
+def revolve(b, cx, cy, cz, prof, n, mat, col, phase=0.0, shade=0.1):
+    """A faceted solid of revolution about the vertical through (cx, cz): prof [(r, y)] from the bottom up, y above
+    cy; a radius of 0 closes it to a point. Faces point away from the solid (the profile has it on its left)."""
+    rings = []
+    for r, y in prof:
+        rings.append([(cx + r * math.cos(phase + math.tau * k / n), cy + y, cz + r * math.sin(phase + math.tau * k / n))
+                      for k in range(n)])
+    for i in range(len(prof) - 1):
+        (ra, ya), (rb, yb) = prof[i], prof[i + 1]
+        nr, ny = yb - ya, -(rb - ra)                                   # outward normal in the (r, y) plane
+        for k in range(n):
+            k2 = (k + 1) % n
+            a = phase + math.tau * (k + 0.5) / n
+            d = (math.cos(a) * nr, ny, math.sin(a) * nr)
+            c = mul(col, 1 - shade + shade * math.cos(a - 0.9))
+            if rb < 1e-6:
+                q = [rings[i][k], rings[i][k2], rings[i + 1][0]]
+            elif ra < 1e-6:
+                q = [rings[i][0], rings[i + 1][k2], rings[i + 1][k]]
+            else:
+                q = [rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k]]
+            b.face(q, mat, c, d=d)
+
+
+def arch_pts(s0, s1, ys, f=0.75, n=4):
+    """A pointed arch over s0..s1 springing at ys, as points from (s1, ys) over the apex to (s0, ys).
+    f: each arc's radius as a fraction of the span (0.5 round, 1 equilateral)."""
+    span = s1 - s0
+    R = max(f, 0.5) * span
+    mid = (s0 + s1) / 2
+    c = s1 - R
+    a1 = math.acos(min(1.0, (mid - c) / R))
+    right = [(c + R * math.cos(a1 * k / n), ys + R * math.sin(a1 * k / n)) for k in range(n + 1)]
+    return right + [(2 * mid - u, y) for u, y in reversed(right[:-1])]
+
+
+def win(b, at, s0, s1, y0, ys, K, d, f=0.8):
+    """A tall pointed window of dark glass on a wall; at(s, y) is the point on the wall's face."""
+    pts = [(s0, y0), (s1, y0)] + arch_pts(s0, s1, ys, f, 3)
+    b.face([at(s, y) for s, y in pts], K.glass, K.glass_col, d=d)
+
+
+def rose(b, at, cs, cy, r, K, d, n=8):
+    """A round window."""
+    b.face([at(cs + r * math.cos(math.tau * k / n), cy + r * math.sin(math.tau * k / n)) for k in range(n)],
+           K.glass, K.glass_col, d=d)
+
+
+def finial(b, x, y, z, h, K, r=0.45):
+    """A gold spike with a small knop."""
+    cone(b, x, z, r, y, y + h, 5, K.trim, K.trim_col)
+    revolve(b, x, y + h * 0.3, z, [(0, -r * 1.2), (r * 1.6, 0), (0, r * 1.2)], 5, K.trim, K.trim_col)
+
+
+def swept_gable(b, f, w, d, h, rise, K, over=1.5):
+    """A steep roof over a w x d block (ridge along local Z) whose eaves sweep out: a shallow lower pitch under a steep
+    upper one. Gables of wall, a round window high in each, gold finials on the ridge. Returns the ridge height."""
+    kn, ky = w * 0.3, h + rise * 0.36
+    eu, ey = w / 2 + over, h - over * 0.3
+    ry = h + rise
+    L = d / 2 + over
+    yw = ey + (ky - ey) * over / (eu - kn)               # where the lower pitch passes over the wall line
+    cen = f(0, h - 3, 0)
+    for s in (-1, 1):
+        b.face([f(s * eu, ey, -L), f(s * eu, ey, L), f(s * kn, ky, L), f(s * kn, ky, -L)], K.roof,
+               mul(K.roof_col, 0.9 if s < 0 else 1.0), away=cen)
+        b.face([f(s * kn, ky, -L), f(s * kn, ky, L), f(0, ry, L), f(0, ry, -L)], K.roof,
+               mul(K.roof_col, 0.82 if s < 0 else 0.95), away=cen)
+    for s in (-1, 1):
+        z = s * d / 2
+        b.face([f(-w / 2, h, z), f(w / 2, h, z), f(w / 2, yw, z), f(kn, ky, z), f(-kn, ky, z), f(-w / 2, yw, z)],
+               K.wall, K.wall_col, d=f.Z * s)
+        b.face([f(kn, ky, z), f(0, ry, z), f(-kn, ky, z)], K.wall, mul(K.wall_col, 0.97), d=f.Z * s)
+        rose(b, lambda u, y, z=z, s=s: f(u, y, z + s * 0.12), 0, ky + (ry - ky) * 0.3, min(w * 0.09, 2.6), K, f.Z * s)
+        p = f(0, ry, s * L)
+        finial(b, p.x, p.y - 0.3, p.z, 3.2 + w * 0.06, K)
+    beam(b, f(0, ry + 0.15, -L), f(0, ry + 0.15, L), 0.3, K.trim, K.trim_col)           # a gold ridge line
+    return ry
+
+
+def elf_hall(b, f, w, d, h, K, rise=None, base=-6.0, side_wins=True, gables=(True, True)):
+    """A tall hall (w across local X, d along local Z): corner pilasters, a row of long pointed windows down each
+    side, a great window in each gable end, the steep sweeping roof."""
+    rise = rise or w * 0.95
+    obox(b, f, -w / 2, w / 2, base, h, -d / 2, d / 2, K.wall, K.wall_col, top=False)
+    for su in (-1, 1):
+        for sz in (-1, 1):
+            obox(b, f, su * w / 2 - 0.8, su * w / 2 + 0.8, base, h + 0.4, sz * d / 2 - 0.8, sz * d / 2 + 0.8, K.wall,
+                 mul(K.wall_col, 1.03))
+    obox(b, f, -w / 2 - 0.4, w / 2 + 0.4, h - 1.0, h, -d / 2 - 0.4, d / 2 + 0.4, K.wall, mul(K.wall_col, 1.04),
+         top=False)                                                                     # a cornice
+    if side_wins:
+        n = max(2, int(d / 5.5))
+        ww = min(1.9, d / n * 0.42)
+        for su in (-1, 1):
+            for k in range(n):
+                zc = -d / 2 + (k + 0.5) * d / n
+                win(b, lambda s, y, su=su: f(su * (w / 2 + 0.1), y, s), zc - ww / 2, zc + ww / 2, h * 0.24, h * 0.66,
+                    K, f.X * su)
+    for sz, on in zip((-1, 1), gables):
+        if on:
+            gw = min(w * 0.24, 6.5)
+            win(b, lambda u, y, sz=sz: f(u, y, sz * (d / 2 + 0.1)), -gw / 2, gw / 2, h * 0.14, h * 0.7, K, f.Z * sz,
+                f=0.9)
+            for k in (-1, 1):
+                win(b, lambda u, y, sz=sz: f(u, y, sz * (d / 2 + 0.1)), k * w * 0.3 - 0.8, k * w * 0.3 + 0.8,
+                    h * 0.24, h * 0.62, K, f.Z * sz)
+    return swept_gable(b, f, w, d, h, rise, K)
+
+
+def elf_tower(b, x, z, y0, r, h, K, n=8, spire=None, balcony=True, base=-6.0):
+    """A slender round tower: a tapering shaft with slit windows, a balcony on a flared corbel high up, a lantern of
+    tall arched lights, then a needle spire whose foot sweeps out, and a gold finial. Returns the tip's height."""
+    r1 = r * 0.88
+    yt = y0 + h
+    frustum(b, circle(x, z, r * 1.05, n), circle(x, z, r, n), y0 + base, y0, K.wall, K.wall_col, top=False)
+    frustum(b, circle(x, z, r, n), circle(x, z, r1, n), y0, yt, K.wall, K.wall_col, top=False)
+
+    def rad(y):
+        return r + (r1 - r) * (y - y0) / h
+    ap = math.cos(math.pi / n)
+    for k in range(n):
+        if k % 2:
+            continue
+        a = math.tau * (k + 0.5) / n
+        o, t = Vector((math.cos(a), 0, math.sin(a))), Vector((-math.sin(a), 0, math.cos(a)))
+        for frac in (0.3, 0.55):
+            yy = y0 + h * frac
+
+            def at(s, y, o=o, t=t):
+                return Vector((x, y, z)) + o * (rad(y) * ap + 0.12) + t * s
+            win(b, at, -0.45, 0.45, yy, yy + h * 0.09, K, o)
+    if balcony:
+        yb = y0 + h * 0.74
+        rb = rad(yb)
+        revolve(b, x, yb, z, [(rb, -r * 0.7), (rb * 1.42, 0), (rb * 1.42, 0.8), (rb * 1.42 - 0.45, 1.9),
+                              (rb * 1.42 - 0.9, 1.9), (rb * 1.42 - 0.9, 0.8), (rb, 0.8)], n, K.wall, mul(K.wall_col, 1.02))
+    revolve(b, x, yt, z, [(r1, 0), (r1 * 1.16, 0.9), (r1 * 1.16, 1.6), (r1 * 0.86, 1.6)], n, K.wall, mul(K.wall_col, 1.03))
+    lh = r * 1.5
+    yl = yt + 1.6
+    cyl(b, x, z, r1 * 0.86, yl, yl + lh, n, K.wall, K.wall_col, top=False)
+    for k in range(n):
+        a = math.tau * (k + 0.5) / n
+        o, t = Vector((math.cos(a), 0, math.sin(a))), Vector((-math.sin(a), 0, math.cos(a)))
+        hw = r1 * 0.86 * math.sin(math.pi / n) * 0.55
+
+        def at(s, y, o=o, t=t):
+            return Vector((x, y, z)) + o * (r1 * 0.86 * ap + 0.1) + t * s
+        win(b, at, -hw, hw, yl + 0.5, yl + lh * 0.62, K, o, f=0.7)
+    sh = spire or r * 5.0
+    ys = yl + lh
+    rs = r1 * 1.12
+    revolve(b, x, ys, z, [(r1 * 0.86, 0), (rs, 0.2), (rs * 0.6, sh * 0.12), (rs * 0.34, sh * 0.36), (rs * 0.14, sh * 0.7),
+                          (0, sh)], n, K.roof, K.roof_col, shade=0.16)
+    finial(b, x, ys + sh - 0.6, z, r * 1.1 + 1.5, K, r=0.35)
+    return ys + sh
+
+
+def swept_hip(b, f, w, d, h, rise, K, over=1.6):
+    """A hipped roof over a w x d block whose four slopes sweep out at the eaves (two pitches each); a gold finial
+    at each end of the ridge, or at the apex."""
+    eu, ed, ey = w / 2 + over, d / 2 + over, h - over * 0.3
+    ku, kd, ky = w * 0.3, d / 2 - w * 0.2, h + rise * 0.36
+    rl, ry = max(d / 2 - w / 2, 0.0), h + rise
+    E = [f(-eu, ey, -ed), f(eu, ey, -ed), f(eu, ey, ed), f(-eu, ey, ed)]
+    Q = [f(-ku, ky, -kd), f(ku, ky, -kd), f(ku, ky, kd), f(-ku, ky, kd)]
+    r0, r1 = f(0, ry, -rl), f(0, ry, rl)
+    cen = f(0, h - 3, 0)
+    for i in range(4):
+        j = (i + 1) % 4
+        b.face([E[i], E[j], Q[j], Q[i]], K.roof, mul(K.roof_col, (0.92, 1.0, 0.96, 0.88)[i]), away=cen)
+    for q, k in (([Q[0], Q[1], r0], 0), ([Q[1], Q[2], r1, r0], 1), ([Q[2], Q[3], r1], 2), ([Q[3], Q[0], r0, r1], 3)):
+        b.face(q, K.roof, mul(K.roof_col, (0.84, 0.95, 0.9, 0.8)[k]), away=cen)
+    for p in ((r0, r1) if rl > 0 else (r0,)):
+        finial(b, p.x, p.y - 0.3, p.z, 2.6 + w * 0.06, K)
+    if rl > 0:
+        beam(b, r0 + Vector((0, 0.15, 0)), r1 + Vector((0, 0.15, 0)), 0.3, K.trim, K.trim_col)
+    return ry
+
+
+def elf_house(b, f, w, d, h, K, rise=None, turret=1, balcony=True, base=-6.0):
+    """A house of the Eldar: tall walls with two rows of long pointed windows, a sweeping hipped roof, a balcony on
+    its front (+Z), a slender turret with a needle spire at a front corner (turret: +1 right, -1 left, 0 none)."""
+    rise = rise or w * 0.85
+    obox(b, f, -w / 2, w / 2, base, h, -d / 2, d / 2, K.wall, K.wall_col, top=False)
+    obox(b, f, -w / 2 - 0.35, w / 2 + 0.35, h - 0.9, h, -d / 2 - 0.35, d / 2 + 0.35, K.wall, mul(K.wall_col, 1.04),
+         top=False)
+    rows = ((0.12, 0.42), (0.55, 0.84)) if h > 8.5 else ((0.2, 0.7),)
+    for y0f, y1f in rows:
+        for su in (-1, 1):
+            n = max(2, int(d / 5.0))
+            for k in range(n):
+                zc = -d / 2 + (k + 0.5) * d / n
+                win(b, lambda s, y, su=su: f(su * (w / 2 + 0.1), y, s), zc - 0.8, zc + 0.8, h * y0f, h * y1f, K, f.X * su)
+        for sz in (-1, 1):
+            n = max(2, int(w / 5.0))
+            for k in range(n):
+                uc = -w / 2 + (k + 0.5) * w / n
+                win(b, lambda u, y, sz=sz: f(u, y, sz * (d / 2 + 0.1)), uc - 0.8, uc + 0.8, h * y0f, h * y1f, K, f.Z * sz)
+    if balcony:
+        yb = h * 0.5
+        obox(b, f, -w * 0.28, w * 0.28, yb - 0.5, yb, d / 2, d / 2 + 2.2, K.wall, mul(K.wall_col, 1.02))
+        obox(b, f, -w * 0.28, w * 0.28, yb, yb + 1.1, d / 2 + 1.8, d / 2 + 2.2, K.wall, mul(K.wall_col, 1.05))
+    swept_hip(b, f, w, d, h, rise, K)
+    if turret:
+        r = max(1.8, min(w, d) * 0.16)
+        p = f(turret * (w / 2 + r * 0.4), 0, d / 2 + r * 0.4)
+        elf_tower(b, p.x, p.z, f.o.y, r, h * 1.45, K, n=6, spire=r * 4.2, balcony=False, base=base)
+
+
+def elf_rotunda(b, x, z, y0, r, h, K, n=10, base=-6.0):
+    """A round hall: a drum of tall pointed windows ringed by a colonnade under a sloping roof, then a high leaf-shaped
+    dome with a small lantern and a gold finial."""
+    frustum(b, circle(x, z, r, n), circle(x, z, r, n), y0 + base, y0 + h, K.wall, K.wall_col, top=False)
+    ap = math.cos(math.pi / n)
+    for k in range(n):
+        a = math.tau * (k + 0.5) / n
+        o, t = Vector((math.cos(a), 0, math.sin(a))), Vector((-math.sin(a), 0, math.cos(a)))
+        hw = r * math.sin(math.pi / n) * 0.42
+
+        def at(s, y, o=o, t=t):
+            return Vector((x, y, z)) + o * (r * ap + 0.12) + t * s
+        win(b, at, -hw, hw, y0 + h * 0.6, y0 + h * 0.86, K, o)
+    rc, hc = r + 3.4, h * 0.42
+    for k in range(n * 2):
+        a = math.tau * (k + 0.5) / (n * 2)
+        cyl(b, x + rc * math.cos(a), z + rc * math.sin(a), 0.5, y0, y0 + hc, 6, K.wall, K.wall_col, top=False)
+    revolve(b, x, y0 + hc, z, [(r, -0.01), (rc + 1.4, 0), (rc + 1.4, 0.9), (r, 3.2)], n * 2, K.roof, K.roof_col)
+    revolve(b, x, y0 + h, z, [(r, 0), (r * 1.08, 0.8), (r * 1.08, 1.5), (r * 1.0, 1.5)], n, K.wall, mul(K.wall_col, 1.04))
+    yd = y0 + h + 1.5
+    revolve(b, x, yd, z, [(r * 1.0, 0), (r * 0.97, r * 0.3), (r * 0.8, r * 0.68), (r * 0.5, r * 1.02), (r * 0.22, r * 1.3),
+                          (r * 0.1, r * 1.42)], n, K.roof, K.roof_col, shade=0.15)
+    yl = yd + r * 1.42
+    cyl(b, x, z, r * 0.1 + 0.6, yl, yl + r * 0.3, 6, K.wall, K.wall_col, top=False)
+    cone(b, x, z, r * 0.1 + 1.0, yl + r * 0.3, yl + r * 0.3 + r * 0.55, 6, K.roof, K.roof_col)
+    finial(b, x, yl + r * 0.85 - 0.4, z, 2.5 + r * 0.25, K, r=0.35)
+
+
+def elf_pavilion(b, x, z, y0, r, h, K, n=8, plinth=3.0):
+    """An open round pavilion: a stepped plinth, a ring of slender columns, a deep band, and a leaf-shaped dome
+    sweeping up to a point; a gold finial."""
+    revolve(b, x, y0 - plinth - 4, z, [(r * 1.3, 0), (r * 1.3, plinth + 3.4), (r * 1.14, plinth + 3.4),
+                                       (r * 1.14, plinth + 4.2), (0, plinth + 4.2)], n, K.wall, mul(K.wall_col, 0.96))
+    yb = y0 + 0.2
+    for k in range(n):
+        a = math.tau * (k + 0.5) / n
+        cyl(b, x + r * math.cos(a), z + r * math.sin(a), 0.42 + r * 0.02, yb, yb + h, 6, K.wall, K.wall_col, top=False)
+    yt = yb + h
+    revolve(b, x, yt, z, [(0, 0), (r * 1.08, 0), (r * 1.08, 1.4)], n, K.wall, mul(K.wall_col, 1.03))
+    revolve(b, x, yt + 1.4, z, [(r * 1.08, 0), (r * 1.3, 0.1), (r * 1.14, r * 0.38), (r * 0.82, r * 0.9),
+                                (r * 0.42, r * 1.38), (r * 0.15, r * 1.85), (0, r * 2.3)], n, K.roof, K.roof_col, shade=0.15)
+    finial(b, x, yt + 1.4 + r * 2.3 - 0.4, z, 2.2 + r * 0.3, K, r=0.3)
+
+
+def elf_arcade(b, f, u0, u1, bays, y0, hc, K, depth=2.2, base=-6.0, f_arch=0.72):
+    """An arcade of pointed arches on slender columns along local X (u0..u1), its depth across local Z: a gallery
+    before a hall, a covered walk, or a pier's arches standing in the water."""
+    span = (u1 - u0) / bays
+    cr = min(0.85, span * 0.1)
+    ys = y0 + hc
+    apex_y = max(y for _, y in arch_pts(0, span - 2 * cr, ys, f_arch, 4))
+    yt = apex_y + max(1.2, span * 0.12)
+    hd = depth / 2
+    for k in range(bays + 1):
+        u = u0 + k * span
+        poly = [(p.x, p.z) for p in (f(u + cr * math.cos(math.tau * j / 6), 0, cr * math.sin(math.tau * j / 6) * hd / cr * 0.98)
+                                     for j in range(6))]
+        prism(b, poly, y0 + base, ys, K.wall, mul(K.wall_col, 1.02), top=False)
+    for k in range(bays):
+        ua, ub = u0 + k * span, u0 + (k + 1) * span
+        ap = arch_pts(ua + cr, ub - cr, ys, f_arch, 4)                       # from the right springer to the left
+        half = len(ap) // 2
+        right = [(ub, ys)] + ap[:half + 1]                                    # right springer up to the apex
+        left = ap[half:] + [(ua, ys)]                                         # apex down to the left springer
+        for w, s in ((hd, 1), (-hd, -1)):
+            d = f.Z * s
+            for corner, chain in (((ub, yt), right + [((ua + ub) / 2, yt)]), ((ua, yt), [((ua + ub) / 2, yt)] + left)):
+                for (pa, pb) in zip(chain[:-1], chain[1:]):
+                    b.face([f(corner[0], corner[1], w), f(pa[0], pa[1], w), f(pb[0], pb[1], w)], K.wall, K.wall_col, d=d)
+        mid = f((ua + ub) / 2, ys, 0)
+        for pa, pb in zip(ap[:-1], ap[1:]):
+            b.face([f(pa[0], pa[1], hd), f(pb[0], pb[1], hd), f(pb[0], pb[1], -hd), f(pa[0], pa[1], -hd)], K.wall,
+                   mul(K.wall_col, 0.8), to=mid)
+    obox(b, f, u0 - cr - 0.6, u1 + cr + 0.6, yt, yt + 0.9, -hd - 0.5, hd + 0.5, K.wall, mul(K.wall_col, 1.05))
+    for s in (-1, 1):                                                          # the ends above the end columns
+        u = u0 - cr if s < 0 else u1 + cr
+        b.face([f(u, ys, -hd), f(u, ys, hd), f(u, yt, hd), f(u, yt, -hd)], K.wall, K.wall_col, d=f.X * s)
+    return yt + 0.9
+
+
+def elf_bridge(b, p0, p1, y0, y1, width, rise, K, thick=1.2, n=12, rail=0.0, col=None):
+    """A slender arched bridge from p0 to p1 (x, z): the deck rising `rise` at mid-span, deepening toward the
+    springers; optional low parapets."""
+    col = col or K.wall_col
+    dx, dz = p1[0] - p0[0], p1[1] - p0[1]
+    L = math.hypot(dx, dz)
+    nx, nz = -dz / L * width / 2, dx / L * width / 2
+    top, bot = [], []
+    for k in range(n + 1):
+        t = k / n
+        x, z = p0[0] + dx * t, p0[1] + dz * t
+        yd = y0 + (y1 - y0) * t + rise * math.sin(math.pi * t)
+        top.append((x, yd, z))
+        bot.append((x, yd - thick - (1 - math.sin(math.pi * t)) ** 2 * max(rise, 2.0) * 1.4, z))
+    side = Vector((nx, 0, nz)).normalized()
+    for k in range(n):
+        (xa, ya, za), (xb, yb, zb) = top[k], top[k + 1]
+        (_, ua, _), (_, ub, _) = bot[k], bot[k + 1]
+        b.face([(xa + nx, ya, za + nz), (xb + nx, yb, zb + nz), (xb - nx, yb, zb - nz), (xa - nx, ya, za - nz)],
+               K.wall, mul(col, 1.04), d=(0, 1, 0))
+        b.face([(xa + nx, ua, za + nz), (xb + nx, ub, zb + nz), (xb - nx, ub, zb - nz), (xa - nx, ua, za - nz)],
+               K.wall, mul(col, 0.7), d=(0, -1, 0))
+        for s in (-1, 1):
+            hy = rail if rail else 0.0
+            b.face([(xa + s * nx, ua, za + s * nz), (xb + s * nx, ub, zb + s * nz), (xb + s * nx, yb + hy, zb + s * nz),
+                    (xa + s * nx, ya + hy, za + s * nz)], K.wall, mul(col, 0.94), d=side * s)
+            if rail:
+                ix, iz = s * (nx - nx / abs(width / 2) * 0.45), s * (nz - nz / abs(width / 2) * 0.45)
+                b.face([(xa + ix, ya, za + iz), (xb + ix, yb, zb + iz), (xb + ix, yb + rail, zb + iz),
+                        (xa + ix, ya + rail, za + iz)], K.wall, mul(col, 0.9), d=side * -s)
+                b.face([(xa + s * nx, ya + rail, za + s * nz), (xb + s * nx, yb + rail, zb + s * nz),
+                        (xb + ix, yb + rail, zb + iz), (xa + ix, ya + rail, za + iz)], K.wall, mul(col, 1.05), d=(0, 1, 0))
+
+
+def elf_terrace(b, front, za, zb, xback, top, base, K, lawn, n=34, parapet=1.1, gaps=(), swap=False, niches=13.0,
+                below=0.0):
+    """A garden terrace along Z (za..zb) backing onto xback: its retaining wall follows front(z) (where front meets
+    xback the terrace ends), a white parapet along its edge but at the gaps [(z, half_width)], a lawn on top; tall
+    arched windows every `niches` metres along the wall (rooms in the terrace) where it stands well above `below`.
+    swap: built turned a quarter (x, z) -> (z, -x), the edge facing +Z (toward the sea in the havens)."""
+    def face(pts, mat, col, d):
+        if swap:
+            pts, d = [(p[2], p[1], -p[0]) for p in pts], (d[2], d[1], -d[0])
+        b.face(pts, mat, col, d=d)
+    run = niches / 2
+    zs = [za + (zb - za) * k / n for k in range(n + 1)]
+    for g, hw in gaps:                                         # sample the gaps' edges exactly
+        zs += [g - hw, g + hw]
+    zs = sorted(z for z in set(zs) if za <= z <= zb)
+    xs = [front(z) for z in zs]
+    for i in range(len(zs) - 1):
+        z0, z1, x0, x1 = zs[i], zs[i + 1], xs[i], xs[i + 1]
+        face([(x0, top, z0), (x1, top, z1), (xback, top, z1), (xback, top, z0)], PAINT, lawn, d=(0, 1, 0))
+        out = (-(z1 - z0), 0, (x1 - x0))
+        zm = (z0 + z1) / 2
+        gap = any(abs(zm - g) < hw for g, hw in gaps)
+        ytop = top if gap else top + parapet
+        face([(x0, base, z0), (x1, base, z1), (x1, ytop, z1), (x0, ytop, z0)], K.wall, K.terrace_col, d=out)
+        seg = math.hypot(x1 - x0, z1 - z0)
+        run += seg
+        if niches and not gap and run >= niches and seg > 2.6 and top - below > 7.5:
+            run = 0.0
+            tx, tz = (x1 - x0) / seg, (z1 - z0) / seg
+            ox, oz = -tz * 0.12, tx * 0.12                               # (out of the wall: its normal is (-dz, dx))
+            mx, mz = (x0 + x1) / 2 + ox, (z0 + z1) / 2 + oz
+            yb, ys = max(below + 1.2, top - 7.2), top - 3.4
+            pts = [(-0.85, yb), (0.85, yb)] + arch_pts(-0.85, 0.85, ys, 0.8, 3)
+            face([(mx + tx * s, y, mz + tz * s) for s, y in pts], K.glass, K.glass_col, d=out)
+        if not gap and parapet:
+            L = math.hypot(x1 - x0, z1 - z0) or 1
+            ix, iz = (z1 - z0) / L * 0.7, -(x1 - x0) / L * 0.7          # inward, toward the terrace
+            face([(x0, ytop, z0), (x1, ytop, z1), (x1 + ix, ytop, z1 + iz), (x0 + ix, ytop, z0 + iz)], K.wall,
+                   mul(K.terrace_col, 1.1), d=(0, 1, 0))
+            face([(x0 + ix, top, z0 + iz), (x1 + ix, top, z1 + iz), (x1 + ix, ytop, z1 + iz), (x0 + ix, ytop, z0 + iz)],
+                   K.wall, mul(K.terrace_col, 0.92), d=(-out[0], 0, -out[2]))
+
+
+def rounded_front(xf, za, zb, xback, p=3.0, lobes=()):
+    """A terrace edge: xf(z) bent back to xback at both ends (a superellipse), with round bastions [(z, R)] standing
+    out from it."""
+    zc, hz = (za + zb) / 2, (zb - za) / 2
+
+    def front(z):
+        u = min(1.0, abs(z - zc) / hz)
+        env = (1 - u ** p) ** (1 / p)
+        x = xf(z)
+        for lz, R in lobes:
+            if abs(z - lz) < R:
+                x -= math.sqrt(R * R - (z - lz) ** 2)
+        return xback - (xback - x) * env
+    return front
+
+
+def elf_stair(b, x0, z, y_top, y_bot, width, K, step=1.25, run=1.9, dirx=-1):
+    """A straight flight from (x0, y_top) down toward dirx to y_bot, `width` across Z."""
+    k = 0
+    y = y_top
+    while y > y_bot + 0.2:
+        y -= step
+        xa = x0 + dirx * k * run
+        xb = xa + dirx * run
+        obox(b, Frame(0, 0, 0, 0), min(xa, xb), max(xa, xb), y_bot - 4, max(y, y_bot) + 0.05, z - width / 2, z + width / 2,
+             K.wall, mul(K.terrace_col, 1.06 if k % 2 else 1.0))
+        k += 1
+    return x0 + dirx * k * run
+
+
+def swan_ship(b, x, y, z, yaw, L, K, sail=True, hull_col=(0.96, 0.96, 0.95), sail_col=(0.98, 0.98, 0.96)):
+    """A white ship of the Eldar: a long low hull whose sheer sweeps up into a swan's neck and head at the prow and a
+    tail at the stern, one mast with a full, curved sail (or none, furled)."""
+    f = Frame(x, y, z, yaw)
+    Bm = L * 0.11
+    st = [(-0.5, 0.0, 5.2), (-0.42, 0.45, 3.4), (-0.25, 0.85, 2.5), (0.0, 1.0, 2.2), (0.25, 0.88, 2.5),
+          (0.4, 0.55, 3.6), (0.5, 0.0, 5.6)]                                   # (along, half-beam, sheer above water)
+    rows = []
+    for a, hb, sheer in st:
+        w = a * L
+        rows.append([f(-Bm * hb, sheer, w), f(-Bm * hb * 0.8, -0.2, w), f(0, -1.4 * max(hb, 0.15), w),
+                     f(Bm * hb * 0.8, -0.2, w), f(Bm * hb, sheer, w)])
+    cen = f(0, 0.5, 0)
+    for i in range(len(rows) - 1):
+        for j in range(4):
+            q = [rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]]
+            b.face(q, PAINT, mul(hull_col, 0.9 + 0.08 * (j in (0, 3))), away=cen)
+        b.face([rows[i][0], rows[i + 1][0], rows[i + 1][4], rows[i][4]], PAINT, (0.62, 0.5, 0.36), d=(0, 1, 0))  # deck
+        for j in (0, 4):                                                    # a gold strake along the sheer
+            beam(b, rows[i][j] + Vector((0, 0.1, 0)), rows[i + 1][j] + Vector((0, 0.1, 0)), 0.3, K.trim, K.trim_col)
+    # the swan's neck: rising from the stem, bowing forward then back, the head and a gold beak looking ahead
+    s = L / 50
+    neck = [(0.5 * L - 0.5, 5.0 / s), (0.5 * L + 1.6 * s, 7.5), (0.5 * L + 2.4 * s, 10.5), (0.5 * L + 1.2 * s, 13.4),
+            (0.5 * L - 0.8 * s, 14.8)]
+    for (w0, y0), (w1, y1) in zip(neck[:-1], neck[1:]):
+        bole(b, f(0, y0 * s, w0), f(0, y1 * s, w1), 1.3 * s + 0.3, 0.9 * s + 0.25, PAINT, hull_col, n=6)
+    hw, hy = neck[-1]
+    ico(b, tuple(f(0, hy * s + 0.3, hw + 0.4)), 1.1 * s + 0.4, PAINT, hull_col, squash=(0.8, 0.8, 1.2), jitter=0.02)
+    bole(b, f(0, hy * s + 0.2, hw + 1.2 * s + 0.6), f(0, hy * s - 0.2, hw + 2.8 * s + 1.0), 0.35 * s + 0.15, 0.05, K.trim,
+         K.trim_col, n=4)
+    bole(b, f(0, 5.0, -0.5 * L + 0.5), f(0, 9.0 * s + 2.4, -0.5 * L - 3.0 * s), 0.9 * s + 0.3, 0.1, PAINT, hull_col, n=5)
+    mh = L * 0.62
+    cyl(b, *tuple(f(0, 0, 0.04 * L))[::2], 0.35 + L * 0.006, y + 1.0, y + mh, 6, PAINT, (0.82, 0.78, 0.7), top=False)
+    finial(b, *tuple(f(0, mh, 0.04 * L)), 2.0 + L * 0.02, K, r=0.25)
+    if sail:
+        sw, y_lo, y_hi = L * 0.42, L * 0.16, mh * 0.94
+        grid = []
+        for i in range(4):
+            v = i / 3
+            yy = y_lo + (y_hi - y_lo) * v
+            ww = sw * (1.0 - 0.18 * v)
+            grid.append([f(ww * (u - 0.5), yy, 0.04 * L + 1.0 + L * 0.06 * math.sin(math.pi * u) * math.sin(math.pi * (0.15 + 0.7 * v)))
+                         for u in (0.0, 0.25, 0.5, 0.75, 1.0)])
+        for i in range(3):
+            for j in range(4):
+                q = [grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]]
+                b.face(q, PAINT, mul(sail_col, 0.94 + 0.06 * math.sin(j)), d=tuple(f.Z))
+                b.face(q[::-1], PAINT, mul(sail_col, 0.82), d=tuple(-f.Z))
+        beam(b, f(-sw / 2, y_hi, 0.04 * L + 0.8), f(sw / 2, y_hi, 0.04 * L + 0.8), 0.25, PAINT, (0.82, 0.78, 0.7))
+
+
+def elf_tree(b, x, y, z, rng, autumn=0.0, scale=1.0, kind=None):
+    """A garden tree for an elven place: tall slender beeches and limes, round oaks, the odd pine; some turning gold."""
+    k = kind or rng.choice(["tall", "tall", "round", "round", "cone"])
+    if k == "cone":
+        tree(b, x, y, z, rng.uniform(18, 26) * scale, rng.uniform(5, 7) * scale, rng.choice(CONIFER), kind="cone")
+        return
+    col = rng.choice(AUTUMN) if rng.random() < autumn else rng.choice(GREENS)
+    if k == "tall":
+        tree(b, x, y, z, rng.uniform(16, 24) * scale, rng.uniform(4.2, 5.8) * scale, col, kind="tall")
+    else:
+        tree(b, x, y, z, rng.uniform(13, 18) * scale, rng.uniform(5.5, 7.5) * scale, col, kind="round")
+
+
+AUTUMN = [(0.75, 0.3, 0.03), (0.6, 0.17, 0.02), (0.8, 0.45, 0.04), (0.5, 0.12, 0.02), (0.7, 0.38, 0.05)]   # (linear)
+
+
+def surface_fall(b, ground, z, x_top, dirx, width, bottom=None, lip=18.0, step=2.5):
+    """A waterfall down a valley wall at fixed z, laid on the map's own surface (ground: the surveyed land): from the
+    brink at x_top it runs toward dirx (+1/-1, into the valley) a little proud of the slope, widening as it falls,
+    until it lands (at `bottom`, or where the slope levels out); a short stream above the brink and foam below.
+    Returns the landing point (x, y)."""
+    pts = []
+    x = x_top
+    prev = None
+    while abs(x - x_top) < 200:
+        y = ground(x, z)
+        if bottom is not None and y <= bottom:
+            pts.append((x + dirx * 1.0, bottom + 0.4))
+            break
+        if prev is not None and prev - y < 0.35 * step and len(pts) > 3:
+            break
+        pts.append((x + dirx * 1.4, y + 1.1))
+        prev = y
+        x += dirx * step
+    n = len(pts) - 1
+    for k in range(n):
+        (xa, ya), (xb, yb) = pts[k], pts[k + 1]
+        wa, wb = width * (0.65 + 0.5 * k / n), width * (0.65 + 0.5 * (k + 1) / n)
+        b.face([(xa, ya, z - wa / 2), (xa, ya, z + wa / 2), (xb, yb, z + wb / 2), (xb, yb, z - wb / 2)], PAINT,
+               (0.9, 0.95, 1.0), d=(dirx, 0.4, 0))
+    ribbon(b, [(x_top - dirx * lip, z), (x_top + dirx * 1.0, z)], width * 0.55, lambda xx, zz: ground(xx, zz) + 0.3, PAINT,
+           (0.36, 0.58, 0.74), lift=0.3, step=3.0)
+    fx, fy = pts[-1][0] + dirx * 4, pts[-1][1]
+    ico(b, (fx, fy, z), width * 0.85, PAINT, (0.95, 0.98, 1.0), squash=(1.3, 0.3, 1.2))
+    return fx, fy
 
 
 def rivendell():
-    """FR II-1, Hobbit ch. 3: Elrond's house, the Last Homely House, in a deep hidden valley
-    above the Bruinen: halls and porches on terraces stepping down to the river, a high garden
-    above the steep bank, the east porch, the sound of falling water from the valley walls,
-    pines on the heights and a narrow stone bridge without a parapet over the river."""
+    """FR II-1 'Many Meetings', II-3, Hobbit ch. 3 'A Short Rest': the Last Homely House in the deep hidden valley
+    of the Bruinen. Original design in the elven kit above: the house on garden terraces stepping up the valley's
+    southern side to the foot of its wall; a tall hall whose gable looks over the valley, wings, a round hall, galleries
+    between them, the porch on the east side, a tall white tower; a stream falling from the valley wall into a pool and
+    down the terraces under little bridges; falls down the far wall; pines on the heights, trees in the gardens (some
+    turning gold: Frodo woke there in late October); the narrow stone bridge without a parapet. Laid on the atlas's own
+    valley (tools/blender/sites/rivendell.json)."""
     b = B(704)
     rng = b.rng
+    K = Elf()
+    ground, _sea = site("rivendell")
 
-    def xr(z):                                                          # the river's course
+    def xr(z):                                                         # the stream's course (landforms.js follows it)
         return -40 + 10 * math.sin(z / 90)
 
-    TER = [(-12, 40, 12), (40, 100, 26), (100, 178, 42)]                 # (x0, x1, top) of the house terraces
+    XB = 222.0                                                         # the terraces run back into the south wall
+    S_Z = 66.0                                                         # the stream down the terraces
+    AX = -6.0                                                          # the axis: the great stair and the great hall
+    T1 = rounded_front(lambda z: 12 + 4 * math.sin(z / 23), -136, 124, XB, lobes=((-104, 15), (96, 13)))
+    T2 = rounded_front(lambda z: 74 + 3 * math.sin(z / 19), -116, 108, XB, lobes=((-90, 13), (22, 14)))
+    T3 = rounded_front(lambda z: 130 + 2 * math.sin(z / 17), -100, 96, XB, lobes=((-74, 11),))
+    lawn = (0.42, 0.6, 0.3)
+    water = (0.36, 0.58, 0.74)
+    gaps = ((AX, 6.0), (S_Z, 4.0))
+    elf_terrace(b, T1, -136, 124, XB, 9.0, -6.0, K, lawn, gaps=gaps, below=0.0)
+    elf_terrace(b, T2, -116, 108, XB, 21.0, 3.0, K, lawn, gaps=gaps, below=9.0)
+    elf_terrace(b, T3, -100, 96, XB, 34.0, 15.0, K, lawn, gaps=gaps, below=21.0)
 
-    N0, N1, S0, S1 = 78.0, 128.0, 225.0, 272.0      # the walls' feet and edges, metres from the stream (north, south)
+    def terrace_at(x, z):
+        """The terrace top under (x, z), or None on the valley floor."""
+        for T, top, za, zz in ((T3, 34.0, -100, 96), (T2, 21.0, -116, 108), (T1, 9.0, -136, 124)):
+            if za < z < zz and x > T(z) and x < XB:
+                return top
+        return None
 
-    def walls(x, z):
-        """The valley walls' rock faces only: from the foot up to the edge, then falling away under the atlas's own
-        moors (landforms.js imladris sets the land 0.12 km behind these faces, at the same heights)."""
-        e = x - xr(z)
-        taper = smooth(-318, -200, z) * smooth(318, 190, z)                 # the walls sink toward both ends
-        north = 150 * smooth(N0, N1, -e) * (1 - smooth(N1 + 4, N1 + 16, -e))
-        south = 118 * smooth(S0, S1, e) * (1 - smooth(S1 + 4, S1 + 16, e))
-        return (north + south) * taper * 0.0                               # (the land draws them: see the falls)
+    def floor(x, z):
+        t = terrace_at(x, z)
+        return t if t is not None else ground(x, z)
+    # the great stair up the axis, flight by flight
+    for xf, yt, yb in ((T3(AX), 34.0, 21.0), (T2(AX), 21.0, 9.0), (T1(AX), 9.0, ground(T1(AX), AX))):
+        elf_stair(b, xf, AX, yt, yb, 10.0, K)
+    # The stream: down the south wall into a pool on the upper terrace, along each terrace in a stone rill, over its
+    # edge, and across the valley floor to the Bruinen.
+    xt = next(x for x in range(300, 120, -2) if ground(x, S_Z) < 112)
+    lx, _ly = surface_fall(b, ground, S_Z, xt, -1, 8.0, bottom=34.6)
+    px = min(lx - 4, 204.0)
+    revolve(b, px, 30.0, S_Z, [(11, 0), (11, 5.2), (9.6, 5.2), (9.6, 4.6), (0, 4.6)], 12, K.wall, K.terrace_col)
+    revolve(b, px, 34.7, S_Z, [(9.6, 0), (0, 0)], 12, PAINT, water)
+    for xa, xb, y, ylow in ((px - 9.6, T3(S_Z), 34.0, 21.0), (T3(S_Z), T2(S_Z), 21.0, 9.0),
+                            (T2(S_Z), T1(S_Z), 9.0, ground(T1(S_Z) - 4, S_Z))):
+        for s in (-1, 1):
+            obox(b, Frame(0, 0, 0, 0), xb, xa, y - 1, y + 0.9, S_Z + s * 2.6, S_Z + s * 3.3, K.wall, K.terrace_col)
+        b.face([(xb, y + 0.5, S_Z - 2.6), (xb, y + 0.5, S_Z + 2.6), (xa, y + 0.5, S_Z + 2.6), (xa, y + 0.5, S_Z - 2.6)],
+               PAINT, water, d=(0, 1, 0))
+        fall(b, (xb + 0.5, y + 0.5, S_Z), ylow + 0.4, 4.2, (-1, 0))
+        xm = (xa + xb) / 2
+        elf_bridge(b, (xm, S_Z - 5.5), (xm, S_Z + 5.5), y + 0.4, y + 0.4, 3.0, 1.6, K, thick=0.6, n=6, rail=0.9)
+    xs = T1(S_Z) - 6
+    ribbon(b, [(xs, S_Z), (xs - 14, S_Z - 3), (xs - 30, S_Z + 2), (xr(S_Z) + 6, S_Z - 2)], 4.0,
+           lambda x, z: ground(x, z), PAINT, water, lift=0.5, step=3.0)
+    # Falls down the far (north) wall, where the house can hear them, and their streams across the floor.
+    for z, w in ((-150, 9.0), (-30, 6.0), (150, 8.0)):
+        xt = next(x for x in range(-300, 0, 2) if ground(x, z) < ground(-300, z) - 4)
+        fx, _fy = surface_fall(b, ground, z, xt, 1, w)
+        ribbon(b, [(fx, z), (fx + 18, z + 5), (xr(z) - 7, z + 3)], 3.0, lambda x, zz: ground(x, zz), PAINT, water,
+               lift=0.5, step=3.0)
 
-    def raw(x, z):
-        y = 3 + 0.05 * abs(x - xr(z)) - 5 * math.exp(-((x - xr(z)) / 11) ** 2)
-        y += walls(x, z)
-        # (the valley runs on beyond the piece both ways: the atlas's landform, imladris, carries it along the Bruinen)
-        for x0, x1, top in TER:
-            if x0 <= x < x1 and -112 < z < 112:
-                y = max(y, top - 2)
-        return y + 5 * fbm(x, z, 70, 3, 2.0) * smooth(-80, -140, x) + 5 * fbm(x, z, 70, 3, 5.0) * smooth(170, 220, x)
-    ground = faded(raw, -320, 320, -320, 320, 125)
-
-    def paint(x, z, y, nrm):
-        if abs(x - xr(z)) < 8 and y < 8:
-            return PAINT, (0.34, 0.56, 0.7)
-        if nrm.y < 0.66:                                                # the walls' faces, in the land's own dark rock
-            return PAINT, mul((0.47, 0.45, 0.41), 0.72 + 0.28 * nrm.y + 0.08 * fbm(x, z, 12))
-        v = 0.86 + 0.18 * fbm(x, z, 40)
-        hi = smooth(60, 150, y)
-        return PAINT, mul((0.38 - 0.08 * hi, 0.55 - 0.08 * hi, 0.27), v)
-    field(b, -320, 320, -320, 320, 38, 38, ground, paint, jitter=0.3)
-
-    # Carved valley walls: layered rock blocks with set-back ledges, west, east and at the head.
-    def cliff(face_pts, back, layers=(0.5,), col=(0.86, 0.85, 0.82)):
-        """face_pts [(x, z)] along the cliff foot; back (dx, dz) into the rock."""
-        for (ax, az), (ex, ez) in zip(face_pts[:-1], face_pts[1:]):
-            mx, mz = (ax + ex) / 2, (az + ez) / 2
-            L = math.hypot(ex - ax, ez - az) + 6
-            yaw = math.atan2(ex - ax, ez - az)
-            f = Frame(mx, 0, mz, yaw)
-            sgn = 1 if (back[0] * math.cos(yaw) - back[1] * math.sin(yaw)) > 0 else -1
-            top = min(ground(px + back[0] * 0.75, pz + back[1] * 0.75) for px, pz in ((ax, az), (mx, mz), (ex, ez))) + 1.5
-            base = ground(mx - back[0] * 0.2, mz - back[1] * 0.2) - 6
-            if top - base < 30:
-                continue
-            cuts = [base] + [base + (top - base) * (c + rng.uniform(-0.06, 0.06)) for c in layers] + [top]
-            for k in range(len(cuts) - 1):
-                set_back = 8 * k + rng.uniform(0, 5)
-                u0, u1 = sorted((sgn * set_back, sgn * (set_back + math.hypot(*back))))
-                shade = (1.0 if k % 2 else 0.84) * rng.uniform(0.94, 1.04)
-                obox(b, f, u0, u1, cuts[k], cuts[k + 1], -L / 2, L / 2, ROCKP, mul(col, shade), top=False)
-                b.face([f(u0, cuts[k + 1], -L / 2), f(u1, cuts[k + 1], -L / 2), f(u1, cuts[k + 1], L / 2),
-                        f(u0, cuts[k + 1], L / 2)], PAINT, mul((0.36, 0.5, 0.26), rng.uniform(0.9, 1.08)), d=(0, 1, 0))
-    def xw(z):
-        return -118 + 7 * math.sin(z / 37) + 4 * math.sin(z / 13)
-
-    def xe(z):
-        return 186 + 6 * math.sin(z / 29) + 4 * math.sin(z / 11)
-    # (The layered rock blocks read as pale boxes on the map: the heightfield's own steep rock
-    # faces make the valley walls. Kept for the region scale: CLIFF_BLOCKS = True.)
-    if CLIFF_BLOCKS:
-        zs = list(range(-244, 250, 34))
-        cliff([(xw(z), z) for z in zs], (-56, 0), layers=(0.42, 0.74))
-        cliff([(xe(z), z) for z in zs], (56, 0), layers=(0.5,))
-        cliff([(x, -250 + 6 * math.sin(x / 23)) for x in range(-118, 190, 34)], (0, -56), layers=(0.4, 0.72))
-
-    # The falls: down the walls' faces into the river (the north wall's, and behind the house).
-    def face_fall(z, north, w):
-        # on the land's own walls, which stand 0.12 km (6.7 m here) behind these lines, at the same heights
-        e0, e1, top = (N0 + 6.7, N1 + 6.7, 150.0) if north else (S0 + 6.7, S1 + 6.7, 118.0)
-        sgn = -1 if north else 1
-        taper = smooth(-318, -200, z) * smooth(318, 190, z)
-        pts = []
-        for k in range(9):
-            t = k / 8
-            e = e1 + 2 - (e1 - e0 + 4) * t
-            x = xr(z) + sgn * e
-            pts.append((x, top * smooth(e0, e1, e) + 6.0))
-        for (xa, ya), (xb, yb) in zip(pts[:-1], pts[1:]):
-            wa, wb = w * (1 + 0.3 * (xa - pts[0][0]) / (pts[-1][0] - pts[0][0])), w
-            b.face([(xa, ya, z - wa / 2), (xa, ya, z + wa / 2), (xb, yb, z + wb / 2), (xb, yb, z - wb / 2)],
-                   PAINT, (0.9, 0.95, 1.0), d=(-sgn, 0.6, 0))
-        ico(b, (pts[-1][0] - sgn * 6, 3.5, z), w * 0.7, PAINT, (0.95, 0.98, 1.0), squash=(1.3, 0.35, 1.3))   # foam
-    # (The falls down the valley walls hung in the air once the atlas's carved terrain no longer put
-    # sheer walls at these lines: the house's own terrace falls remain. FACE_FALLS = True restores them.)
-    if FACE_FALLS:
-        for (z, north, w) in ((-120, True, 12), (126, True, 10), (-40, False, 10), (78, False, 8)):
-            face_fall(z, north, w)
-    river = [(xr(z), z) for z in range(-246, 321, 12)]
-    ribbon(b, river, 16, ground, PAINT, (0.36, 0.58, 0.74), lift=0.5)
-    # A stream down through the terraces, falling over each terrace wall.
-    for (x0, x1, top), (zst) in zip(TER, (-40, -40, -40)):
-        ribbon(b, [(x1, zst), (x0, zst)], 4, lambda x, z, t=top: t - LIFT, PAINT, (0.42, 0.64, 0.8), lift=0.45)
-    for x0, x1, top in TER[1:]:
-        lower = [t for a, c, t in TER if c == x0][0]
-        fall(b, (x0, top, -40), lower, 4, (-1, 0))
-
-    # The terraces: garden tops and white retaining walls, stairs between them.
-    w = (0.97, 0.96, 0.91)
-    for (x0, x1, top), zr in zip(TER, (112, 98, 88)):
-        b.face([(x0, top, -zr), (x1, top, -zr), (x1, top, zr), (x0, top, zr)], PAINT, (0.44, 0.6, 0.3), d=(0, 1, 0))
-        obox(b, Frame(0, 0, 0, 0), x0 - 2.5, x0 + 0.5, ground(x0 - 6, 0) - 8, top + 1.4, -zr, zr, WHITE, mul(w, 0.94))
-        for sz in (-1, 1):
-            obox(b, Frame(0, 0, 0, 0), x0, x1, ground(x0, sz * (zr + 8)) - 8, top + 0.6, sz * zr - 1.2, sz * zr + 1.2,
-                 WHITE, mul(w, 0.9))
-        lower = ground(x0 - 8, -58)
-        for k in range(int((top - lower) / 1.6)):
-            obox(b, Frame(x0 - 3 - k * 1.8, 0, -58, 0), -0.9, 0.9, lower - 2, top - k * 1.6, -3.5, 3.5, WHITE, w)
-    # Elrond's house: the Hall of Fire and its wings on the upper terrace, a long range with a
-    # river-facing colonnade below, the east porch, a belvedere, garden courts.
-    roof = (0.56, 0.62, 0.7)
-    y3, y2 = TER[2][2], TER[1][2]
-    for x, z, wd, dp, h, yb in ((136, -4, 34, 62, 18, y3), (130, -66, 30, 26, 14, y3), (130, 58, 30, 30, 14, y3),
-                                (164, -34, 14, 22, 11, y3), (164, 28, 14, 24, 11, y3), (72, 0, 22, 96, 13, y2),
-                                (78, -80, 22, 22, 11, y2), (76, 76, 20, 26, 11, y2)):
-        f = Frame(x, yb, z, 0)
-        house2(b, f, wd, dp, h, 28, WHITE, SLATE, mul(w, rng.uniform(0.95, 1.0)), mul(roof, rng.uniform(0.94, 1.06)),
-               hipped=True, over=1.6)
-        for u in (-wd / 2 - 0.25, wd / 2 + 0.25):                                   # long windows in rows
-            for k in range(max(2, int(dp / 9))):
-                zz = -dp / 2 + (k + 0.5) * dp / max(2, int(dp / 9))
-                obox(b, f, u - 0.3, u + 0.3, h * 0.35, h * 0.8, zz - 1.6, zz + 1.6, PAINT, (0.24, 0.27, 0.32), top=False)
-    for k in range(12):                                                             # colonnade toward the river
-        z = -44 + k * 8
-        obox(b, Frame(56, y2, z, 0), -0.8, 0.8, 0, 9, -0.8, 0.8, WHITE, w)
-    b.face([(54.5, y2 + 9, -46), (54.5, y2 + 9, 46), (60, y2 + 11.5, 46), (60, y2 + 11.5, -46)], SLATE, roof,
-           d=(-0.3, 1, 0))
-    for k in range(5):                                                              # the east porch
-        obox(b, Frame(152, y3, -16 + k * 8, 0), -0.8, 0.8, 0, 8, -0.8, 0.8, WHITE, w)
-    tower(b, 102, -52, 5.5, y3 - 3, 34, WHITE, SLATE, w, roof, n=8, roof_h=16)
-    for (x0, x1, top), zr in zip(TER, (112, 98, 88)):                             # garden avenues and walks
-        b.face([(x0 + 3, top + 0.25, -zr + 4), (x0 + 6, top + 0.25, -zr + 4), (x0 + 6, top + 0.25, zr - 4),
-                (x0 + 3, top + 0.25, zr - 4)], PAINT, (0.86, 0.84, 0.76), d=(0, 1, 0))
-        for k in range(7 if x0 > 0 else 0):
-            z = -zr + 14 + k * (2 * zr - 28) / 6
-            if abs(z + 58) > 10 and abs(z + 40) > 8 and abs(z + 52) > 9:
-                tree(b, x0 + 10, top, z, rng.uniform(9, 12), rng.uniform(3.4, 4.4), rng.choice(GREENS), kind="tall")
-    # The narrow stone bridge without a parapet: a single arch over the river.
+    # The upper terrace: the great hall, its gable and a gallery looking down the stair over the valley; wings and a
+    # round hall either side, a gallery between them; the east porch on the upstream (eastern) end; the tall tower.
+    W = -math.pi / 2                                                    # local +Z toward the river (-X)
+    elf_hall(b, Frame(172, 34, AX, W), 28, 54, 17, K, rise=26)
+    elf_arcade(b, Frame(140.5, 0, AX, W), -17, 17, 5, 34, 8.5, K, depth=2.4)
+    elf_hall(b, Frame(180, 34, -60, 0), 18, 36, 13, K, rise=17)
+    elf_arcade(b, Frame(172, 0, -31, 0), -22, 18, 5, 34, 7.0, K, depth=2.4)
+    elf_house(b, Frame(184, 34, 40, W), 16, 28, 12, K, turret=-1, rise=13)
+    elf_rotunda(b, 150, 40, 34, 8.0, 12, K)
+    elf_arcade(b, Frame(178, 0, -88, math.pi), -32, 16, 6, 34, 7.5, K, depth=2.4)          # the porch, facing east
+    elf_tower(b, 162, -66, 34, 5.4, 50, K, spire=27)
+    elf_tower(b, 150, 16, 34, 3.4, 30, K, spire=17)
+    elf_tower(b, 204, 22, 34, 3.0, 24, K, spire=15, balcony=False)
+    elf_pavilion(b, T3(-74) + 9, -74, 34, 6.5, 8, K)                        # a belvedere on the east bastion
+    # The middle terrace: a long range with a gallery toward the river, a house, pavilions on the bastions.
+    elf_hall(b, Frame(104, 21, -42, 0), 16, 50, 12, K, rise=15)
+    elf_arcade(b, Frame(89, 0, -42, W), -24, 24, 7, 21, 7.0, K, depth=2.2)
+    elf_house(b, Frame(110, 21, 36, W), 14, 24, 11, K, turret=1)
+    elf_tower(b, 92, 58, 21, 2.8, 22, K, spire=13, balcony=False)
+    elf_pavilion(b, T2(-90) + 8, -90, 21, 5.5, 7, K)
+    elf_pavilion(b, T2(22) + 9, 22, 21, 6.0, 7.5, K)
+    # The lower terrace: gardens, two houses, pavilions on its bastions.
+    elf_house(b, Frame(44, 9, -56, W), 12, 18, 9, K, turret=1)
+    elf_house(b, Frame(46, 9, 34, W), 11, 16, 8, K, turret=-1, balcony=False)
+    elf_pavilion(b, T1(-104) + 9, -104, 9, 5.0, 6.5, K)
+    elf_pavilion(b, T1(96) + 8, 96, 9, 4.5, 6, K)
+    # The narrow stone bridge without a parapet over the Bruinen, and the paths to it and up to the stair.
     zb = 40
-    xa, xb = xr(zb) - 26, -14
-    ya, yb2 = ground(xa, zb) + 0.5, TER[0][2]
-    pts = []
-    for k in range(9):
-        t = k / 8
-        x = xa + (xb - xa) * t
-        pts.append((x, ya + (yb2 - ya) * t + 8 * math.sin(math.pi * t), zb))
-    for p0, p1 in zip(pts[:-1], pts[1:]):
-        beam(b, p0, p1, 2.2, WHITE, (0.9, 0.89, 0.85))
-    ribbon(b, [(xa, zb)] + [(xa - 30 - 4 * k, zb + 26 * k + 8 * math.sin(k)) for k in range(1, 11)], 5, ground, PAINT,
-           (0.66, 0.6, 0.48), lift=0.4)
-    # Trees: pines on the heights, beeches and oaks in the valley and the gardens.
+    xa, xb = xr(zb) - 22, xr(zb) + 20
+    elf_bridge(b, (xa, zb), (xb, zb), ground(xa, zb) + 0.6, ground(xb, zb) + 0.6, 3.4, 5.5, K, thick=1.0, n=12,
+               col=K.terrace_col)
+    path = (0.66, 0.6, 0.48)
+    ribbon(b, [(xb, zb), (-6, 24), (T1(AX) - 22, AX + 4), (T1(AX) - 18, AX)], 4.0, ground, PAINT, path, lift=0.4, step=3.0)
+    ribbon(b, [(xa, zb), (-80, 58), (-98, 92), (-104, 140), (-100, 200), (-96, 260)], 4.0, ground, PAINT, path, lift=0.4,
+           step=3.0)
+
+    # Trees: pines on the heights, gardens on the terraces and the valley floor (some gold), none on the paths.
+    keep_out = [(172, AX, 32), (180, -60, 22), (184, 40, 18), (150, 40, 13), (104, -42, 28), (110, 36, 16), (44, -56, 12),
+                (46, 34, 11), (162, -66, 9), (150, 16, 6), (204, 22, 5), (px, S_Z, 14), (186, -88, 8), (170, -88, 8),
+                (170, -31, 6), (150, -31, 6), (190, -31, 6),
+                (T3(-74) + 9, -74, 9), (T2(-90) + 8, -90, 8), (T2(22) + 9, 22, 8), (T1(-104) + 9, -104, 7),
+                (T1(96) + 8, 96, 7), (92, 58, 4)]
+
+    def clear(x, z, r=4):
+        if abs(z - AX) < 9 or abs(z - S_Z) < 6:
+            return False
+        return all(math.hypot(x - a, z - c) > rr + r for a, c, rr in keep_out)
+
+    def flat(x, z, d=8):
+        return max(abs(ground(x + d, z) - ground(x - d, z)), abs(ground(x, z + d) - ground(x, z - d))) < 5
     placed = 0
-    for _ in range(400):
-        if placed >= 78:
+    for _ in range(3000):                                               # the terrace gardens first
+        if placed >= 70:
             break
-        x, z = rng.uniform(-300, 300), rng.uniform(-300, 300)
-        y = ground(x, z)
-        if abs(x - xr(z)) < 18:
+        x, z = rng.uniform(0, XB), rng.uniform(-136, 124)
+        y = terrace_at(x, z)
+        if y is None:
             continue
-        if -16 < x < 182 and -114 < z < 114 and not (-8 < x < 34 and rng.random() < 0.6):
-            continue                                                                # only the high garden
-        if walls(x, z) > 4 or x - xr(z) < -N0 + 6 or x - xr(z) > S0 - 6:
+        for T, za, zz in ((T3, -100, 96), (T2, -116, 108), (T1, -136, 124)):
+            if za < z < zz and x > T(z):
+                ok = x > T(z) + 3 and za + 8 < z < zz - 8
+                break
+        if ok and clear(x, z, 3):
+            elf_tree(b, x, y, z, rng, autumn=0.35, scale=0.75, kind=rng.choice(["tall", "tall", "round"]))
+            placed += 1
+    placed = 0
+    for _ in range(4000):
+        if placed >= 200:
+            break
+        x, z = rng.uniform(-300, 300), rng.uniform(-290, 290)
+        if abs(x - xr(z)) < 14 or abs(z - zb) < 8 and xa - 6 < x < xb + 6:
             continue
-        high = y > 90
-        if high and rng.random() < 0.3:
+        y = terrace_at(x, z)
+        if y is None:
+            g = ground(x, z)
+            if not flat(x, z):
+                continue                                                # (none on the walls' faces)
+            if g > 60:                                                  # the heights: pines
+                if abs(z) < 270 and rng.random() < 0.75:
+                    tree(b, x, g, z, rng.uniform(20, 28), rng.uniform(6, 8), rng.choice(CONIFER), kind="cone")
+                    placed += 1
+                continue
+            if -136 < z < 124 and T1(z) - 5 < x < XB:
+                continue                                                # (against a terrace wall)
+            y = g
+        else:
+            for T, za, zz in ((T3, -100, 96), (T2, -116, 108), (T1, -136, 124)):
+                if za < z < zz and x > T(z):
+                    if x < T(z) + 3 or z < za + 8 or z > zz - 8:
+                        y = None
+                    break
+            if y is None:
+                continue
+        if not clear(x, z):
             continue
-        kind = "cone" if high else rng.choice(["round", "round", "tall"])
-        col = rng.choice(CONIFER) if kind == "cone" else rng.choice(GREENS)
-        tree(b, x, y + LIFT, z, rng.uniform(18, 26), rng.uniform(6, 9), col, kind=kind)
+        elf_tree(b, x, y, z, rng, autumn=0.3, scale=1.0 if y < 5 else 0.8)
         placed += 1
     return b, (640, 640), 190
 
@@ -1518,55 +2010,192 @@ def caras_galadhon():
     return b, (660, 660), 200
 
 
+def site(name):
+    """A surveyed site (tools/blender/sites/<name>.json): the atlas's land under a piece, in the piece's frame.
+    Returns height(x, z) (bilinear; the sea counts as 0) and sea(x, z)."""
+    d = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sites", name + ".json"), encoding="utf-8"))
+    x0, z0, nx, nz = d["x0"], d["z0"], d["nx"], d["nz"]
+    sx, sz = d.get("dx", d.get("step")), d.get("dz", d.get("step"))
+    if "hex" in d:                                      # rows of hex pairs, each the height plus an offset
+        H = [[int(r[k:k + 2], 16) - d["offset"] for k in range(0, len(r), 2)] for r in d["hex"]]
+    else:
+        H = d["h"]
+
+    def cell(i, j):
+        v = H[min(max(j, 0), nz - 1)][min(max(i, 0), nx - 1)]
+        return 0.0 if v is None else v
+
+    def height(x, z):
+        u, v = (x - x0) / sx, (z - z0) / sz
+        i, j = int(math.floor(u)), int(math.floor(v))
+        fu, fv = u - i, v - j
+        return ((cell(i, j) * (1 - fu) + cell(i + 1, j) * fu) * (1 - fv) +
+                (cell(i, j + 1) * (1 - fu) + cell(i + 1, j + 1) * fu) * fv)
+
+    def sea(x, z):
+        i, j = int(round((x - x0) / sx)), int(round((z - z0) / sz))
+        return H[min(max(j, 0), nz - 1)][min(max(i, 0), nx - 1)] is None
+    return height, sea
+
+
+def quay(b, front, depth, y, K, base=-6.0, col=None, parapet=0.0, steps=()):
+    """A stone quay or mole along the polyline `front` [(x, z)]: paved `depth` metres to its left (looking along the
+    line), walls down into the water, an optional parapet on the front edge; stairs down to the water at the
+    given indices."""
+    col = col or K.terrace_col
+    for i, ((ax, az), (bx, bz)) in enumerate(zip(front[:-1], front[1:])):
+        L = math.hypot(bx - ax, bz - az) or 1
+        lx, lz = -(bz - az) / L, (bx - ax) / L                 # left of the line
+        q = [(ax, y, az), (bx, y, bz), (bx + lx * depth, y, bz + lz * depth), (ax + lx * depth, y, az + lz * depth)]
+        b.face(q, K.wall, mul(col, 1.05), d=(0, 1, 0))
+        b.face([(ax, base, az), (bx, base, bz), (bx, y + parapet, bz), (ax, y + parapet, az)], K.wall, col, d=(-lx, 0, -lz))
+        if parapet:
+            ix, iz = lx * 0.8, lz * 0.8
+            b.face([(ax, y + parapet, az), (bx, y + parapet, bz), (bx + ix, y + parapet, bz + iz),
+                    (ax + ix, y + parapet, az + iz)], K.wall, mul(col, 1.1), d=(0, 1, 0))
+            b.face([(ax + ix, y, az + iz), (bx + ix, y, bz + iz), (bx + ix, y + parapet, bz + iz),
+                    (ax + ix, y + parapet, az + iz)], K.wall, mul(col, 0.92), d=(lx, 0, lz))
+        if depth < 30:                                          # a mole: its back wall too
+            b.face([(ax + lx * depth, base, az + lz * depth), (bx + lx * depth, base, bz + lz * depth),
+                    (bx + lx * depth, y, bz + lz * depth), (ax + lx * depth, y, az + lz * depth)], K.wall, mul(col, 0.95),
+                   d=(lx, 0, lz))
+        if i in steps:
+            mx, mz = (ax + bx) / 2, (az + bz) / 2
+            yaw = math.atan2(-lx, -lz)                          # local +Z out over the water
+            for k in range(4):
+                obox(b, Frame(mx, 0, mz, yaw), -3.5, 3.5, -2.5, y - 0.8 * (k + 1), 0.6 + 1.4 * k, 2.0 + 1.4 * k, K.wall,
+                     mul(col, 1.0 if k % 2 else 0.94))
+    for (ax, az), (bx, bz) in ((front[0], front[1]), (front[-1], front[-2])):   # the ends
+        L = math.hypot(bx - ax, bz - az) or 1
+        lx, lz = -(bz - az) / L, (bx - ax) / L
+        if (ax, az) == front[-1]:
+            lx, lz = -lx, -lz
+        b.face([(ax, base, az), (ax + lx * depth, base, az + lz * depth), (ax + lx * depth, y, az + lz * depth), (ax, y, az)],
+               K.wall, mul(col, 0.9), d=(-(bx - ax), 0, -(bz - az)))
+
+
+def bastion(b, x, z, r, y, K, base=-6.0, n=12):
+    """A round platform with a parapet: the foot of a lighthouse at a mole's end, a terrace's bastion."""
+    revolve(b, x, base, z, [(r, 0), (r, y - base + 1.1), (r - 0.8, y - base + 1.1), (r - 0.8, y - base), (0, y - base)], n,
+            K.wall, K.terrace_col)
+
+
 def grey_havens():
-    """RotK VI-9 (and LotR Appendix A): the Havens in the Gulf of Lhûn; white quays and halls
-    of Círdan, white ships waiting."""
+    """RotK VI-9 'The Grey Havens', Appendix A and B: Mithlond at the head of the Gulf of Lune, where Círdan the
+    Shipwright dwelt and the white ships waited. Original design in the elven kit: the haven a broad basin held
+    between a long curving mole and a shorter one from the headland, slender lighthouses at its mouth; a white
+    quay with an arcade along the shore, arcaded piers, swan ships moored and one standing out to sea; the halls of
+    the Havens on two terraces above the quay, Círdan's hall at their head, tall towers, pavilions, houses on the
+    slopes, a tower on the headland. Laid out on the atlas's own shore (tools/blender/sites/grey-havens.json)."""
     b = B(706)
     rng = b.rng
+    K = Elf(wall_col=(0.84, 0.84, 0.83), roof_col=(0.12, 0.16, 0.22), terrace_col=(0.7, 0.71, 0.71))
+    gh, sea = site("grey-havens")
+    Y = 3.4                                                             # the quays' and moles' paving
+    # The quay along the shore (front a few metres out from the map's coast) and the moles.
+    qf = chaikin([(-122, 2), (-96, 12), (-30, 14), (36, 15), (58, 22)], 2)
+    quay(b, qf[::-1], 34, Y, K, steps=(3, 9))
+    qh = chaikin([(54, 20), (72, 36), (100, 66), (132, 98), (160, 124)], 2)
+    quay(b, qh[::-1], 9, Y, K, steps=(5,))
+    m1 = chaikin([(-124, 4), (-140, 62), (-120, 124), (-72, 170), (-8, 196), (52, 204)], 3)
+    quay(b, m1[::-1], 11, Y + 0.6, K, parapet=1.5)
+    m2 = chaikin([(158, 124), (134, 152), (102, 178)], 2)
+    quay(b, m2, 10, Y + 0.6, K, parapet=1.5)
+    for (x, z), h in ((m1[-1], 30), (m2[-1], 24)):                      # lighthouses at the haven's mouth
+        bastion(b, x, z, 9, Y + 0.6, K)
+        elf_tower(b, x, z, Y + 1.7, 4.2, h, K, spire=15, base=-2)
+    mx, mz = m1[len(m1) // 2]
+    bastion(b, mx - 4, mz, 8, Y + 0.6, K)
+    elf_pavilion(b, mx - 4, mz, Y + 1.7, 5, 6.5, K, plinth=1.0)
+    # Arcaded piers into the basin, the water seen through their arches.
+    for x, z1 in ((-58, 92), (10, 118)):
+        elf_arcade(b, Frame(x, 0, 14, -math.pi / 2), 0, z1 - 14, max(3, int((z1 - 14) / 11)), -4.2, 1.6, K,
+                   depth=7.0, f_arch=0.56)
+    # The white ships.
+    swan_ship(b, 30, 0, 78, 0.0, 70, K, sail=True)                       # the ship that waits (RotK VI-9)
+    swan_ship(b, -38, 0, 66, 0.08, 44, K, sail=False)
+    swan_ship(b, -82, 0, 74, -0.1, 40, K, sail=False)
+    swan_ship(b, 74, 0, 248, 0.12, 52, K, sail=True)                     # one standing out into the Gulf
+    # The seafront arcade along the back of the quay.
+    elf_arcade(b, Frame(-36, 0, -5, 0), -68, 68, 11, Y, 7.5, K, depth=3.0)
+    # The lower terrace (the court of the Havens) and the upper, with a stair up the axis between them.
+    lawn = (0.42, 0.6, 0.3)
+    AX = -36.0
 
-    def raw(x, z):
-        y = 14 * smooth(10, -160, z) + 3 + 8 * smooth(-160, -320, z) + 3 * fbm(x, z, 60)
-        return y if z < 6 else -10
-    ground = faded(raw, -260, 260, -340, 1000, 60)
-
-    def paint(x, z, y, nrm):
-        if nrm.y < 0.7:
-            return PAINT, mul((0.62, 0.62, 0.6), 0.7 + 0.3 * nrm.y)
-        return GRASSP, mul((0.8, 0.9, 0.62), 0.88 + 0.15 * fbm(x, z, 40))
-    field(b, -260, 260, -340, 6, 52, 36, ground, paint)
-    w = (0.97, 0.97, 0.95)
-    # Quays: a long white quay along the shore and three piers.
-    obox(b, Frame(0, -10, 2, 0), -240, 240, 0, 13, -8, 8, WHITE, w)
-    for x in (-150, -10, 130):
-        obox(b, Frame(x, -10, 70, 0), -9, 9, 0, 12.5, -60, 60, WHITE, w)
-        if x == -10:
-            ship(b, x + 30, 0, 80, 0.0, 78, swan=True)          # the white ship that waits (RotK VI-9)
+    # (the kit's terraces face -X; turned a quarter so their edges face the sea: model z = -(terrace x))
+    lower = rounded_front(lambda x: 22 + 3 * math.sin(x / 21), -118, 70, 150, p=5, lobes=((-96, 12), (48, 12)))
+    upper = rounded_front(lambda x: 148 + 2 * math.sin(x / 17), -104, 86, 262, p=5)
+    elf_terrace(b, lower, -118, 70, 150, 9.5, -6.0, K, lawn, gaps=((AX, 6.0),), swap=True, below=Y)
+    elf_terrace(b, upper, -104, 86, 262, 18.0, 3.0, K, lawn, gaps=((AX, 6.0),), swap=True, below=9.5)
+    # stairs from the quay to the lower terrace, and from it to the upper
+    for zf, yt, yb in ((-lower(AX), 9.5, Y), (-upper(AX), 18.0, 9.5)):
+        k, y = 0, yt
+        while y > yb + 0.2:
+            y -= 1.25
+            obox(b, Frame(AX, 0, zf + k * 1.9, 0), -5, 5, yb - 4, max(y, yb) + 0.05, 0, 1.9, K.wall,
+                 mul(K.terrace_col, 1.06 if k % 2 else 1.0))
+            k += 1
+    # Halls: Círdan's at the head of the upper terrace, looking down the stair to the haven; others about the courts.
+    elf_hall(b, Frame(AX, 18, -205, 0), 30, 48, 19, K, rise=30)
+    elf_arcade(b, Frame(AX, 0, -177, 0), -18, 18, 5, 18, 8.5, K, depth=2.4)
+    elf_hall(b, Frame(-86, 18, -200, 0), 18, 34, 13, K, rise=17)
+    elf_house(b, Frame(22, 18, -196, 0), 18, 28, 13, K, turret=1)
+    elf_house(b, Frame(-92, 9.5, -64, 0), 16, 26, 12, K, turret=1)
+    elf_house(b, Frame(22, 9.5, -62, 0), 16, 26, 12, K, turret=-1)
+    elf_rotunda(b, AX, -90, 9.5, 9.0, 12, K)                           # a round hall on the court's axis
+    elf_tower(b, 52, -232, 18, 6.4, 58, K, spire=30)                     # the tall tower over the Havens
+    bastion(b, -130, -176, 8, gh(-130, -176) + 1.0, K)
+    elf_tower(b, -130, -176, gh(-130, -176) + 2.1, 4.4, 38, K, spire=20, base=-4)
+    elf_tower(b, -6, -96, 9.5, 3.4, 26, K, spire=15)
+    elf_tower(b, -66, -96, 9.5, 3.4, 26, K, spire=15)
+    for xx in (-96, 48):
+        elf_pavilion(b, xx, -lower(xx) - 8, 9.5, 6.0, 7.5, K)
+    # The headland's tower and a pavilion looking out over the Gulf.
+    hx, hz = 214, 172
+    bastion(b, hx, hz, 11, gh(hx, hz) + 2.5, K)
+    elf_tower(b, hx, hz, gh(hx, hz) + 3.6, 5.2, 40, K, spire=22)
+    elf_pavilion(b, 182, 112, gh(182, 112) + 1.5, 5, 6.5, K)
+    # Houses of the Havens on the slopes either side, each on a little stone footing.
+    houses = [(-170, -96, 0.3), (-200, -150, 0.1), (-150, -228, -0.2), (-214, -214, 0.4), (-244, -110, 0.2),
+              (100, -70, -0.3), (138, -120, -0.1), (96, -150, 0.2), (170, -60, -0.5), (150, -200, 0.1), (196, -136, -0.3)]
+    for x, z, yaw in houses:
+        y = gh(x, z)
+        w, d = rng.uniform(11, 14), rng.uniform(16, 22)
+        elf_house(b, Frame(x, y + 1.0, z, yaw), w, d, rng.uniform(8.5, 10.5), K, turret=rng.choice((-1, 1, 0)),
+                  base=-7)
+    # Trees on the slopes behind and about the houses (the green land of Lindon).
+    keep = [(AX, -205, 34), (-86, -200, 22), (22, -196, 20), (-92, -64, 18), (22, -62, 18), (AX, -90, 14),
+            (52, -232, 10), (-130, -176, 9), (hx, hz, 14), (182, 112, 9)] + [(x, z, 14) for x, z, _ in houses]
+    placed = 0
+    for _ in range(2000):                                               # the courts' gardens
+        if placed >= 34:
+            break
+        x, z = rng.uniform(-118, 86), rng.uniform(-262, -20)
+        lo, up = -lower(x) if -118 < x < 70 else 1e9, -upper(x) if -104 < x < 86 else 1e9
+        if z < up - 4 and -100 < x < 82 and z > -256:
+            y = 18.0
+        elif up + 4 < z < lo - 4 and -112 < x < 64 and z < -30 and z > -144:
+            y = 9.5
         else:
-            ship(b, x + 24, 0, 85, 0.0, 46, swan=True)
-    obox(b, Frame(-10, -10, 145, 0), -11, 11, 0, 12.5, -12, 12, WHITE, w)
-    tower(b, -10, 145, 6, 2.5, 34, WHITE, SLATE, w, (0.84, 0.86, 0.9), n=12, roof_h=14)
-    # Halls of the Havens.
-    for x, z, wd, dp, h in ((-170, -50, 30, 24, 13), (-110, -40, 26, 40, 15), (-40, -45, 30, 26, 12),
-                            (40, -60, 38, 26, 16), (110, -45, 26, 32, 13), (175, -50, 24, 30, 12),
-                            (-60, -120, 34, 26, 14), (60, -130, 44, 30, 18), (-150, -130, 26, 22, 11)):
-        f = Frame(x, ground(x, z), z, rng.uniform(-0.1, 0.1))
-        obox(b, f, -wd / 2, wd / 2, -6, h, -dp / 2, dp / 2, WHITE, w, top=False)
-        hip(b, f, wd, dp, h, 42, SLATE, (0.84, 0.86, 0.9), over=2.5)                  # steep, silver-grey
-        for u in [-wd / 2 + 3 + k * 4.2 for k in range(int((wd - 4) / 4.2) + 1)]:       # tall narrow windows
-            obox(b, f, u - 0.7, u + 0.7, h * 0.3, h * 0.82, dp / 2, dp / 2 + 0.3, PAINT, (0.2, 0.24, 0.3))
-        pz = dp / 2 + 5                                                                  # a colonnade toward the sea
-        for u in [-wd / 2 + 1.5 + k * 5.0 for k in range(int((wd - 3) / 5.0) + 1)]:
-            pp = f(u, 0, pz)
-            cyl(b, pp.x, pp.z, 0.9, f.o.y - 2, f.o.y + h * 0.78, 6, WHITE, w)
-        obox(b, f, -wd / 2 - 0.5, wd / 2 + 0.5, h * 0.78, h * 0.78 + 1.6, dp / 2, pz + 1.4, WHITE, w)
-    tower(b, 0, -170, 7, ground(0, -170), 44, WHITE, SLATE, w, (0.84, 0.86, 0.9), n=12, roof_h=18)
-    for x, z, hh in ((-208, -92, 38), (206, -98, 32)):                                  # slender towers by the shore
-        tower(b, x, z, 4.6, ground(x, z), hh, WHITE, SLATE, w, (0.84, 0.86, 0.9), n=10, roof_h=13)
-    for _ in range(40):
-        x, z = rng.uniform(-250, 250), rng.uniform(-330, -100)
-        tree(b, x, ground(x, z), z, rng.uniform(12, 18), rng.uniform(4, 6), rng.choice(GREENS + CONIFER),
-             kind=rng.choice(["round", "tall", "cone"]))
-    return b, (520, 520), 50
+            continue
+        if abs(x - AX) < 9 or any(math.hypot(x - a, z - c) < r + 4 for a, c, r in keep):
+            continue
+        elf_tree(b, x, y, z, rng, scale=0.75, kind=rng.choice(["tall", "round"]))
+        placed += 1
+    placed = 0
+    for _ in range(2500):
+        if placed >= 90:
+            break
+        x, z = rng.uniform(-290, 290), rng.uniform(-310, 160)
+        if sea(x, z) or gh(x, z) < 0.5 and z > -40:
+            continue
+        if -122 < x < 90 and z > -270 or seg_dist(x, z, qf) < 40 or seg_dist(x, z, qh) < 16:
+            continue                                                    # the terraces and the quays
+        if any(math.hypot(x - a, z - c) < r + 5 for a, c, r in keep):
+            continue
+        elf_tree(b, x, gh(x, z), z, rng, autumn=0.0)
+        placed += 1
+    return b, (520, 520), 60
 
 
 def hobbit_hole(b, x, z, yaw, yb, w, door_r, door_col, wins, garden=True, rng=None):
@@ -2306,25 +2935,43 @@ def _elven_halls(b, rng, spots, w=(0.97, 0.96, 0.92), rc=(0.62, 0.68, 0.74), gro
 
 
 def haven_elven():
+    """A lesser haven of the Eldar (Forlond, Harlond): a quay with a curving mole and a lighthouse, an arcaded
+    pier and a swan ship, a hall on a terrace above the quay, a tower and a pavilion. Original design."""
     b = B(809)
     rng = b.rng
-
-    def g0(x, z):
-        return (4 + 2 * fbm(x, z, 40)) if z < 0 else -10
-    g = faded(g0, -170, 170, -200, 1000, 40)
-    field(b, -170, 170, -200, 4, 17, 10, g, lambda x, z, y, n: (PAINT, mul((0.5, 0.64, 0.36), 0.9 + 0.1 * fbm(x, z, 30))))
-    w = (0.97, 0.97, 0.95)
-    obox(b, Frame(0, -10, 2, 0), -160, 160, 0, 13, -7, 7, WHITE, w)
-    for x in (-80, 60):
-        obox(b, Frame(x, -10, 50, 0), -7, 7, 0, 12.5, -45, 45, WHITE, w)
-    ship(b, -56, 0, 60, 0.0, 40, swan=True)
-    tower(b, 60, 95, 5, 2.5, 26, WHITE, SLATE, w, (0.62, 0.68, 0.74), n=12, roof_h=12)
-    _elven_halls(b, rng, [(-100, -50, 0, 30, 22, 12), (-30, -60, 0.1, 34, 26, 14), (45, -55, -0.1, 28, 22, 12),
-                          (110, -60, 0.15, 26, 20, 11), (0, -130, 0.0, 40, 26, 15)], ground=g)
-    for _ in range(22):
-        x, z = rng.uniform(-160, 160), rng.uniform(-195, -110)
-        tree(b, x, g(x, z), z, rng.uniform(10, 16), rng.uniform(3.5, 5.5), rng.choice(GREENS), kind=rng.choice(["round", "tall"]))
-    return b, (340, 340), 40
+    K = Elf(wall_col=(0.84, 0.84, 0.83), roof_col=(0.12, 0.16, 0.22), terrace_col=(0.7, 0.71, 0.71))
+    Y = 3.0
+    quay(b, [(150, 2), (40, 4), (-60, 4), (-150, 2)], 34, Y, K, steps=(1,))
+    mole = chaikin([(-150, 2), (-160, 60), (-120, 112), (-60, 132)], 2)
+    quay(b, mole[::-1], 9, Y + 0.6, K, parapet=1.4)
+    bastion(b, *mole[-1], 8, Y + 0.6, K)
+    elf_tower(b, *mole[-1], Y + 1.7, 3.8, 24, K, spire=13, base=-2)
+    elf_arcade(b, Frame(-40, 0, 4, -math.pi / 2), 0, 70, 6, -4.2, 1.6, K, depth=6.5, f_arch=0.56)
+    swan_ship(b, -18, 0, 50, 0.05, 50, K, sail=True)
+    swan_ship(b, -82, 0, 60, -0.1, 34, K, sail=False)
+    elf_arcade(b, Frame(-10, 0, -16, 0), -50, 50, 9, Y, 6.5, K, depth=2.6)
+    front = rounded_front(lambda x: 30 + 2 * math.sin(x / 15), -110, 90, 170, p=5, lobes=((60, 11),))
+    elf_terrace(b, front, -110, 90, 170, 9.0, -6.0, K, (0.42, 0.6, 0.3), gaps=((-10, 5.0),), swap=True)
+    k, y = 0, 9.0
+    while y > Y + 0.2:
+        y -= 1.25
+        obox(b, Frame(-10, 0, -front(-10) + k * 1.9, 0), -4, 4, Y - 4, max(y, Y) + 0.05, 0, 1.9, K.wall, K.terrace_col)
+        k += 1
+    elf_hall(b, Frame(-10, 9.0, -92, 0), 24, 38, 15, K, rise=24)
+    elf_house(b, Frame(-78, 9.0, -70, 0.0), 14, 24, 10, K, turret=1)
+    elf_tower(b, 44, -112, 9.0, 4.8, 40, K, spire=22)
+    elf_pavilion(b, 60, -front(60) - 8, 9.0, 5.5, 7, K)
+    for x, z, yaw in ((96, -40, -0.3), (124, -110, 0.2), (-128, -60, 0.3), (-120, -140, -0.1)):
+        w = rng.uniform(10, 13)
+        elf_house(b, Frame(x, 0.5, z, yaw), w, rng.uniform(15, 19), rng.uniform(8, 9.5), K, turret=rng.choice((-1, 1)),
+                  base=-7)
+    for _ in range(40):
+        x, z = rng.uniform(-165, 165), rng.uniform(-195, -20)
+        if -112 < x < 92 and z > -175 or any(math.hypot(x - a, z - c) < 14 for a, c in
+                                             ((96, -40), (124, -110), (-128, -60), (-120, -140))):
+            continue
+        elf_tree(b, x, 0.0, z, rng)
+    return b, (340, 340), 50
 
 
 def town_elven():
@@ -5111,11 +5758,13 @@ CATALOG = [
      "TT III-7: the Hornburg on a spur at the mouth of the gorge with a lofty tower, the Deeping Wall across the coomb "
      "with the Deeping-stream culvert, Helm's Dike further out. Original design."),
     ("rivendell", rivendell, "elf", "town", "place/rivendell",
-     "v2. FR II-1 'Many Meetings', Hobbit ch. 3 'A Short Rest': the Last Homely House in a deep hidden valley above "
-     "the Bruinen; halls with long windows and a colonnade on terraces stepping down to a high garden over the "
-     "river's steep bank, the east porch, a belvedere; layered valley walls with green ledges, falls from the walls "
-     "and the valley head, a stream falling over each terrace wall; pines on the heights; the narrow stone bridge "
-     "without a parapet. Rock texture from CC0 Poly Haven rock_face_03. Original design."),
+     "v3. FR II-1 'Many Meetings', Hobbit ch. 3 'A Short Rest': the Last Homely House in the deep hidden valley of "
+     "the Bruinen, built from the elven kit: garden terraces with curving walls and arched windows stepping up the "
+     "valley's southern side; a tall hall whose gable looks over the valley, wings, a round hall, galleries, the porch "
+     "on the east side, a tall white tower and turrets with needle spires, pavilions on the bastions; a stream falling "
+     "from the valley wall into a pool and down the terraces under little bridges, falls down the far wall; pines on "
+     "the heights, garden trees some turning gold; the narrow stone bridge without a parapet. Laid on the atlas's "
+     "own valley (sites/rivendell.json). Original design."),
     ("caras-galadhon", caras_galadhon, "elf", "city", "place/caras-galadhon",
      "v2. FR II-7 'The Mirror of Galadriel': beyond a fosse and a white bridge a green wall whose ends overlap at the "
      "gate, round a green hill thronged with mallorns standing like living towers: few and very great, silver-grey "
@@ -5123,7 +5772,11 @@ CATALOG = [
      "the lawn and its fountain; on the lawn's south side the mightiest tree, a wide white ladder beside it, the high "
      "flet and the hall. Grass from CC0 ambientCG Grass004. Original design."),
     ("grey-havens", grey_havens, "elf", "haven", "place/grey-havens",
-     "RotK VI-9: white quays, halls and a tower at the Havens; white ships with swan prows waiting. Original design."),
+     "v2. RotK VI-9, Appendices A and B: Mithlond, built from the elven kit: a haven held between a long curving mole "
+     "and a shorter one, lighthouses at its mouth; a white quay with an arcade along the shore, arcaded piers, swan "
+     "ships moored and one standing out to sea; the halls of the Havens on two terraces, Círdan's at their head, a "
+     "round hall, tall towers, houses on the slopes, a tower on the headland. Laid on the atlas's own shore "
+     "(sites/grey-havens.json). Original design."),
     ("hobbiton", hobbiton, "hobbit", "village", "place/hobbiton",
      "v2. Hobbit ch. 1, FR I-1, Prologue, RotK VI-9: the Hill with Bag End under its brow, the perfectly round green "
      "door with a brass knob in the middle and deep-set round windows on the left-hand side over the garden; the "
@@ -5157,7 +5810,9 @@ CATALOG = [
     ("town-northmen", town_northmen, "northmen", "town", None, "Dale-like walled town of stone and timber with towers."),
     ("village-northmen", village_northmen, "northmen", "village", None, "Stone and timber village with fields."),
     ("village-hobbit", village_hobbit, "hobbit", "village", None, "Hill with round doors, thatched cottages, gardens, hedges."),
-    ("haven-elven", haven_elven, "elf", "haven", None, "White quays, elven halls, a tower and a swan-prowed ship."),
+    ("haven-elven", haven_elven, "elf", "haven", None,
+     "v2. From the elven kit: a quay and a curving mole with a lighthouse, an arcaded pier, swan ships, a hall and "
+     "houses on a terrace, a tower and a pavilion."),
     ("town-elven", town_elven, "elf", "town", None, "White halls and slender towers among tall trees."),
     ("haven-gondor", haven_gondor, "gondor", "haven", None, "Harbour of Gondor: quays, ships, tower and houses."),
     ("dunharrow", dunharrow, "rohan", "fortress", "place/dunharrow",

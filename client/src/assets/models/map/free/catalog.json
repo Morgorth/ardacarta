@@ -48,12 +48,12 @@
   "kind": "town",
   "hero_for": "place/rivendell",
   "size_m": [
-   616,
-   626
+   604,
+   580
   ],
-  "height_m": 89.0,
-  "tris": 8274,
-  "notes": "v2. FR II-1 'Many Meetings', Hobbit ch. 3 'A Short Rest': the Last Homely House in a deep hidden valley above the Bruinen; halls with long windows and a colonnade on terraces stepping down to a high garden over the river's steep bank, the east porch, a belvedere; layered valley walls with green ledges, falls from the walls and the valley head, a stream falling over each terrace wall; pines on the heights; the narrow stone bridge without a parapet. Rock texture from CC0 Poly Haven rock_face_03. Original design."
+  "height_m": 178.6,
+  "tris": 20147,
+  "notes": "v3. FR II-1 'Many Meetings', Hobbit ch. 3 'A Short Rest': the Last Homely House in the deep hidden valley of the Bruinen, built from the elven kit: garden terraces with curving walls and arched windows stepping up the valley's southern side; a tall hall whose gable looks over the valley, wings, a round hall, galleries, the porch on the east side, a tall white tower and turrets with needle spires, pavilions on the bastions; a stream falling from the valley wall into a pool and down the terraces under little bridges, falls down the far wall; pines on the heights, garden trees some turning gold; the narrow stone bridge without a parapet. Laid on the atlas's own valley (sites/rivendell.json). Original design."
  },
  {
   "id": "caras-galadhon",
@@ -76,12 +76,12 @@
   "kind": "haven",
   "hero_for": "place/grey-havens",
   "size_m": [
-   500,
-   487
+   588,
+   593
   ],
-  "height_m": 79.0,
-  "tris": 7834,
-  "notes": "RotK VI-9: white quays, halls and a tower at the Havens; white ships with swan prows waiting. Original design."
+  "height_m": 125.1,
+  "tris": 21362,
+  "notes": "v2. RotK VI-9, Appendices A and B: Mithlond, built from the elven kit: a haven held between a long curving mole and a shorter one, lighthouses at its mouth; a white quay with an arcade along the shore, arcaded piers, swan ships moored and one standing out to sea; the halls of the Havens on two terraces, C\u00edrdan's at their head, a round hall, tall towers, houses on the slopes, a tower on the headland. Laid on the atlas's own shore (sites/grey-havens.json). Original design."
  },
  {
   "id": "hobbiton",
@@ -300,12 +300,12 @@
   "kind": "haven",
   "hero_for": null,
   "size_m": [
-   320,
-   300
+   325,
+   331
   ],
-  "height_m": 40.5,
-  "tris": 1626,
-  "notes": "White quays, elven halls, a tower and a swan-prowed ship."
+  "height_m": 86.0,
+  "tris": 6535,
+  "notes": "v2. From the elven kit: a quay and a curving mole with a lighthouse, an arcaded pier, swan ships, a hall and houses on a terrace, a tower and a pavilion."
  },
  {
   "id": "town-elven",
