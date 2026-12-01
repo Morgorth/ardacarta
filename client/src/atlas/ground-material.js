@@ -5,7 +5,7 @@ import * as THREE from "three/webgpu";
 import {
   texture, vec2, vec3, vec4, float, color, uniform, positionWorld, mix, smoothstep, clamp, abs, normalize, max,
   mx_noise_float, mx_fractal_noise_float, transformNormalToView, dot, pow, fwidth, If, Fn, cameraPosition, dFdx, dFdy,
-  mx_cell_noise_float, select, fract, min, mx_worley_noise_float, log2, floor, exp2, sin, cos, step,
+  mx_cell_noise_float, select, fract, min, mx_worley_noise_float, log2, floor, exp2, sin, cos, step, time,
 } from "three/tsl";
 import { cloudUniforms } from "./clouds.js";
 import { detailHeight } from "./terrain-cdlod.js";
@@ -212,13 +212,28 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const tongueW = glacierW.mul(float(1).sub(snowW));
   snowW = snowW.max(glacierW);
 
+  // ---- Coasts: sand on the low, gentle ground along the sea, climbing further up some shores than others; shingle
+  // and stones where the shore steepens and along rocky stretches. By true height (the waterline is where the land
+  // crosses sea level) and the unwarped coast, so they meet the sea exactly.
+  const coastU = texture(atlas.sdfTex, p.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5)).r.mul(255).sub(128).div(4);
+  const shoreN = mx_noise_float(p.mul(0.22)).mul(0.5).add(0.5), shoreN2 = mx_noise_float(p.mul(0.8).add(7.3)).mul(0.5).add(0.5);
+  // (wider from afar, so a coast keeps its rim of sand a few pixels across, as a campaign map's do)
+  const beachTop = mix(float(1.5), float(9), shoreN.mul(shoreN)).mul(float(1).add(smoothstep(90, 700, camD).mul(1.6)));
+  const shoreW = float(1).sub(smoothstep(2.0, 3.5, coastU))                        // by the sea (not inland basins)
+    .mul(float(1).sub(smoothstep(beachTop, beachTop.add(4), hM))).mul(smoothstep(-6, -1, hM))
+    .mul(float(1).sub(smoothstep(0.07, 0.17, slope))).mul(unpad);
+  const stony = smoothstep(0.55, 0.7, shoreN2.mul(0.7).add(shoreN.oneMinus().mul(0.3)).add(slope.mul(2.5)));
+  const beachW = shoreW.mul(float(1).sub(stony));
+  const shingleW = shoreW.mul(stony).mul(0.85);
+
   // ---- albedo, normal, roughness: layered from grass up, each layer sampled only where
   // its weight is above zero (most pixels need two or three of the thirteen sets).
   const canopy = (k) => mix(lay("canopy-broadleaf")[k], lay("canopy-conifer")[k], coniferW);
   const STACK = [
     ["steppe", steppeW], ["sand", smoothstep(0.85, 0.98, dryW)], ["barren", barrenW.mul(0.8)],
     ["farmland", farmW.mul(0.9)], ["marsh", wetW.mul(0.7)], [canopy, forestW], ["ash", burntW],
-    ["farmland", builtW.mul(0.6)], ["scree", screeW], ["rock-crag", rockW], ["cliff", cliffW], ["snow", snowW],
+    ["farmland", builtW.mul(0.6)], ["sand", beachW], ["scree", shingleW], ["scree", screeW], ["rock-crag", rockW], ["cliff", cliffW],
+    ["snow", snowW],
   ];
   /** Run the stack for one property ("albedo", "rough" or "normal"). */
   const stacked = (k, type) => Fn(() => {
@@ -239,7 +254,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // dulled to dead brown ground (the heath photo is purple heather).
   g.albedo = mix(g.albedo, g.albedo.mul(vec3(0.92, 0.8, 0.62)), barrenW.mul(0.8));
   // Tint by the painted colour map so regions keep their identity (rock and snow less so).
-  const tintAmt = float(0.55).mul(float(1).sub(rockW.add(screeW).min(1).mul(0.6))).mul(float(1).sub(snowW));
+  const tintAmt = float(0.55).mul(float(1).sub(rockW.add(screeW).min(1).mul(0.6))).mul(float(1).sub(snowW)).mul(float(1).sub(shoreW.mul(0.75)));
   let albedo = mix(g.albedo, g.albedo.mul(paint).mul(1.65), tintAmt);
   albedo = albedo.mul(mix(float(0.82), float(1.14), nL));
   // Continent-scale hue drift: no two regions share exactly the same green.
@@ -264,7 +279,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // ---- From above: a stylised patchwork that survives zooming out (the photo textures fade
   // to their average colour there), like the fields, meadows and copses painted on a campaign map.
   const mid = smoothstep(60, 240, camD).mul(float(1).sub(groundUniforms.far));
-  const open = float(1).sub(forestW).mul(float(1).sub(rockW)).mul(float(1).sub(snowW)).mul(float(1).sub(waterMask));
+  const open = float(1).sub(forestW).mul(float(1).sub(rockW)).mul(float(1).sub(snowW)).mul(float(1).sub(waterMask)).mul(float(1).sub(shoreW));
   // Fields: warped, rotated cells (~5 x 3.5 km, larger than life so they read) framed by hedgerows.
   const fwarp = mx_fractal_noise_float(p.mul(0.03), 2, 2, 0.5).mul(1.3);
   const rp2 = vec2(p.x.mul(0.86).sub(p.y.mul(0.5)), p.x.mul(0.5).add(p.y.mul(0.86)));
@@ -389,7 +404,10 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   albedo = mix(albedo, mix(vec3(luma), albedo, 0.88), reliefW.mul(float(1).sub(waterMask)));
 
   // Water: lakes (water below the coast line but above sea level) and rivers.
-  const lake = float(1).sub(smoothstep(-0.4, 0.4, coast)).mul(smoothstep(2, 8, hM));
+  // (flat ground only: the coast field is coarse, and its lakes ran up the hillsides round them as pale water;
+  // the water itself is the lakes' own sheet, lakes.js)
+  // (and by the unwarped coast, as the lakes' sheets are: warped, it painted lagoons on the low shores behind beaches)
+  const lake = float(1).sub(smoothstep(-0.4, 0.4, coastU)).mul(smoothstep(2, 8, hM)).mul(float(1).sub(smoothstep(0.03, 0.12, slope)));
   // Rivers are drawn as water ribbons (rivers.js); here only their damp banks.
   const banks = float(1).sub(smoothstep(0.3, 1.6, riverD)).mul(0.35);
   // Mountain tarns (tarns.js, from the pipeline's list of hollows and small lakes): their cells
@@ -399,6 +417,25 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   albedo = mix(albedo, albedo.mul(vec3(0.72, 0.82, 0.68)), banks);
   albedo = mix(albedo, mix(color(0x173c4a), color(0x22505c), nF), waterW);
   albedo = mix(albedo, mix(color(0x0f2c38), color(0x18414c), nF), tarnW);     // (deeper and colder up in the mountains)
+
+  // The waterline: sand darkened and glossy where the waves wet it, and the swash, a sheet of foam sliding up the
+  // shore and back as each breaker lands (in time with the sea's surf, ocean.js).
+  const breakupS = mx_noise_float(vec2(p.x.mul(0.55), p.y.mul(0.55)).add(time.mul(0.02))).mul(0.5).add(0.5);
+  const surgeS = sin(time.mul(1.3).add(breakupS.mul(2.0))).mul(0.5).add(0.5);
+  const seaEdge = float(1).sub(smoothstep(2.0, 3.5, coastU)).mul(smoothstep(-4, -0.5, hM));
+  const wetSand = float(1).sub(smoothstep(0.6, 2.2, hM)).mul(seaEdge).mul(unpad);
+  albedo = mix(albedo, albedo.mul(vec3(0.62, 0.6, 0.58)), wetSand.mul(0.85));
+  const swash = Fn(() => {
+    const v = float(0).toVar();
+    If(seaEdge.mul(float(1).sub(smoothstep(0.5, 2.5, hM))).greaterThan(0.01).and(camD.lessThan(260)), () => {
+      const lace = mx_noise_float(vec3(p.mul(20.0), time.mul(0.5))).mul(0.5).add(0.5);
+      const reach = surgeS.mul(1.6).add(0.1);                                     // how far up the sand, m
+      const sheet = float(1).sub(smoothstep(reach.sub(0.5), reach, hM)).mul(smoothstep(-0.2, 0.25, hM));
+      v.assign(sheet.mul(smoothstep(0.35, 0.65, lace.add(float(1).sub(hM.div(reach.max(0.1))).mul(0.25)))).mul(seaEdge));
+    });
+    return v;
+  })().mul(float(1).sub(smoothstep(160, 260, camD))).mul(float(1).sub(smoothstep(0.04, 0.12, slope)));   // (on beaches, not up a steep shore)
+  albedo = mix(albedo, color(0xe6ecea), swash.mul(0.8));
 
   // Cloud shadows drifting over the land.
   if (clouds) {
@@ -427,7 +464,10 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
     return v;
   })();
   m.emissiveNode = paper.mul(far);
-  m.roughnessNode = mix(mix(mix(g.rough.mul(0.25).add(0.72), float(0.4), tongueW.mul(0.7)), float(0.12), waterW), float(1), far);   // (ice has a soft sheen)
+  // (lakes have a water sheet of their own, lakes.js: where the ground shows at its rim it is a matte wet bed, not a
+  // mirror of white sky; the tarns have no sheet, so they keep the glossy paint; ice has a soft sheen)
+  m.roughnessNode = mix(mix(mix(mix(mix(g.rough.mul(0.25).add(0.72), float(0.4), tongueW.mul(0.7)), float(0.32), wetSand.mul(0.8)),
+    float(0.8), clamp(lake, 0, 1)), float(0.12), tarnW), float(1), far);
   m.metalnessNode = float(0);
   m.normalNode = transformNormalToView(nWater);
   return m;

@@ -5,7 +5,9 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { SCALE, HERO_SCALE } from "./heroes.js";
 import { placePriority, NO_MODEL } from "./heroes.js";
 import { positionGeometry, positionWorld, normalGeometry, texture, attribute, materialColor, materialRoughness, color,
-  uniform, vec2, vec4, abs, pow, smoothstep, step, mix, float, select } from "three/tsl";
+  uniform, vec2, vec3, vec4, abs, pow, smoothstep, step, mix, float, select, materialNormal, transformNormalToView, normalize,
+  mx_noise_float, time } from "three/tsl";
+import { flowWaves, waterColour, grazing } from "./water-look.js";
 
 // Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
 // Mount Doom at the text's height: some 4,500 ft above the plain (RotK VI-3), at the land's 9x relief; its base broad.
@@ -36,6 +38,9 @@ const GROUND_ALL = new Set(["place/isenmouthe"]);
 // Pieces whose own water always gives way: the map's river runs through them instead.
 const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-halls", "place/rivendell",
   "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry"]);   // bridges and fords: the map's river
+// Pieces whose pale blue-white sheets are falling water (and near-white flats below them churning foam):
+// Rauros's broad cascade (FR II-9), the curtain before Henneth Annun (TT IV-5), Rivendell's falls (FR II-1).
+const FALLS = new Set(["place/rauros", "place/henneth-annun", "place/rivendell"]);
 // Pieces kept only within this radius (model metres) of their centre: the rest (a pool and its banks
 // drawn as a square) is the map's to draw. The Carrock stands alone in the map's Anduin.
 const CORE_ONLY = { "place/carrock": 110, "place/ravenhill": 104 };
@@ -85,7 +90,9 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
  *   below the falls give way to the map's lake, land and river.
  */
 function edgeFaded(src, box, hero = null) {
-  const m = new THREE.MeshStandardNodeMaterial();
+  // (hero paint, which carries the pieces' water, is physical so its water's reflections can be tempered as the map's
+  // are; with the defaults it shades exactly as the standard material)
+  const m = hero && src.vertexColors && /paint|water/.test(src.name) ? new THREE.MeshPhysicalNodeMaterial() : new THREE.MeshStandardNodeMaterial();
   for (const k of ["name", "map", "vertexColors", "roughness", "metalness", "roughnessMap", "metalnessMap", "normalMap",
     "normalScale", "emissiveMap", "emissiveIntensity", "aoMap", "side", "alphaTest"]) {
     if (src[k] !== undefined && src[k] !== null) m[k] = src[k];
@@ -111,13 +118,44 @@ function edgeFaded(src, box, hero = null) {
     // Water: a material of its own (the Shadow's pieces), or paint in a blue vertex colour, lying flat.
     const blue = step(0.15, vc.z.sub(vc.x)).mul(step(vc.y.sub(0.02), vc.z)).mul(step(0.9, ny));
     const water = uniform(/water/.test(src.name) ? 1 : 0).max(blue.mul(uniform(/paint/.test(src.name) ? 1 : 0)));
-    const wcol = mix(color(0x1d4f5f), color(0x2f6a72), 0.45).div(vc.max(0.05));     // vertex colours multiply in later
+    // The water moves as the map's rivers do: the current runs along the piece's +Z (most pieces lay their river
+    // so), streaked and rippled, in the rivers' colour.
+    const brg = THREE.MathUtils.degToRad(FACING[id] ?? 180);
+    const D = uniform(new THREE.Vector2(Math.sin(brg), -Math.cos(brg))), P = uniform(new THREE.Vector2(-Math.cos(brg), -Math.sin(brg)));
+    const pw = positionWorld.xz;
+    const fw = flowWaves(vec2(pw.dot(P), pw.dot(D)), 0.05, 0.6);
+    let wc = waterColour(float(10)).mul(vec3(0.42, 0.48, 0.4));
+    wc = mix(wc, wc.mul(1.5).add(0.025), smoothstep(0.2, 0.7, fw.h).mul(0.4));
+    // Falling water: pale sheets, upright, in the pieces that have falls; streaks pouring down them.
+    const isPaint = uniform(/paint/.test(src.name) ? 1 : 0);
+    const fallsHere = uniform(FALLS.has(id) ? 1 : 0).mul(isPaint);
+    const bw = vc.z.sub(vc.x);
+    const sheet = step(0.05, bw).mul(step(bw, 0.2)).mul(step(0.74, vc.z)).mul(float(1).sub(step(0.8, abs(ny)))).mul(fallsHere);
+    const along = pw.dot(P).add(pw.dot(D).mul(0.5));
+    const pour = mx_noise_float(vec2(along.mul(55), positionWorld.y.add(time.mul(0.32)).mul(4.0))).mul(0.6)
+      .add(mx_noise_float(vec2(along.mul(140), positionWorld.y.add(time.mul(0.45)).mul(11.0))).mul(0.4));
+    const fallCol = mix(color(0x6f97a6), color(0xf2f7f8), smoothstep(-0.25, 0.45, pour));
+    // Foam where the falls land: near-white flats and boulders of spray, churning.
+    const churn = mx_noise_float(vec3(pw.mul(26), time.mul(0.9))).mul(0.6).add(mx_noise_float(vec3(pw.mul(70), time.mul(1.7))).mul(0.4));
+    const foamy = step(0.88, vc.x).mul(step(vc.x.sub(0.005), vc.z)).mul(float(1).sub(sheet)).mul(fallsHere).mul(float(1).sub(step(70.0, g.y)));
+    const foamCol = mix(color(0xcfdde2), color(0xffffff), smoothstep(-0.35, 0.3, churn));
+    const wcol = wc.div(vc.max(0.05));                                             // vertex colours multiply in later
     // Pale rock reads as ice under the haze: a darker, warmer stone (the map's own rock is darker still).
     const tint = /grass|heath|turf/.test(src.name) && TINT[id] ? TINT[id] : [1, 1, 1];
     const base = (/rock_pale/.test(src.name) ? materialColor.mul(vec4(0.6, 0.58, 0.54, 1)) : materialColor)
       .mul(vec4(uniform(new THREE.Vector3(...tint)), 1));
-    m.colorNode = mix(base, vec4(wcol, 1), water);
-    m.roughnessNode = mix(materialRoughness, float(0.22), water);
+    m.colorNode = mix(mix(mix(base, vec4(wcol, 1), water), vec4(fallCol.div(vc.max(0.05)), 1), sheet), vec4(foamCol.div(vc.max(0.05)), 1), foamy);
+    m.roughnessNode = mix(mix(mix(materialRoughness, float(0.16), water), float(0.5), sheet), float(0.95), foamy);
+    if (/paint|water/.test(src.name)) {                     // (materialNormal keeps the paint's own normal map elsewhere)
+      const nW = vec3(P.x, 0, P.y).mul(fw.n.x.negate()).add(vec3(D.x, 0, D.y).mul(fw.n.z)).add(vec3(0, fw.n.y, 0));
+      const gz = grazing();
+      m.normalNode = mix(mix(materialNormal, transformNormalToView(normalize(mix(nW, vec3(0, 1, 0), gz.mul(0.5)))), water),
+        transformNormalToView(vec3(0, 1, 0)), foamy.mul(0.75));   // (foam soft, not cut crystal)
+      if (m.isMeshPhysicalNodeMaterial) {
+        m.specularIntensityNode = mix(float(1), mix(float(0.3), float(0.14), gz), water);
+        m.specularColorNode = mix(vec3(1), vec3(0.78, 0.86, 0.94), water);
+      }
+    }
     op = op.mul(float(1).sub(water.mul(mapWater.max(uniform(HIDE_WATER.has(id) ? 1 : 0)))));
     // A river drawn straight across the piece fades out well before the plate's edge, handing over to the map's river.
     op = op.mul(mix(float(1), smoothstep(1.0, 0.6, e), water));
@@ -134,7 +172,10 @@ function edgeFaded(src, box, hero = null) {
       .max(float(1).sub(smoothstep(lowCut, lowCut + 2.0, g.y)).mul(step(0.12, ny))).mul(groundMat);   // (ground however steep, not upright walls)
     // Pieces kept only near their centre; Rauros's low shore in the map's lake and its gorge below the falls.
     const outside = step(uniform(CORE_ONLY[id] ?? 1e6), g.xz.length());
-    const lakeCut = mapWater.mul(float(1).sub(step(LAKE_CUT_Y, g.y))).add(step(LAKE_CUT_BELOW_Z, g.z)).min(1)
+    // (and its own lake above the falls, but for a strip along the lip: past the map's shore it stood as loose slabs)
+    const lakeCut = mapWater.mul(float(1).sub(step(LAKE_CUT_Y, g.y))).add(step(LAKE_CUT_BELOW_Z, g.z))
+      .add(water.mul(step(30.0, g.y)).mul(float(1).sub(sheet)).mul(step(160.0, abs(g.x)).max(step(g.z, -260.0))))
+      .add(mapWater.mul(step(0.9, ny)).mul(float(1).sub(step(75.0, g.y)))).min(1)   // (the lawn of Parth Galen afloat on the map's lake)
       .mul(uniform(LAKE_CUT.has(id) ? 1 : 0));
     // The plate's edges hanging down into the map's lake or sea (a ruin on a shore).
     const wetSkirt = float(1).sub(step(0.35, ny)).mul(float(1).sub(step(2.0, g.y))).mul(mapWater);

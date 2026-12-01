@@ -27,6 +27,10 @@ import { loadHeroCatalog, heroPads, areaGround, rangeGround, placeLandforms, ext
   snapToRivers } from "./heroes.js";
 import { buildRivers, riverUniforms } from "./rivers.js";
 import { tarnTexture } from "./tarns.js";
+import { waterUniforms } from "./water-look.js";
+import { buildLakes } from "./lakes.js";
+import { fitCoasts } from "./coasts.js";
+import { buildSeaRocks } from "./searocks.js";
 import { buildPost, postUniforms } from "./post.js";
 import { mapUniforms } from "./map-material.js";
 import { showPlace } from "../labels.js";
@@ -38,14 +42,17 @@ const slug = params.get("when") || index.dates.find((d) => d.when === index.defa
 const loadingEl = document.getElementById("loading");
 
 const heroCatalog = await loadHeroCatalog();
+let pads = [];
 const atlas = await loadAtlas(ATLAS, slug, (meta) => {
   snapToRivers(meta, heroCatalog);
   extraRoutes(meta, heroCatalog);
   extraPoints(meta, heroCatalog);
   extraJourneys(meta);
-  return [...heroPads(meta.places, heroCatalog, meta), ...areaGround(meta.areas), ...rangeGround(meta.places),
-    ...placeLandforms(meta.places, meta.areas)];
+  return (pads = [...heroPads(meta.places, heroCatalog, meta), ...areaGround(meta.areas), ...rangeGround(meta.places),
+    ...placeLandforms(meta.places, meta.areas)]);
 });
+// The land meets the sea where the map's coastline says (coasts.js), before anything is built on the heights.
+console.info(`[Ardacarta] coasts: ${fitCoasts(atlas, pads)} cells fitted`);
 const { meta } = atlas;
 { const lo = meta.places.find((p) => p.id === "place/lothlorien"); if (lo) groundUniforms.lorien.value.set(lo.x, lo.z); }
 { const rh = meta.places.find((p) => p.id === "place/caradhras"); if (rh) groundUniforms.redhorn.value.set(rh.x, rh.z, 10); }
@@ -131,7 +138,13 @@ const sampler = terrainSampler(atlas);
 const clouds = buildClouds();
 atlas.tarnTex = tarnTexture(atlas);   // mountain tarns, painted as water by the ground shader
 const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds), sampler);
-scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog)), buildRoads(atlas));
+scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog), riverFalls(meta.places)), buildLakes(atlas), buildRoads(atlas));
+const seaRocks = buildSeaRocks(atlas);
+scene.add(seaRocks.group);
+// Where a miniature's falls land on the map's river: Rauros, whose foot is the piece's origin (FR II-10).
+function riverFalls(places) {
+  return places.filter((p) => p.id === "place/rauros").map((p) => ({ x: p.x, z: p.z, r: 1.6 }));
+}
 // The date shown, in years since the First Age began (FA 1 = 1, SA 1 = 591, TA 1 = 4032, FoA 1 = 7053).
 const ERA_START = { FA: 1, SA: 591, TA: 4032, FoA: 7053 };
 const [eraKey, eraYear] = String(meta.when).split(" ");
@@ -603,6 +616,7 @@ renderer.setAnimationLoop(() => {
   roadUniforms.lift.value = Math.max(0.12, kmPerPx * 0.8);   // clear the detail relief close in
   journeyUniforms.halfWidth.value = Math.max(0.08, kmPerPx * 2.2);
   riverUniforms.px.value = kmPerPx;
+  waterUniforms.px.value = kmPerPx;
   roadUniforms.dash.value = Math.max(1.5, kmPerPx * 14);
   cloudUniforms.fade.value = THREE.MathUtils.smoothstep(dist, 260, 700) * (1 - THREE.MathUtils.smoothstep(dist, 1100, 1900));
   cloudUniforms.focus.value.set(controls.target.x, controls.target.z);
@@ -618,6 +632,7 @@ renderer.setAnimationLoop(() => {
   prof("terrain", () => terrain.update(camera));
   prof("forest", () => forest.update(camera, far < 0.5, dist));
   prof("hills", () => hills.update(dist));
+  seaRocks.update(dist);
   for (const f of portalFrames) f.visible = dist < 160;
   if (far > 0.5) hills.group.visible = false;
   effects.group.visible = far < 0.3;
@@ -653,5 +668,5 @@ renderer.setAnimationLoop(() => {
   for (const [o, k, v] of undo.reverse()) o[k] = v;
 }
 loadingEl.classList.add("done");
-window.atlas = { scene, camera, controls, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms };
+window.atlas = { scene, camera, controls, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks };
 if (params.has("dev")) import("./devsheet.js").then((m) => m.installDevSheet(window.atlas));

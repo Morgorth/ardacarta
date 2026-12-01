@@ -1,47 +1,80 @@
-// Rivers as water ribbons following the terrain: deep in the middle, shallow and soft at
-// the edges, whitewater where they drop steeply, and wider the longer the river.
+// Rivers as water ribbons following the terrain: deep in the middle, shallow and soft at the edges, the
+// current running downstream in streaks (faster where the river falls), whitewater in the rapids, and
+// wider the longer the river. Zoomed out they keep a bold width on screen, the Anduin broadest, as on a
+// campaign map.
 import * as THREE from "three/webgpu";
 import {
-  color, float, vec2, vec3, positionWorld, time, normalize, mx_noise_float, transformNormalToView, mix,
-  attribute, smoothstep, abs, clamp, uniform, max, positionGeometry,
+  color, float, vec2, vec3, time, normalize, mx_noise_float, transformNormalToView, mix,
+  attribute, smoothstep, abs, clamp, uniform, max, positionGeometry, texture, positionWorld,
 } from "three/tsl";
 import { groundUniforms } from "./ground-material.js";
+import { flowWaves, waterColour, shows, grazing } from "./water-look.js";
 
 /** Per frame: `px` = km per screen pixel at the view's focus. Rivers never get thinner
  * than a few pixels (the great rivers bolder), and lift clear of the coarse far terrain. */
 export const riverUniforms = { px: uniform(0.02) };
 
-/** `cuts`: [{x, z, r}] (km) where a hero model covers the river with water of its own. */
-export function buildRivers(atlas, cuts = []) {
-  const m = new THREE.MeshStandardNodeMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const p = positionWorld.xz;
-  const across = attribute("rAcross", "float"), steep = attribute("rSteep", "float"), along = attribute("rAlong", "float");
+/** The current's base speed (km/s, at the map's scale): slow on the plains, faster where the river falls. */
+const V0 = 0.09;
+const speedAt = (drop) => 1 + Math.min(drop, 3) * 1.6;
+
+/** `cuts`: [{x, z, r}] (km) where a hero model covers the river with water of its own.
+ *  `falls`: [{x, z, r}] (km) where a miniature's falls land: the river leaves them white. */
+export function buildRivers(atlas, cuts = [], falls = []) {
+  const m = new THREE.MeshPhysicalNodeMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const px = riverUniforms.px;
+  const across = attribute("rAcross", "float"), steep = attribute("rSteep", "float");
+  // (rFlow: how far the water has travelled, in km at the base speed: the current's pattern runs along it at a
+  // steady rate and so moves faster wherever the river is steep, without tearing where the speed changes)
+  const flowT = attribute("rFlow", "float");
   // (rank and how far along the river, packed: WebGPU allows only 8 vertex buffers)
   const half = attribute("rHalf", "float"), rf = attribute("rRank", "vec2"), rank = rf.x, side = attribute("rSide", "vec2");
-  // Screen-space minimum width, tapering from source to mouth: ~1 px for a brook's springs
-  // up to ~4 px at the Anduin's mouth (a map's rivers thicken as they gather water).
+  // Screen-space minimum width, broadening from source to mouth: ~1.5 px for a brook up to ~10 px at the
+  // Anduin's mouth (a campaign map's great river is a bold band, not a thread).
   const frac = rf.y;
-  const want = max(half, riverUniforms.px.mul(rank.mul(1.35).add(0.75)).mul(mix(float(0.5), float(1), frac.sqrt())));
+  const pxHalf = mix(float(0.55), float(1), frac.sqrt()).mul(rank.mul(4.2).add(0.8));
+  const want = max(half, px.mul(pxHalf));
   const grow = want.sub(half);                                    // edge -1 lies on +side
   m.positionNode = positionGeometry.sub(vec3(side.x, 0, side.y).mul(across).mul(grow))
-    .add(vec3(0, max(riverUniforms.px.mul(0.9), 0.0), 0));
-  const farView = smoothstep(0.05, 0.4, riverUniforms.px);        // zoomed out: read as map blue
-  const flow = mx_noise_float(p.mul(2.2).add(vec2(time.mul(0.25), time.mul(0.18))));
+    .add(vec3(0, px.mul(0.9).add(grow.mul(0.12)), 0));
+  const farView = smoothstep(0.05, 0.4, px);                      // zoomed out: read as map blue
   const edge = abs(across);
-  let col = mix(color(0x1d4f5f), color(0x2f6a72), flow.mul(0.5).add(0.5));
-  col = mix(col, color(0x5b8f86), smoothstep(0.45, 1.0, edge));                // shallows
+  // The current: flow space is (km across, km travelled).
+  const q = vec2(across.mul(want), flowT.sub(time.mul(V0)));
+  const w = flowWaves(vec2(q.x, flowT), V0, 0.7);
+  // Depth: deepest mid-stream, the great rivers deeper; shallows at the banks show their bed.
+  const depthM = float(1).sub(edge.mul(edge)).mul(rank.mul(14).add(2.5));
+  // (dark and a little green: under the blue sky light a water-blue albedo comes out a bright azure)
+  let col = waterColour(depthM).mul(vec3(0.42, 0.48, 0.4));
+  // streaks of the current catching the sky
+  col = mix(col, col.mul(1.5).add(0.025), smoothstep(0.2, 0.7, w.h).mul(0.4));
   // Whitewater: streaks that run downstream where the river falls fast.
-  const streak = mx_noise_float(vec2(across.mul(3.0), along.mul(1.6).sub(time.mul(1.4)))).mul(0.5).add(0.5);
+  const streak = mx_noise_float(vec2(across.mul(3.0), q.y.mul(1.6))).mul(0.5).add(0.5);
+  const churn = mx_noise_float(vec2(across.mul(9.0), q.y.mul(6.0))).mul(0.5).add(0.5);
   // (light streaks where a mountain stream runs steadily downhill, so it still reads as a blue river; heavy
   // white only at real falls: the River Running below the Front Gate, ~120 m a km, was a white band like a road)
-  const foam = smoothstep(0.08, 0.6, steep).mul(0.35).add(smoothstep(1.4, 4.0, steep).mul(0.6)).mul(smoothstep(0.45, 0.8, streak));
-  col = mix(col, color(0xe8f0ee), clamp(foam, 0, 0.9));
-  col = mix(col, color(0x2a6a9c), farView);
+  const rapids = smoothstep(0.08, 0.6, steep).mul(0.4).add(smoothstep(1.2, 3.5, steep).mul(0.6));
+  const foam = clamp(rapids.mul(smoothstep(0.45, 0.8, streak.mul(0.7).add(churn.mul(0.3)))), 0, 0.92);
+  // a lace of foam along the banks, close in
+  const lace = smoothstep(0.78, 0.97, edge).mul(smoothstep(0.55, 0.8, churn)).mul(shows(0.4)).mul(0.45);
+  col = mix(col, color(0xe8f0ee), clamp(foam.add(lace), 0, 0.92));
+  // Zoomed out: map blue with a darker rim, so the river reads as a band across the land.
+  const mapCol = mix(color(0x3b86b4), color(0x1f557c), smoothstep(0.55, 0.9, edge));
+  col = mix(col, mapCol, farView);
   m.colorNode = col.mul(float(1).sub(groundUniforms.far));
-  m.roughnessNode = mix(mix(float(0.14), float(0.6), foam), float(0.9), farView);
+  m.roughnessNode = mix(mix(float(0.13), float(0.55), foam), float(0.9), farView);
   m.metalnessNode = float(0);
-  m.normalNode = transformNormalToView(normalize(vec3(flow.mul(0.12), 1, flow.mul(0.08))));
-  m.opacityNode = float(1).sub(smoothstep(0.7, 1.0, edge)).mul(float(1).sub(groundUniforms.far));
+  // (reflections a little tinted and dimmed, so a river seen low across the land stays blue, not milky sky)
+  const gz = grazing();
+  m.specularIntensityNode = mix(mix(float(0.18), float(0.12), gz), float(0.15), farView);
+  m.specularColorNode = color(0xbcd8f0);
+  const S = vec3(side.x, 0, side.y), T = vec3(side.y, 0, side.x.negate());
+  const nW = S.mul(w.n.x.negate()).add(T.mul(w.n.z)).add(vec3(0, w.n.y, 0));
+  m.normalNode = transformNormalToView(normalize(mix(nW, vec3(0, 1, 0), farView.add(foam.mul(0.5)).add(gz.mul(0.5)).clamp(0, 1))));
+  // (and melts into the lake or sea it runs into: the water sheets lie below its ribbon)
+  const coast = texture(atlas.sdfTex, positionWorld.xz.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5)).r.mul(255).sub(128).div(4);
+  const mouth = smoothstep(-0.9, -0.1, coast);
+  m.opacityNode = float(1).sub(smoothstep(mix(float(0.7), float(0.88), farView), 1.0, edge)).mul(float(1).sub(groundUniforms.far)).mul(mouth);
   m.transparent = true;
   m.depthWrite = false;
 
@@ -97,7 +130,7 @@ export function buildRivers(atlas, cuts = []) {
     let lenKm = 0;
     for (let i = 1; i < pts.length; i++) lenKm += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
     const wMax = Math.min(2.2, Math.max(0.45, lenKm / 650));
-    const pos = [], idx = [], acr = [], stp = [], alg = [], hlf = [], rnk = [], sd = [];
+    const pos = [], idx = [], acr = [], stp = [], flw = [], hlf = [], rnk = [], sd = [];
     const rk = Math.min(1, Math.max(0, (wMax - 0.45) / 1.75));     // 0 a stream .. 1 the Anduin
     // Where the river runs through a lake (or reaches the sea) the water surface takes over.
     const names = atlas.biomeNames;
@@ -137,13 +170,14 @@ export function buildRivers(atlas, cuts = []) {
       for (let k = Math.max(0, i - 4); k <= Math.min(inside.length - 1, i + 4); k++) { sum += wide[k]; n++; }
       return Math.min(sum / n, wide[i] * 1.25);
     });
-    let s = 0;
+    let s = 0, ft = 0, white = 0;
     for (let i = 0; i < inside.length; i++) {
       const [x, z] = inside[i];
       const [tx, tz] = tan[i];
       const [nx, nz] = inside[Math.min(i + 1, inside.length - 1)], [px, pz] = inside[Math.max(i - 1, 0)];
       const L = Math.hypot(nx - px, nz - pz) || 1;
-      if (i > 0) s += Math.hypot(x - inside[i - 1][0], z - inside[i - 1][1]);
+      const ds = i > 0 ? Math.hypot(x - inside[i - 1][0], z - inside[i - 1][1]) : 0;
+      s += ds;
       const w = wideS[i];
       const ox = -tz * w / 2, oz = tx * w / 2;
       // On the valley floor; where the banks rise steeply (a narrow valley in hill country) a little
@@ -162,7 +196,11 @@ export function buildRivers(atlas, cuts = []) {
       const drop = Math.abs(prof[ip] - prof[inx]) / Math.max(L, 0.01)
         / (1 + (w - 0.28) * 2.5);                       // great rivers need a real fall to foam
       pos.push(x + ox, y, z + oz, x - ox, y, z - oz);
-      acr.push(-1, 1); stp.push(drop, drop); alg.push(s, s); hlf.push(w / 2, w / 2); rnk.push(rk, s / lenKm, rk, s / lenKm);
+      ft += ds / speedAt(drop);
+      // (whitewater carries on below a fall, dying away over a few km, instead of stopping at its foot)
+      white = Math.max(drop, white * Math.exp(-ds / 2.5));
+      for (const f of falls) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r) white = Math.max(white, 3.2 * (1 - d / f.r)); }
+      acr.push(-1, 1); stp.push(white, white); flw.push(ft, ft); hlf.push(w / 2, w / 2); rnk.push(rk, s / lenKm, rk, s / lenKm);
       sd.push(-tz, tx, -tz, tx);
       if (i > 0 && !wet[i] && !wet[i - 1]) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     }
@@ -171,7 +209,7 @@ export function buildRivers(atlas, cuts = []) {
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute("rAcross", new THREE.Float32BufferAttribute(acr, 1));
     geo.setAttribute("rSteep", new THREE.Float32BufferAttribute(stp, 1));
-    geo.setAttribute("rAlong", new THREE.Float32BufferAttribute(alg, 1));
+    geo.setAttribute("rFlow", new THREE.Float32BufferAttribute(flw, 1));
     geo.setAttribute("rHalf", new THREE.Float32BufferAttribute(hlf, 1));
     geo.setAttribute("rRank", new THREE.Float32BufferAttribute(rnk, 2));
     geo.setAttribute("rSide", new THREE.Float32BufferAttribute(sd, 2));
