@@ -28,8 +28,11 @@ const SETS = {
 };
 
 function hash2(x, z, salt) {
-  let h = (x * 374761393 + z * 668265263 + salt * 1442695041) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  // (two rounds of mixing: with one, neighbouring trees' picks lined up in diagonal bands)
+  let h = (Math.imul(x | 0, 374761393) + Math.imul(z | 0, 668265263) + Math.imul(salt, 1442695041)) | 0;
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  h = Math.imul(h ^ (h >>> 15), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 /** A tree's colour: brightness and a warm or cool cast, so neighbours read apart. */
