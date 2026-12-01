@@ -48,11 +48,11 @@
   "kind": "town",
   "hero_for": "place/rivendell",
   "size_m": [
-   604,
-   580
+   613,
+   579
   ],
   "height_m": 178.6,
-  "tris": 20147,
+  "tris": 22697,
   "notes": "v3. FR II-1 'Many Meetings', Hobbit ch. 3 'A Short Rest': the Last Homely House in the deep hidden valley of the Bruinen, built from the elven kit: garden terraces with curving walls and arched windows stepping up the valley's southern side; a tall hall whose gable looks over the valley, wings, a round hall, galleries, the porch on the east side, a tall white tower and turrets with needle spires, pavilions on the bastions; a stream falling from the valley wall into a pool and down the terraces under little bridges, falls down the far wall; pines on the heights, garden trees some turning gold; the narrow stone bridge without a parapet. Laid on the atlas's own valley (sites/rivendell.json). Original design."
  },
  {

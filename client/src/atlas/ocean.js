@@ -14,7 +14,8 @@ import { windWaves, waterColour, shows, grazing } from "./water-look.js";
 /** Sea roughness rises with altitude so the sun glint stays a glint, not a white glare. */
 export const oceanUniforms = { roughness: uniform(0.2) };
 
-export function buildOcean(atlas, clouds, sampler) {
+/** `calm`: circles [{x, z, r}] (km) of sheltered harbour water, without breakers or surf. */
+export function buildOcean(atlas, clouds, sampler, calm = []) {
   const m = new THREE.MeshPhysicalNodeMaterial();
   const p = positionWorld.xz;
   const uvA = p.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
@@ -29,8 +30,10 @@ export function buildOcean(atlas, clouds, sampler) {
   const shoreKm = depthM.div(30);
   const shallow = float(1).sub(smoothstep(2, 14, depthM));
 
-  // Waves: calmer in the shallows and the lee of the shore.
-  const w = windWaves(p, mix(float(1), float(0.45), shallow));
+  let still = float(0);                                                         // inside a harbour's moles
+  for (const c of calm) still = still.max(smoothstep(c.r, c.r * 0.8, p.sub(vec2(c.x, c.z)).length()));
+  // Waves: calmer in the shallows and the lee of the shore, and in harbours.
+  const w = windWaves(p, mix(float(1), float(0.45), shallow).mul(float(1).sub(still.mul(0.5))));
   let col = waterColour(depthM).mul(mix(vec3(0.85, 0.95, 0.9), vec3(0.5, 0.72, 0.74), smoothstep(4, 60, depthM)));
   col = mix(col, col.mul(1.25), smoothstep(0.2, 0.8, w.crest).mul(0.35));       // the lit faces of the waves
   // Caustics: the sun's net of light on the sandy bed, seen through the shallows close in.
@@ -66,7 +69,7 @@ export function buildOcean(atlas, clouds, sampler) {
   // Foam dissolves through a fine lace: thin foam frays into threads, only the thickest is solid white.
   const fine = mx_noise_float(vec3(p.mul(22.0), time.mul(0.4))).mul(0.5).add(0.5);
   const fray = mix(float(0.5), fine, shows(0.06));
-  const amount = clamp(lines.mul(0.8).add(surf).add(caps), 0, 1);
+  const amount = clamp(lines.mul(0.8).add(surf).add(caps), 0, 1).mul(float(1).sub(still));
   const foam = smoothstep(float(1).sub(amount), float(1.18).sub(amount), fray).mul(amount.mul(4).min(1));
   col = mix(col, color(0xf2f6f4), foam);
   if (clouds) col = col.mul(float(1).sub(clouds.shadowAt(positionWorld).mul(0.35)));

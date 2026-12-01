@@ -16,7 +16,7 @@ import { groundMaterial, groundUniforms, loadTextureSets } from "./ground-materi
 import { buildOcean, oceanUniforms } from "./ocean.js";
 import { buildClouds, cloudUniforms } from "./clouds.js";
 import { buildForest } from "./forest.js";
-import { buildSettlements, facingOf } from "./settlements.js";
+import { buildSettlements, facingOf, calmWaters } from "./settlements.js";
 import { buildHills } from "./hills.js";
 import { placePriority as priority } from "./heroes.js";
 import { buildRoads, roadUniforms } from "./roads.js";
@@ -138,7 +138,7 @@ const sampler = terrainSampler(atlas);
 const clouds = buildClouds();
 atlas.tarnTex = tarnTexture(atlas);   // mountain tarns, painted as water by the ground shader
 const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds), sampler);
-scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog), riverFalls(meta.places)), buildLakes(atlas), buildRoads(atlas, roadCuts(meta.places)));
+scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler, calmWaters(meta.places)), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog), riverFalls(meta.places)), buildLakes(atlas), buildRoads(atlas, roadCuts(meta.places)));
 const seaRocks = buildSeaRocks(atlas);
 scene.add(seaRocks.group);
 // Where a miniature's falls land on the map's river: Rauros, whose foot is the piece's origin (FR II-10).

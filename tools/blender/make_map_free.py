@@ -1708,7 +1708,7 @@ def surface_fall(b, ground, z, x_top, dirx, width, bottom=None, lip=18.0, step=2
             break
         if prev is not None and prev - y < 0.35 * step and len(pts) > 3:
             break
-        pts.append((x + dirx * 1.4, y + 1.1))
+        pts.append((x + dirx * 6.5, y + 3.0))       # (clear of the gullies and spurs terrain-cdlod.js adds on steep ground)
         prev = y
         x += dirx * step
     n = len(pts) - 1
@@ -1717,6 +1717,22 @@ def surface_fall(b, ground, z, x_top, dirx, width, bottom=None, lip=18.0, step=2
         wa, wb = width * (0.65 + 0.5 * k / n), width * (0.65 + 0.5 * (k + 1) / n)
         b.face([(xa, ya, z - wa / 2), (xa, ya, z + wa / 2), (xb, yb, z + wb / 2), (xb, yb, z - wb / 2)], PAINT,
                (0.9, 0.95, 1.0), d=(dirx, 0.4, 0))
+    # A ravine for it: dark boulders along both edges (white water on the pale green slope read as a plank), and
+    # foaming ledges where it drops.
+    rng = b.rng
+    drop = 0.0
+    for k in range(n):
+        (xa, ya), (xb, yb) = pts[k], pts[k + 1]
+        drop += ya - yb
+        wa = width * (0.65 + 0.5 * k / n)
+        for s in (-1, 1):
+            if rng.random() < 0.5:
+                ico(b, (xa + dirx * rng.uniform(-2, 2), ya - rng.uniform(0.3, 1.2), z + s * (wa / 2 + rng.uniform(1.2, 3.4))),
+                    rng.uniform(2.4, 3.6), PAINT, mul((0.15, 0.14, 0.13), rng.uniform(0.8, 1.2)), squash=(1.1, 0.75, 1.0))
+        if drop > 24 and k < n - 2:
+            drop = 0.0
+            wb = width * (0.65 + 0.5 * (k + 1) / n)
+            ico(b, (xb + dirx * 0.6, yb + 0.3, z), wb * 0.55, PAINT, (0.95, 0.98, 1.0), squash=(0.9, 0.32, 1.25))
     ribbon(b, [(x_top - dirx * lip, z), (x_top + dirx * 1.0, z)], width * 0.55, lambda xx, zz: ground(xx, zz) + 0.3, PAINT,
            (0.36, 0.58, 0.74), lift=0.3, step=3.0)
     fx, fy = pts[-1][0] + dirx * 4, pts[-1][1]

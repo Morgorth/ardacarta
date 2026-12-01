@@ -205,6 +205,23 @@ function kitFor(pl, byId) {
   return id && byId[id] ? id : null;
 }
 
+// Sheltered water inside a piece's harbour, [x, z, radius] in model metres: the sea there runs without breakers or
+// surf (the Havens' basin, held between its moles, foamed white like an open shore).
+const CALM = { "place/grey-havens": [10, 105, 128] };
+
+/** Circles (km) of calm water inside pieces' harbours, for the ocean. */
+export function calmWaters(places) {
+  const out = [];
+  for (const pl of places) {
+    const c = CALM[pl.id];
+    if (!c) continue;
+    const b = THREE.MathUtils.degToRad(FACING[pl.id] ?? 180);       // model +X -> (-cos b, -sin b), +Z -> (sin b, -cos b)
+    out.push({ x: pl.x + (-c[0] * Math.cos(b) + c[1] * Math.sin(b)) * HERO_SCALE,
+      z: pl.z + (-c[0] * Math.sin(b) - c[1] * Math.cos(b)) * HERO_SCALE, r: c[2] * HERO_SCALE });
+  }
+  return out;
+}
+
 /** The way a piece faces (compass bearing of its front), where it has one. */
 export const facingOf = (id) => FACING[id] ?? null;
 
