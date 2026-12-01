@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ardacarta · The Lonely Mountain</title>
+  <!-- The site opens on the atlas: this close-up is only reached from it, with ?region=. -->
+  <script>if (!new URLSearchParams(location.search).has("region")) location.replace("/atlas.html" + location.hash);</script>
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
