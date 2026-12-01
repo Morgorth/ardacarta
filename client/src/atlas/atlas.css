@@ -33,6 +33,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
 .seal[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fbeedd; box-shadow: 0 2px 8px rgba(140, 47, 28, .45); }
 .seal[aria-pressed="true"] small { color: #f2d6c2; }
 
+/* Finder */
+.finder { position: relative; margin-top: 10px; }
+.finder input { width: 100%; box-sizing: border-box; font: italic 15px "IM Fell English", serif; color: var(--ink);
+  background: rgba(255, 250, 238, .55); border: 1.5px solid var(--ink-soft); border-radius: 999px; padding: 6px 14px; outline: none; }
+.finder input:focus { border-color: var(--red); background: rgba(255, 250, 238, .85); box-shadow: 0 0 0 3px rgba(140, 47, 28, .15); }
+.finder input::placeholder { color: var(--ink-soft); opacity: .8; }
+.finder ul { position: absolute; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 4px; list-style: none; z-index: 5;
+  background: linear-gradient(var(--paper), var(--paper-2)); border: 1.5px solid var(--ink-soft); border-radius: 6px;
+  box-shadow: 0 8px 22px rgba(60, 40, 15, .3); text-align: left; }
+.finder li { display: flex; align-items: center; gap: 7px; padding: 5px 8px; border-radius: 4px; cursor: pointer; font-size: 15px; }
+.finder li svg { width: 15px; height: 15px; flex: none; }
+.finder li small { margin-left: auto; font-style: italic; color: var(--ink-soft); font-size: 12px; }
+.finder li[aria-selected="true"], .finder li:hover { background: rgba(140, 47, 28, .12); color: var(--red); }
+
 /* Labels */
 #labels { position: fixed; inset: 0; pointer-events: none; }
 /* (names never take the pointer: wheel, drag and pinch always reach the map; main.js matches a
@@ -61,7 +75,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
 
 /* Compass and scale */
 .compass { position: fixed; right: 34px; bottom: 46px; width: 112px; height: 112px; filter: drop-shadow(0 3px 6px rgba(60,40,15,.3)); }
-.scale { position: fixed; left: 36px; bottom: 44px; font-style: italic; font-size: 14px; color: var(--ink); }
+.scale { position: fixed; left: 36px; bottom: 44px; font-style: italic; font-size: 14px; color: var(--ink);
+  /* a small paper plaque, so the bar and its words read over dark woods and bright water alike */
+  padding: 6px 10px 3px; background: color-mix(in srgb, var(--paper) 82%, transparent); border: 1px solid var(--ink-soft);
+  border-radius: 3px; box-shadow: 0 3px 10px rgba(60, 40, 15, .25); }
 #scale-bar { height: 7px; border: 1.5px solid var(--ink); background: repeating-linear-gradient(90deg, var(--ink) 0 25%, transparent 25% 50%); margin-bottom: 3px; }
 
 /* Place panel */
@@ -84,7 +101,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
   font-size: 26px; color: var(--ink-soft); transition: opacity .9s; z-index: 10; }
 .loading.done { opacity: 0; pointer-events: none; }
 .foot { position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 12px; color: var(--ink-soft); font-style: italic;
-  pointer-events: none; }
+  pointer-events: none;
+  /* (a halo of paper round the letters: legible over the land, as on the old maps' margins) */
+  text-shadow: 0 0 3px var(--paper), 0 0 6px var(--paper), 0 0 10px var(--paper); }
 .foot a { color: inherit; pointer-events: auto; }
 
 /* Journeys */

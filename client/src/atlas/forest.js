@@ -33,6 +33,14 @@ const SETS = {
   broadleaf: { "oak-a": 2.5, "oak-b": 2, "beech-a": 2, "beech-b": 1.8, "birch-a": 1.2, "birch-b": 1, rowan: 0.3 },
   woodland: { "birch-a": 2.5, "birch-b": 2, "oak-a": 1.5, "pine-a": 1, rowan: 0.4 },
   open: { "oak-a": 2, "oak-b": 1, "birch-a": 1, willow: 0.15 },
+  // Ithilien and the warm south: groves of cedar, fir and holm-oak among glades (TT IV-4); the kit's pines and
+  // firs stand for the cedars, its dark round oaks for the holm-oaks.
+  south: { "pine-a": 2.2, "pine-b": 1.6, fir: 1.4, "oak-b": 2.2, "oak-a": 0.8, rowan: 0.15 },
+};
+/** 0..1: groves and glades, a few km across (warm southern woods grow in clumps, not an even scatter). */
+const grove = (x, z) => {
+  const v = Math.sin(x * 0.23 + 2.1 * Math.sin(z * 0.11)) * Math.sin(z * 0.19 + 2.3 * Math.sin(x * 0.13 + 1.7));
+  return Math.min(1, Math.max(0, (v + 0.15) * 1.6));
 };
 
 function hash2(x, z, salt) {
@@ -54,6 +62,16 @@ function pick(set, u) {
   return Object.keys(set)[0];
 }
 
+/** Distance (km) from (x, z) to the edge of a clearing. The edge is a ragged woodland margin, bays and
+ * tongues of open ground, not a drawn circle; it only ever reaches out past `r`, so no tree stands on a
+ * piece's plate. Each clearing gets its own shape from its position. */
+export function clearEdge(c, x, z) {
+  const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz);
+  if (d > c.r * 1.5 + 2) return d - c.r;
+  const a = Math.atan2(dz, dx), k = c.x * 0.37 + c.z * 0.71;
+  const w = 0.2 + 0.11 * Math.sin(3 * a + k) + 0.07 * Math.sin(5 * a + 1.7 * k) + 0.04 * Math.sin(9 * a + 2.3 * k);
+  return d - c.r * (1 + Math.max(0, w));
+}
 /** `clear`: [{x, z, r}] (km) kept free of trees, e.g. the ground under town and hero models. */
 export async function buildForest(atlas, clear = []) {
   const kit = buildTreeKit();
@@ -112,6 +130,7 @@ export async function buildForest(atlas, clear = []) {
     if (b === "conifer-forest" || b === "taiga") return ["conifer", 0.9];
     if (b === "broadleaf-forest") return ["broadleaf", 0.9];
     if (b === "woodland") return ["woodland", 0.5];
+    if (b === "mediterranean") return ["south", 0.04 + 0.4 * grove(x, z)];
     if (b === "grassland" || b === "farmland" || b === "heath") return ["open", 0.012];
     return null;
   };
@@ -133,7 +152,7 @@ export async function buildForest(atlas, clear = []) {
       const hab = habitat(x, z);
       if (!hab || hash2(gx, gz, 9 + level) > hab[1]) continue;
       let edge = Infinity;                       // km to the nearest clearing's edge
-      for (const c of zones) edge = Math.min(edge, Math.hypot(x - c.x, z - c.z) - c.r);
+      for (const c of zones) edge = Math.min(edge, clearEdge(c, x, z));
       if (edge < 0) continue;
       // No trees on crags: test the slope of the (exaggerated) relief.
       const e = 0.6, gxs = atlas.heightAt(x + e, z) - atlas.heightAt(x - e, z), gzs = atlas.heightAt(x, z + e) - atlas.heightAt(x, z - e);
@@ -273,7 +292,7 @@ export async function buildForest(atlas, clear = []) {
     let m = 60;
     const i0 = Math.floor(x / ZC), j0 = Math.floor(z / ZC);
     for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) {
-      for (const c of zones.get(`${i},${j}`) || []) m = Math.min(m, Math.hypot(x - c.x, z - c.z) - c.r);
+      for (const c of zones.get(`${i},${j}`) || []) m = Math.min(m, clearEdge(c, x, z));
     }
     return m;
   }
@@ -317,7 +336,8 @@ export async function buildForest(atlas, clear = []) {
     tiles.push({ geo, rr, mesh });
   }
   function updateGiant(viewDist) {
-    const S = Math.max(2.1, viewDist / 80);                       // km between trees on screen
+    // km between trees on screen: from afar a wood is a crowd of small trees (a few giant crowns read as lollipops)
+    const S = Math.max(2.1, viewDist / 110);
     FU.k.value = S / 1.15;
     FU.keep.value = 1 / (S * S);
     for (const t of tiles) {

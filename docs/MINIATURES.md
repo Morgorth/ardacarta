@@ -1,0 +1,57 @@
+# How the atlas's miniatures are sized and placed
+
+The atlas shows its places as board-game miniatures: hand-built pieces from Blender (`tools/blender/make_map_free.py`
+and `make_map_shadow.py`), one per place where a piece exists and the culture's town kit otherwise. This note says
+how big they are drawn, how they are set into the land, and how to check them. The code is in
+`client/src/atlas/heroes.js` (scale, pads, landforms, moves) and `client/src/atlas/settlements.js` (loading, facing,
+edge fading, growth from afar).
+
+## Scale
+
+- Pieces are modelled at **real size in metres**. The atlas draws every hero piece at **0.018 km per metre**
+  (`HERO_SCALE`, about 18 times life), and the town kits at 0.012 (`SCALE`).
+- From afar, pieces grow so they keep a readable size on screen: towns and fortresses up to 12 times, landforms and
+  woodland pieces (hills, cliffs, Treebeard's hill, Caras Galadhon) at most 2.6 times (the `LANDFORM` set in
+  `settlements.js`).
+- **The exceptions (`HERO_SIZE` in `heroes.js`).** A piece that is large in life can crowd out its neighbours at 18
+  times life, so it gets a size factor. Only add one when the piece misrepresents the map, not to make it look
+  smaller.
+  - Isengard is drawn at 0.55. The ring is "a mile from rim to rim" (TT III-8), so at full scale it was 34 km across.
+    Its vale reached the Fords of Isen, and the Gap of Rohan seemed to vanish between Isengard and Helm's Deep.
+  - Osgiliath is drawn at 0.65. It lies 22 km from Minas Tirith on the map, so at full scale the two pieces met
+    across the Pelennor.
+- Measure before you change a size: the dev contact sheet (below) and `atlas.settlements.pieceFor(id).R0` (the
+  piece's radius in km) show what the map really draws.
+
+## Setting a piece into the land
+
+Every setting below is keyed by place id. Each one carries a comment that cites the text it follows.
+
+| Setting | What it does |
+|---|---|
+| `MOVED`, `MOVED_TO`, `TO_SHORE` | Move a piece off the data's sketched point to where the text puts it. Examples: Isengard 5 km north against Methedras, Osgiliath onto the Anduin's straight reach, and Beorn's house off the East Road. Roads that ran to the old point follow the piece. |
+| `ON_RIVER`, `ON_ROAD` | Snap a crossing onto its river, or a roadside landmark (the Three-Farthing Stone) onto its road. |
+| `FACING` (settlements.js) | The compass bearing of the piece's +Z axis. River and road pieces lay their water or road along an axis, so face that axis along the map's own river or road. |
+| `PADDED`, `PAD_SHAPE`, `SINK`, `FRONT_ONLY` | Level the land under a piece. `PAD_SHAPE` sets the shape, `SINK` sinks the pad into a hollow (or raises it, if negative), and `FRONT_ONLY` levels only in front of a piece set into a slope. |
+| `PAD_LAST` | Apply a pad after all the others, so it wins where another piece's pad reaches over it. Osgiliath's banks lie inside the reach of Minas Tirith's plain. |
+| `LANDFORM` (heroes.js) and `landforms.js` | Shape land the map lacks, such as Nan Curunír, Amon Sûl, Fornost's down, the hill behind Henneth Annûn and the hill behind the Iron Hills gate. Heights are in metres, before the map's 9 times relief. |
+| `GROUND_ONLY`, `GRASS`, `BLIGHT` | Lay a pad's ground (grass, blighted ground or ash) without levelling. Its edge is ragged, not a drawn circle. |
+| `CLEAR_KM` | Keep the forest off ground further out than the piece's own plate. Clearings have ragged edges too. |
+| `LAWN_Y`, `GROUND_ALL`, `HIDE_WATER`, `OWN_RIVER` (settlements.js, heroes.js) | Choose which of the piece's own grass and water gives way to the map's. |
+
+**A lesson from Fornost.** A piece's own hill of faceted grass shows a checkerboard up close, and the lawn cut leaves
+a saw-tooth at its foot. Raise the hill in the terrain instead, with a landform. Then drop the piece's grass
+(`GROUND_ALL` with a high `LAWN_Y`) and lower the piece onto the terrain's crown (`Y_OFFSET`).
+
+## Checking the pieces
+
+Open `atlas.html?dev`. In the console, these helpers are available:
+
+- `__sheet(ids, {cols, rows})` draws a contact sheet of pieces in place. An id may be
+  `[id, distanceFactor, bearing, elevation]`, so you can look from in front of a piece that is set into a slope. The
+  default view from the south-south-east can sit inside a mountain, as at Helm's Deep, Minas Morgul and the West-gate.
+- `__heroes()` lists every place that has a piece.
+- `__look(x, z, distance, bearing, elevation)` points the camera.
+
+Review a change on a sheet of the pieces it touches, both close up and from afar. Then check the pieces' distances
+against `data/checks/distances.json` (`python tools/check_distances.py`).

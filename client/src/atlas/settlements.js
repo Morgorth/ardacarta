@@ -2,7 +2,7 @@
 // place, otherwise the town kit of the place's culture, scaled up as miniatures.
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { SCALE, HERO_SCALE } from "./heroes.js";
+import { SCALE, heroScale } from "./heroes.js";
 import { placePriority, NO_MODEL } from "./heroes.js";
 import { positionGeometry, positionWorld, normalGeometry, texture, attribute, materialColor, materialRoughness, color,
   uniform, vec2, vec3, vec4, abs, pow, smoothstep, step, mix, float, select, materialNormal, transformNormalToView, normalize,
@@ -19,22 +19,27 @@ const SCALE_OVERRIDE = { "place/mount-doom": [0.0019, 0.009, 0.0019] };
 const LANDFORM = new Set(["relief/barrow-downs", "relief/amon-din", "relief/eilenach", "relief/nardol", "relief/erelas", "relief/min-rimmon",
   "relief/calenhad", "relief/halifirien", "place/bree", "place/weathertop", "place/hobbiton", "place/carrock", "place/ravenhill",
   "place/erech", "place/stone-trolls", "place/front-porch", "place/front-gate", "place/elvenking-halls",
-  "place/dunharrow", "place/rauros", "place/fornost", "place/helms-deep", "place/amon-hen", "place/caras-galadhon"]);
+  "place/dunharrow", "place/rauros", "place/fornost", "place/helms-deep", "place/amon-hen", "place/caras-galadhon",
+  // woodland pieces (Treebeard's hill, Mirkwood's spiders, Old Man Willow): grown twelvefold from afar their trees
+  // stood as giant crowns among the forest's own tokens
+  "place/fangorn", "place/mirkwood", "place/old-forest"]);
 // Raised (scene units) where the piece's floor would otherwise sit just under the levelled ground
 // (Isengard's paved ring showed the map's forest through it).
-const Y_OFFSET = { "place/isengard": 0.05, "place/west-gate": 0.06, "place/old-ford": 0.12, "place/argonath": 0.14 };   // rocks and piers stand out of the map's river ribbon
+// Fornost's down is raised in the terrain (landforms.js): the piece's own 70 m hill is dropped, and the ruins
+// are lowered by it, onto the terrain's crown.
+const Y_OFFSET = { "place/fornost": -1.24, "place/isengard": 0.05, "place/west-gate": 0.06, "place/old-ford": 0.12, "place/argonath": 0.14 };   // rocks and piers stand out of the map's river ribbon
 // Pieces whose low parts (below LAKE_CUT_Y model metres) give way to the map's own lake, and whose
 // gorge below the falls (past LAKE_CUT_BELOW_Z) gives way to the map's river.
 const LAKE_CUT = new Set(["place/rauros"]);
 const LAKE_CUT_Y = 52.0;
 const LAKE_CUT_BELOW_Z = 70.0;
 // Lawn height (model metres) below which a piece's flat grass gives way to the map (default 12).
-const LAWN_Y = { "place/bree": 3, "place/brandy-hall": 4, "place/crickhollow": 4, "place/bywater": 4, "place/fords-of-isen": 3.2, "place/ford-of-bruinen": 3.6, "place/caras-galadhon": 54, "place/rauros": 95, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8 };
+const LAWN_Y = { "place/three-farthing-stone": 1.2, "place/fornost": 80, "place/bree": 3, "place/brandy-hall": 4, "place/crickhollow": 4, "place/bywater": 4, "place/fords-of-isen": 3.2, "place/ford-of-bruinen": 3.6, "place/caras-galadhon": 54, "place/rauros": 95, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8 };
 // Grass and heath tinted toward the land around a piece (Fornost stands on the green North Downs).
 const TINT = { "place/fornost": [0.92, 0.98, 0.62], "place/east-gate": [0.86, 0.9, 0.78] };
 // Pieces whose flat low ground of every material gives way (a shelf or plinth the map's land should
 // carry instead): Minas Morgul's dark rock disc.
-const GROUND_ALL = new Set(["place/isenmouthe"]);
+const GROUND_ALL = new Set(["place/isenmouthe", "place/fornost"]);   // (Fornost: its grass down, the terrain carries it)
 // Pieces whose own water always gives way: the map's river runs through them instead.
 const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-halls",
   "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry"]);   // bridges and fords: the map's river
@@ -59,7 +64,7 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/isengard": 180,
   "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 170, "place/front-gate": 180,
   "place/dale": 162, "place/dale-ruins": 162, "place/ravenhill": 180,
-  "place/osgiliath-ruins": 180, "place/osgiliath": 180,   // the river along the model's Z: the Anduin flows south here
+  "place/osgiliath-ruins": 174, "place/osgiliath": 174,   // the river along the model's Z: the Anduin flows south-by-east here
   "place/dunharrow": 90, "place/erech": 180,   // (Dunharrow looks east over Harrowdale from the mountains' lap)
   "place/cair-andros": 113, "place/rauros": 156, "place/minas-morgul": 287, "place/morannon": 343,   // out of its pass over the Dagorlad (TT IV-3)
   "place/bree": 270,   // Bree on the western side of its hill (FR I-9)
@@ -70,7 +75,7 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/cross-roads": 180, "place/henneth-annun": 270, "place/white-towers": 270, "place/east-gate": 90,
   "place/fords-of-isen": 193, "place/last-bridge": 198, "place/brandywine-bridge": 182,
   "place/ford-of-bruinen": 230, "place/shelobs-lair": 270, "place/field-of-cormallen": 200, "place/rhosgobel": 270,
-  "place/bucklebury-ferry": 184, "place/old-ford": 183, "place/forsaken-inn": 180,
+  "place/bucklebury-ferry": 184, "place/old-ford": 183, "place/forsaken-inn": 180, "place/three-farthing-stone": 181,
   "place/back-door": 270, "place/greenfields": 180, "place/isenmouthe": 0,
   "place/pelargir": 92,   // the quays along the Anduin, below the Sirith's mouth (RotK V-9)
   "place/fornost": 180,   // its gate toward the road from the south
@@ -260,7 +265,7 @@ export async function buildSettlements(atlas, catalog) {
     bb.expandByScalar(-0.5);
     const fade = !SCALE_OVERRIDE[list[0].id];          // landforms (Mount Doom) keep their skirts
     const over = SCALE_OVERRIDE[list[0].id];
-    const R0 = Math.max(...(e.size_m || [400, 400])) / 2 * (over ? over[0] : hero ? HERO_SCALE : SCALE);
+    const R0 = Math.max(...(e.size_m || [400, 400])) / 2 * (over ? over[0] : hero ? heroScale(list[0].id) : SCALE);
     const own = list.map((pl) => {
       const pc = { id: pl.id, x: pl.x, z: pl.z, R0: Math.max(R0, 0.1), hero, pri: placePriority(pl) - (hero ? 0.5 : 0), f: 1,
         land: LANDFORM.has(pl.id) || !!over, noClash: !!over };
@@ -276,7 +281,7 @@ export async function buildSettlements(atlas, catalog) {
         p.set(pl.x, atlas.heightAt(pl.x, pl.z) - 0.02 + (Y_OFFSET[pl.id] || 0), pl.z);
         q.setFromAxisAngle(up, Math.PI - THREE.MathUtils.degToRad(bearing));
         const o = SCALE_OVERRIDE[pl.id];
-        if (o) s.set(o[0], o[1], o[2]); else s.setScalar(hero ? HERO_SCALE : SCALE);
+        if (o) s.set(o[0], o[1], o[2]); else s.setScalar(hero ? heroScale(pl.id) : SCALE);
         m4.compose(p, q, s);
         im.setMatrixAt(k, m4);
         items.push({ p: p.clone(), q: q.clone(), s: s.clone(), piece: own[k] });

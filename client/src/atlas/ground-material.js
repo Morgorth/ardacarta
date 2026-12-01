@@ -152,9 +152,9 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // Bare rock reads mid-grey-brown under a strong sun, not white.
   const DIM = { "rock-crag": 0.3, cliff: 0.28, scree: 0.38, sand: 0.88 };
   /** One land layer, built where it is used (inside the branch that needs it). */
-  // Ash's photo is cinders and burnt twigs: laid huge from afar it turns into giant sticks, so it
-  // stops climbing the scale ladder past 7x (then it is an even cinder plain).
-  const MAX_RUNG = { ash: 1 };
+  // Ash's photo is cinders and burnt twigs: laid even 7x its size it read as a field of giant straw over Gorgoroth,
+  // so it stays at its own scale (from afar an even cinder tone, mottled below).
+  const MAX_RUNG = { ash: 0 };
   const lay = (id) => {
     const src = id === "barren" ? "steppe" : id;
     const set = sets.byId?.[src];
@@ -262,6 +262,10 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   albedo = albedo.mul(mix(vec3(0.93, 1.02, 0.9), vec3(1.07, 0.98, 0.9), nH));
   // Valleys darker and lusher, ridges lighter and barer: reads the erosion at any zoom.
   albedo = mix(albedo, albedo.mul(vec3(0.78, 0.86, 0.74)), valley.mul(0.8));
+  // The ash plains: drifts of darker cinder and rust-brown slag, a few km across, so the even cinder tone is not flat.
+  const cinder = mx_fractal_noise_float(p.mul(0.11), 3, 2, 0.55).mul(0.5).add(0.5);
+  albedo = mix(albedo, mix(albedo.mul(vec3(0.62, 0.6, 0.6)), albedo.mul(vec3(1.18, 0.98, 0.84)), smoothstep(0.3, 0.75, cinder)),
+    burntW.mul(0.85));
   albedo = mix(albedo, albedo.mul(1.18).add(0.02), ridge.mul(0.7).mul(float(1).sub(snowW)).mul(float(1).sub(rockW.mul(0.7))));
   // Bare rock reads cool grey-blue against the turf; its crests catch the light and its gullies
   // fall into shadow (a cheap ambient occlusion), so every spur stands out from an oblique view.

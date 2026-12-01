@@ -217,6 +217,35 @@ export function amonLanc({ x, z, sample }) {
 }
 
 /**
+ * The hill of Fornost Erain at the southern end of the North Downs (LotR Prologue; App. A I): a broad, uneven
+ * down with a wide crown for the ruined city's ring. Raised in the terrain itself, so it meets the map's downs
+ * along a soft foot instead of ending in the piece's own faceted grass. (x, z): the crown; it carries the
+ * piece's hill at the piece's 0.018 km/m: 70 m of down over a 430 m radius, i.e. 1.26 km at the map's 9x relief.
+ */
+export function fornostDown({ x, z, sample }) {
+  return raisedHill({ x, z, sample, height: 140, radius: 7.7, flat: 2.9, seed: 3, shoulder: [350, 1.5] });
+}
+
+/**
+ * Henneth Annûn (TT IV-5): Ithilien falls west from the Ephel Dúath in hills and ravines; the Window of the
+ * Sunset is a cave behind a fall, looking west, cut in a rocky hill-side above a stream's basin. The map's
+ * Ithilien is a flat plain here, so a hill is raised behind the piece, its shoulder running east toward the
+ * mountains; the pad levels the ground in front of it. (x, z): the piece; it faces west.
+ */
+export function hennethHill({ x, z, sample }) {
+  return raisedHill({ x: x + 4.2, z, sample, height: 330, radius: 8.5, flat: 1.4, seed: 11, shoulder: [90, 2.4] });
+}
+
+/**
+ * The halls of Dáin in the Iron Hills (Hobbit ch. 17; App. A III): the dwarves' gate opens south from a hill-face.
+ * The map's hills are low and rounded here, so a steep hill is raised just behind (north of) the gate, its shoulder
+ * running back north into the range; the pad levels the gate's terrace in front. (x, z): the gate.
+ */
+export function ironHall({ x, z, sample }) {
+  return raisedHill({ x, z: z - 5.2, sample, height: 520, radius: 8.0, flat: 1.0, seed: 19, shoulder: [0, 2.0] });
+}
+
+/**
  * Weathertop, Amon Sûl (FR I-11): the southernmost of the Weather Hills and the highest, standing a little
  * apart, its top flattened, the ring of the old watch-tower's ruin upon it; its shoulder runs north into
  * the rest of the hills. (x, z): the summit.
@@ -236,7 +265,7 @@ export function nanCurunir({ x: cx, z: cz, bearing, ring: RING, sample }) {
   const b = (bearing * Math.PI) / 180;
   const fx = Math.sin(b), fz = -Math.cos(b), rx = Math.cos(b), rz = Math.sin(b);
   const hC = sample(cx, cz);
-  const L = RING + 22;                              // km: from the ring's centre to the vale's mouth
+  const L = RING + 18;                              // km: from the ring's centre to the vale's mouth
   const hEnd = Math.min(sample(cx + fx * L, cz + fz * L) + 60, hC - 500);
   const R = L + 10;
   return {

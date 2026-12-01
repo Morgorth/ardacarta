@@ -1,10 +1,18 @@
 // The map-scale model catalogues (free peoples, shadow) shared by the terrain, which
 // levels a pad under heroes that bring their own landform, and by the settlements.
-import { cirithGorgor, imladMorgul, amonLanc, amonSul, nanCurunir, imladris, spiderCleft, redhorn, beaconHill, argonathGates,
+import { cirithGorgor, imladMorgul, amonLanc, amonSul, fornostDown, hennethHill, ironHall, nanCurunir, imladris, spiderCleft, redhorn, beaconHill, argonathGates,
   barrowDowns, doomPlain, isleChannel } from "./landforms.js";
 
 export const SCALE = 0.012;        // scene units (km) per metre: town kits, ~12x life size
 export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
+// Heroes drawn smaller than the common landmark scale. The ring of Isengard is "a mile from rim to rim" (TT III-8),
+// wider than Minas Tirith: at the full scale it was 34 km across and its vale ran down to the Fords of Isen,
+// so the Gap of Rohan between Nan Curunir and the Deeping-coomb all but vanished.
+// Osgiliath, on both banks of the Anduin some 22 km from Minas Tirith on the map: at the full scale the two pieces,
+// each over 24 km wide, met across the Pelennor and the western half of the ruins lay buried under the City's plain.
+const HERO_SIZE = { "place/isengard": 0.55, "place/osgiliath-ruins": 0.65, "place/osgiliath": 0.65 };
+/** Scene units (km) per model metre for a place's hero piece. */
+export const heroScale = (placeId) => HERO_SCALE * (HERO_SIZE[placeId] ?? 1);
 
 // Heroes modelled on their own ground (a hill, a rock, a ring-wall, a dell) that need
 // level land under them. Heroes cut into a cliff or set in water keep the terrain as is.
@@ -22,7 +30,12 @@ export const PADDED = new Set([
   "place/east-gate", "place/white-towers", "place/ford-of-bruinen", "place/field-of-cormallen", "place/rhosgobel",
   "place/dol-amroth",   // (ground only: grass round the headland, not the dark floor of the cleared wood)
   "place/durthang", "place/michel-delving",
+  "place/osgiliath-ruins", "place/osgiliath",   // (its two banks at the river's level, the Pelennor falling to it)
+  "place/three-farthing-stone",
 ]);
+// Pads levelled after all others, so their ground wins where another piece's pad reaches over it: Osgiliath's
+// banks inside the reach of Minas Tirith's plain.
+const PAD_LAST = new Set(["place/osgiliath-ruins", "place/osgiliath"]);
 
 // Heroes that show a gate rather than the whole realm: the model belongs at the gate.
 // (TODO: set hero_for in the Blender generators once nothing else is rebuilding them.)
@@ -85,7 +98,9 @@ const PAD_SHAPE = {
   "place/morannon": [2.2, 4.2],
   "place/dol-guldur": [1.5, 3.2],   // the hill's dead ground, fading into the forest
   "place/cirith-ungol": [0.3, 0.62, 0.6], "place/shelobs-lair": [0.5, 0.95, 0.7],
-  "place/durthang": [0.55, 1.3] };   // (ledges on the mountainside)
+  "place/durthang": [0.55, 1.3],    // (ledges on the mountainside)
+  // Osgiliath: its ruins flat on both banks, the land rising gently away (west to the Pelennor, east to Ithilien)
+  "place/osgiliath-ruins": [0.95, 1.7], "place/osgiliath": [0.95, 1.7] };
 // Minas Tirith: its lowest circle and the Great Gate stand at the level of the Pelennor, facing east (RotK V-1);
 // Mindolluin behind it is left as it rises.
 const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/iron-hills": 180, "place/henneth-annun": 270,
@@ -109,7 +124,7 @@ export function riverCuts(places, catalog) {
     const id = catalog.heroFor[pl.id];
     if (!id || OWN_RIVER.has(pl.id) || NO_MODEL.has(pl.id)) continue;
     const size = catalog.byId[id].size_m || [400, 400];
-    out.push({ x: pl.x, z: pl.z, r: Math.max(size[0], size[1]) / 2 * HERO_SCALE * 0.85 });
+    out.push({ x: pl.x, z: pl.z, r: Math.max(size[0], size[1]) / 2 * heroScale(pl.id) * 0.85 });
   }
   return out;
 }
@@ -128,7 +143,8 @@ const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "
   "place/beorns-hall", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",
   "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/carrock",
   "place/grey-havens", "place/white-towers", "place/cross-roads", "place/field-of-cormallen", "place/rhosgobel", "place/greenfields",
-  "place/brandy-hall", "place/crickhollow", "place/bywater", "place/fords-of-isen", "place/dol-amroth", "place/michel-delving"]);
+  "place/brandy-hall", "place/crickhollow", "place/bywater", "place/fords-of-isen", "place/dol-amroth", "place/michel-delving",
+  "place/three-farthing-stone"]);
 
 // Ground drained and darkened under a pad: Morgul Vale, where the flowers were pale and the air
 // stank (TT IV-8); the hill of Dol Guldur.
@@ -136,13 +152,13 @@ const BLIGHT = new Set(["place/minas-morgul", "place/dol-guldur", "place/cirith-
   "place/morannon"]);   // the Desolation before the Morannon (TT IV-2)
 // Pads that only lay their ground, leaving the land's shape as it is (a high pass, a mountainside).
 const GROUND_ONLY = new Set(["place/morannon", "place/minas-morgul", "place/dol-guldur", "place/dol-amroth",
-  "place/weathertop", "place/isengard", "place/rivendell", "place/argonath"]);   // (the Morannon's pass, the Morgul Vale, Amon Lanc and Weathertop are landforms of their own)
+  "place/weathertop", "place/isengard", "place/rivendell", "place/argonath", "place/fornost"]);   // (the Morannon's pass, the Morgul Vale, Amon Lanc, Weathertop and Fornost's down are landforms of their own)
 
 const SETTLED = new Set(["city", "town", "village", "fortress", "haven", "delving", "ruin", "dwelling", "tower", "landmark"]);
 
 // Ground kept treeless further out than a piece's footprint (km): Cirith Gorgor and the Desolation before it.
 const CLEAR_KM = { "place/morannon": 26, "place/dol-guldur": 4.6,   // (Amon Lanc: only its naked top; the woods climb its flanks)
-  "place/isengard": 24,   // Nan Curunir, its trees felled for Saruman's fires: weeds, thorns and stumps (TT III-8)
+  "place/isengard": 14,   // Nan Curunir, its trees felled for Saruman's fires: weeds, thorns and stumps (TT III-8)
   "place/crickhollow": 3.4,   // its garden and lane in the open, not lost among the map's great trees
   // the Fords: the open river-bed and the eyot with the mound of the fallen (TT III-8), which the map's woods of
   // the west bank had closed round in a small clearing
@@ -155,7 +171,7 @@ export function clearings(places, catalog) {
     const id = catalog.heroFor[pl.id];
     if (id) {
       const size = catalog.byId[id].size_m || [400, 400];
-      out.push({ x: pl.x, z: pl.z, r: CLEAR_KM[pl.id] ?? Math.max(size[0], size[1]) / 2 * HERO_SCALE * 1.15 });   // square plates: reach the corners
+      out.push({ x: pl.x, z: pl.z, r: CLEAR_KM[pl.id] ?? Math.max(size[0], size[1]) / 2 * heroScale(pl.id) * 1.15 });   // square plates: reach the corners
     } else if (SETTLED.has(pl.type)) out.push({ x: pl.x, z: pl.z, r: 2.2 });
   }
   return out;
@@ -165,6 +181,10 @@ export function clearings(places, catalog) {
 // by the river; the river's natural course may pass a little off it.
 const ON_RIVER = { "place/last-bridge": "hydro/mitheithel-gwathlo", "place/brandywine-bridge": "hydro/baranduin",
   "place/fords-of-isen": "hydro/isen", "place/ford-of-bruinen": "hydro/bruinen", "place/bucklebury-ferry": "hydro/baranduin", "place/old-ford": "hydro/anduin" };
+
+// Landmarks that stand by a road: set on the road itself (the piece leaves its own road out and stands beside the
+// map's). The data's sketched point may lie a few km off: the Three-Farthing Stone was "by the East Road" (RotK VI-8).
+const ON_ROAD = { "place/three-farthing-stone": "route/east-road" };
 
 // Havens whose quays belong on the shore: moved this far (km) along this bearing, to where the map's coast is.
 // Pelargir upon Anduin: the walled city in the angle below the Sirith's mouth, its quays on the great river
@@ -182,6 +202,15 @@ const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [218, 3.25
 const MOVED_TO = { "place/cirith-ungol": [539.4, 458.6], "place/shelobs-lair": [530.3, 457.6] };
 const CLEFT = [534.9, 458.1];
 const MOVED = { "place/morannon": [22.8, 22.7],
+  // Isengard: the ring stands at the head of its vale, "under the shelter of the mountain-side" of Methedras (TT III-8),
+  // its back against the range's last foot; the vale opens south toward the Isen's plain and the Fords
+  "place/isengard": [0, 5],
+  // Osgiliath: set 2.5 km upstream onto the Anduin's straight reach, so its quays and broken bridge lie along the
+  // map's river; at the data's point the river bends south-west through the southern half of the ruins
+  "place/osgiliath-ruins": [354, 2.5], "place/osgiliath": [354, 2.5],
+  // Beorn's house: the map's East Road ran through the hedge and over the hall. From the Carrock the company walked
+  // east to it, and left it riding north for the Elf-path, the Old Forest Road away to the south (Hobbit ch. 7, 8)
+  "place/beorns-hall": [0, 4],
   // Rivendell: the piece's own stream (0.72 km off its centre) laid on the map's Bruinen
   "place/rivendell": [149, 0.72],
   // Edoras: the data's point lies 2.3 km from the Snowbourn, inside the hill's dike, so the river ran through the
@@ -217,7 +246,10 @@ const LANDFORM = { "place/morannon": (pl, sample) => cirithGorgor({ x: pl.x, z: 
   "place/cirith-ungol": (pl, sample) => spiderCleft({ x: CLEFT[0], z: CLEFT[1], bearing: 92, sample }),
   "place/dol-guldur": (pl, sample) => amonLanc({ x: pl.x, z: pl.z, sample }),
   "place/weathertop": (pl, sample) => amonSul({ x: pl.x, z: pl.z, sample }),
-  "place/isengard": (pl, sample) => nanCurunir({ x: pl.x, z: pl.z, bearing: 180, ring: 16.4, sample }),
+  "place/fornost": (pl, sample) => fornostDown({ x: pl.x, z: pl.z, sample }),
+  "place/henneth-annun": (pl, sample) => hennethHill({ x: pl.x, z: pl.z, sample }),
+  "place/iron-hills": (pl, sample) => ironHall({ x: pl.x, z: pl.z, sample }),
+  "place/isengard": (pl, sample) => nanCurunir({ x: pl.x, z: pl.z, bearing: 180, ring: 16.4 * heroScale(pl.id) / HERO_SCALE, sample }),
   "place/argonath": (pl, sample, meta, wetAt) => argonathGates({ x: pl.x, z: pl.z, sample, wetAt,
     river: ((meta.rivers || []).find((r) => r.id === "hydro/anduin") || { points: [] }).points }),
   "place/rivendell": (pl, sample, meta) => imladris({ x: pl.x, z: pl.z, bearing: 239, sample,
@@ -265,10 +297,10 @@ export function snapToRivers(meta, catalog) {
         P[P.length - 1] = [pl.x + st.km * Math.sin(br), pl.z - st.km * Math.cos(br)];
       }
     }
-    const rid = ON_RIVER[pl.id];
+    const rid = ON_RIVER[pl.id] || ON_ROAD[pl.id];
     if (!rid || !catalog.heroFor[pl.id]) continue;
     let best = null;
-    for (const r of meta.rivers || []) {
+    for (const r of [...(meta.rivers || []), ...(ON_ROAD[pl.id] ? meta.roads || [] : [])]) {
       if (r.id !== rid) continue;
       for (let i = 0; i < r.points.length - 1; i++) {
         const [ax, az] = r.points[i], [bx, bz] = r.points[i + 1];
@@ -447,19 +479,19 @@ export function heroPads(places, catalog, meta = { places, rivers: [] }) {
     const id = catalog.heroFor[pl.id];
     if (!id || !PADDED.has(pl.id)) continue;
     const size = catalog.byId[id].size_m || [400, 400];
-    const R = Math.max(size[0], size[1]) / 2 * HERO_SCALE;
+    const R = Math.max(size[0], size[1]) / 2 * heroScale(pl.id);
     // A wide shoulder: a short blend cuts a steep, dark ring into hillsides.
     const b = FRONT_ONLY[pl.id], front = b === undefined ? null : [Math.sin(b * Math.PI / 180), -Math.cos(b * Math.PI / 180)];
     // Flat under the whole ground plate (corners included), then a wide shoulder.
     const [kIn, kOut, across] = PAD_SHAPE[pl.id] || [1.05, 2.2];
-    pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * kIn, rOut: R * kOut, across, sink: SINK[pl.id] || 0, front,
+    pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * kIn, rOut: R * kOut, across, last: PAD_LAST.has(pl.id), sink: SINK[pl.id] || 0, front,
       behind: BEHIND[pl.id] ?? 0.62,
       back: BACK_ONLY[pl.id] && [Math.sin(BACK_ONLY[pl.id][0] * Math.PI / 180), -Math.cos(BACK_ONLY[pl.id][0] * Math.PI / 180),
         BACK_ONLY[pl.id][1], BACK_ONLY[pl.id][2]],
       ground: GRASS.has(pl.id) ? "grass" : BLIGHT.has(pl.id) ? "blight" : null, level: !GROUND_ONLY.has(pl.id),
       shape: LANDFORM[pl.id] ? (sample, wetAt) => LANDFORM[pl.id](pl, sample, meta, wetAt) : null });
   }
-  return pads;
+  return pads.sort((a, b) => a.last - b.last);   // (stable: the rest keep their order)
 }
 
 // Who wins when two names (or two landmark pieces) would overlap: the places the children know best first, then by kind.

@@ -4612,24 +4612,78 @@ def forsaken_inn():
         v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
         return GRASSP, mul((0.86, 0.84, 0.6), v)                                   # dry, tired grass
     field(b, -E, E, -E, E, 32, 32, ground, paint)
-    ROAD = (0.62, 0.55, 0.44)
-    ribbon(b, [(-E + 8, 26), (-30, 22), (30, 22), (E - 8, 18)], 12, ground, PAINT, ROAD)
-    y = ground(0, -6) + LIFT
-    f = Frame(0, y, -6, 0.0)
+    # (no road of its own: the atlas's East Road runs through the place along the piece's X axis, before the door;
+    # the house and its yard stand back from it on the north side, -Z)
+    y = ground(0, -34) + LIFT
+    f = Frame(0, y, -34, 0.0)
     gable(b, f, 34, 18, 9, 40, STONE, SLATE, (0.7, 0.66, 0.6), (0.42, 0.44, 0.48))
-    gable(b, Frame(-24, y, -14, math.pi / 2), 12, 10, 6, 40, STONE, SLATE, (0.66, 0.62, 0.56), (0.42, 0.44, 0.48))
-    for (x0, z0, x1, z1) in ((-36, -30, 30, -30), (30, -30, 30, 10), (-36, -30, -36, 10)):     # the yard wall
+    gable(b, Frame(-24, y, -42, math.pi / 2), 12, 10, 6, 40, STONE, SLATE, (0.66, 0.62, 0.56), (0.42, 0.44, 0.48))
+    for (x0, z0, x1, z1) in ((-36, -58, 30, -58), (30, -58, 30, -18), (-36, -58, -36, -18)):     # the yard wall
         L = math.hypot(x1 - x0, z1 - z0)
         yaw = math.atan2(x1 - x0, z1 - z0)
         obox(b, Frame((x0 + x1) / 2, ground((x0 + x1) / 2, (z0 + z1) / 2) + LIFT - 1, (z0 + z1) / 2, yaw), -0.8, 0.8, 0, 2.6,
              -L / 2, L / 2, STONE, (0.62, 0.58, 0.52))
-    cyl(b, 16, -20, 2.0, y - 1, y + 1.6, 8, STONE, (0.6, 0.57, 0.52))                       # the well
+    cyl(b, 16, -48, 2.0, y - 1, y + 1.6, 8, STONE, (0.6, 0.57, 0.52))                       # the well
     for _ in range(18):
         x, z = rng.uniform(-E + 12, E - 12), rng.uniform(-E + 12, E - 12)
-        if abs(x) < 46 and -40 < z < 34:
+        if (abs(x) < 46 and -68 < z < 6) or abs(z) < 14:                                   # (the yard; the road)
             continue
-        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(9, 14), rng.uniform(3.5, 5), (0.42, 0.48, 0.3))
+        # wind-bent and sparse, in the Lone-lands' dull greens (the map's own greens: a pale tint read as frost)
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(9, 14), rng.uniform(3.5, 5), mul(rng.choice(GREENS), 0.9))
     return b, (240, 240), 20
+
+
+def three_farthing_stone():
+    """RotK VI-8, VI-9; the Prologue: the Three-Farthing Stone, by the East Road where the East, West and South
+    Farthings meet, near the middle of the Shire: a grey standing stone on a low green knoll just off the road, three
+    faces to it for the three farthings; a few boundary stones in the grass and an old tree for shade. The atlas's East
+    Road runs along the piece's X axis through its origin; the knoll is north of it (-Z). Drawn several times life.
+    Original design."""
+    b = B(802)
+    rng = b.rng
+    E = 110.0
+    KX, KZ = 0.0, -30.0                                                         # the knoll's crown
+
+    def raw(x, z):
+        return 0.8 + 6.0 * (1 - smooth(10, 46, math.hypot(x - KX, (z - KZ) * 1.2))) + 0.8 * fbm(x, z, 40, 3, 7.0)
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 26, 3, 4.0)
+        return GRASSP, mul((0.78, 0.9, 0.56), v)
+    field(b, -E, E, -E, E, 36, 36, ground, paint)
+    # the Stone: a tapering, three-faced block of grey rock, its top worn round
+    STONE_C = (0.6, 0.6, 0.57)
+    y0 = ground(KX, KZ) + LIFT - 2.0
+    H = 30.0
+
+    def ring(r, y, twist):
+        return [(KX + r * (1 + 0.12 * math.sin(3.7 * k)) * math.sin(math.tau * k / 3 + twist),
+                 y, KZ + r * (1 + 0.12 * math.sin(3.7 * k)) * math.cos(math.tau * k / 3 + twist)) for k in range(3)]
+    rings = [ring(9.5, y0, 0.0), ring(8.4, y0 + H * 0.45, 0.05), ring(6.6, y0 + H * 0.85, 0.1)]
+    for lo, hi in zip(rings, rings[1:]):
+        for k in range(3):
+            a, e, c, d = lo[k], lo[(k + 1) % 3], hi[(k + 1) % 3], hi[k]
+            b.face([a, e, c, d], ROCKP, mul(STONE_C, 0.9 + 0.1 * math.cos(k * 2.1)), away=(KX, y0 + H * 0.4, KZ))
+    top = rings[-1]
+    cap = (KX, y0 + H, KZ)
+    for k in range(3):
+        b.face([top[k], top[(k + 1) % 3], cap], ROCKP, mul(STONE_C, 1.05), away=(KX, y0, KZ))
+    # boundary stones where the farthings' borders run off from it, low in the grass
+    for a in (math.pi * 0.95, math.pi * 1.62, math.pi * 0.28):
+        for k in (1, 2):
+            x, z = KX + 26 * k * math.sin(a), KZ + 26 * k * math.cos(a)
+            if abs(z) < 10:
+                continue
+            obox(b, Frame(x, ground(x, z) + LIFT - 0.6, z, a), -1.6, 1.6, 0, 4.2, -1.2, 1.2, ROCKP, mul(STONE_C, 0.95))
+    # an old tree for shade beside the knoll, and a few in the hedgerows beyond
+    tree(b, KX + 30, ground(KX + 30, KZ - 12) + LIFT, KZ - 12, 26, 10, GREENS[1])
+    for _ in range(10):
+        x, z = rng.uniform(-E + 12, E - 12), rng.uniform(-E + 12, E - 12)
+        if abs(z) < 14 or math.hypot(x - KX, z - KZ) < 52:
+            continue
+        tree(b, x, ground(x, z) + LIFT, z, rng.uniform(12, 18), rng.uniform(4.5, 6.5), rng.choice(GREENS))
+    return b, (220, 220), 32
 
 
 def dead_marshes():
@@ -5927,6 +5981,9 @@ CATALOG = [
     ("forsaken-inn", forsaken_inn, None, "dwelling", "place/forsaken-inn",
      "FR I-11: the last inn on the East Road, lonely in the Lone-lands: an old stone house with a walled yard and a "
      "well, a few wind-bent trees. Original design."),
+    ("three-farthing-stone", three_farthing_stone, "hobbit", "landmark", "place/three-farthing-stone",
+     "RotK VI-8, VI-9; Prologue: the grey standing stone by the East Road where the East, West and South Farthings "
+     "meet, on a low knoll north of the road, with boundary stones in the grass. Drawn several times life. Original design."),
     ("dead-marshes", dead_marshes, None, "landmark", "place/dead-marshes",
      "TT IV-2 'The Passage of the Marshes': dark pools among rotting reeds and sodden ground, the pale candles of "
      "the dead flickering over the water, a winding way of tussocks. Original design."),

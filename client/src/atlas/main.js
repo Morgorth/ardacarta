@@ -18,7 +18,7 @@ import { buildClouds, cloudUniforms } from "./clouds.js";
 import { buildForest } from "./forest.js";
 import { buildSettlements, facingOf, calmWaters } from "./settlements.js";
 import { buildHills } from "./hills.js";
-import { placePriority as priority } from "./heroes.js";
+import { placePriority as priority, heroScale } from "./heroes.js";
 import { buildRoads, roadUniforms } from "./roads.js";
 import { buildEffects } from "./effects.js";
 import { buildWalls } from "./walls.js";
@@ -165,10 +165,10 @@ scene.add(forest.group, settlements.group);
 const hills = buildHills(atlas);
 scene.add(hills.group);
 
-// Portals to detailed 3D regions: a golden frame on the map (only close in: from afar it
-// would be a stray line across the land).
+// Portals to detailed 3D regions: a golden frame on the map. Not drawn: even close in it read as a stray line across
+// the land; the region stays reachable from the place's card ("Explore in 3D"). ?frames shows them (dev).
 const portalFrames = [];
-for (const pt of meta.portals) {
+for (const pt of params.has("frames") ? meta.portals : []) {
   const [[x0, z0], [x1, z1]] = pt.bounds;
   const pts = [];
   const corners = [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
@@ -273,6 +273,62 @@ for (const a of meta.areas || []) {
 }
 labels.sort((a, b) => a.rank - b.rank || a.pri - b.pri);
 
+// ------------------------------------------------------------------ finder
+// "Find a place": type a few letters of any name on the map (accents optional: "annun" finds Henneth Annûn),
+// pick it, and the map goes there as if its name had been clicked.
+{
+  const fold = (t) => String(t).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();   // (accents dropped)
+  const seen = new Set(), entries = [];
+  for (const L of labels) {
+    const name = L.pl.label;
+    if (!name || seen.has(name)) continue;               // (a great river's name, written several times along it, once)
+    seen.add(name);
+    const kind = L.pl.type === "water" ? "water" : L.pl.type === "land" ? "land" : L.pl.type;
+    entries.push({ L, name, key: fold(name), kind });
+  }
+  const box = document.createElement("div");
+  box.className = "finder";
+  box.innerHTML = `<input type="search" placeholder="Find a place…" aria-label="Find a place" autocomplete="off" spellcheck="false"><ul role="listbox" hidden></ul>`;
+  document.querySelector(".cartouche-inner").append(box);
+  const input = box.querySelector("input"), list = box.querySelector("ul");
+  let hits = [], sel = 0;
+  const KIND_WORD = { realm: "land", range: "mountains", forest: "forest", water: "water", land: "land", peak: "peak" };
+  function render() {
+    list.innerHTML = hits.map((h, i) => `<li role="option" aria-selected="${i === sel}" data-i="${i}">${svg(h.kind)}<span>${esc(h.name)}</span>` +
+      `${KIND_WORD[h.kind] ? `<small>${KIND_WORD[h.kind]}</small>` : ""}</li>`).join("");
+    list.hidden = !hits.length;
+  }
+  function search() {
+    const q = fold(input.value.trim());
+    if (!q) { hits = []; render(); return; }
+    const score = (e) => (e.key.startsWith(q) ? 0 : e.key.split(/[\s'-]+/).some((w) => w.startsWith(q)) ? 1 : e.key.includes(q) ? 2 : 9);
+    hits = entries.map((e) => [score(e), e]).filter(([k]) => k < 9)
+      .sort((a, b) => a[0] - b[0] || a[1].L.rank - b[1].L.rank || a[1].name.length - b[1].name.length).slice(0, 7).map(([, e]) => e);
+    sel = 0;
+    render();
+  }
+  function go(h) {
+    if (!h) return;
+    input.value = "";
+    hits = [];
+    render();
+    input.blur();
+    h.L.el.onclick();
+  }
+  input.addEventListener("input", search);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (hits.length) { sel = (sel + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; render(); }
+    } else if (e.key === "Enter") { e.preventDefault(); go(hits[sel]); }
+    else if (e.key === "Escape") { input.value = ""; search(); input.blur(); }
+  });
+  // (pointerdown, not click: the list must not vanish on the input's blur before the pick lands)
+  list.addEventListener("pointerdown", (e) => { const li = e.target.closest("li"); if (li) { e.preventDefault(); go(hits[+li.dataset.i]); } });
+  input.addEventListener("blur", () => setTimeout(() => { list.hidden = true; }, 120));
+  input.addEventListener("focus", () => { if (hits.length) list.hidden = false; });
+}
+
 const v = new THREE.Vector3();
 /** Is the label hidden behind the land? March the sight line against the heightmap. */
 function behindLand(pos) {
@@ -292,6 +348,22 @@ for (const L of labels) { L.shown = false; L.fs = 0; L.w = 0; L.h = 0; L.tf = ""
 // Placement order by rank: portals, then the featured places, then realm names (a region's name
 // gives way to a town's, as on printed maps), then the rest.
 const RANK_ORDER = [0, 2, 1, 3, 4];
+// Screen boxes of the map's furniture, as [cx, cy, halfW, halfH, rank]; measured again only when the page's layout
+// may have changed (a resize, the panel or a journey bar opening), never mid-frame otherwise.
+const HUD_SEL = [".cartouche-inner", "#compass", ".scale", "#panel:not([hidden])", ".journey-bar:not([hidden])"];
+let hudCache = null, hudKey = "";
+function hudBoxes() {
+  const key = `${innerWidth}x${innerHeight}|${document.getElementById("panel").hidden}|${!!document.querySelector(".journey-bar:not([hidden])")}`;
+  if (key !== hudKey) {
+    hudKey = key;
+    hudCache = [];
+    for (const sel of HUD_SEL) for (const el of document.querySelectorAll(sel)) {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.height) hudCache.push([r.left + r.width / 2, r.top + r.height / 2, r.width / 2 + 4, r.height / 2 + 4, -2]);
+    }
+  }
+  return hudCache.slice();
+}
 const rankGroups = RANK_ORDER.map((r) => labels.filter((L) => L.rank === r)).filter((g) => g.length);
 const OFF = { centre: "-50%,-50%", place: "-9px,-50%", below: "-50%,0", left: "calc(-100% + 9px),-50%" };
 function updateLabels(dist, kmPerPx) {
@@ -326,7 +398,8 @@ function updateLabels(dist, kmPerPx) {
   // ---- 2. measure what changed, in one go (a single layout)
   for (const L of measure) { L.w = L.el.offsetWidth || 90; L.h = L.el.offsetHeight || 18; }
   // ---- 3. place: by rank, names already shown first; then write transforms and opacity
-  const placed = [];
+  // (the cartouche, compass, scale and any open panel are taken ground: no name is written under them)
+  const placed = hudBoxes();
   // (a newcomer needs a few pixels more room than a name already shown, against names of its own rank)
   const hits = (x, y, w, h, pad, rank) => placed.some((b) => { const q = b[4] === rank ? pad : 0; return Math.abs(b[0] - x) < b[2] + w + q && Math.abs(b[1] - y) < b[3] + h + q; });
   for (const group of rankGroups) {
@@ -497,7 +570,7 @@ function closeUp(pl, piece = false) {
   }
   const at = meta.places.find((p) => p.id === FRAME_AT[pl.id]) || pl;
   const hero = heroCatalog.heroFor[at.id];
-  const R = hero ? Math.max(...(heroCatalog.byId[hero].size_m || [400, 400])) / 2 * 0.018 : 3;
+  const R = hero ? Math.max(...(heroCatalog.byId[hero].size_m || [400, 400])) / 2 * heroScale(at.id) : 3;
   const f = facingOf(at.id);
   return { pl: at, dist: FRAME_DIST[at.id] ?? THREE.MathUtils.clamp(R * 3.6, 16, 75) * (FRAME_AT[pl.id] ? 1.8 : 1),
     heading: f === null ? null : Math.PI - THREE.MathUtils.degToRad(f) };
@@ -545,10 +618,13 @@ function updateHud(dist) {
   const d = camera.position.clone().sub(controls.target);
   rose.setAttribute("transform", `rotate(${THREE.MathUtils.radToDeg(Math.atan2(d.x, d.z)).toFixed(1)})`);
   const kmPerPx = (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / innerHeight;
-  const leagueKm = 4.828;
-  const leagues = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((l) => (l * leagueKm) / kmPerPx > 90) || 500;
-  bar.style.width = `${(leagues * leagueKm) / kmPerPx}px`;
-  barLabel.textContent = `${leagues} league${leagues > 1 ? "s" : ""}`;
+  // In the books' own measures: a mile close in, then leagues (three miles each).
+  const mileKm = 1.609, leagueKm = 4.828;
+  const steps = [[mileKm / 4, "¼ mile"], [mileKm / 2, "½ mile"], [mileKm, "1 mile"], ...[1, 2, 5, 10, 20, 50, 100, 200, 500].map((l) => [l * leagueKm, `${l} league${l > 1 ? "s" : ""}`])];
+  const [km, label] = steps.find(([k]) => k / kmPerPx > 90) || steps[steps.length - 1];
+  const w = `${(km / kmPerPx).toFixed(0)}px`;
+  if (bar.style.width !== w) bar.style.width = w;
+  if (barLabel.textContent !== label) barLabel.textContent = label;
 }
 
 // ------------------------------------------------------------------- loop

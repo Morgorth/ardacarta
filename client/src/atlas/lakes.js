@@ -86,7 +86,12 @@ function lakeMaterial(atlas) {
   const m = new THREE.MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const p = positionWorld.xz;
   const uvA = p.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
-  const coast = texture(atlas.sdfTex, uvA).r.mul(255).sub(128).div(4);       // km, negative on the water
+  // km, negative on the water. The field is stored on the 1.2 km grid in 0.25 km steps: in a narrow arm (the Long
+  // Lake's head) its zero line snapped to the cells in stairs, so it is read through a small blur that rounds them.
+  const tx = 0.8 / atlas.meta.width, tz = 0.8 / atlas.meta.height;
+  const sd = (o) => texture(atlas.sdfTex, uvA.add(o)).r;
+  const coast = sd(vec2(0)).mul(2).add(sd(vec2(tx, tz))).add(sd(vec2(-tx, tz))).add(sd(vec2(tx, -tz))).add(sd(vec2(-tx, -tz)))
+    .div(6).mul(255).sub(128).div(4);
   const off = coast.negate().max(0);
   const depthM = min(off.mul(14), float(120)).max(off.mul(3));
   const shallow = float(1).sub(smoothstep(2, 14, depthM));

@@ -625,9 +625,23 @@
    225,
    225
   ],
-  "height_m": 24.0,
-  "tris": 3298,
+  "height_m": 25.0,
+  "tris": 2892,
   "notes": "FR I-11: the last inn on the East Road, lonely in the Lone-lands: an old stone house with a walled yard and a well, a few wind-bent trees. Original design."
+ },
+ {
+  "id": "three-farthing-stone",
+  "file": "three-farthing-stone.glb",
+  "culture": "hobbit",
+  "kind": "landmark",
+  "hero_for": "place/three-farthing-stone",
+  "size_m": [
+   196,
+   196
+  ],
+  "height_m": 35.5,
+  "tris": 3395,
+  "notes": "RotK VI-8, VI-9; Prologue: the grey standing stone by the East Road where the East, West and South Farthings meet, on a low knoll north of the road, with boundary stones in the grass. Drawn several times life. Original design."
  },
  {
   "id": "dead-marshes",

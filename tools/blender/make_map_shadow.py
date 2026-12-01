@@ -1512,9 +1512,11 @@ def weathertop(M):
 def osgiliath(M):
     b = A.Builder(214)
     rng = random.Random(214)
-    obox(b, (0, -1.0, 0), (230, 2.0, 1000), "water", 1.0)
+    obox(b, (0, -1.0, 0), (230, 2.0, 420), "water", 1.0)
+    # (the quays only either side of the bridge: the atlas lays the piece on the map's Anduin, which bends
+    # within a few miles; long straight quays ran out across its banks)
     for side in (-1, 1):
-        obox(b, (side * 118, 2.0, 0), (10, 16, 900), "ruin_stone", 0.75)        # broken quays
+        obox(b, (side * 118, 2.0, 0), (10, 16, 320), "ruin_stone", 0.75)        # broken quays
         ground_patch(b, side * 400, 0, 290, 420, "grass_heath", 140 + side, y=0.6, shade=0.75)
     for k in range(-5, 6):                                                    # the great bridge, broken
         x = k * 23

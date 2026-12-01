@@ -148,6 +148,34 @@ function plume(p, base) {
   return s;
 }
 
+// Lights over the Dead Marshes: pale flames like candles, here and there among the pools, that lure the
+// unwary down to the faces of the dead (TT IV-2); the marsh spread over the field of Dagorlad (SA 3434). Seen only close in.
+const WISPS = [{ place: "place/dead-marshes", when: (y) => y >= 4024, n: 46, r: 3.4, col: 0xb9e06a, size: 0.1 }];
+
+/** Small flickering lights drifting a little above the ground: bright, so the bloom gives them a halo. */
+function wisps(p, base) {
+  const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false });
+  const r1 = hash(instanceIndex), r2 = hash(instanceIndex.add(5)), r3 = hash(instanceIndex.add(11)), r4 = hash(instanceIndex.add(17));
+  const ang = r1.mul(6.283), rad = r2.sqrt().mul(p.r);
+  const drift = vec3(sin(time.mul(0.11).add(r3.mul(6.28))), 0, cos(time.mul(0.09).add(r4.mul(6.28)))).mul(0.35);
+  const bob = sin(time.mul(r3.mul(0.8).add(0.5)).add(r4.mul(9))).mul(0.04).add(0.09);
+  m.positionNode = vec3(base.x, base.y, base.z).add(vec3(cos(ang).mul(rad), bob, sin(ang).mul(rad))).add(drift);
+  // each light wakes, burns a while and goes out; a faint flutter while it burns
+  const life = sin(time.mul(r2.mul(0.35).add(0.18)).add(r1.mul(40))).mul(0.5).add(0.5);
+  const flick = mx_noise_float(vec2(time.mul(3.0), r3.mul(50))).mul(0.25).add(0.85);
+  const on = smoothstep(0.45, 0.8, life).mul(flick);
+  const close = float(1).sub(smoothstep(1.15, 1.6, effectUniforms.landmark));
+  m.scaleNode = float(p.size).mul(on.mul(0.5).add(0.6));
+  const d = length(uv().sub(0.5)).mul(2);
+  m.colorNode = color(p.col).mul(2.0);
+  m.opacityNode = float(1).sub(smoothstep(0.15, 1.0, d)).pow(1.6).mul(on).mul(close);
+  const s = new THREE.Sprite(m);
+  s.count = p.n;
+  s.frustumCulled = false;
+  s.renderOrder = 4;
+  return s;
+}
+
 /** A simple bird: body and two wings that flap in the vertex shader. */
 function birdGeometry() {
   const g = new THREE.BufferGeometry();
@@ -227,6 +255,11 @@ export function buildEffects(atlas, ys) {
     const pl = byId[p.place];
     if (!pl || !p.when(ys)) continue;
     group.add(plume(p, { x: pl.x, y: atlas.heightAt(pl.x, pl.z), z: pl.z }));
+  }
+  for (const p of WISPS) {
+    const pl = byId[p.place];
+    if (!pl || !p.when(ys)) continue;
+    group.add(wisps(p, { x: pl.x, y: atlas.heightAt(pl.x, pl.z), z: pl.z }));
   }
   const flocks = [];
   for (const f of FLOCKS) {

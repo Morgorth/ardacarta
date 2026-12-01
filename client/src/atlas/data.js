@@ -193,15 +193,18 @@ function padGroundTexture(meta, pads) {
   for (const p of pads) {
     const ch = p.ground === "grass" ? 0 : p.ground === "blight" ? 1 : p.ground === "ash" ? 2 : -1;
     if (ch < 0) continue;
-    const r1 = p.rOut * 0.95, r0 = p.rIn;
-    const c0 = Math.max(0, Math.floor((p.x - r1 + sx / 2) / res)), c1 = Math.min(W - 1, Math.ceil((p.x + r1 + sx / 2) / res));
-    const q0 = Math.max(0, Math.floor((p.z - r1 + sz / 2) / res)), q1 = Math.min(H - 1, Math.ceil((p.z + r1 + sz / 2) / res));
+    const r1 = p.rOut * 0.95, r0 = p.rIn, rb = r1 * 1.45;   // (rb: the ragged margin's reach)
+    const c0 = Math.max(0, Math.floor((p.x - rb + sx / 2) / res)), c1 = Math.min(W - 1, Math.ceil((p.x + rb + sx / 2) / res));
+    const q0 = Math.max(0, Math.floor((p.z - rb + sz / 2) / res)), q1 = Math.min(H - 1, Math.ceil((p.z + rb + sz / 2) / res));
     for (let r = q0; r <= q1; r++) for (let c = c0; c <= c1; c++) {
       const dx = -sx / 2 + (c + 0.5) * res - p.x, dz = -sz / 2 + (r + 0.5) * res - p.z;
       const d = p.across && p.front
         ? Math.hypot((dx * p.front[0] + dz * p.front[1]), (-dx * p.front[1] + dz * p.front[0]) / p.across)
         : Math.hypot(dx, dz);
-      const t = Math.min(Math.max((d - r0) / (r1 - r0), 0), 1);
+      // (a ragged margin, the laid ground reaching out in bays and tongues, not a drawn disc)
+      const a = Math.atan2(dz, dx), k = p.x * 0.53 + p.z * 0.29;
+      const wob = 1 + Math.max(0, 0.16 + 0.1 * Math.sin(3 * a + k) + 0.07 * Math.sin(5 * a + 1.9 * k) + 0.04 * Math.sin(8 * a + 2.6 * k));
+      const t = Math.min(Math.max((d / wob - r0) / (r1 - r0), 0), 1);
       const i = (r * W + c) * 4 + ch;
       out[i] = Math.max(out[i], Math.round(255 * (1 - t * t * (3 - 2 * t))));
     }
