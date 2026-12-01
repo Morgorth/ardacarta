@@ -17,7 +17,7 @@ const SETS = {
   // Fangorn: old gnarled trees, a few dark firs, and Treebeard's rowans (TT III-4).
   fangorn: { "ent-a": 3, "ent-b": 3, "ent-c": 2.5, "oak-a": 0.8, fir: 0.6, rowan: 0.5 },
   // Mirkwood: dark gnarled trees, dark conifers in the south (Hobbit ch. 8).
-  mirkwood: { "mirk-a": 3, "mirk-b": 3, "spruce-a": 1.2, "spruce-b": 1, "beech-b": 0.5 },
+  mirkwood: { "mirk-a": 3, "mirk-b": 3, "spruce-a": 1.2, "spruce-b": 1 },
   // The Old Forest: grey old trees, willows by the Withywindle (FR I-6).
   oldforest: { "old-a": 3, "ent-b": 1, willow: 1.5, "oak-b": 1 },
   mallorn: { "mallorn-a": 3, "mallorn-b": 2 },
@@ -79,7 +79,7 @@ export async function buildForest(atlas, clear = []) {
   const habitat = (x, z) => {
     const b = names[atlas.biomeAt(x, z)];
     const wood = b === "ancient-forest" || b === "broadleaf-forest" || b === "woodland" || b === "conifer-forest";
-    if (wood && lorien && Math.hypot(x - lorien.x, z - lorien.z) < 55) return ["mallorn", 0.97];   // the Golden Wood
+    if (wood && lorien && Math.hypot(x - lorien.x, z - lorien.z) < 55) return ["mallorn", 0.8];   // the Golden Wood
     if (b === "ancient-forest") { const set = ancientSet(x, z); return [set, set === "fangorn" ? 0.8 : 0.92]; }
     if (b === "conifer-forest" || b === "taiga") return ["conifer", 0.9];
     if (b === "broadleaf-forest") return ["broadleaf", 0.9];

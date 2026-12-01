@@ -4,6 +4,14 @@
 // An id may be [id, distanceFactor, bearingDeg, elevationDeg, bare] to choose the view (bare hides the piece).
 export function installDevSheet(A) {
   const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r)); };
+  /** Look at (x, z) from distance d (km), bearing b and elevation e (degrees). */
+  window.__look = (x, z, d, b = 165, e = 32) => {
+    const y = A.atlas.heightAt(x, z), br = b * Math.PI / 180, er = e * Math.PI / 180;
+    A.controls.target.set(x, y, z);
+    A.camera.position.set(x + Math.sin(br) * Math.cos(er) * d, y + Math.sin(er) * d, z - Math.cos(br) * Math.cos(er) * d);
+    A.controls.update();
+  };
+  window.__place = (id) => [...A.meta.places, ...(A.meta.areas || [])].find((p) => p.id === id);
   window.__hide = () => { const o = document.getElementById("__ov"); if (o) o.style.display = "none"; };
   window.__heroes = () => A.meta.places.filter((p) => { const pc = A.settlements.pieceFor(p.id); return pc && pc.hero; }).map((p) => p.id);
   window.__sheet = async (ids, { cols = 4, rows = 2, k = 3.2, elev = 32, bearing = 165, minD = 22 } = {}) => {

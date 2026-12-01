@@ -345,9 +345,9 @@ const SPECIES = {
     bark: [0x585448, 0x6c6858], lo: 0x2c4626, hi: 0x587a38, strands: { per: 2, len: 3, r: 0.4, lo: 0x5c6a44, hi: 0x7e8c5e } }),
   // Lothlórien: the mallorns, smooth silver-grey and crowned with gold.
   "mallorn-a": (s, n) => broadleaf(s, n, { H: 44, R: 7, trunk: 1.6, forkY: 0.5, boughs: 5, boughUp: 0.7, lumps: 11, roots: 0.6, sides: 9, squash: 0.62, lean: 0.25,
-    bark: [0x9c9c94, 0xc8c8be], lo: 0x9a7414, hi: 0xf0c848 }),
+    bark: [0x7c776b, 0xa59f90], lo: 0x8a5a0e, hi: 0xdca632 }),
   "mallorn-b": (s, n) => broadleaf(s, n, { H: 37.4, R: 6.3, trunk: 1.4, forkY: 0.46, boughs: 4, boughUp: 0.75, lumps: 9, roots: 0.5, sides: 8, squash: 0.66, lean: 0.25,
-    bark: [0x9c9c94, 0xc8c8be], lo: 0xa07a18, hi: 0xf4d058 }),
+    bark: [0x7c776b, 0xa59f90], lo: 0x946412, hi: 0xe4b03a }),
 };
 
 /** The far-view family of a species: the light pieces are drawn in batches per family. */
