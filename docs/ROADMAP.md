@@ -63,7 +63,7 @@ Next, by visual impact:
 
 ## v1: closer and more beautiful
 
-- [ ] **Erosion**: Landlab stream-power erosion plus hillslope diffusion after the sketch terrain, then re-burn canon rivers and coasts.
+- [x] **Erosion** (Atlas): stream-power incision with talus slopes carves the ranges into crests, spurs and valleys before droplet erosion (`pipeline/arda/streampower.py`, the `carve` block of `data/atlas/third-age.json`). Canon rivers, lakes and coasts are fixed base level. Not yet used for regional builds.
 - [ ] **Regional high-resolution builds**: the Shire, Erebor and Dale, Minas Tirith, Moria's gates. Same sources, smaller pixels, extra detail sources.
 - [ ] **ML detail**: Terrain Diffusion conditioned on our coarse heightmap, temperature and precipitation. Outputs committed as sources.
 - [ ] **Hosting**: PMTiles on Cloudflare R2, viewer on GitHub Pages, built by GitHub Actions.

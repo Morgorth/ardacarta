@@ -30,7 +30,7 @@ from PIL import Image
 from scipy import ndimage
 from shapely.geometry import LineString, Point, Polygon
 
-from .arda import climate, erosion, render, terrain
+from .arda import climate, erosion, render, streampower, terrain
 from .arda.climate import BIOME_INDEX
 from .arda.grid import HALF, Grid, domain_grid, geom_to_px, lonlat_to_xy, tile_span_m
 from .arda.raster import polygon_mask
@@ -94,9 +94,9 @@ def _terrain_key(spec, grid, epoch_id, kind) -> str:
     from .arda.sources import load_layer
     h.update(json.dumps([f["geometry"] for f in load_layer("hydro")], sort_keys=True).encode())
     for p in ("pipeline/arda/terrain.py", "pipeline/arda/erosion.py", "pipeline/arda/noise.py",
-              "pipeline/arda/courses.py"):
+              "pipeline/arda/courses.py") + (("pipeline/arda/streampower.py",) if spec.get("carve") else ()):
         h.update((ROOT / p).read_bytes())
-    h.update(json.dumps([grid.x0, grid.y1, grid.width, grid.height, grid.zoom, spec.get("erosion"), kind, epoch_id]).encode())
+    h.update(json.dumps([grid.x0, grid.y1, grid.width, grid.height, grid.zoom, spec.get("erosion"), kind, epoch_id] + ([spec["carve"]] if spec.get("carve") else [])).encode())
     return h.hexdigest()[:12]
 
 
@@ -111,7 +111,11 @@ def _cached_terrain(spec, grid, when, seed, out_root, kind):
     if kind != "context" and spec.get("erosion"):
         lake = tr.water & tr.land & ~tr.river
         er = spec.get("erosion", {})
-        elev = erosion.hydraulic(tr.elevation, grid.res, mask=tr.land & ~lake, seed=seed,
+        if spec.get("carve"):
+            # Ranges carved by their drainage first (spurs, gullies, valleys); droplets then
+            # weather the result.
+            elev = streampower.carve_ranges(elev, grid.res, tr.land, lake | tr.river, spec["carve"], seed=seed)
+        elev = erosion.hydraulic(elev, grid.res, mask=tr.land & ~lake, seed=seed,
                                  droplets_per_px=er.get("droplets_per_px", 0.6), strength=er.get("strength", 0.012),
                                  batch=er.get("batch", 250_000))
         elev = ndimage.gaussian_filter(elev, 0.6)

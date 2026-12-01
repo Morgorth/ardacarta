@@ -28,5 +28,14 @@
     "droplets_per_px": 0.5,
     "strength": 0.05,
     "batch": 1000000
+  },
+  "carve": {
+    "k": 0.06,
+    "iterations": 30,
+    "diffusion": 0.03,
+    "talus_deg": 11,
+    "talus_steps": 6,
+    "crest_km": 8,
+    "lift_max": 1.15
   }
 }
