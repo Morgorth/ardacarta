@@ -1,0 +1,64 @@
+// The look all of the map's water shares: the rivers, the lakes, the sea and the miniatures' own water.
+// Ripples are a height field differentiated numerically, so the sun glints where they really tilt.
+// Everything is in km (scene units); `px` (km per screen pixel at the focus) fades out detail the
+// screen cannot show, which would otherwise shimmer.
+import { vec2, vec3, float, time, mx_noise_float, normalize, smoothstep, mix, color, uniform, clamp, cameraPosition, positionWorld } from "three/tsl";
+
+export const waterUniforms = { px: uniform(0.02) };
+
+/** Detail of `size` km shows only while it spans a few pixels. */
+export const shows = (size) => float(1).sub(smoothstep(size / 6, size / 2.5, waterUniforms.px));
+
+/**
+ * Water running downstream. `q`: (across, along) in km, along increasing downstream; `speed` in km/s.
+ * Returns { h, n } — the ripple height (about -1..1) and the normal in flow space (x across, y up, z along).
+ * Three layers: long streaks drawn out along the current, a finer chop riding on them, and slow boils.
+ */
+export function flowWaves(q, speed, gain = 1) {
+  const t = time.mul(speed);
+  const streak = (r) => mx_noise_float(vec2(r.x.mul(3.2), r.y.mul(0.9).sub(t.mul(0.9))));
+  const chop = (r) => mx_noise_float(vec2(r.x.mul(14.0), r.y.mul(7.0).sub(t.mul(7.0))));
+  const boil = (r) => mx_noise_float(vec2(r.x.mul(1.4).add(t.mul(0.05)), r.y.mul(1.1).sub(t.mul(0.55))));
+  const wC = shows(0.25), wB = shows(1.5);
+  const H = (r) => streak(r).mul(0.6).add(chop(r).mul(0.22).mul(wC)).add(boil(r).mul(0.35).mul(wB));
+  const e = 0.02;
+  const h0 = H(q), hx = H(q.add(vec2(e, 0))), hz = H(q.add(vec2(0, e)));
+  const k = float(0.05).mul(gain).div(e);
+  return { h: h0, n: normalize(vec3(h0.sub(hx).mul(k), 1, h0.sub(hz).mul(k))) };
+}
+
+/** Wind waves on open water (the sea, the lakes): `p` world xz km. Wind from the west-south-west. */
+export function windWaves(p, gain = 1, scale = 1) {
+  const W = vec2(0.92, -0.38);                                   // the way the waves run
+  const P = vec2(W.y.negate(), W.x);
+  const t = time;
+  const rot = (r) => vec2(r.dot(W), r.dot(P)).mul(scale);       // (downwind, across); `scale` > 1: smaller waves
+  // long swell, wind waves stretched across the wind, a fine chop
+  const swell = (r) => mx_noise_float(vec2(r.x.mul(0.06).sub(t.mul(0.02)), r.y.mul(0.025)));
+  const wave = (r) => mx_noise_float(vec2(r.x.mul(0.5).sub(t.mul(0.16)), r.y.mul(0.18).add(t.mul(0.01))));
+  const chop = (r) => mx_noise_float(vec2(r.x.mul(2.6).sub(t.mul(0.55)), r.y.mul(1.6)));
+  const fine = (r) => mx_noise_float(vec2(r.x.mul(9.0).sub(t.mul(1.3)), r.y.mul(7.0).add(t.mul(0.3))));
+  const w1 = shows(1.5 / scale), w2 = shows(0.35 / scale), w3 = shows(0.1 / scale);
+  const H = (r) => { const s = rot(r); return swell(s).mul(4.0).add(wave(s).mul(0.9).mul(w1)).add(chop(s).mul(0.2).mul(w2)).add(fine(s).mul(0.05).mul(w3)); };
+  const e = 0.05;
+  const h0 = H(p), hx = H(p.add(vec2(e, 0))), hz = H(p.add(vec2(0, e)));
+  const k = float(0.022).mul(gain).div(e);
+  return { h: h0, crest: wave(rot(p)), n: normalize(vec3(h0.sub(hx).mul(k), 1, h0.sub(hz).mul(k))) };
+}
+
+/** The colour of water `depth` metres deep over a sandy bed (clear and green-blue in the shallows). */
+export function waterColour(depthM) {
+  const d = clamp(depthM, 0, 4000);
+  let c = mix(color(0x4f9f95), color(0x23788a), smoothstep(0.5, 6, d));        // the bed showing through
+  c = mix(c, color(0x125468), smoothstep(5, 40, d));                              // the shelf
+  c = mix(c, color(0x0d3d5a), smoothstep(40, 400, d));
+  c = mix(c, color(0x082a45), smoothstep(400, 2500, d));                          // the deep sea
+  return c;
+}
+
+/** 1 where the view skims the water (seen low across a lake), 0 looking down on it. Ripples seen that low
+ * flash the bright sky back as white chips: games calm them and dim the reflection there. */
+export function grazing() {
+  const v = normalize(cameraPosition.sub(positionWorld));
+  return smoothstep(0.42, 0.08, v.y);
+}

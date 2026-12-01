@@ -26,6 +26,8 @@ import { buildJourneys, journeyUniforms } from "./journeys.js";
 import { loadHeroCatalog, heroPads, areaGround, rangeGround, placeLandforms, extraRoutes, extraJourneys, extraPoints, clearings, riverCuts,
   snapToRivers } from "./heroes.js";
 import { buildRivers, riverUniforms } from "./rivers.js";
+import { waterUniforms } from "./water-look.js";
+import { buildLakes } from "./lakes.js";
 import { buildPost, postUniforms } from "./post.js";
 import { mapUniforms } from "./map-material.js";
 import { showPlace } from "../labels.js";
@@ -129,7 +131,11 @@ const sets = await loadTextureSets();
 const sampler = terrainSampler(atlas);
 const clouds = buildClouds();
 const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds), sampler);
-scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog)), buildRoads(atlas));
+scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog), riverFalls(meta.places)), buildLakes(atlas), buildRoads(atlas));
+// Where a miniature's falls land on the map's river: Rauros, whose foot is the piece's origin (FR II-10).
+function riverFalls(places) {
+  return places.filter((p) => p.id === "place/rauros").map((p) => ({ x: p.x, z: p.z, r: 1.6 }));
+}
 // The date shown, in years since the First Age began (FA 1 = 1, SA 1 = 591, TA 1 = 4032, FoA 1 = 7053).
 const ERA_START = { FA: 1, SA: 591, TA: 4032, FoA: 7053 };
 const [eraKey, eraYear] = String(meta.when).split(" ");
@@ -601,6 +607,7 @@ renderer.setAnimationLoop(() => {
   roadUniforms.lift.value = Math.max(0.12, kmPerPx * 0.8);   // clear the detail relief close in
   journeyUniforms.halfWidth.value = Math.max(0.08, kmPerPx * 2.2);
   riverUniforms.px.value = kmPerPx;
+  waterUniforms.px.value = kmPerPx;
   roadUniforms.dash.value = Math.max(1.5, kmPerPx * 14);
   cloudUniforms.fade.value = THREE.MathUtils.smoothstep(dist, 260, 700) * (1 - THREE.MathUtils.smoothstep(dist, 1100, 1900));
   cloudUniforms.focus.value.set(controls.target.x, controls.target.z);

@@ -20,6 +20,9 @@ const PLUMES = [
   { place: "place/dale", when: () => true, col: 0xd2cec6, h: 3, w: 0.35, rate: 0.06, n: 14, dy: 0.5, spread: 2.0 },
   { place: "place/edoras", when: () => true, col: 0xd5d0c6, h: 3.2, w: 0.38, rate: 0.06, n: 14, dy: 2.2, spread: 2.2 },
   { place: "place/bree", when: () => true, col: 0xd5d0c6, h: 2.6, w: 0.32, rate: 0.06, n: 10, dy: 0.5, spread: 1.8 },
+  // Spray rising where the falls land: the "roaring" of Rauros heard from Nen Hithoel (FR II-9, II-10).
+  { place: "place/rauros", when: () => true, col: 0xf1f5f6, h: 1.0, w: 0.7, rate: 0.16, n: 46, dy: 0.12, spread: 2.4, mist: true, wind: 0.25,
+    off: [0.25, 0.55] },   // (at the plunge pool, a little downstream of the lip: the falls face south-south-east)
 ];
 
 // Flocks circling a point: Great Eagles near their eyrie east of the Misty Mountains
@@ -124,9 +127,9 @@ function plume(p, base) {
   const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false });
   const i = float(instanceIndex), r1 = hash(instanceIndex), r2 = hash(instanceIndex.add(7)), r3 = hash(instanceIndex.add(13));
   const age = fract(time.mul(p.rate).add(i.div(p.n)));                  // 0 at the vent .. 1 gone
-  const wind = vec3(1.0, 0, 0.35).mul(age.pow(1.6)).mul(p.h * 0.35);
+  const wind = vec3(1.0, 0, 0.35).mul(age.pow(1.6)).mul(p.h * (p.wind ?? 0.35));
   const wobble = vec3(sin(time.mul(0.7).add(r1.mul(6.28))), 0, cos(time.mul(0.6).add(r2.mul(6.28)))).mul(age).mul(p.w * 0.4);
-  const spread = p.spread ? vec3(r1.sub(0.5), 0, r2.sub(0.5)).mul(p.spread) : vec3(0);
+  const spread = (p.spread ? vec3(r1.sub(0.5), 0, r2.sub(0.5)).mul(p.spread) : vec3(0)).add(vec3(p.off?.[0] ?? 0, 0, p.off?.[1] ?? 0));
   const L = effectUniforms.landmark;
   m.positionNode = vec3(base.x, base.y + (p.dy || 0), base.z).add(spread.add(vec3(0, age.mul(p.h), 0)).add(wind).add(wobble).mul(L));
   m.scaleNode = float(p.w).mul(age.mul(2.2).add(0.35)).mul(r3.mul(0.5).add(0.75)).mul(L);
@@ -137,7 +140,7 @@ function plume(p, base) {
   let c = color(p.col);
   if (p.glow) c = mix(color(p.glow).mul(2.2), c, smoothstep(0.0, 0.18, age));    // lit from below by fire
   m.colorNode = c;
-  m.opacityNode = puff.mul(fade).mul(p.spread ? 0.55 : 0.8);
+  m.opacityNode = puff.mul(fade).mul(p.mist ? 0.38 : p.spread ? 0.55 : 0.8);
   const s = new THREE.Sprite(m);
   s.count = p.n;
   s.frustumCulled = false;

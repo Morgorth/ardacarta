@@ -373,7 +373,9 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   albedo = mix(albedo, mix(vec3(luma), albedo, 0.88), reliefW.mul(float(1).sub(waterMask)));
 
   // Water: lakes (water below the coast line but above sea level) and rivers.
-  const lake = float(1).sub(smoothstep(-0.4, 0.4, coast)).mul(smoothstep(2, 8, hM));
+  // (flat ground only: the coast field is coarse, and its lakes ran up the hillsides round them as pale water;
+  // the water itself is the lakes' own sheet, lakes.js)
+  const lake = float(1).sub(smoothstep(-0.4, 0.4, coast)).mul(smoothstep(2, 8, hM)).mul(float(1).sub(smoothstep(0.03, 0.12, slope)));
   // Rivers are drawn as water ribbons (rivers.js); here only their damp banks.
   const banks = float(1).sub(smoothstep(0.3, 1.6, riverD)).mul(0.35);
   const waterW = clamp(lake, 0, 1);
@@ -406,7 +408,9 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
     return v;
   })();
   m.emissiveNode = paper.mul(far);
-  m.roughnessNode = mix(mix(g.rough.mul(0.25).add(0.72), float(0.12), waterW), float(1), far);
+  // (lakes have a water sheet of their own, lakes.js: where the ground shows at its rim it is a matte wet bed, not a
+  // mirror of white sky)
+  m.roughnessNode = mix(mix(g.rough.mul(0.25).add(0.72), float(0.8), waterW), float(1), far);
   m.metalnessNode = float(0);
   m.normalNode = transformNormalToView(nW);
   return m;
