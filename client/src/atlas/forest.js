@@ -17,6 +17,7 @@ const CLOSE_LEVELS = [{ range: 50, spacing: 0.5, k: CLOSE_K }, ...FAR_LEVELS];
 // the switch between the modes shows as a jump.
 const RING = [26, 44];                       // km from the eye: close trees grown and thinned across this
 const THIN = (0.5 / 1.2) ** 2;               // the share of close trees the far spacing keeps
+const NEAR_PIECE = 7;                        // km beyond a clearing's edge over which close trees grow back to size
 const STRIDE = 24;                           // per tree: matrix 16, colour 3, base xyz + baked k 4, rank 1
 const CAPACITY = 26000;
 
@@ -67,7 +68,7 @@ export async function buildForest(atlas, clear = []) {
     const iB = attribute("iBase", "vec4"), rank = attribute("iRank", "float");
     const t = smoothstep(RING[0], RING[1], iB.xyz.sub(cameraPosition).length()).max(NU.wide);
     const keep = mix(float(1), float(THIN), t);
-    const f = select(iB.w.lessThan(0.5), mix(float(CLOSE_K), float(1), t).div(iB.w).mul(float(1).sub(smoothstep(keep.mul(0.75), keep, rank))), float(1));
+    const f = select(iB.w.lessThan(0.5), mix(iB.w, float(1), t).div(iB.w).mul(float(1).sub(smoothstep(keep.mul(0.75), keep, rank))), float(1));
     // A breath of wind: crowns sway a little, each tree in its own time, more toward the top.
     const ph = float(instanceIndex).mul(2.399), up = positionGeometry.y.div(22).clamp(0, 2.5);
     const sway = vec3(sin(time.mul(1.3).add(ph)), 0, cos(time.mul(0.9).add(ph.mul(1.7))).mul(0.6)).mul(up.mul(up).mul(0.016));
@@ -123,14 +124,17 @@ export async function buildForest(atlas, clear = []) {
     const x0 = ci * CHUNK, z0 = cj * CHUNK;
     const per = {};
     let ymin = Infinity, ymax = -Infinity;
-    const zones = clear.filter((c) => c.x + c.r > x0 && c.x - c.r < x0 + CHUNK && c.z + c.r > z0 && c.z - c.r < z0 + CHUNK);
+    const zones = clear.filter((c) => c.x + c.r + NEAR_PIECE > x0 && c.x - c.r - NEAR_PIECE < x0 + CHUNK &&
+      c.z + c.r + NEAR_PIECE > z0 && c.z - c.r - NEAR_PIECE < z0 + CHUNK);
     for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
       const gx = Math.round((x0 + (a + 0.5) * sp) / sp), gz = Math.round((z0 + (b + 0.5) * sp) / sp);
       const x = gx * sp + (hash2(gx, gz, 1 + level) - 0.5) * sp * 0.9;
       const z = gz * sp + (hash2(gx, gz, 5 + level) - 0.5) * sp * 0.9;
       const hab = habitat(x, z);
       if (!hab || hash2(gx, gz, 9 + level) > hab[1]) continue;
-      if (zones.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r)) continue;
+      let edge = Infinity;                       // km to the nearest clearing's edge
+      for (const c of zones) edge = Math.min(edge, Math.hypot(x - c.x, z - c.z) - c.r);
+      if (edge < 0) continue;
       // No trees on crags: test the slope of the (exaggerated) relief.
       const e = 0.6, gxs = atlas.heightAt(x + e, z) - atlas.heightAt(x - e, z), gzs = atlas.heightAt(x, z + e) - atlas.heightAt(x, z - e);
       if (Math.hypot(gxs, gzs) / (2 * e) > 0.85) continue;
@@ -138,12 +142,15 @@ export async function buildForest(atlas, clear = []) {
       if (!models[id]) continue;
       const y = atlas.heightAt(x, z);
       ymin = Math.min(ymin, y); ymax = Math.max(ymax, y);
-      const sc = SCALE * (0.8 + hash2(gx, gz, 23) * 0.45) * L.k;
+      // Close by, the trees step down toward a town's or landmark's clearing, to the scale of
+      // the piece's own trees, so the wood doesn't tower over the miniature.
+      const nearPiece = L.k < 0.5 ? 0.3 + 0.7 * THREE.MathUtils.smoothstep(edge, 0, NEAR_PIECE) : 1;
+      const sc = SCALE * (0.8 + hash2(gx, gz, 23) * 0.45) * L.k * nearPiece;
       p.set(x, y - 0.05, z);
       q.setFromAxisAngle(up, hash2(gx, gz, 29) * 6.283);
       s.setScalar(sc);
       m4.compose(p, q, s);
-      (per[id] ||= []).push(...m4.elements, ...tint(gx, gz), x, y - 0.05, z, L.k, hash2(gx, gz, 61));
+      (per[id] ||= []).push(...m4.elements, ...tint(gx, gz), x, y - 0.05, z, L.k * nearPiece, hash2(gx, gz, 61));
     }
     const out = {};
     for (const id in per) out[id] = new Float32Array(per[id]);
