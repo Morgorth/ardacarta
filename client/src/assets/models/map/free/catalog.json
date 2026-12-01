@@ -51,8 +51,8 @@
    616,
    626
   ],
-  "height_m": 156.0,
-  "tris": 8418,
+  "height_m": 89.0,
+  "tris": 8274,
   "notes": "v2. FR II-1 'Many Meetings', Hobbit ch. 3 'A Short Rest': the Last Homely House in a deep hidden valley above the Bruinen; halls with long windows and a colonnade on terraces stepping down to a high garden over the river's steep bank, the east porch, a belvedere; layered valley walls with green ledges, falls from the walls and the valley head, a stream falling over each terrace wall; pines on the heights; the narrow stone bridge without a parapet. Rock texture from CC0 Poly Haven rock_face_03. Original design."
  },
  {
@@ -161,10 +161,10 @@
   "hero_for": "place/elvenking-halls",
   "size_m": [
    480,
-   459
+   462
   ],
   "height_m": 118.1,
-  "tris": 7873,
+  "tris": 10693,
   "notes": "Hobbit ch. 8-9: a great cave-gate in a wooded hill, a river at its foot and a bridge to the gates. Original design."
  },
  {
@@ -286,11 +286,11 @@
   "kind": "village",
   "hero_for": null,
   "size_m": [
-   254,
+   255,
    267
   ],
   "height_m": 33.9,
-  "tris": 1780,
+  "tris": 3439,
   "notes": "Hill with round doors, thatched cottages, gardens, hedges."
  },
  {

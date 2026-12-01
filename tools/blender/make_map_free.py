@@ -573,6 +573,7 @@ def radial(b, cx, cz, R, nr, na, fn, paint_fn, skirt=-10.0, rings=None, warp=Non
             b.face([p, q, (q[0], skirt, q[2]), (p[0], skirt, p[2])], mat, mul(col, 0.7), away=(cx, 0, cz))
 
 
+FACE_FALLS = False  # Rivendell's falls on the atlas's valley walls (see rivendell())
 LIFT = 0.8          # built-in ground sits a little above y=0 so it never z-fights with the map terrain
 
 
@@ -1309,8 +1310,11 @@ def rivendell():
             b.face([(xa, ya, z - wa / 2), (xa, ya, z + wa / 2), (xb, yb, z + wb / 2), (xb, yb, z - wb / 2)],
                    PAINT, (0.9, 0.95, 1.0), d=(-sgn, 0.6, 0))
         ico(b, (pts[-1][0] - sgn * 6, 3.5, z), w * 0.7, PAINT, (0.95, 0.98, 1.0), squash=(1.3, 0.35, 1.3))   # foam
-    for (z, north, w) in ((-120, True, 12), (126, True, 10), (-40, False, 10), (78, False, 8)):
-        face_fall(z, north, w)
+    # (The falls down the valley walls hung in the air once the atlas's carved terrain no longer put
+    # sheer walls at these lines: the house's own terrace falls remain. FACE_FALLS = True restores them.)
+    if FACE_FALLS:
+        for (z, north, w) in ((-120, True, 12), (126, True, 10), (-40, False, 10), (78, False, 8)):
+            face_fall(z, north, w)
     river = [(xr(z), z) for z in range(-246, 321, 12)]
     ribbon(b, river, 16, ground, PAINT, (0.36, 0.58, 0.74), lift=0.5)
     # A stream down through the terraces, falling over each terrace wall.
@@ -2022,7 +2026,7 @@ def elvenking_halls():
     def raw(x, z):
         r = math.hypot(x / 1.15, z + 70)
         y = 96 * (1 - smooth(30, 230, r)) ** 1.15 + 5 * fbm(x, z, 40, 3, 1.0)
-        face = 58 * smooth(26, 8, z) * smooth(66, 34, abs(x))        # a sheer rock face for the gates
+        face = 58 * smooth(30, 20, z) * smooth(66, 34, abs(x))       # a sheer rock face, the gates at its foot
         bank = 7 + 2 * fbm(x, z, 30, 2, 2.0)
         y = max(y, face, bank)
         d = abs(z - RZ - 6 * math.sin(x / 70))
@@ -2034,15 +2038,15 @@ def elvenking_halls():
         if y < WL + 1.5:
             return PAINT, mul((0.62, 0.6, 0.5), v)                    # stony river bed and shore
         if nrm.y < 0.62:
-            return ROCK, mul((0.78, 0.77, 0.73), 0.7 + 0.3 * nrm.y)
-        return TURF, mul((0.66, 0.78, 0.6), v)
+            return ROCK, mul((0.5, 0.48, 0.43), 0.7 + 0.3 * nrm.y)
+        return TURF, mul((0.4, 0.5, 0.34), v)                      # (mossy, under the trees)
     field(b, -240, 240, -260, 200, 34, 32, ground, paint)
     # the Forest River, running past the gates
     pts = [(x, RZ + 6 * math.sin(x / 70)) for x in range(-240, 241, 20)]
     b.face([(x, WL, z - 19) for x, z in pts] + [(x, WL, z + 19) for x, z in pts[::-1]], PAINT, (0.28, 0.48, 0.52), d=(0, 1, 0))
     # the gates: a great arch in the rock face, two stone doors standing open on darkness
     gy = ground(0, 34)
-    obox(b, Frame(0, gy - 4, 16, 0), -30, 30, 0, 46, -16, 6, ROCK, (0.82, 0.8, 0.76))
+    obox(b, Frame(0, gy - 4, 16, 0), -30, 30, 0, 46, -16, 6, ROCK, (0.62, 0.6, 0.55))
     arch = [(13 * math.cos(math.pi - math.pi * k / 14), 22 + 13 * math.sin(math.pi - math.pi * k / 14)) for k in range(15)]
     b.face([(-13, gy, 22.2)] + [(x, gy + y, 22.2) for x, y in arch] + [(13, gy, 22.2)], PAINT, (0.04, 0.035, 0.03), d=(0, 0, 1))
     for s_ in (-1, 1):
@@ -2057,10 +2061,11 @@ def elvenking_halls():
         arch_y = by + 3 * math.sin(math.pi * k / 12)
         obox(b, Frame(0, arch_y, z, 0), -6, 6, -1.6, 0.8, 0, 5.2, ROCK, (0.84, 0.82, 0.78))
     # beeches on the hill and along the river, golden-green
-    BEECH = [(0.52, 0.62, 0.28), (0.6, 0.66, 0.3), (0.46, 0.58, 0.26), (0.66, 0.62, 0.3)]
+    # (all clearly green, so leaf() deepens them to the map's greens: paler ones read near-white)
+    BEECH = [(0.52, 0.64, 0.28), (0.5, 0.66, 0.3), (0.46, 0.58, 0.26), (0.55, 0.68, 0.32)]
     placed = 0
-    for _ in range(500):
-        if placed >= 120:
+    for _ in range(900):
+        if placed >= 190:
             break
         x, z = rng.uniform(-235, 235), rng.uniform(-255, 195)
         if abs(x) < 40 and -10 < z < 120:
@@ -2266,28 +2271,30 @@ def village_hobbit():
 
     def hill(x, z):
         return 34 * math.exp(-(math.hypot(x + 20, z + 30) / 58) ** 2) + fbm(x, z, 30) - 0.5
-    field(b, -140, 140, -140, 140, 20, 20, hill, lambda x, z, y, n: (TURF, mul((0.98, 1.04, 0.9), 0.92 + 0.12 * fbm(x, z, 25))))
+    field(b, -140, 140, -140, 140, 20, 20, hill, lambda x, z, y, n: (GRASSP, mul((0.98, 1.04, 0.9), 0.92 + 0.12 * fbm(x, z, 25))))
+    # hobbit-holes round the knoll's sunny side, as at Hobbiton (whitewashed faces, round doors and
+    # windows, gardens and hedges before them), in place of bare coloured discs
+    DOORS = [(0.2, 0.45, 0.25), (0.65, 0.2, 0.14), (0.85, 0.7, 0.2), (0.22, 0.32, 0.6), (0.5, 0.25, 0.4)]
     for th in (-1.2, -0.8, -0.4, 0.0, 0.4, 0.8, 1.2):
-        x, z = P(th, 46, -20, -30)
-        f = Frame(x, hill(*P(th, 50, -20, -30)) - 0.5, z, th)
-        rad = 5.0
-        b.face([f(rad * math.cos(a), rad + rad * math.sin(a), 0.5) for a in [math.tau * k / 12 for k in range(12)]],
-               PAINT, rng.choice([(0.2, 0.45, 0.25), (0.65, 0.2, 0.14), (0.85, 0.7, 0.2), (0.22, 0.32, 0.6)]),
-               away=f(0, rad, -3))
-        g = Frame(x, hill(x, z + 8) + 0.3, z + 8, th)
-        b.face([g(-6, 0, -3), g(6, 0, -3), g(6, 0, 3), g(-6, 0, 3)], PAINT, (0.72, 0.6, 0.5), d=(0, 1, 0))
+        x, z = P(th, 47, -20, -30)
+        hobbit_hole(b, x, z, th, hill(*P(th, 52, -20, -30)) - 0.3, 13, 3.6, rng.choice(DOORS), [-4.6, 4.6], rng=rng)
+    for k in range(5):                                                       # chimneys on the knoll, over the holes
+        th = -1.0 + 0.5 * k + rng.uniform(-0.1, 0.1)
+        x, z = P(th, 28 + rng.uniform(-4, 4), -20, -30)
+        obox(b, Frame(x, hill(x, z) - 1, z, th), -1.3, 1.3, 0, 6.5, -1.3, 1.3, PAINT, (0.42, 0.26, 0.18))
+        obox(b, Frame(x, hill(x, z) + 5.5, z, th), -1.6, 1.6, 0, 0.8, -1.6, 1.6, PAINT, (0.5, 0.33, 0.24))
     for x, z, yaw in ((60, 60, -0.4), (20, 95, 0.1), (-60, 80, 0.5), (90, -10, -1.1), (100, 90, -0.7),
                       (-100, 40, 0.9), (-20, 120, 0.0)):
         gable(b, Frame(x, hill(x, z), z, yaw), 10, 13, 3.2, 52, PAINT, THATCH, (0.9, 0.84, 0.72), (1.05, 0.98, 0.84))
-    for _ in range(14):
+    for _ in range(26):
         x, z = rng.uniform(-130, 130), rng.uniform(-130, 130)
-        if math.hypot(x + 20, z + 30) < 70:
+        if math.hypot(x + 20, z + 30) < 70 and not (z < -60):                 # (trees crown the knoll's back)
             continue
-        tree(b, x, hill(x, z), z, rng.uniform(8, 13), rng.uniform(3.5, 5), rng.choice(GREENS))
+        tree(b, x, hill(x, z), z, rng.uniform(9, 15), rng.uniform(4, 6), rng.choice(GREENS))
     for k in range(6):
         a = rng.uniform(0, math.tau)
         x, z = P(a, rng.uniform(100, 130))
-        obox(b, Frame(x, hill(x, z), z, a), -14, 14, -1, 2.2, -1.2, 1.2, TURF, (0.5, 0.66, 0.4))
+        obox(b, Frame(x, hill(x, z), z, a), -14, 14, -1, 2.2, -1.2, 1.2, PAINT, (0.3, 0.46, 0.22))
     return b, (280, 280), 25
 
 
