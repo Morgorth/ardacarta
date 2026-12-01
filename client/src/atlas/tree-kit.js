@@ -330,11 +330,11 @@ const SPECIES = {
     bark: [0x6e665a, 0x847a6a], lo: 0x3e6a2c, hi: 0x6e9c40, berries: 0xc8321e }),
   // Fangorn: the old trees, huge and gnarled, hung with beards of lichen.
   "ent-a": (s, n) => broadleaf(s, n, { crown: "clusters", H: 28.6, R: 9.8, trunk: 2.6, forkY: 0.24, boughs: 6, boughUp: 0.38, lumps: 13, roots: 1.0, gnarl: 1.4, sides: 9, squash: 0.7,
-    barkShade: mossy(9), lo: 0x2a4224, hi: 0x5a7a38, strands: { per: 3, len: 4.5, r: 0.5, lo: 0x6d7a52, hi: 0x9aa47a } }),
+    barkShade: mossy(9), lo: 0x2a4224, hi: 0x5a7a38, strands: { per: 3, len: 4.5, r: 0.5, lo: 0x55603f, hi: 0x76805a } }),
   "ent-b": (s, n) => broadleaf(s, n, { crown: "clusters", H: 25.3, R: 8.8, trunk: 2.3, forkY: 0.22, boughs: 5, boughUp: 0.4, lumps: 11, roots: 1.1, gnarl: 1.6, sides: 9, squash: 0.68,
-    barkShade: mossy(7), lo: 0x2e4626, hi: 0x62823c, strands: { per: 3, len: 4, r: 0.5, lo: 0x6d7a52, hi: 0x9aa47a } }),
+    barkShade: mossy(7), lo: 0x2e4626, hi: 0x62823c, strands: { per: 3, len: 4, r: 0.5, lo: 0x55603f, hi: 0x76805a } }),
   "ent-c": (s, n) => broadleaf(s, n, { H: 33, R: 6.3, trunk: 1.7, forkY: 0.42, boughs: 5, boughUp: 0.7, lumps: 10, roots: 0.9, gnarl: 1.2, sides: 8, squash: 0.85,
-    barkShade: mossy(12), lo: 0x263e26, hi: 0x4e7040, strands: { per: 2, len: 5, r: 0.45, lo: 0x6d7a52, hi: 0x9aa47a } }),
+    barkShade: mossy(12), lo: 0x263e26, hi: 0x4e7040, strands: { per: 2, len: 5, r: 0.45, lo: 0x55603f, hi: 0x76805a } }),
   // Mirkwood: dark and close, the trunks huge and gnarled, the boughs twisted.
   "mirk-a": (s, n) => broadleaf(s, n, { crown: "clusters", H: 27.5, R: 5.6, trunk: 1.5, forkY: 0.4, boughs: 5, boughUp: 0.65, lumps: 10, roots: 0.9, gnarl: 1.5, sides: 8, squash: 0.85,
     bark: [0x2a2622, 0x3a342c], lo: 0x142218, hi: 0x2e4228, strands: { per: 1, len: 4, r: 0.35, lo: 0x2a3424, hi: 0x3f4a34 } }),
@@ -342,7 +342,7 @@ const SPECIES = {
     bark: [0x2e2824, 0x3e362e], lo: 0x18261a, hi: 0x33482c }),
   // The Old Forest: grey, old and watchful.
   "old-a": (s, n) => broadleaf(s, n, { crown: "clusters", H: 22, R: 6.3, trunk: 1.5, forkY: 0.3, boughs: 5, boughUp: 0.5, lumps: 10, roots: 0.9, gnarl: 1.6, sides: 8, squash: 0.72,
-    bark: [0x585448, 0x6c6858], lo: 0x2c4626, hi: 0x587a38, strands: { per: 2, len: 3, r: 0.4, lo: 0x5c6a44, hi: 0x7e8c5e } }),
+    bark: [0x585448, 0x6c6858], lo: 0x2c4626, hi: 0x587a38, strands: { per: 2, len: 3, r: 0.4, lo: 0x4e5a3a, hi: 0x6a7650 } }),
   // Lothlórien: the mallorns, smooth silver-grey and crowned with gold.
   "mallorn-a": (s, n) => broadleaf(s, n, { H: 44, R: 7, trunk: 1.6, forkY: 0.5, boughs: 5, boughUp: 0.7, lumps: 11, roots: 0.6, sides: 9, squash: 0.62, lean: 0.25,
     bark: [0x7c776b, 0xa59f90], lo: 0x8a5a0e, hi: 0xdca632 }),

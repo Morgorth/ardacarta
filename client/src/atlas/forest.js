@@ -3,7 +3,7 @@
 // land-type map. Far away, the canopy texture on the ground stands in for them.
 import * as THREE from "three/webgpu";
 import { buildTreeKit, familyOf } from "./tree-kit.js";
-import { attribute, uniform, float, vec3, sin, cos, smoothstep, positionGeometry } from "three/tsl";
+import { attribute, uniform, float, vec3, sin, cos, smoothstep, positionGeometry, positionLocal, instanceIndex, time } from "three/tsl";
 
 const SCALE = 0.18;                 // scene units (km) per metre of tree
 const CHUNK = 24;                   // km
@@ -53,6 +53,13 @@ export async function buildForest(atlas, clear = []) {
   const models = {};
   const group = new THREE.Group();
   const treeMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.88, flatShading: true });
+  // A breath of wind: crowns sway a little, each tree in its own time (the instance transform is
+  // already applied here, so the sway is in km, growing with the height up the model).
+  {
+    const ph = float(instanceIndex).mul(2.399), up = positionGeometry.y.div(22).clamp(0, 2.5);
+    const amp = up.mul(up).mul(0.016);
+    treeMat.positionNode = positionLocal.add(vec3(sin(time.mul(1.3).add(ph)), 0, cos(time.mul(0.9).add(ph.mul(1.7))).mul(0.6)).mul(amp));
+  }
   for (const id of want) {
     if (!kit.near[id]) continue;
     const matA = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 16), 16).setUsage(THREE.DynamicDrawUsage);
