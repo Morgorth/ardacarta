@@ -127,8 +127,10 @@ function edgeFaded(src, box, hero = null) {
     const groundMat = uniform(/grass|turf|ash/.test(src.name) || ((HIDE_WATER.has(id) || GROUND_ALL.has(id)) && !/stone|white|slate|timber|thatch|roof|sail/.test(src.name)) ? 1 : 0);   // (all ground, where the river runs through)
     // (the flat test goes by whole triangles, and cut a hill's foot in a saw-tooth where flat and sloping faces meet;
     // the lowest band of ground goes whatever its slope, so the foot ends along a smooth contour instead)
-    const lowCut = Math.min((LAWN_Y[id] ?? 12.0) * 0.4, 3.5);
-    const lawn = flatOrSkirt.max(uniform(GROUND_ALL.has(id) ? 1 : 0)).mul(float(1).sub(step(uniform(LAWN_Y[id] ?? 12.0), g.y)))
+    // (kit pieces, shared by many places, cut all their low ground along one smooth contour:
+    // the knoll or the houses stand, and no disc of the kit's own grass lies on the map's fields)
+    const lowCut = id ? Math.min((LAWN_Y[id] ?? 12.0) * 0.4, 3.5) : 5.0;
+    const lawn = flatOrSkirt.max(uniform(GROUND_ALL.has(id) ? 1 : 0)).mul(float(1).sub(step(uniform(LAWN_Y[id] ?? (id ? 12.0 : 5.0)), g.y)))
       .max(float(1).sub(smoothstep(lowCut, lowCut + 2.0, g.y)).mul(step(0.12, ny))).mul(groundMat);   // (ground however steep, not upright walls)
     // Pieces kept only near their centre; Rauros's low shore in the map's lake and its gorge below the falls.
     const outside = step(uniform(CORE_ONLY[id] ?? 1e6), g.xz.length());
