@@ -124,3 +124,54 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
   background: transparent; border: 1.5px solid var(--ink-soft); border-radius: 999px; color: var(--ink); }
 .journey-bar button:hover:not(:disabled) { background: var(--red); color: #fbeedd; border-color: var(--red); }
 .journey-bar button:disabled { opacity: .35; cursor: default; }
+
+/* ---- Small screens (phones): the map first. The cartouche folds into a small bar whose button opens the dates,
+   journeys, search and credits as a menu; the footer moves into that menu; the scale, compass, story bar and
+   place card shrink to fit. */
+.menu-toggle, .menu-credits { display: none; }
+@media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
+  .cartouche { top: 8px; left: 8px; }
+  .cartouche-inner { display: flex; flex-direction: column; padding: 6px 8px 6px 14px; outline: none; text-align: left;
+    width: auto; max-width: calc(100vw - 16px); box-sizing: border-box; }
+  .cartouche-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; order: -2; }
+  .cartouche h1 { font-size: 16px; letter-spacing: 2px; }
+  .menu-toggle { display: inline-flex; flex-direction: column; justify-content: center; gap: 4px; width: 38px; height: 34px;
+    padding: 0 9px; border: 1.5px solid var(--ink-soft); border-radius: 8px; background: transparent; cursor: pointer; }
+  .menu-toggle span { display: block; height: 2px; background: var(--ink); border-radius: 1px; transition: transform .2s, opacity .2s; }
+  .cartouche.open .menu-toggle span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .cartouche.open .menu-toggle span:nth-child(2) { opacity: 0; }
+  .cartouche.open .menu-toggle span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+  /* folded: only the title bar */
+  .cartouche:not(.open) .cartouche-inner > :not(.cartouche-head) { display: none; }
+  /* open: a menu under the bar, scrolling if the screen is short */
+  .cartouche.open .cartouche-inner { width: min(330px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto;
+    padding-bottom: 12px; }
+  .cartouche.open .finder { order: -1; margin: 10px 0 4px; }
+  .cartouche p#atlas-sub { margin: 8px 0 8px; font-size: 14px; }
+  .seals { justify-content: flex-start; }
+  .seal { padding: 8px 14px; }
+  .journeys { margin-top: 12px; }
+  .seal.journey { padding: 9px 12px; }
+  .menu-credits { display: block; margin-top: 14px; font-size: 11.5px; line-height: 1.4; font-style: italic; color: var(--ink-soft); }
+  .menu-credits a { color: inherit; }
+  .foot { display: none; }
+  .scale { left: 8px; bottom: 8px; padding: 3px 7px 1px; font-size: 11px; }
+  #scale-bar { height: 5px; }
+  .compass { width: 50px; height: 50px; right: 8px; bottom: 8px; }
+  /* the story bar along the bottom edge; the scale and compass step aside while it shows */
+  .journey-bar { left: 8px; right: 8px; bottom: 8px; width: auto; transform: none; padding: 8px 10px; }
+  .journey-bar .jt b { font-size: 13px; }
+  .journey-bar .jt span { font-size: 12px; }
+  .journey-bar p { font-size: 15px; margin: 4px 0 2px; }
+  .journey-bar .jsrc { display: none; }
+  .journey-bar .jbtn { gap: 5px; flex-wrap: wrap; }
+  .journey-bar button { font-size: 13px; min-width: 34px; padding: 5px 8px; }
+  body:has(.journey-bar:not([hidden])) .scale, body:has(.journey-bar:not([hidden])) .compass,
+  body:has(#panel:not([hidden])) .scale, body:has(#panel:not([hidden])) .compass { display: none; }
+  /* the place card as a sheet from the bottom */
+  .panel { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 55dvh; padding: 14px 16px 18px;
+    border-radius: 14px 14px 0 0; outline: none; box-sizing: border-box; }
+  .panel h2 { font-size: 22px; }
+  .al.place { font-size: 13px; }
+  .al.place.featured { font-size: 14.5px; }
+}

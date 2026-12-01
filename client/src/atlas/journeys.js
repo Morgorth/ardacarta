@@ -192,7 +192,8 @@ export function buildJourneys(atlas, { goTo, rig }) {
       // swings round behind them)
       const heading = Math.atan2(x1 - x0, z1 - z0);
       const hop = Math.hypot(x0 - rig.controls.target.x, z0 - rig.controls.target.z);
-      rig.flyTo(x0, z0, 1.5, THREE.MathUtils.clamp(2000 + hop * 6, 2400, 6500), settle, 18, Math.min(700, hop * 0.45), heading);
+      // (further back on a narrow, upright screen, whose view is as tall but much narrower)
+      rig.flyTo(x0, z0, 1.5 * Math.max(1, 1.15 / rig.camera.aspect), THREE.MathUtils.clamp(2000 + hop * 6, 2400, 6500), settle, 18, Math.min(700, hop * 0.45), heading);
     } else settle();
     show();
     say(`${pl ? pl.label + ". " : ""}${j.stops[i].caption}`);

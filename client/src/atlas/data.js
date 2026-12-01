@@ -1,5 +1,6 @@
 // Loads one atlas date: layers, the high-resolution eroded terrain, catalogs.
 import * as THREE from "three/webgpu";
+import { fetchBuffer } from "../packed.js";
 
 /** A binary layer, joined back together when the site build split it into parts
  *  (meta.parts[name] = count; static hosts cap file size, see scripts/stage-site.mjs). */
@@ -23,7 +24,8 @@ export async function loadAtlas(atlasId, slug, padsFor = null) {
   const metaReady = fetch(`${base}/meta.json`).then((r) => r.json());
   const [meta, terrainBuf, treesBuf, paintTex, sdfTex, masksTex, masks2Tex, biomePx] = await Promise.all([
     metaReady,
-    metaReady.then((m) => fetchMaybeSplit(base, "terrain.u16", m)),
+    // (packed on the site: about 45% of its size; split into parts where a host caps file size)
+    metaReady.then((m) => fetchBuffer(`${base}/terrain.u16`, () => fetchMaybeSplit(base, "terrain.u16", m))),
     fetch(`${base}/trees.bin`).then((r) => r.arrayBuffer()),
     tex(`${base}/paint.png`, true), tex(`${base}/sdf.png`), tex(`${base}/m7-masks.png`), tex(`${base}/m7-masks2.png`),
     pixels(`${base}/m7-biome.png`),

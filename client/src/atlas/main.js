@@ -16,7 +16,7 @@ import { groundMaterial, groundUniforms, loadTextureSets } from "./ground-materi
 import { buildOcean, oceanUniforms } from "./ocean.js";
 import { buildClouds, cloudUniforms } from "./clouds.js";
 import { buildForest } from "./forest.js";
-import { buildSettlements, facingOf, calmWaters } from "./settlements.js";
+import { buildSettlements, facingOf, calmWaters, prefetchModels } from "./settlements.js";
 import { buildHills } from "./hills.js";
 import { placePriority as priority, heroScale } from "./heroes.js";
 import { buildRoads, roadUniforms } from "./roads.js";
@@ -36,12 +36,18 @@ import { mapUniforms } from "./map-material.js";
 import { showPlace } from "../labels.js";
 
 const params = new URLSearchParams(location.search);
+// (start-up timing: one line in the console when the map opens, to keep the opening fast)
+const T0 = performance.now(), laps = [];
+const lap = (name) => laps.push(`${name} ${((performance.now() - T0) / 1000).toFixed(1)}s`);
 const ATLAS = params.get("atlas") || "third-age";
 const index = await fetch(`/atlas/${ATLAS}/index.json`).then((r) => r.json());
 const slug = params.get("when") || index.dates.find((d) => d.when === index.default)?.slug || index.dates[0].slug;
 const loadingEl = document.getElementById("loading");
 
 const heroCatalog = await loadHeroCatalog();
+// The miniatures and the ground's texture sets download alongside the terrain, not after it.
+prefetchModels(heroCatalog);
+const setsReady = loadTextureSets();
 let pads = [];
 const atlas = await loadAtlas(ATLAS, slug, (meta) => {
   snapToRivers(meta, heroCatalog);
@@ -133,7 +139,9 @@ cloudUniforms.sun.value.copy(SUN);
 scene.fog = new THREE.FogExp2(0xbfcbd6, 0.00016);
 
 // ---------------------------------------------------------------- world
-const sets = await loadTextureSets();
+lap("data");
+const sets = await setsReady;
+lap("textures");
 const sampler = terrainSampler(atlas);
 const clouds = buildClouds();
 atlas.tarnTex = tarnTexture(atlas);   // mountain tarns, painted as water by the ground shader
@@ -141,6 +149,7 @@ const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds)
 scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler, calmWaters(meta.places)), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog), riverFalls(meta.places)), buildLakes(atlas), buildRoads(atlas, roadCuts(meta.places)));
 const seaRocks = buildSeaRocks(atlas);
 scene.add(seaRocks.group);
+lap("land");
 // Where a miniature's falls land on the map's river: Rauros, whose foot is the piece's origin (FR II-10).
 function riverFalls(places) {
   return places.filter((p) => p.id === "place/rauros").map((p) => ({ x: p.x, z: p.z, r: 1.6 }));
@@ -167,6 +176,7 @@ const [forest, settlements] = await Promise.all([buildForest(atlas, [...clearing
   // (roads and rivers keep open verges close in)
   [...(meta.roads || []), ...(meta.rivers || [])].map((r) => r.points)), buildSettlements(atlas, heroCatalog)]);
 scene.add(forest.group, settlements.group);
+lap("woods and pieces");
 const hills = buildHills(atlas);
 scene.add(hills.group);
 
@@ -358,7 +368,7 @@ const RANK_ORDER = [0, 2, 1, 3, 4];
 const HUD_SEL = [".cartouche-inner", "#compass", ".scale", "#panel:not([hidden])", ".journey-bar:not([hidden])"];
 let hudCache = null, hudKey = "";
 function hudBoxes() {
-  const key = `${innerWidth}x${innerHeight}|${document.getElementById("panel").hidden}|${!!document.querySelector(".journey-bar:not([hidden])")}`;
+  const key = `${innerWidth}x${innerHeight}|${document.getElementById("panel").hidden}|${!!document.querySelector(".journey-bar:not([hidden])")}|${document.querySelector(".cartouche").classList.contains("open")}`;
   if (key !== hudKey) {
     hudKey = key;
     hudCache = [];
@@ -564,6 +574,111 @@ function stepZoom(dt) {
   if (Math.abs(Math.log(zoomGoal.d / nd)) < 0.003) zoomGoal = null;
 }
 
+// ------------------------------------------------------------------ touch
+// Touch, as in any map app: one finger drags the map (the controls); two fingers pinch to zoom about the point
+// between them, twist to turn the map, and slide up or down together to tilt it; a double tap zooms in on the spot.
+// (The controls' own two-finger gesture zoomed about the middle of the screen and orbited as the fingers moved.)
+controls.touches.TWO = null;
+const touches = new Map();                             // pointerId -> { x, y }
+let gesture = null;                                    // two fingers down: { mode, d, a, my, G, s1, s2 }
+const twoFingers = () => {
+  const [p, q] = [...touches.values()];
+  return { p, q, d: Math.hypot(q.x - p.x, q.y - p.y), a: Math.atan2(q.y - p.y, q.x - p.x), mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2 };
+};
+const turnAbout = (P, ang) => {                        // rotate the view about the vertical through P
+  const c = Math.cos(ang), s = Math.sin(ang);
+  for (const v of [camera.position, controls.target]) {
+    const x = v.x - P.x, z = v.z - P.z;
+    v.x = P.x + x * c + z * s;
+    v.z = P.z - x * s + z * c;
+  }
+};
+let lastTap = null;
+canvas.addEventListener("pointerdown", (e) => {
+  if (e.pointerType !== "touch") return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touches.size === 2) {
+    const g = twoFingers();
+    gesture = { mode: null, d: g.d, a: g.a, my: g.my, G: groundUnder(g.mx, g.my) || controls.target.clone(),
+      s1: { ...g.p }, s2: { ...g.q }, d0: g.d };
+    zoomGoal = null;
+  }
+});
+addEventListener("pointermove", (e) => {
+  const t = touches.get(e.pointerId);
+  if (!t) return;
+  t.x = e.clientX; t.y = e.clientY;
+  if (touches.size !== 2 || !gesture || flight) return;
+  const g = twoFingers();
+  if (!gesture.mode) {
+    // Which gesture, decided once the fingers have moved a little: both sliding the same way up or down, their
+    // spacing kept, is a tilt; anything else a pinch and twist.
+    const dy1 = g.p.y - gesture.s1.y, dy2 = g.q.y - gesture.s2.y, dd = Math.abs(g.d - gesture.d0);
+    if (Math.max(Math.abs(dy1), Math.abs(dy2), dd) < 10) return;
+    gesture.mode = Math.sign(dy1) === Math.sign(dy2) && Math.min(Math.abs(dy1), Math.abs(dy2)) > 7 && dd < 0.6 * Math.min(Math.abs(dy1), Math.abs(dy2))
+      ? "tilt" : "pinch";
+    gesture.d = g.d; gesture.a = g.a; gesture.my = g.my;
+    return;
+  }
+  if (gesture.mode === "pinch") {
+    const P = gesture.G, dist = camera.position.distanceTo(controls.target);
+    const s = THREE.MathUtils.clamp(dist * gesture.d / Math.max(g.d, 1), controls.minDistance, controls.maxDistance) / dist;
+    camera.position.sub(P).multiplyScalar(s).add(P);
+    controls.target.sub(P).multiplyScalar(s).add(P);
+    let da = g.a - gesture.a;
+    da = Math.atan2(Math.sin(da), Math.cos(da));
+    turnAbout(P, da);                                  // (the map turns with the fingers)
+  } else {
+    // two fingers up: the view tilts toward the horizon; down: back toward straight down
+    const off = camera.position.clone().sub(controls.target), sph = new THREE.Spherical().setFromVector3(off);
+    sph.phi = THREE.MathUtils.clamp(sph.phi - (g.my - gesture.my) * 0.006, 0.05, controls.maxPolarAngle);
+    camera.position.copy(controls.target).add(off.setFromSpherical(sph));
+  }
+  gesture.d = g.d; gesture.a = g.a; gesture.my = g.my;
+});
+const touchEnd = (e) => {
+  if (!touches.has(e.pointerId)) return;
+  touches.delete(e.pointerId);
+  if (touches.size < 2) gesture = null;
+};
+addEventListener("pointerup", (e) => {
+  if (e.pointerType === "touch" && touches.size === 1 && !gesture) {
+    // a double tap zooms in on the spot (a single tap still opens a name, as a click does)
+    const now = performance.now();
+    if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30 && !flight) {
+      const d = zoomGoal?.d ?? camera.position.distanceTo(controls.target);
+      zoomGoal = { d: Math.max(controls.minDistance, d * 0.4), p: groundUnder(e.clientX, e.clientY) || controls.target.clone() };
+      lastTap = null;
+    } else lastTap = { t: now, x: e.clientX, y: e.clientY };
+  }
+  touchEnd(e);
+});
+addEventListener("pointercancel", touchEnd);
+
+// ------------------------------------------------------------------ the menu (small screens)
+// On a phone the cartouche is a small bar; its button opens the dates, journeys, search and credits. Choosing
+// something, or touching the map, folds it away again.
+{
+  const cart = document.querySelector(".cartouche"), toggle = document.getElementById("menu-toggle");
+  const foot = document.querySelector(".foot");
+  if (foot) {
+    const credits = document.createElement("div");
+    credits.className = "menu-credits";
+    credits.innerHTML = foot.innerHTML;
+    document.querySelector(".cartouche-inner").append(credits);
+  }
+  const setOpen = (open) => {
+    cart.classList.toggle("open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Close the menu" : "Open the menu");
+  };
+  toggle.addEventListener("click", () => setOpen(!cart.classList.contains("open")));
+  cart.addEventListener("click", (e) => { if (e.target.closest(".seal")) setOpen(false); });
+  cart.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.closest(".finder")) setOpen(false); });
+  cart.addEventListener("pointerdown", (e) => { if (e.target.closest(".finder li")) setTimeout(() => setOpen(false), 0); });
+  canvas.addEventListener("pointerdown", () => setOpen(false));
+}
+
 // ------------------------------------------------------------ place panel
 // Where a click on a place takes the camera: close enough to see its miniature.
 const FRAME_AT = { "place/erebor": "place/front-gate", "place/moria": "place/west-gate" };
@@ -740,16 +855,19 @@ renderer.setAnimationLoop(() => {
   updateHud(dist);
   adaptResolution(dt);
   prof("render", () => pipeline.render());
+  if (!opened) requestAnimationFrame(onFirstFrame);
   const gpuT = window.__gpuT;
   if (gpuT && renderer.backend.trackTimestamp) {
     renderer.resolveTimestampsAsync("render").then((ms) => { if (ms) { gpuT.ms += ms; gpuT.n++; } });
   }
 });
-// Warm-up, under the loading screen: draw everything once (hidden and off-screen pieces too, and
-// one instance of every empty instanced mesh), so every shader and pipeline is compiled now rather
-// than in the middle of a flight, when a forest, a miniature or a hill piece first comes into view.
-{
-  const undo = [];
+lap("labels");
+// The map opens on its first drawn frame (which compiles what that view needs). Everything else (hidden and
+// off-screen pieces, one instance of every empty instanced mesh) is compiled in the background just after, so a
+// forest, a miniature or a hill piece first coming into view mid-flight does not stall the frame. Its render list is
+// gathered synchronously when compileAsync starts, so the forced visibility is undone at once and never drawn.
+async function warmUp() {
+  const t0 = performance.now(), undo = [];
   scene.traverse((o) => {
     if (!o.visible) { undo.push([o, "visible", false]); o.visible = true; }
     if ((o.isMesh || o.isSprite || o.isLine) && o.frustumCulled) { undo.push([o, "frustumCulled", true]); o.frustumCulled = false; }
@@ -757,9 +875,22 @@ renderer.setAnimationLoop(() => {
     if (o.isSprite && o.count === 0) { undo.push([o, "count", 0]); o.count = 1; }
     if (o.geometry?.isInstancedBufferGeometry && o.geometry.instanceCount === 0) { undo.push([o.geometry, "instanceCount", 0]); o.geometry.instanceCount = 1; }
   });
-  try { pipeline.render(); } catch (e) { console.warn("[Ardacarta] warm-up", e); }
+  let compiling;
+  try { compiling = renderer.compileAsync(scene, camera); } catch (e) { console.warn("[Ardacarta] warm-up", e); }
   for (const [o, k, v] of undo.reverse()) o[k] = v;
+  try { await compiling; } catch (e) { console.warn("[Ardacarta] warm-up", e); }
+  console.info(`[Ardacarta] pipelines compiled in the background in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
 }
-loadingEl.classList.add("done");
+// (compiling the opening view with compileAsync first was slower on a first visit: three.js works through its queue
+// one pipeline at a time, 26 s against 12 s for simply drawing the first frame)
+let opened = false;
+function onFirstFrame() {
+  if (opened) return;
+  opened = true;
+  lap("first frame");
+  loadingEl.classList.add("done");
+  console.info(`[Ardacarta] map open: ${laps.join(", ")}`);
+  setTimeout(warmUp, 400);
+}
 window.atlas = { scene, camera, controls, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks, journeys };
 if (params.has("dev")) import("./devsheet.js").then((m) => m.installDevSheet(window.atlas));
