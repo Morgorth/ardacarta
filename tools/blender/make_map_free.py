@@ -1381,14 +1381,15 @@ def mallorn(b, x, y, z, h, rng, flets=(0.34, 0.5), stair=True, great=False, crow
     """A mallorn: a tall smooth silver-grey trunk, golden leaves in wide tiers, white flets in
     its branches and a white stair winding up to them."""
     tr = h * (0.062 if great else 0.05)
-    bark = (0.8, 0.8, 0.78)
+    bark = (0.44, 0.42, 0.37)            # (linear: a warm silver-grey under the blue sky, not ice)
     cyl(b, x, z, tr, y - 4, y + h * 0.42, 8, PAINT, bark, top=False)
     cyl(b, x, z, tr * 0.68, y + h * 0.42, y + h * 0.8, 7, PAINT, mul(bark, 1.03), top=False)
     for k in range(4):                                                     # boughs under the first flet
         a = k * math.pi / 2 + rng.uniform(-0.3, 0.3)
         beam(b, (x, y + h * 0.3, z), (x + h * 0.16 * math.cos(a), y + h * 0.4, z + h * 0.16 * math.sin(a)), tr * 0.25,
              PAINT, bark)
-    golds = [(1.0, 0.74, 0.18), (0.98, 0.66, 0.12), (1.0, 0.82, 0.28), (0.88, 0.76, 0.22), (1.0, 0.7, 0.22)]
+    # (linear values: the deep gold of the map's own mallorns, tree-kit.js; the pale golds read lemon-white)
+    golds = [(0.86, 0.46, 0.04), (0.74, 0.37, 0.03), (0.92, 0.55, 0.07), (0.68, 0.42, 0.04), (0.84, 0.42, 0.05)]
     for k, (fy, fr, sq) in enumerate(((0.56, 0.3, 0.34), (0.7, 0.25, 0.36), (0.84, 0.18, 0.42), (0.95, 0.1, 0.6))):
         ox, oz = rng.uniform(-0.05, 0.05) * h, rng.uniform(-0.05, 0.05) * h
         ico(b, (x + ox, y + h * (fy + crown * (1 - 0.5 * k / 3)), z + oz), h * fr * rng.uniform(0.88, 1.08), PAINT,
