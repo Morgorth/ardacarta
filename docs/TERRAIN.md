@@ -124,6 +124,19 @@ Use it for any new age, atlas, range or setting change.
 - **Gorges and named notches are landforms, not erosion.** Places like Helm's Deep have to be drawn from the text. Erosion doesn't invent them.
 - **Named peaks** (Caradhras, Celebdil, Fanuidhol) stay smooth domes near the summit by design: their heights are canon.
 
+## Water and coasts in the client
+
+- **The coastline is the coast field, not the terrain.** On its coarse grid the eroded terrain's true waterline
+  wanders up to ~2 km off the canonical coast (often inland, the shore tens of metres under the sea). The client
+  fits the terrain to the coast field on load (`client/src/atlas/coasts.js`): one shore profile through sea level
+  along the coastline, low land lifted into gentle shores, the bed sunk off them, pads left alone. A new age's
+  coasts get this for free; if its shores still look stepped or drowned, check the coast field first.
+- **Depth drives the sea's look** (`ocean.js`): turquoise shallows, breakers and surf follow the true depth, so
+  they hug whatever shore the fitted land makes.
+- **Lakes are flat sheets at their level** (`lakes.js`), found as water above the sea that does not touch it.
+- **One water look** (`water-look.js`) for rivers, lakes, the sea and the miniatures' water. Seen low across
+  the water, ripples flash the sky back as white chips: calm them and dim reflections there (`grazing()`).
+
 ## Starting a new age (for example the First Age)
 
 1. Create `data/atlas/<age>.json` from `third-age.json`: bounds, dates, `exaggeration`, `erosion`, `plains`, and a `carve` block copied from the Third Age as the starting point.

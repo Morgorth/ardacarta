@@ -18,10 +18,11 @@ export function buildLakes(atlas) {
   // the sea is a lake)
   const wetIds = new Set(["lake", "ocean"].map((n) => atlas.biomeNames.indexOf(n)).filter((i) => i >= 0));
   const group = new THREE.Group();
-  const isLake = new Uint8Array(W * H);
+  const isLake = new Uint8Array(W * H), isSea = new Uint8Array(W * H);
   for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
     const x = x0 + (c + 0.5) * res, z = z0 + (r + 0.5) * res;
-    if (wetIds.has(atlas.biomeAt(x, z)) && atlas.heightAt(x, z) > 0.005) isLake[r * W + c] = 1;
+    if (!wetIds.has(atlas.biomeAt(x, z))) continue;
+    if (atlas.heightAt(x, z) > 0.005) isLake[r * W + c] = 1; else isSea[r * W + c] = 1;
   }
   // Each lake: its cells (4-connected), drawn with a margin of two cells so the sheet runs under the shore.
   const seen = new Uint8Array(W * H);
@@ -30,6 +31,7 @@ export function buildLakes(atlas) {
     if (!isLake[start] || seen[start]) continue;
     const cells = [], stack = [start];
     seen[start] = 1;
+    let bySea = false;
     while (stack.length) {
       const i = stack.pop(); cells.push(i);
       const c = i % W, r = (i - c) / W;
@@ -37,9 +39,12 @@ export function buildLakes(atlas) {
         const cc = c + dc, rr = r + dr;
         if (cc < 0 || rr < 0 || cc >= W || rr >= H) continue;
         const j = rr * W + cc;
+        if (isSea[j]) bySea = true;
         if (isLake[j] && !seen[j]) { seen[j] = 1; stack.push(j); }
       }
     }
+    // (water touching the open sea is the sea's: high ground standing in it, a headland's foot, is not a lake)
+    if (bySea) continue;
     // Its level: the lowest ground among its cells' centres (the flat), never below the sea.
     const hs = cells.map((i) => { const c = i % W, r = (i - c) / W; return atlas.heightAt(x0 + (c + 0.5) * res, z0 + (r + 0.5) * res); })
       .sort((a, b) => a - b);

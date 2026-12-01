@@ -414,7 +414,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
       v.assign(sheet.mul(smoothstep(0.35, 0.65, lace.add(float(1).sub(hM.div(reach.max(0.1))).mul(0.25)))).mul(seaEdge));
     });
     return v;
-  })().mul(float(1).sub(smoothstep(160, 260, camD)));
+  })().mul(float(1).sub(smoothstep(160, 260, camD))).mul(float(1).sub(smoothstep(0.04, 0.12, slope)));   // (on beaches, not up a steep shore)
   albedo = mix(albedo, color(0xe6ecea), swash.mul(0.8));
 
   // Cloud shadows drifting over the land.

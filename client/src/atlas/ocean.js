@@ -59,7 +59,8 @@ export function buildOcean(atlas, clouds, sampler) {
   // Surf: the white edge, surging up the shore as each breaker lands and drawing back between.
   const surge = sin(time.mul(1.3).add(breakup.mul(2.0))).mul(0.5).add(0.5);
   const surfM = float(0.8).add(surge.mul(2.8));                                // how deep the white water reaches, m
-  const surf = float(1).sub(smoothstep(surfM.mul(0.35), surfM, depthM)).mul(smoothstep(0.3, 0.7, lace.mul(0.6).add(breakup.mul(0.6)))).mul(0.9);
+  // (and a narrow band along the coastline itself, so waves still break white against a steep, rocky shore)
+  const surf = float(1).sub(smoothstep(surfM.mul(0.35), surfM, depthM)).max(smoothstep(surge.mul(-0.12).sub(0.08), -0.02, coast).mul(0.75)).mul(smoothstep(0.3, 0.7, lace.mul(0.6).add(breakup.mul(0.6)))).mul(0.9);
   // Whitecaps out on the open sea, close in.
   const caps = smoothstep(0.68, 0.84, w.crest).mul(smoothstep(0.55, 0.75, lace)).mul(shows(0.3)).mul(smoothstep(3, 6, shoreKm)).mul(0.6);
   // Foam dissolves through a fine lace: thin foam frays into threads, only the thickest is solid white.

@@ -29,6 +29,7 @@ import { buildRivers, riverUniforms } from "./rivers.js";
 import { waterUniforms } from "./water-look.js";
 import { buildLakes } from "./lakes.js";
 import { fitCoasts } from "./coasts.js";
+import { buildSeaRocks } from "./searocks.js";
 import { buildPost, postUniforms } from "./post.js";
 import { mapUniforms } from "./map-material.js";
 import { showPlace } from "../labels.js";
@@ -136,6 +137,8 @@ const sampler = terrainSampler(atlas);
 const clouds = buildClouds();
 const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds), sampler);
 scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog), riverFalls(meta.places)), buildLakes(atlas), buildRoads(atlas));
+const seaRocks = buildSeaRocks(atlas);
+scene.add(seaRocks.group);
 // Where a miniature's falls land on the map's river: Rauros, whose foot is the piece's origin (FR II-10).
 function riverFalls(places) {
   return places.filter((p) => p.id === "place/rauros").map((p) => ({ x: p.x, z: p.z, r: 1.6 }));
@@ -627,6 +630,7 @@ renderer.setAnimationLoop(() => {
   prof("terrain", () => terrain.update(camera));
   prof("forest", () => forest.update(camera, far < 0.5, dist));
   prof("hills", () => hills.update(dist));
+  seaRocks.update(dist);
   for (const f of portalFrames) f.visible = dist < 160;
   if (far > 0.5) hills.group.visible = false;
   effects.group.visible = far < 0.3;
@@ -662,5 +666,5 @@ renderer.setAnimationLoop(() => {
   for (const [o, k, v] of undo.reverse()) o[k] = v;
 }
 loadingEl.classList.add("done");
-window.atlas = { scene, camera, controls, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms };
+window.atlas = { scene, camera, controls, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks };
 if (params.has("dev")) import("./devsheet.js").then((m) => m.installDevSheet(window.atlas));

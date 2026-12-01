@@ -36,6 +36,7 @@ export function fitCoasts(atlas, pads = []) {
     return (g(c, r) * (1 - fu) + g(c + 1, r) * fu) * (1 - fv) + (g(c, r + 1) * (1 - fu) + g(c + 1, r + 1) * fu) * fv;
   };
 
+  atlas.coastAt = coastAt;                                  // (kept: the sea rocks are placed by it, searocks.js)
   const T = atlas.terrain, W = T.width, H = T.height, res = T.res_km, hs = atlas.heightsM;
   const x0 = T.offset_km[0] - T.sizeX / 2, z0 = T.offset_km[1] - T.sizeZ / 2;
   const level = pads.filter((p) => p.level !== false);
