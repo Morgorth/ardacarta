@@ -1,0 +1,123 @@
+# How Ardacarta's terrain is made
+
+This is the method for every age and every atlas: the Third Age Westlands, and later the First Age (Beleriand), the Second Age (Númenor) and the regional close-ups. Follow it whenever you add or reshape land, so every age looks like one atlas and every hill can be traced back to a text.
+
+## The rules that never bend
+
+1. **The text decides where things are.** Ranges, peaks, plateaus, rivers and lakes are vector features in `data/sources/`, each with a date range and a citation (`docs/DATA-MODEL.md`). The pipeline only gives them shape.
+2. **Never trace a map, and never trace a 3D model.** That includes Tolkien's, Christopher Tolkien's and Fonstad's maps, the films and the games. It also includes the terrain reference below.
+3. **Canon water is fixed.** Rivers, lakes and coasts are base level. Erosion cuts towards them and never moves them.
+4. **Everything is deterministic.** The same sources, code and settings always give the same terrain. Cached terrain is keyed by a hash of all three, so changing any of them rebuilds it.
+
+## The look we aim for
+
+Micah Vanderlugt's [Middle-earth 3D](https://www.micahvanderlugt.com/middle-earth-3d) is the visual target for mountains and vales. It shows ArdaCraft's terrain, which is all rights reserved, so we borrow **techniques only**, never shapes or positions. What makes it read well:
+
+- **Ranges branch like drainage.** A sharp main crest throws off spurs, with gullies between them, and the gullies join into valleys that run out to the foothills.
+- **Flat floors meet steep walls.** Vales, basins and troughs have a sharp break in slope.
+- **Plains are truly flat**, which is what makes the mountains look tall.
+- **Material follows slope.** Grey-blue rock shows on steep faces, turf on gentle ground even high up, and snow on peaks and in gullies.
+- **Light shows the form.** Creases are dark and crests catch the sun.
+
+## The pipeline, stage by stage
+
+| Stage | Where | What it does |
+|---|---|---|
+| 1. Sources | `data/sources/relief`, `hydro`, `land` | Ridges (`crest_m`, `width_km`), peaks, hills, plateaus, rivers, lakes, coasts, each dated and cited. |
+| 2. Raw relief | `pipeline/arda/terrain.py` `build()` | Coast and base level. Each ridge becomes a cosine profile across its crest line, multiplied by ridged noise. Peaks, hills and plateaus are added, then rivers are cut into valleys. This gives the right heights in the right places, but the ranges are only scattered crags. |
+| 3. Carving | `pipeline/arda/streampower.py`, the atlas's `carve` block | Ranges are carved by their own drainage into crests, spurs and valleys. Details below. |
+| 4. Droplet erosion | `pipeline/arda/erosion.py`, the `erosion` block | Fine rills and sediment on all land. |
+| 5. Normals and curvature | `client/src/atlas/data.js` | Computed on the CPU from the exaggerated heights. Fine curvature (one cell) finds the gullies, and coarse curvature (four cells) finds valleys and ridges. |
+| 6. Shading | `client/src/atlas/ground-material.js` | Materials follow slope, height and curvature. Details below. |
+| 7. Close-up relief | `client/src/atlas/terrain-cdlod.js` `detailHeight()` | Small procedural gullies near the camera, aligned downslope. Keep this subtle (0.075), because the carved gullies now carry the form. |
+
+Stages 2 to 4 run in `pipeline/region.py` `_cached_terrain()`, for both atlases and regions. Carving runs only when the build's spec has a `carve` block.
+
+### Stage 3: carving (stream-power incision)
+
+Each of the `iterations` passes does five things:
+
+1. **Jitter.** It adds a few metres of noise (`jitter_m`) so channels don't run in straight grid lines.
+2. **Routing.** It routes every cell downhill by a priority flood over a **filled copy** of the surface. Water crosses hollows, but the real surface keeps its hollows, which survive as cirques and tarn basins. Routing over the real filled surface instead turns hollows into flat plateaus.
+3. **Incision.** It counts each cell's catchment and lowers the cell towards the one it drains into by `k · A^m / distance`. This is solved implicitly, so any `k` is stable. Crests (a catchment of one cell) barely move, while big valleys cut deep.
+4. **Talus slumping.** Slopes steeper than `talus_deg` slump towards their steepest lower neighbour, with all cells updated at once so no scan direction shows. This keeps valley sides straight and crests sharp.
+5. **Diffusion.** Light diffusion (`diffusion`) creeps the hillslopes, widening cuts into V-valleys and setting the gully spacing.
+
+Only mountain ground is carved. The weight (`range_weight`) comes from local relief, meaning height above the lowest ground within 20 km, so a high plain is not carved but its edge is. Finally the crests are lifted back towards the heights the sources give (`crest_km` window, capped at `lift_max`), because the sources' heights are canon.
+
+**Third Age atlas settings** (`data/atlas/third-age.json`, about 611 m cells, 9× vertical exaggeration):
+
+```json
+"carve": {"k": 0.06, "iterations": 30, "diffusion": 0.03, "talus_deg": 11, "talus_steps": 6, "crest_km": 8, "lift_max": 1.15}
+```
+
+What each knob does, and what going wrong looks like:
+
+| Knob | Too low | Too high |
+|---|---|---|
+| `k` | Nothing happens (0.004 changed almost nothing). | Valleys hundreds of metres deep; at 9× the ranges turn to needles (0.15 did). |
+| `talus_deg` | Slopes slump too far and melt (it is the angle on the true, unexaggerated grid). | Gullies one cell wide, like combed hair. 18° looked spiky. |
+| `diffusion` | Hairy, one-cell gullies. | Ranges melt into blobs. Keep it below 0.25 for stability. |
+| `lift_max` | Summits sit lower than the sources say. | Crests become spikes (2.5 did). |
+| `iterations` | Short, unconnected gullies. | Slow, with valleys that are too deep for this `k`. |
+
+**Scale with the cell size.** These values are for 611 m cells. A regional build (38 m cells) needs re-tuning, since `k` and `talus_deg` act per cell. Regional builds don't use `carve` yet.
+
+### Stage 6: shading
+
+Slope here is `1 - n.y` of the **exaggerated** normal, so every threshold already allows for the 9× exaggeration.
+
+- **Rock** (`rockW`, `cliffW`): slope above `rockT`. That threshold drops from 0.3 in the lowlands to 0.14 above about 1,800 m. Below that, convex shoulders and benches keep their alpine turf.
+- **Rock colour.** Bare rock is tinted cool grey-blue and lightened 15%. Crests are lifted 30% on rock. Gullies (fine curvature, `gully`) are darkened 30% on turf and 50% on rock, from about 400–1,400 m upwards, which acts as a cheap ambient occlusion.
+- **Snow.** Snow lies above a noisy snowline of 3,550–4,100 m. Gullies pull it down by up to 600 m, using a squared term so only real gullies do. Ridges push it up by 300 m. The slope limit is relaxed in gullies, so snow runs down them in streaks (couloirs) even on steep faces, while the spurs between stay rock. Caradhras keeps its own red rock and white head.
+- **Snowline constants are per shader, not per age.** If an age's climate or heights differ (for example the cold north of the First Age), move them into the atlas `meta.json` and read them as uniforms. Don't fork the shader.
+
+## The working loop
+
+Use it for any new age, atlas, range or setting change.
+
+1. **Write the sources from the text.** Give every ridge a `crest_m` and `width_km` the text supports, and cite it.
+2. **Tune in 2D first**, which takes seconds:
+   ```bash
+   python tools/carve_preview.py <atlas-id> place/<a> place/<b> place/<c> [k=0.08 talus_deg=12 ...]
+   ```
+   This writes a before | after hillshade to `build/carve-preview/<atlas>/<place>.png`. Pick three kinds of range:
+   - a broad massif (Moria);
+   - a narrow range or spur (Helm's Deep);
+   - a range with canon rivers at its foot (Morgul Vale).
+3. **Build for real:** `python -m pipeline.atlas <atlas-id>`. The terrain is cached, so only changed sources, code or settings rebuild it.
+4. **Check in 3D**, at fixed camera URLs, before and after:
+   `atlas.html?when=ta-2941&view=cx,cy,cz,tx,ty,tz` (km, with the camera position first and then its target). Useful views:
+   - Moria and the Dimrill Dale: `view=45,70,-190,-30,12,-250`
+   - Morgul Vale: `view=470,70,540,525,12,455`
+   - The Misty Mountains from afar: `view=150,420,250,-40,0,-250`
+
+   The 9× exaggeration magnifies everything. Settings that look right in 2D can be needles in 3D, so trust the 3D view.
+5. **Keep before and after screenshots** at the same camera, and describe the change in the commit message.
+6. **Check that canon still holds.** Rivers must still reach the sea, named peaks must keep their heights, and lakes must keep their shores.
+
+## Lessons learned the hard way
+
+- **Noise is not a range.** Only drainage gives the branching. Don't try to fake it with more noise octaves.
+- **Gullies need talus as well as incision**, or they become one-cell slots.
+- **Update all cells at once** in any slumping or smoothing step. A raster-order update leaves diagonal streaks.
+- **Route over a filled copy, and cut the real surface.**
+- **Tune for the exaggerated view.** Depth a hillshade can't show becomes a needle at 9×.
+- **The grid is the limit.** A ridge narrower than about 10 cells (about 6 km in the atlas) is too thin to grow gullies. The Helm's Deep spur is one. Such places need a regional build or an explicit landform.
+- **Gorges and named notches are landforms, not erosion.** Places like Helm's Deep have to be drawn from the text. Erosion doesn't invent them.
+- **Named peaks** (Caradhras, Celebdil, Fanuidhol) stay smooth domes near the summit by design: their heights are canon.
+
+## Starting a new age (for example the First Age)
+
+1. Create `data/atlas/<age>.json` from `third-age.json`: bounds, dates, `exaggeration`, `erosion`, and a `carve` block copied from the Third Age as the starting point.
+2. Write that age's relief and hydro sources with their date ranges. The same coordinate system holds for all ages.
+3. Look in the text for landforms that erosion won't make, and draw them as sources. Possible candidates, to be checked against *The Silmarillion* before drawing anything:
+   - a mountain-ringed plain with a flat floor (Tumladen within the Echoriath);
+   - river gorges (the Narog at Nargothrond, Sirion's pass);
+   - sheer precipices (Ered Gorgoroth);
+   - volcanic towers (Thangorodrim).
+
+   Plateaus are drawn as `plateau` sources. Carving then cuts only their edges, which gives the canyon-cut tableland look.
+4. Run the working loop above on three crops of the new map.
+5. If the age's heights or climate differ, move the snowline into the atlas meta rather than editing the shader per age.
+6. Record any new setting or lesson in this file.

@@ -29,7 +29,7 @@ export const detailHeight = Fn(([w, rocky, nxz]) => {
   });
   gully = gully.div(wsum);
   const fine = mx_fractal_noise_float(w.mul(1.6), 2, 2.0, 0.5);
-  return gully.mul(0.13).add(fine.mul(0.035)).mul(rocky).add(mx_noise_float(w.mul(2.0)).mul(0.01));
+  return gully.mul(0.075).add(fine.mul(0.035)).mul(rocky).add(mx_noise_float(w.mul(2.0)).mul(0.01));
 });
 
 const N = 64;               // quads per patch side

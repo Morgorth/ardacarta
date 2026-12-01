@@ -175,22 +175,27 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const steppeW = clamp(smoothstep(0.1, 0.22, paint.r.sub(paint.g.mul(0.9))).mul(0.8).add(dryW.mul(0.5)), 0, 1);
   // Slopes look ~9x steeper than they are (vertical exaggeration): low hills keep their
   // grass on all but the steepest faces; bare rock belongs to the high mountains.
-  const rockT = mix(float(0.3), float(0.11), smoothstep(500, 1800, hM));
+  // (a little gentler on the convex spurs: benches and shoulders keep their alpine turf)
+  const rockT = mix(float(0.3), float(0.14), smoothstep(500, 1800, hM));
   const rockW = smoothstep(rockT, rockT.add(0.16), slope.add(nF.sub(0.5).mul(0.08))).mul(unpad);
   const cliffW = smoothstep(rockT.add(0.2), rockT.add(0.38), slope).mul(unpad);
   const screeW = smoothstep(0.06, 0.14, slope).mul(smoothstep(1300, 1900, hM)).mul(float(1).sub(rockW)).mul(unpad);
   // Summer snow caps only the highest peaks (snowline ~3400-3950 m), never steep faces.
   // Snow lies in hollows and on gentle tops; ridges and faces stay windswept rock, and
   // the snowline breaks into patches rather than a sheet.
-  const snowNoise = nM.sub(0.5).mul(650).add(nF.sub(0.5).mul(220));
-  let snowW = smoothstep(3500, 4100, hM.add(snowNoise).add(masks.b.mul(120)))
-    .mul(float(1).sub(smoothstep(0.18, 0.36, slope)));
-
   // Terrain curvature (precomputed): valleys concave, ridges convex, at two scales.
   const c1 = nc.b.sub(128 / 255).mul(255 / 60), c2 = nc.a.sub(128 / 255).mul(255 / 60);
   const valley = clamp(c1.mul(1.6).add(c2.mul(0.9)), 0, 1);
   const ridge = clamp(c1.mul(-1.6).add(c2.mul(-0.9)), 0, 1);
-  snowW = snowW.mul(float(1).sub(ridge.mul(0.65))).mul(float(0.75).add(valley.mul(0.5)).min(1));
+  // The gullies the drainage carved (pipeline/arda/streampower.py): the fine-scale hollows.
+  const gully = clamp(c1.mul(2.2), 0, 1);
+  const snowNoise = nM.sub(0.5).mul(650).add(nF.sub(0.5).mul(220));
+  // Snow lies longest in the gullies, where it drifts and the sun reaches least, so below the
+  // caps it runs down them in streaks (couloirs, even on steep faces); spurs and ridges between
+  // them stay windswept rock.
+  let snowW = smoothstep(3550, 4100, hM.add(snowNoise).add(masks.b.mul(120)).add(gully.mul(gully).mul(600)).sub(ridge.mul(300)))
+    .mul(float(1).sub(smoothstep(gully.mul(0.4).add(0.2), gully.mul(0.4).add(0.4), slope)));
+  snowW = snowW.mul(float(1).sub(ridge.mul(0.5))).mul(float(0.75).add(valley.mul(0.5)).min(1));
   // Caradhras the Redhorn (FR II-3): its bare sides dull red as if stained with blood, its head white with snow.
   const redD = p.sub(groundUniforms.redhorn.xy).length();
   const redhornW = float(1).sub(smoothstep(groundUniforms.redhorn.z.mul(0.6), groundUniforms.redhorn.z.mul(1.1),
@@ -233,6 +238,12 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // Valleys darker and lusher, ridges lighter and barer: reads the erosion at any zoom.
   albedo = mix(albedo, albedo.mul(vec3(0.78, 0.86, 0.74)), valley.mul(0.8));
   albedo = mix(albedo, albedo.mul(1.18).add(0.02), ridge.mul(0.7).mul(float(1).sub(snowW)).mul(float(1).sub(rockW.mul(0.7))));
+  // Bare rock reads cool grey-blue against the turf; its crests catch the light and its gullies
+  // fall into shadow (a cheap ambient occlusion), so every spur stands out from an oblique view.
+  const bare = rockW.max(cliffW).mul(float(1).sub(snowW));
+  albedo = mix(albedo, albedo.mul(vec3(0.94, 1.0, 1.1)).mul(1.15), bare);
+  albedo = albedo.mul(mix(float(1), float(1.3), ridge.mul(bare)));
+  albedo = albedo.mul(float(1).sub(gully.mul(smoothstep(400, 1400, hM)).mul(mix(float(0.3), float(0.5), bare))));
 
   // ---- From above: a stylised patchwork that survives zooming out (the photo textures fade
   // to their average colour there), like the fields, meadows and copses painted on a campaign map.

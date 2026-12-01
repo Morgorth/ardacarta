@@ -63,7 +63,7 @@ Next, by visual impact:
 
 ## v1: closer and more beautiful
 
-- [x] **Erosion** (Atlas): stream-power incision with talus slopes carves the ranges into crests, spurs and valleys before droplet erosion (`pipeline/arda/streampower.py`, the `carve` block of `data/atlas/third-age.json`). Canon rivers, lakes and coasts are fixed base level. Not yet used for regional builds.
+- [x] **Erosion** (Atlas): stream-power incision with talus slopes carves the ranges into crests, spurs and valleys before droplet erosion (`pipeline/arda/streampower.py`, the `carve` block of `data/atlas/third-age.json`). Canon rivers, lakes and coasts are fixed base level. The ground shader follows the carved drainage: grey-blue rock with lit crests and dark gullies, and snow streaking down the gullies. The method, settings and tuning loop for every age are in `docs/TERRAIN.md`. Not yet used for regional builds.
 - [ ] **Regional high-resolution builds**: the Shire, Erebor and Dale, Minas Tirith, Moria's gates. Same sources, smaller pixels, extra detail sources.
 - [ ] **ML detail**: Terrain Diffusion conditioned on our coarse heightmap, temperature and precipitation. Outputs committed as sources.
 - [ ] **Hosting**: PMTiles on Cloudflare R2, viewer on GitHub Pages, built by GitHub Actions.

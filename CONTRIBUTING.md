@@ -19,7 +19,7 @@ Ardacarta is free and stays free: please don't add advertising, donation links, 
 |---|---|
 | A Tolkien reader | Fix a place's position or dates, add a missing place, add citations, find distances in the text. |
 | A GIS person | Redraw a coastline, river or forest more faithfully to the text (QGIS opens our GeoJSON directly). |
-| A geologist or climate nerd | Improve relief (`crest_m`, `width_km`), rock types, or the climate model. |
+| A geologist or climate nerd | Improve relief (`crest_m`, `width_km`), rock types, or the climate model. How terrain is shaped and tuned is in `docs/TERRAIN.md`. |
 | A programmer | Erosion, better rendering, the viewer, tests, CI, PMTiles hosting. |
 | A 3D artist | Later: glTF models of places (see the roadmap). |
 

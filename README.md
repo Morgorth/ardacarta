@@ -89,7 +89,7 @@ The dev server serves `build/` directly; a production build needs a proper data 
 5. **Walk mode**: step down into a place and walk around.
 6. **Events**: battles, journeys and the story on the map, through time.
 
-See `docs/ROADMAP.md`, `docs/DATA-MODEL.md`, and the research behind the choices in `docs/research/2026-11-landscape.md`.
+See `docs/ROADMAP.md`, `docs/DATA-MODEL.md`, `docs/TERRAIN.md` (how the terrain is shaped, for every age), and the research behind the choices in `docs/research/2026-11-landscape.md`.
 
 ## Contributing
 
