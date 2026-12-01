@@ -3,14 +3,21 @@
 // land-type map. Far away, the canopy texture on the ground stands in for them.
 import * as THREE from "three/webgpu";
 import { buildTreeKit, familyOf } from "./tree-kit.js";
-import { attribute, uniform, float, vec3, sin, cos, smoothstep, positionGeometry, positionLocal, instanceIndex, time } from "three/tsl";
+import { attribute, uniform, float, vec3, sin, cos, smoothstep, mix, select, positionGeometry, positionLocal, instanceIndex, time, cameraPosition } from "three/tsl";
 
 const SCALE = 0.18;                 // scene units (km) per metre of tree
 const CHUNK = 24;                   // km
 const FAR_LEVELS = [{ range: 110, spacing: 1.2, k: 1 }, { range: 260, spacing: 2.3, k: 1.3 }];
 // Zoomed in on a town, trees at 180x life size would tower over the 18x models: near the
 // camera they shrink to 40% and stand 2.5x closer, so woods keep the same cover.
-const CLOSE_LEVELS = [{ range: 45, spacing: 0.5, k: 0.42 }, ...FAR_LEVELS];
+const CLOSE_K = 0.42;
+const CLOSE_LEVELS = [{ range: 50, spacing: 0.5, k: CLOSE_K }, ...FAR_LEVELS];
+// Toward the edge of the close ring (and as the view widens toward the far mode) the close trees
+// grow to full size and thin to the far level's density in the shader, so neither the ring nor
+// the switch between the modes shows as a jump.
+const RING = [26, 44];                       // km from the eye: close trees grown and thinned across this
+const THIN = (0.5 / 1.2) ** 2;               // the share of close trees the far spacing keeps
+const STRIDE = 24;                           // per tree: matrix 16, colour 3, base xyz + baked k 4, rank 1
 const CAPACITY = 26000;
 
 const SETS = {
@@ -53,17 +60,27 @@ export async function buildForest(atlas, clear = []) {
   const models = {};
   const group = new THREE.Group();
   const treeMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.88, flatShading: true });
-  // A breath of wind: crowns sway a little, each tree in its own time (the instance transform is
-  // already applied here, so the sway is in km, growing with the height up the model).
+  const farMat = treeMat.clone();
+  const NU = { wide: uniform(0) };            // 0 zoomed in .. 1 the view about to leave the close mode
   {
+    // (the instance transform is already applied here: scale about the tree's foot)
+    const iB = attribute("iBase", "vec4"), rank = attribute("iRank", "float");
+    const t = smoothstep(RING[0], RING[1], iB.xyz.sub(cameraPosition).length()).max(NU.wide);
+    const keep = mix(float(1), float(THIN), t);
+    const f = select(iB.w.lessThan(0.5), mix(float(CLOSE_K), float(1), t).div(iB.w).mul(float(1).sub(smoothstep(keep.mul(0.75), keep, rank))), float(1));
+    // A breath of wind: crowns sway a little, each tree in its own time, more toward the top.
     const ph = float(instanceIndex).mul(2.399), up = positionGeometry.y.div(22).clamp(0, 2.5);
-    const amp = up.mul(up).mul(0.016);
-    treeMat.positionNode = positionLocal.add(vec3(sin(time.mul(1.3).add(ph)), 0, cos(time.mul(0.9).add(ph.mul(1.7))).mul(0.6)).mul(amp));
+    const sway = vec3(sin(time.mul(1.3).add(ph)), 0, cos(time.mul(0.9).add(ph.mul(1.7))).mul(0.6)).mul(up.mul(up).mul(0.016));
+    treeMat.positionNode = positionLocal.sub(iB.xyz).add(sway).mul(f).add(iB.xyz);
   }
   for (const id of want) {
     if (!kit.near[id]) continue;
     const matA = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 16), 16).setUsage(THREE.DynamicDrawUsage);
     const colA = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    const baseA = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    const rankA = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY), 1).setUsage(THREE.DynamicDrawUsage);
+    kit.near[id].setAttribute("iBase", baseA);
+    kit.near[id].setAttribute("iRank", rankA);
     const im = new THREE.InstancedMesh(kit.near[id], treeMat, CAPACITY);
     im.instanceMatrix = matA;
     im.instanceColor = colA;
@@ -73,7 +90,7 @@ export async function buildForest(atlas, clear = []) {
     im.castShadow = false;           // map-scale trees: receive the terrain's shadows, don't cast
     im.receiveShadow = true;
     group.add(im);
-    models[id] = { parts: [im], buf: matA.array, col: colA.array, matA, colA, n: 0, prevN: 0 };
+    models[id] = { parts: [im], buf: matA.array, col: colA.array, matA, colA, baseA, rankA, n: 0, prevN: 0 };
   }
 
   const names = atlas.biomeNames;
@@ -126,7 +143,7 @@ export async function buildForest(atlas, clear = []) {
       q.setFromAxisAngle(up, hash2(gx, gz, 29) * 6.283);
       s.setScalar(sc);
       m4.compose(p, q, s);
-      (per[id] ||= []).push(...m4.elements, ...tint(gx, gz));
+      (per[id] ||= []).push(...m4.elements, ...tint(gx, gz), x, y - 0.05, z, L.k, hash2(gx, gz, 61));
     }
     const out = {};
     for (const id in per) out[id] = new Float32Array(per[id]);
@@ -156,7 +173,7 @@ export async function buildForest(atlas, clear = []) {
   }
   const far = {};
   for (const kind in kit.far) {
-    const im = new THREE.InstancedMesh(kit.far[kind], treeMat, FAR_CAP);
+    const im = new THREE.InstancedMesh(kit.far[kind], farMat, FAR_CAP);
     im.count = 0;
     im.visible = false;
     im.frustumCulled = false;
@@ -312,6 +329,7 @@ export async function buildForest(atlas, clear = []) {
     if (!visible) return;
     const wantClose = close ? viewDist < 75 : viewDist < 55;       // hysteresis
     if (wantClose !== close) { close = wantClose; last.set(1e9, 0, 0); }
+    NU.wide.value = THREE.MathUtils.smoothstep(viewDist, 38, 55);
     const wantGiant = isGiant ? viewDist > GIANT_FROM - 20 : viewDist > GIANT_FROM;
     if (wantGiant !== isGiant) {
       isGiant = wantGiant;
@@ -353,14 +371,17 @@ export async function buildForest(atlas, clear = []) {
       if (!frustum.intersectsBox(ch.box)) continue;
       const light = ch.box.distanceToPoint(camPos) > LIGHT_FROM;
       for (const id in ch.per) {
-        const mdl = models[id], src = ch.per[id], cnt = src.length / 19;
+        const mdl = models[id], src = ch.per[id], cnt = src.length / STRIDE;
         if (light) {
-          for (let k = 0; k < cnt; k++) pushLight(id, src.subarray(k * 19, k * 19 + 16), src[k * 19 + 16], src[k * 19 + 17], src[k * 19 + 18]);
+          for (let k = 0; k < cnt; k++) { const o = k * STRIDE; pushLight(id, src.subarray(o, o + 16), src[o + 16], src[o + 17], src[o + 18]); }
           continue;
         }
         for (let k = 0; k < cnt && mdl.n < CAPACITY; k++) {
-          mdl.buf.set(src.subarray(k * 19, k * 19 + 16), mdl.n * 16);
-          mdl.col.set(src.subarray(k * 19 + 16, k * 19 + 19), mdl.n * 3);
+          const o = k * STRIDE;
+          mdl.buf.set(src.subarray(o, o + 16), mdl.n * 16);
+          mdl.col.set(src.subarray(o + 16, o + 19), mdl.n * 3);
+          mdl.baseA.array.set(src.subarray(o + 19, o + 23), mdl.n * 4);
+          mdl.rankA.array[mdl.n] = src[o + 23];
           mdl.n++;
         }
       }
@@ -375,6 +396,8 @@ export async function buildForest(atlas, clear = []) {
       const mdl = models[id];
       push(mdl.matA, mdl.n, mdl.prevN);
       push(mdl.colA, mdl.n, mdl.prevN);
+      push(mdl.baseA, mdl.n, mdl.prevN);
+      push(mdl.rankA, mdl.n, mdl.prevN);
       for (const im of mdl.parts) { im.count = mdl.n; im.visible = mdl.n > 0; }
       mdl.prevN = mdl.n;
     }
