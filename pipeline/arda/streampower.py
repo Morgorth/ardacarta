@@ -237,3 +237,44 @@ def carve_ranges(elev: np.ndarray, res_m: float, land: np.ndarray, fixed: np.nda
     lifted = lo + (out - lo) * np.clip((hi0 - lo) / np.maximum(hi1 - lo, 1), 1, opts.get("lift_max", 1.25))
     out = out + (lifted - out) * np.clip(w * 3, 0, 1)
     return np.where(w > 0, out, elev).astype(np.float32)
+
+
+def find_tarns(elev: np.ndarray, land: np.ndarray, water: np.ndarray, lake: np.ndarray, opts: dict) -> list[dict]:
+    """Mountain tarns: the closed hollows the carving left high in the ranges (cirques), filled to
+    the lip they spill over, plus the source lakes too small for the atlas's land-cover grid to
+    show (the Mirrormere). Each is {"level_m", "cells": [[col, row], ...]} on the terrain grid.
+
+    Only hollows between `min_m` and `max_m` (above it a hollow holds ice, not water), at least
+    `min_depth_m` deep and at most `max_cells` across: a large basin would be an invented lake,
+    not a tarn."""
+    from scipy import ndimage
+    H, W = elev.shape
+    active = (land & ~water).ravel()
+    hf = elev.astype(np.float64).ravel().copy()
+    _flood(hf, active.copy(), W, 0.0)
+    depth = hf.reshape(H, W) - elev
+    lab, n = ndimage.label(depth > 0.5)
+    out = []
+    if n:
+        idx = np.arange(1, n + 1)
+        size = ndimage.sum(np.ones_like(depth), lab, idx)
+        deep = ndimage.maximum(depth, lab, idx)
+        level = ndimage.maximum(hf.reshape(H, W), lab, idx)
+        keep = ((deep >= opts.get("min_depth_m", 4)) & (size <= opts.get("max_cells", 30))
+                & (level >= opts.get("min_m", 1800)) & (level <= opts.get("max_m", 3400)))
+        objs = ndimage.find_objects(lab)
+        for i in np.where(keep)[0]:
+            sl = objs[i]
+            rr, cc = np.nonzero(lab[sl] == i + 1)
+            out.append({"level_m": round(float(level[i]), 1),
+                        "cells": [[int(c + sl[1].start), int(r + sl[0].start)] for r, c in zip(rr, cc)]})
+    # Small source lakes: flat water at their surface.
+    lab, n = ndimage.label(lake)
+    for i, sl in enumerate(ndimage.find_objects(lab)):
+        rr, cc = np.nonzero(lab[sl] == i + 1)
+        if 0 < rr.size <= opts.get("max_cells", 30):
+            r0, c0 = rr + sl[0].start, cc + sl[1].start
+            from .erosion import LAKE_BED_M   # (hold_lakes sank its bed this far below its surface)
+            out.append({"level_m": round(float(elev[r0, c0].max()) + LAKE_BED_M, 1), "source": True,
+                        "cells": [[int(c), int(r)] for r, c in zip(r0, c0)]})
+    return out

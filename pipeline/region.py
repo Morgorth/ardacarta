@@ -122,6 +122,7 @@ def _cached_terrain(spec, grid, when, seed, out_root, kind):
         elev = ndimage.gaussian_filter(elev, 0.6)
         elev[lake] = tr.elevation[lake]
         elev[tr.river] = np.minimum(elev[tr.river], tr.elevation[tr.river])
+        elev = erosion.hold_lakes(elev, lake, tr.river, tr.land)
     for old in out_root.glob(f"terrain-{kind}-{epoch}-*.npz"):
         old.unlink()
     np.savez_compressed(path, elev=elev, land=tr.land, water=tr.water, river=tr.river)

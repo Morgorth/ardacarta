@@ -201,6 +201,16 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const redhornW = float(1).sub(smoothstep(groundUniforms.redhorn.z.mul(0.6), groundUniforms.redhorn.z.mul(1.1),
     redD.add(nM.sub(0.5).mul(3))));
   snowW = snowW.max(smoothstep(4380, 4700, hM.add(snowNoise.mul(0.4))).mul(float(1).sub(smoothstep(0.55, 0.85, slope))).mul(redhornW));
+  // Glaciers: where the climate holds snow (the cold northern and central ranges, not the Ephel
+  // Dúath), ice fills the heads of the broad high valleys and creeps down them in tongues below
+  // the snowline, deepest in the widest valleys. Not on steep faces: those shed their snow.
+  const broad = clamp(c2.mul(1.4), 0, 1);
+  const glacierW = smoothstep(2950, 3450, hM.add(snowNoise.mul(0.5)).add(broad.mul(350)))
+    .mul(smoothstep(0.2, 0.55, broad)).mul(float(1).sub(smoothstep(0.32, 0.55, slope)))
+    .mul(smoothstep(0.3, 0.8, masks.b)).mul(unpad);
+  // Above the snowline a glacier is buried in snow; below it, its tongue is bare blue-grey ice.
+  const tongueW = glacierW.mul(float(1).sub(snowW));
+  snowW = snowW.max(glacierW);
 
   // ---- albedo, normal, roughness: layered from grass up, each layer sampled only where
   // its weight is above zero (most pixels need two or three of the thirteen sets).
@@ -244,6 +254,12 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   albedo = mix(albedo, albedo.mul(vec3(0.94, 1.0, 1.1)).mul(1.15), bare);
   albedo = albedo.mul(mix(float(1), float(1.3), ridge.mul(bare)));
   albedo = albedo.mul(float(1).sub(gully.mul(smoothstep(400, 1400, hM)).mul(mix(float(0.3), float(0.5), bare))));
+  // Glacier ice: blue-white, whiter where it lies thickest, with faint bands across its flow
+  // (ogives, ~1 km apart) where it pours down its valley.
+  const along = dot(p, normalize(nxz.add(vec2(0.0001, 0.0001))));
+  const ogive = sin(along.mul(Math.PI * 2 / 1.1).add(nM.mul(4))).mul(0.5).add(0.5);
+  const iceCol = mix(color(0x6f93a8), color(0xaec6d3), ogive.mul(0.6).add(broad.mul(0.4)));
+  albedo = mix(albedo, iceCol, tongueW.mul(0.9));
 
   // ---- From above: a stylised patchwork that survives zooming out (the photo textures fade
   // to their average colour there), like the fields, meadows and copses painted on a campaign map.
@@ -376,9 +392,13 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const lake = float(1).sub(smoothstep(-0.4, 0.4, coast)).mul(smoothstep(2, 8, hM));
   // Rivers are drawn as water ribbons (rivers.js); here only their damp banks.
   const banks = float(1).sub(smoothstep(0.3, 1.6, riverD)).mul(0.35);
-  const waterW = clamp(lake, 0, 1);
+  // Mountain tarns (tarns.js, from the pipeline's list of hollows and small lakes): their cells
+  // on the height grid, the edge halfway to the dry neighbours.
+  const tarnW = atlas.tarnTex ? smoothstep(0.38, 0.62, texture(atlas.tarnTex, uvT).r).mul(unpad) : float(0);
+  const waterW = clamp(lake, 0, 1).max(tarnW);
   albedo = mix(albedo, albedo.mul(vec3(0.72, 0.82, 0.68)), banks);
   albedo = mix(albedo, mix(color(0x173c4a), color(0x22505c), nF), waterW);
+  albedo = mix(albedo, mix(color(0x0f2c38), color(0x18414c), nF), tarnW);     // (deeper and colder up in the mountains)
 
   // Cloud shadows drifting over the land.
   if (clouds) {
@@ -396,6 +416,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // Canopy relief: lumpy crowns and dark gaps over forests, strongest when the trees themselves aren't drawn.
   const canopyN = vec2(mx_noise_float(p.mul(0.9)), mx_noise_float(p.mul(0.9).add(17.1))).mul(0.55).mul(forestW).mul(float(1).sub(crownW.mul(0.85)));
   const nW = normalize(n.add(vec3(tn.x, 0, tn.y.negate()).mul(detail)).add(vec3(canopyN.x, 0, canopyN.y)));
+  const nWater = normalize(mix(nW, vec3(0, 1, 0), tarnW));   // (still water lies level, whatever the bed beneath)
 
   // ---- the parchment map takes over when zoomed far out (and past the map's edges)
   const far = max(groundUniforms.far, mapEdge(atlas, p));
@@ -406,9 +427,9 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
     return v;
   })();
   m.emissiveNode = paper.mul(far);
-  m.roughnessNode = mix(mix(g.rough.mul(0.25).add(0.72), float(0.12), waterW), float(1), far);
+  m.roughnessNode = mix(mix(mix(g.rough.mul(0.25).add(0.72), float(0.4), tongueW.mul(0.7)), float(0.12), waterW), float(1), far);   // (ice has a soft sheen)
   m.metalnessNode = float(0);
-  m.normalNode = transformNormalToView(nW);
+  m.normalNode = transformNormalToView(nWater);
   return m;
 }
 

@@ -79,6 +79,28 @@ Measure the result rather than eyeballing it: take the slope of the exaggerated 
 
 Below about 0.3 the plains look like a sheet of glass. Regional builds and the continental build keep 1.0, because their erosion needs the small rolls to work on.
 
+### Tarns: water in the hollows
+
+The carving routes water over a filled copy but cuts the real surface, so a few closed hollows survive high in the ranges, as real cirques do. `find_tarns` in `streampower.py` finds them after the build and lists each one in the atlas `meta.json` (`tarns`): its cells and the level of the lip it spills over. A hollow counts as a tarn only if it is:
+
+- between `min_m` and `max_m` (1,800–3,400 m; above that it holds ice);
+- at least `min_depth_m` deep (4 m);
+- at most `max_cells` across (30 cells, about 11 km²).
+
+A larger basin would be an invented lake, not a tarn.
+
+Source lakes too small for the atlas's 1.2 km land-cover grid (the Mirrormere) are listed the same way. `client/src/atlas/tarns.js` lays a flat sheet of dark, still water at each level, over the hollow and out to its neighbours' centres. The terrain hides it wherever the ground stands higher, so the shore follows the land exactly. Named lakes still come only from the text (`data/sources/hydro`), with a citation.
+
+A lake must hold its water. `erosion.hold_lakes` runs after the carving:
+
+1. A lake's level comes from the raw terrain. Where the carving has since cut its dale down around it, the lake would stand perched like a tank above its own shore, so it settles to the shore's low tenth percentile.
+2. It then raises a one-cell sill 3 m above the surface wherever the shore is still lower, which happens to any lake drawn on sloping ground.
+3. A small lake (up to 60 cells) gets a bed 15 m below its surface (`LAKE_BED_M`). Otherwise the close-up rock relief the client adds near steep ground pokes through its water.
+
+Outlet rivers stay open.
+
+The client also checks each tarn against the ground as the hero models leave it. A hero's levelled pad can fill a hollow or cut its rim, and the tarn is then skipped rather than drawn hanging in the air.
+
 ### Stage 6: shading
 
 Slope here is `1 - n.y` of the **exaggerated** normal, so every threshold already allows for the 9× exaggeration.
@@ -86,6 +108,7 @@ Slope here is `1 - n.y` of the **exaggerated** normal, so every threshold alread
 - **Rock** (`rockW`, `cliffW`): slope above `rockT`. That threshold drops from 0.3 in the lowlands to 0.14 above about 1,800 m. Below that, convex shoulders and benches keep their alpine turf.
 - **Rock colour.** Bare rock is tinted cool grey-blue and lightened 15%. Crests are lifted 30% on rock. Gullies (fine curvature, `gully`) are darkened 30% on turf and 50% on rock, from about 400–1,400 m upwards, which acts as a cheap ambient occlusion.
 - **Snow.** Snow lies above a noisy snowline of 3,550–4,100 m. Gullies pull it down by up to 600 m, using a squared term so only real gullies do. Ridges push it up by 300 m. The slope limit is relaxed in gullies, so snow runs down them in streaks (couloirs) even on steep faces, while the spurs between stay rock. Caradhras keeps its own red rock and white head.
+- **Glaciers.** Where the climate model holds snow (the atlas's snow mask, so the cold Misty and Grey Mountains, not the Ephel Dúath), ice fills the broad high valleys, using the coarse curvature. It runs down as tongues below the snowline, from about 2,950–3,450 m, deepest in the widest valleys. Steep faces shed it. Above the snowline a glacier is white snow. Below it the tongue is bare blue-grey ice, banded across its flow (ogives, about 1 km apart) and with a soft sheen.
 - **Snowline constants are per shader, not per age.** If an age's climate or heights differ (for example the cold north of the First Age), move them into the atlas `meta.json` and read them as uniforms. Don't fork the shader.
 
 ## The working loop
@@ -122,11 +145,12 @@ Use it for any new age, atlas, range or setting change.
 - **Tune for the exaggerated view.** Depth a hillshade can't show becomes a needle at 9×.
 - **The grid is the limit.** A ridge narrower than about 10 cells (about 6 km in the atlas) is too thin to grow gullies. The Helm's Deep spur is one. Such places need a regional build or an explicit landform.
 - **Gorges and named notches are landforms, not erosion.** Places like Helm's Deep have to be drawn from the text. Erosion doesn't invent them.
+- **Keep small lakes clear of hero pads.** The East-gate's pad levels the Dimrill Dale for about 6 km east of the Gate. The Mirrormere, first drawn inside its blend, floated over lowered ground. It was moved down the dale, which the text allows.
 - **Named peaks** (Caradhras, Celebdil, Fanuidhol) stay smooth domes near the summit by design: their heights are canon.
 
 ## Starting a new age (for example the First Age)
 
-1. Create `data/atlas/<age>.json` from `third-age.json`: bounds, dates, `exaggeration`, `erosion`, `plains`, and a `carve` block copied from the Third Age as the starting point.
+1. Create `data/atlas/<age>.json` from `third-age.json`: bounds, dates, `exaggeration`, `erosion`, `plains`, `tarns`, and a `carve` block copied from the Third Age as the starting point.
 2. Write that age's relief and hydro sources with their date ranges. The same coordinate system holds for all ages.
 3. Look in the text for landforms that erosion won't make, and draw them as sources. Possible candidates, to be checked against *The Silmarillion* before drawing anything:
    - a mountain-ringed plain with a flat floor (Tumladen within the Echoriath);

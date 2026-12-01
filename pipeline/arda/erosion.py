@@ -99,3 +99,35 @@ def hydraulic(elev: np.ndarray, res_m: float, mask: np.ndarray | None = None, dr
     if mask is not None:
         out = np.where(mask, out, elev)
     return out
+
+
+# A small lake's bed lies this far below its surface (and its surface is its bed + this): deep enough
+# that the close-up ground relief (terrain-cdlod.js detailHeight) never pokes through its water.
+SMALL_LAKE_CELLS = 60
+LAKE_BED_M = 15.0
+
+
+def hold_lakes(elev: np.ndarray, lake: np.ndarray, river: np.ndarray, land: np.ndarray, sill_m: float = 3.0) -> np.ndarray:
+    """A lake holds its water: no shore cell lies below its surface. Its level is set from the raw
+    terrain, so where the carving has since cut its dale down around it, a lake would stand perched
+    above its own shore: it settles to the shore's low tenth percentile instead. Then a one-cell
+    sill `sill_m` above the surface is raised where the shore is still lower (a lake drawn on
+    sloping ground); river channels (the outlet) stay open."""
+    from scipy import ndimage
+    out = elev.copy()
+    lab, n = ndimage.label(lake)
+    for i, sl in enumerate(ndimage.find_objects(lab)):
+        sl = tuple(slice(max(s.start - 1, 0), s.stop + 1) for s in sl)
+        m = lab[sl] == i + 1
+        level = float(out[sl][m].max())
+        ring = ndimage.binary_dilation(m, structure=np.ones((3, 3), bool)) & ~m & land[sl] & ~river[sl] & ~lake[sl]
+        sub = out[sl]
+        if ring.any():
+            low = float(np.percentile(sub[ring], 10))
+            if low < level - sill_m:
+                level = low
+                sub[m] = level
+        sub[ring] = np.maximum(sub[ring], level + sill_m)
+        if m.sum() <= SMALL_LAKE_CELLS:
+            sub[m] = level - LAKE_BED_M
+    return out

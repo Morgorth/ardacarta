@@ -26,6 +26,7 @@ import { buildJourneys, journeyUniforms } from "./journeys.js";
 import { loadHeroCatalog, heroPads, areaGround, rangeGround, placeLandforms, extraRoutes, extraJourneys, extraPoints, clearings, riverCuts,
   snapToRivers } from "./heroes.js";
 import { buildRivers, riverUniforms } from "./rivers.js";
+import { tarnTexture } from "./tarns.js";
 import { buildPost, postUniforms } from "./post.js";
 import { mapUniforms } from "./map-material.js";
 import { showPlace } from "../labels.js";
@@ -128,6 +129,7 @@ scene.fog = new THREE.FogExp2(0xbfcbd6, 0.00016);
 const sets = await loadTextureSets();
 const sampler = terrainSampler(atlas);
 const clouds = buildClouds();
+atlas.tarnTex = tarnTexture(atlas);   // mountain tarns, painted as water by the ground shader
 const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds), sampler);
 scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog)), buildRoads(atlas));
 // The date shown, in years since the First Age began (FA 1 = 1, SA 1 = 591, TA 1 = 4032, FoA 1 = 7053).

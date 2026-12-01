@@ -213,7 +213,10 @@ def build_atlas(aid: str, only: str | None = None) -> None:
         from .region import _cached_terrain, _export_layers
         hspec = dict(spec, zoom=spec.get("terrain_zoom", 8))
         _, _, w8 = atlas_window(hspec)
-        e8, land8, _, _, hit = _cached_terrain(hspec, w8, when, 1, root, "atlas")
+        e8, land8, water8, river8, hit = _cached_terrain(hspec, w8, when, 1, root, "atlas")
+        # Mountain tarns in the hollows the carving left, and lakes too small for the land-cover grid.
+        from .arda.streampower import find_tarns
+        tarns = find_tarns(e8, land8, water8, water8 & land8 & ~river8, spec.get("tarns", {})) if spec.get("tarns") else []
         h8min, h8max = float(e8.min()), float(e8.max())
         (np.round((e8 - h8min) / (h8max - h8min) * 65535).astype("<u2")).tofile(out / "terrain.u16")
         print(f"  terrain z{hspec['zoom']} {w8.width}x{w8.height} {'(cached)' if hit else '(built, eroded)'}")
@@ -295,7 +298,7 @@ def build_atlas(aid: str, only: str | None = None) -> None:
                 "biomes": [b["id"] for b in BIOMES],
                 "terrain": {"width": w8.width, "height": w8.height, "res_km": w8.res / 1000, "hmin": h8min, "hmax": h8max,
                             "offset_km": [((w8.x0 + w8.width * w8.res / 2) - cx) / 1000, (cy - (w8.y1 - w8.height * w8.res / 2)) / 1000]},
-                "trees": int(len(trees)), "dates": spec["dates"]}
+                "trees": int(len(trees)), "dates": spec["dates"], "tarns": tarns}
         (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"[atlas {aid} @ {when}] {W}x{H} @ {km:.2f} km, {len(places)} places, {len(trees)} tree tokens, "
               f"{len(portals)} portals ({time.time() - t0:.0f}s)")

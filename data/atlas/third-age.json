@@ -30,6 +30,7 @@
     "batch": 1000000
   },
   "plains": 0.4,
+  "tarns": {"min_m": 1800, "max_m": 3400, "min_depth_m": 4, "max_cells": 30},
   "carve": {
     "k": 0.06,
     "iterations": 30,
