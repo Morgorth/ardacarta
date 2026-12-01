@@ -1,12 +1,29 @@
 // Loads one atlas date: layers, the high-resolution eroded terrain, catalogs.
 import * as THREE from "three/webgpu";
 
+/** A binary layer, joined back together when the site build split it into parts
+ *  (meta.parts[name] = count; static hosts cap file size, see scripts/stage-site.mjs). */
+async function fetchMaybeSplit(base, name, meta) {
+  const n = meta.parts?.[name];
+  if (!n) return fetch(`${base}/${name}`).then((r) => r.arrayBuffer());
+  const parts = await Promise.all(Array.from({ length: n }, (_, i) =>
+    fetch(`${base}/${name}.part${i}`).then((r) => {
+      if (!r.ok) throw new Error(`${base}/${name}.part${i}: HTTP ${r.status}`);
+      return r.arrayBuffer();
+    })));
+  const out = new Uint8Array(parts.reduce((s, p) => s + p.byteLength, 0));
+  let at = 0;
+  for (const p of parts) { out.set(new Uint8Array(p), at); at += p.byteLength; }
+  return out.buffer;
+}
+
 /** `padsFor(meta)` may return level pads [{x, z, rIn, rOut}] (km) to flatten under hero models. */
 export async function loadAtlas(atlasId, slug, padsFor = null) {
   const base = `/atlas/${atlasId}/${slug}`;
+  const metaReady = fetch(`${base}/meta.json`).then((r) => r.json());
   const [meta, terrainBuf, treesBuf, paintTex, sdfTex, masksTex, masks2Tex, biomePx] = await Promise.all([
-    fetch(`${base}/meta.json`).then((r) => r.json()),
-    fetch(`${base}/terrain.u16`).then((r) => r.arrayBuffer()),
+    metaReady,
+    metaReady.then((m) => fetchMaybeSplit(base, "terrain.u16", m)),
     fetch(`${base}/trees.bin`).then((r) => r.arrayBuffer()),
     tex(`${base}/paint.png`, true), tex(`${base}/sdf.png`), tex(`${base}/m7-masks.png`), tex(`${base}/m7-masks2.png`),
     pixels(`${base}/m7-biome.png`),

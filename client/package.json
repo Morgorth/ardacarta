@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:site": "vite build && node scripts/stage-site.mjs",
+    "deploy": "npm run build:site && npx wrangler pages deploy site --project-name ardacarta --branch main",
     "preview": "vite preview"
   },
   "license": "MIT",

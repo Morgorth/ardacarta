@@ -2,20 +2,22 @@
 // 3D region, packed into two texture arrays: albedo+roughness, and normal(xy)+AO.
 import * as THREE from "three/webgpu";
 import { texture, vec2, vec3, float, mix, smoothstep, fwidth, abs, normalize, mx_noise_float, pow } from "three/tsl";
+import { assetUrl } from "./asset-urls.js";
 
 const S = 1024;
 
 export async function loadGroundKit() {
-  const base = new URL("./assets/textures/ground/", import.meta.url);
+  const catalogUrl = assetUrl("textures/ground/catalog.json");
   let catalog = [];
-  try { const r = await fetch(new URL("catalog.json", base)); if (r.ok) catalog = await r.json(); } catch { /* none */ }
+  try { const r = catalogUrl && await fetch(catalogUrl); if (r?.ok) catalog = await r.json(); } catch { /* none */ }
   if (!catalog.length) return null;
   const n = catalog.length;
   const alb = new Uint8Array(S * S * 4 * n), nrm = new Uint8Array(S * S * 4 * n);
   const cv = new OffscreenCanvas(S, S), ctx = cv.getContext("2d", { willReadFrequently: true });
   const read = async (name) => {
-    if (!name) return null;
-    const bmp = await createImageBitmap(await fetch(new URL(name, base)).then((r) => r.blob()),
+    const url = name && assetUrl(`textures/ground/${name}`);
+    if (!url) return null;
+    const bmp = await createImageBitmap(await fetch(url).then((r) => r.blob()),
       { colorSpaceConversion: "none", premultiplyAlpha: "none", resizeWidth: S, resizeHeight: S, resizeQuality: "high" });
     ctx.clearRect(0, 0, S, S);
     ctx.drawImage(bmp, 0, 0);

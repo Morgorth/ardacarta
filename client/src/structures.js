@@ -2,10 +2,7 @@
 // (meta.structures), instanced per model from the architecture kit.
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-
-// Base URL built with plain string operations: Vite rewrites new URL(..., import.meta.url)
-// calls (templates become one-level globs that miss map/free/, directories don't resolve).
-const MODELS = import.meta.url.split("?")[0].replace(/[^/]*$/, "") + "assets/models/";
+import { assetUrl } from "./asset-urls.js";
 
 export async function buildStructures(region) {
   const items = region.meta.structures || [];
@@ -14,12 +11,13 @@ export async function buildStructures(region) {
   // Dale's architecture kit plus the real-scale map pieces (Lake-town, gates, towers…).
   const kits = await Promise.all(["arch", "map/free", "map/shadow"].map(async (dir) => {
     try {
-      const r = await fetch(MODELS + `${dir}/catalog.json`);
-      return r.ok ? (await r.json()).map((e) => ({ ...e, dir })) : [];
+      const url = assetUrl(`models/${dir}/catalog.json`);
+      const r = url && await fetch(url);
+      return r?.ok ? (await r.json()).map((e) => ({ ...e, dir })) : [];
     } catch { return []; }
   }));
   const byId = {};
-  for (const e of kits.flat()) byId[e.id] ||= e;
+  for (const e of kits.flat()) if (assetUrl(`models/${e.dir}/${e.file}`)) byId[e.id] ||= e;
   const loader = new GLTFLoader();
   const sharedTex = new Map();        // material name -> material (the kit embeds textures per file)
 
@@ -31,7 +29,7 @@ export async function buildStructures(region) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   await Promise.all(Object.entries(want).filter(([id]) => byId[id]).map(async ([id, list]) => {
-    const gltf = await loader.loadAsync(MODELS + `${byId[id].dir}/${byId[id].file}`);
+    const gltf = await loader.loadAsync(assetUrl(`models/${byId[id].dir}/${byId[id].file}`));
     const stretchX = id.startsWith("wall-segment");
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;

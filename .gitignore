@@ -8,3 +8,6 @@ Thumbs.db
 # Private reference material dropped in for Claude to read (book text, notes, scans).
 # Never commit it: it may contain copyrighted text.
 /knowledge/
+
+# Personal Claude Code settings
+.claude/settings.local.json
