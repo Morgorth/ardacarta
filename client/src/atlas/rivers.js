@@ -10,6 +10,18 @@ import {
 import { groundUniforms } from "./ground-material.js";
 import { flowWaves, waterColour, shows, grazing } from "./water-look.js";
 
+/** The ground as the terrain mesh draws it close up (terrain-cdlod.js): vertices on the height grid's texel corners,
+ * each quad two flat triangles split along its anti-diagonal (it stands above the smooth height in places). */
+export function meshHeight(atlas) {
+  const TR = atlas.terrain, res = TR.res_km, tox = TR.offset_km[0] - TR.sizeX / 2, toz = TR.offset_km[1] - TR.sizeZ / 2;
+  return (x, z) => {
+    const u = (x - tox) / res, v = (z - toz) / res, i = Math.floor(u), j = Math.floor(v), fx = u - i, fz = v - j;
+    const H = (a, b) => atlas.heightAt(tox + a * res, toz + b * res);
+    const ha = H(i, j), hb = H(i, j + 1), hc = H(i + 1, j + 1), hd = H(i + 1, j);
+    return fx + fz <= 1 ? ha + (hd - ha) * fx + (hb - ha) * fz : hc + (hb - hc) * (1 - fx) + (hd - hc) * (1 - fz);
+  };
+}
+
 /** Per frame: `px` = km per screen pixel at the view's focus. Rivers never get thinner
  * than a few pixels (the great rivers bolder), and lift clear of the coarse far terrain. */
 export const riverUniforms = { px: uniform(0.02) };
@@ -81,13 +93,7 @@ export function buildRivers(atlas, cuts = [], falls = []) {
   // The ground as the terrain mesh draws it close up (terrain-cdlod.js): vertices on the height grid's texel corners,
   // each quad two flat triangles split along its anti-diagonal. Where a levelled pad ends in a step across a river,
   // that surface stands well above the smooth height, and a ribbon laid on the smooth height was hidden under it.
-  const TR = atlas.terrain, res = TR.res_km, tox = TR.offset_km[0] - TR.sizeX / 2, toz = TR.offset_km[1] - TR.sizeZ / 2;
-  const meshAt = (x, z) => {
-    const u = (x - tox) / res, v = (z - toz) / res, i = Math.floor(u), j = Math.floor(v), fx = u - i, fz = v - j;
-    const H = (a, b) => atlas.heightAt(tox + a * res, toz + b * res);
-    const ha = H(i, j), hb = H(i, j + 1), hc = H(i + 1, j + 1), hd = H(i + 1, j);
-    return fx + fz <= 1 ? ha + (hd - ha) * fx + (hb - ha) * fz : hc + (hb - hc) * (1 - fx) + (hd - hc) * (1 - fz);
-  };
+  const meshAt = meshHeight(atlas);
   const group = new THREE.Group();
   for (const r of atlas.meta.rivers || []) {
     // Densify (~0.4 km), smooth, and keep only what lies on the map.

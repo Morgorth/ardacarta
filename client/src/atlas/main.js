@@ -158,9 +158,14 @@ const journeys = buildJourneys(atlas, { goTo: (pl, arrived) => {
   const c = closeUp(pl, true);
   const hop = Math.hypot(c.pl.x - controls.target.x, c.pl.z - controls.target.z);
   flyTo(c.pl.x, c.pl.z, c.dist, THREE.MathUtils.clamp(2000 + hop * 6, 2400, 6500), arrived, 32, Math.min(700, hop * 0.45), c.heading);
-} });
+},
+// travelling with the company: the camera follows it (the controls are made below, so read when used)
+rig: { canvas, get camera() { return camera; }, get controls() { return controls; }, flyTo: (...a) => flyTo(...a),
+  pieceR: (id) => { const pc = settlements.pieceFor(id); return pc ? pc.R0 : 0; } } });
 scene.add(journeys.group);
-const [forest, settlements] = await Promise.all([buildForest(atlas, [...clearings(atlas.meta.places, heroCatalog), ...areaGround(meta.areas).map((p) => ({ x: p.x, z: p.z, r: p.rOut * 0.9 }))]), buildSettlements(atlas, heroCatalog)]);
+const [forest, settlements] = await Promise.all([buildForest(atlas, [...clearings(atlas.meta.places, heroCatalog), ...areaGround(meta.areas).map((p) => ({ x: p.x, z: p.z, r: p.rOut * 0.9 }))],
+  // (roads and rivers keep open verges close in)
+  [...(meta.roads || []), ...(meta.rivers || [])].map((r) => r.points)), buildSettlements(atlas, heroCatalog)]);
 scene.add(forest.group, settlements.group);
 const hills = buildHills(atlas);
 scene.add(hills.group);
@@ -379,7 +384,8 @@ function updateLabels(dist, kmPerPx) {
     if (L.maxDist && dist > L.maxDist) want = false;
     // Close in, name what is near the view, not places far off behind the mountains.
     if (want && L.rank > 0 && dist < 400) {
-      want = camera.position.distanceTo(L.pos) < dist * (L.area ? 4 : 5) + 60 && (L.area || !behindLand(L.pos));
+      // (lands and rivers too: Lamedon, beyond the White Mountains, was named through them from the plain of Edoras)
+      want = camera.position.distanceTo(L.pos) < dist * (L.area ? 4 : 5) + 60 && (L.pl.type === "realm" || !behindLand(L.pos));
     }
     L.want = want;
     if (!want) continue;
@@ -618,9 +624,10 @@ function updateHud(dist) {
   const d = camera.position.clone().sub(controls.target);
   rose.setAttribute("transform", `rotate(${THREE.MathUtils.radToDeg(Math.atan2(d.x, d.z)).toFixed(1)})`);
   const kmPerPx = (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / innerHeight;
-  // In the books' own measures: a mile close in, then leagues (three miles each).
+  // In the books' own measures: furlongs and miles close in, then leagues (three miles each).
   const mileKm = 1.609, leagueKm = 4.828;
-  const steps = [[mileKm / 4, "¼ mile"], [mileKm / 2, "½ mile"], [mileKm, "1 mile"], ...[1, 2, 5, 10, 20, 50, 100, 200, 500].map((l) => [l * leagueKm, `${l} league${l > 1 ? "s" : ""}`])];
+  const furlongKm = 0.2012;                                  // (an eighth of a mile, a measure the books use)
+  const steps = [[furlongKm / 2, "½ furlong"], [furlongKm, "1 furlong"], [mileKm / 4, "2 furlongs"], [mileKm / 2, "½ mile"], [mileKm, "1 mile"], ...[1, 2, 5, 10, 20, 50, 100, 200, 500].map((l) => [l * leagueKm, `${l} league${l > 1 ? "s" : ""}`])];
   const [km, label] = steps.find(([k]) => k / kmPerPx > 90) || steps[steps.length - 1];
   const w = `${(km / kmPerPx).toFixed(0)}px`;
   if (bar.style.width !== w) bar.style.width = w;
@@ -673,14 +680,16 @@ renderer.setAnimationLoop(() => {
   const S = THREE.MathUtils.smoothstep;
   // (two stages: ~42 degrees over the whole land, so trees, towers and peaks keep their
   // silhouettes; nearly straight down only when the parchment sheet takes over)
-  controls.maxPolarAngle = THREE.MathUtils.degToRad(78 - 36 * S(d0, 350, 2200) - 26 * S(d0, 2600, 3300));
+  // (close in, down to 5 degrees above the horizon: a view across the land as a traveller sees it)
+  controls.maxPolarAngle = THREE.MathUtils.degToRad(85 - 7 * S(d0, 40, 350) - 36 * S(d0, 350, 2200) - 26 * S(d0, 2600, 3300));
   // Keep the view over the map (camera and target move together, so the view doesn't swivel).
   const tx = THREE.MathUtils.clamp(controls.target.x, -atlas.sizeX * 0.46, atlas.sizeX * 0.46) - controls.target.x;
   const tz = THREE.MathUtils.clamp(controls.target.z, -atlas.sizeZ * 0.46, atlas.sizeZ * 0.46) - controls.target.z;
   if (tx || tz) { controls.target.x += tx; controls.target.z += tz; camera.position.x += tx; camera.position.z += tz; }
   controls.update();
   // Never inside the land: stay a little above the ground under the camera.
-  const floorY = atlas.heightAt(camera.position.x, camera.position.z) + 1.2;
+  // (the margin shrinks close in: travelling with a company the eye goes down near the ground)
+  const floorY = atlas.heightAt(camera.position.x, camera.position.z) + Math.min(1.2, 0.1 + 0.15 * d0);
   if (camera.position.y < floorY) camera.position.y = floorY;
   const dist = camera.position.distanceTo(controls.target);
   // Far out: the parchment map. Close in: the living world.
@@ -689,8 +698,12 @@ renderer.setAnimationLoop(() => {
   // Roads stay ~2.5 px wide however far out; parchment dashes keep their size on screen.
   const kmPerPx = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight;
   roadUniforms.halfWidth.value = Math.max(0.16, kmPerPx * (1.3 + far * 0.6));
-  roadUniforms.lift.value = Math.max(0.12, kmPerPx * 0.8);   // clear the detail relief close in
-  journeyUniforms.halfWidth.value = Math.max(0.08, kmPerPx * 2.2);
+  // clear the detail relief (some 10 m on open ground, up to ~110 m on rocky slopes, and only within a few hundred km);
+  // close in a road lifted 120 m floated at a walker's chest height
+  roadUniforms.lift.value = Math.max(0.025, kmPerPx * 0.8);
+  journeyUniforms.halfWidth.value = Math.max(0.02, kmPerPx * 2.2);
+  journeyUniforms.lift.value = THREE.MathUtils.clamp(kmPerPx * 0.9, 0.015, 0.25);
+  journeyUniforms.near.value = THREE.MathUtils.smoothstep(kmPerPx, 0.004, 0.015);
   riverUniforms.px.value = kmPerPx;
   waterUniforms.px.value = kmPerPx;
   roadUniforms.dash.value = Math.max(1.5, kmPerPx * 14);
@@ -699,7 +712,11 @@ renderer.setAnimationLoop(() => {
   cloudUniforms.clearR.value = dist * 0.22;
   terrainUniforms.forestLift.value = 0.45 * THREE.MathUtils.smoothstep(dist, 220, 700);
   oceanUniforms.roughness.value = THREE.MathUtils.lerp(0.18, 0.5, THREE.MathUtils.smoothstep(dist, 300, 2200));
-  postUniforms.tilt.value = (1 - THREE.MathUtils.smoothstep(dist, 300, 1400)) * 0.3;
+  // The miniature's tilt-shift blur belongs to views looking down on the table: in a low view the top of the frame is
+  // the distance and the horizon, which it blurred into haze. It fades out below ~35 degrees of elevation.
+  const elev = Math.asin(THREE.MathUtils.clamp((camera.position.y - controls.target.y) / Math.max(dist, 1e-6), -1, 1));
+  postUniforms.tilt.value = (1 - THREE.MathUtils.smoothstep(dist, 300, 1400)) * 0.3 * THREE.MathUtils.smoothstep(elev, 0.42, 0.65);
+  postUniforms.glow.value = THREE.MathUtils.lerp(0.12, 0.22, THREE.MathUtils.smoothstep(elev, 0.2, 0.6));   // (less sky glow low down)
   sky.visible = far < 0.95;
   scene.background = far > 0.5 ? PAPER : null;
   scene.fog.color.copy(skyCol).lerp(PAPER, far);
@@ -744,5 +761,5 @@ renderer.setAnimationLoop(() => {
   for (const [o, k, v] of undo.reverse()) o[k] = v;
 }
 loadingEl.classList.add("done");
-window.atlas = { scene, camera, controls, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks };
+window.atlas = { scene, camera, controls, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks, journeys };
 if (params.has("dev")) import("./devsheet.js").then((m) => m.installDevSheet(window.atlas));

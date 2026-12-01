@@ -73,12 +73,38 @@ export function clearEdge(c, x, z) {
   return d - c.r * (1 + Math.max(0, w));
 }
 /** `clear`: [{x, z, r}] (km) kept free of trees, e.g. the ground under town and hero models. */
-export async function buildForest(atlas, clear = []) {
+/** `lanes`: polylines [[x, z], ...] (km), the roads: the near woods keep a verge clear along them (and step down
+ * toward it), so a road through a wood is a ride between the trees, and a company on it can be seen. */
+const VERGE = 0.22, VERGE_FADE = 0.7;          // km: clear, then trees stepping back up to full size
+export async function buildForest(atlas, clear = [], lanes = []) {
+  // the lanes' segments, bucketed by chunk
+  const laneBuckets = new Map();
+  for (const pts of lanes) for (let i = 0; i + 1 < pts.length; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+    const pad = VERGE + VERGE_FADE;
+    for (let cx = Math.floor((Math.min(ax, bx) - pad) / CHUNK); cx <= Math.floor((Math.max(ax, bx) + pad) / CHUNK); cx++) {
+      for (let cz = Math.floor((Math.min(az, bz) - pad) / CHUNK); cz <= Math.floor((Math.max(az, bz) + pad) / CHUNK); cz++) {
+        const k = `${cx},${cz}`;
+        if (!laneBuckets.has(k)) laneBuckets.set(k, []);
+        laneBuckets.get(k).push([ax, az, bx, bz]);
+      }
+    }
+  }
+  const laneDist = (segs, x, z) => {
+    let d = Infinity;
+    for (const [ax, az, bx, bz] of segs) {
+      const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1e-9;
+      const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / L2));
+      d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z));
+    }
+    return d;
+  };
   const kit = buildTreeKit();
   const want = new Set(Object.values(SETS).flatMap((s) => Object.keys(s)));
   const models = {};
   const group = new THREE.Group();
-  const treeMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.88, flatShading: true });
+  // (physical, with a low specular: leaves seen against the sun lit up white, a pale veil over every far wood)
+  const treeMat = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, roughness: 0.88, flatShading: true, specularIntensity: 0.2 });
   const farMat = treeMat.clone();
   const NU = { wide: uniform(0) };            // 0 zoomed in .. 1 the view about to leave the close mode
   {
@@ -143,6 +169,7 @@ export async function buildForest(atlas, clear = []) {
     const x0 = ci * CHUNK, z0 = cj * CHUNK;
     const per = {};
     let ymin = Infinity, ymax = -Infinity;
+    const segs = laneBuckets.get(`${ci},${cj}`) || [];
     const zones = clear.filter((c) => c.x + c.r + NEAR_PIECE > x0 && c.x - c.r - NEAR_PIECE < x0 + CHUNK &&
       c.z + c.r + NEAR_PIECE > z0 && c.z - c.r - NEAR_PIECE < z0 + CHUNK);
     for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
@@ -154,6 +181,8 @@ export async function buildForest(atlas, clear = []) {
       let edge = Infinity;                       // km to the nearest clearing's edge
       for (const c of zones) edge = Math.min(edge, clearEdge(c, x, z));
       if (edge < 0) continue;
+      const lane = segs.length ? laneDist(segs, x, z) : Infinity;
+      if (lane < VERGE) continue;
       // No trees on crags: test the slope of the (exaggerated) relief.
       const e = 0.6, gxs = atlas.heightAt(x + e, z) - atlas.heightAt(x - e, z), gzs = atlas.heightAt(x, z + e) - atlas.heightAt(x, z - e);
       if (Math.hypot(gxs, gzs) / (2 * e) > 0.85) continue;
@@ -163,7 +192,7 @@ export async function buildForest(atlas, clear = []) {
       ymin = Math.min(ymin, y); ymax = Math.max(ymax, y);
       // Close by, the trees step down toward a town's or landmark's clearing, to the scale of
       // the piece's own trees, so the wood doesn't tower over the miniature.
-      const nearPiece = L.k < 0.5 ? 0.3 + 0.7 * THREE.MathUtils.smoothstep(edge, 0, NEAR_PIECE) : 1;
+      const nearPiece = L.k < 0.5 ? (0.3 + 0.7 * THREE.MathUtils.smoothstep(edge, 0, NEAR_PIECE)) * (0.35 + 0.65 * THREE.MathUtils.smoothstep(lane, VERGE, VERGE + VERGE_FADE)) : 1;   // (stepping down: close levels only)
       const sc = SCALE * (0.8 + hash2(gx, gz, 23) * 0.45) * L.k * nearPiece;
       p.set(x, y - 0.05, z);
       q.setFromAxisAngle(up, hash2(gx, gz, 29) * 6.283);
@@ -272,7 +301,7 @@ export async function buildForest(atlas, clear = []) {
   // Trees about to be thinned out shrink away smoothly in the shader (no popping), and those
   // near a town shrink before a grown tree could stand on it.
   const FU = { k: uniform(1), keep: uniform(1) };
-  const giantMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, flatShading: true });
+  const giantMat = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.9, flatShading: true, specularIntensity: 0.2 });
   {
     const ip = attribute("iPos", "vec3"), pr = attribute("iPrm", "vec4"), ic = attribute("iCol", "vec3");
     const fade = float(1).sub(smoothstep(FU.keep.mul(0.7), FU.keep, pr.z)).mul(smoothstep(FU.k, FU.k.mul(1.4), pr.w));

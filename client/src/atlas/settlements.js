@@ -221,8 +221,9 @@ export function calmWaters(places) {
     const c = CALM[pl.id];
     if (!c) continue;
     const b = THREE.MathUtils.degToRad(FACING[pl.id] ?? 180);       // model +X -> (-cos b, -sin b), +Z -> (sin b, -cos b)
-    out.push({ x: pl.x + (-c[0] * Math.cos(b) + c[1] * Math.sin(b)) * HERO_SCALE,
-      z: pl.z + (-c[0] * Math.sin(b) - c[1] * Math.cos(b)) * HERO_SCALE, r: c[2] * HERO_SCALE });
+    const k = heroScale(pl.id);                                      // (the piece's own scale: some are drawn smaller)
+    out.push({ x: pl.x + (-c[0] * Math.cos(b) + c[1] * Math.sin(b)) * k,
+      z: pl.z + (-c[0] * Math.sin(b) - c[1] * Math.cos(b)) * k, r: c[2] * k });
   }
   return out;
 }

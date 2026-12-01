@@ -6,13 +6,14 @@ import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { gaussianBlur } from "three/addons/tsl/display/GaussianBlurNode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 
-export const postUniforms = { tilt: uniform(0.0) };
+export const postUniforms = { tilt: uniform(0.0), glow: uniform(0.22) };
 
 export function buildPost(renderer, scene, camera) {
   const pipeline = new THREE.RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
   const color = scenePass.getTextureNode("output");
-  const glow = bloom(color, 0.22, 0.45, 0.82);
+  // (strength set per frame: in low views the bright horizon sky must not glow down over the distant land)
+  const glow = bloom(color, postUniforms.glow, 0.45, 0.82);
   const lit = color.add(glow);
   // Tilt-shift: blur grows toward the top and bottom of the frame.
   const blurred = gaussianBlur(lit, null, 5, { resolutionScale: 0.5 });   // half resolution: it is a blur

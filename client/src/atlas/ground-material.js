@@ -101,7 +101,7 @@ function triLayer(arrays, set, id, pw, n, dx, dy) {
 }
 
 export function groundMaterial(atlas, sampler, sets, clouds) {
-  const m = new THREE.MeshStandardNodeMaterial();
+  const m = new THREE.MeshPhysicalNodeMaterial();       // (physical only to cap the sheen: see specularIntensityNode)
   const p = positionWorld.xz;
   // Domain warp (a few km) so land-type borders from the 1.2 km rasters read as organic edges.
   const warp = vec2(mx_fractal_noise_float(p.mul(0.07), 2, 2, 0.5), mx_fractal_noise_float(p.mul(0.07).add(31.7), 2, 2, 0.5)).mul(3.5);
@@ -473,6 +473,11 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   m.roughnessNode = mix(mix(mix(mix(mix(g.rough.mul(0.25).add(0.72), float(0.4), tongueW.mul(0.7)), float(0.32), wetSand.mul(0.8)),
     float(0.8), clamp(lake, 0, 1)), float(0.12), tarnW), float(1), far);
   m.metalnessNode = float(0);
+  // Turf, rock and soil are matte: at grazing angles toward the sun their Fresnel sheen rose to a white glare that
+  // washed the far land out like haze in every low view looking sunward. Capped (it also caps the grazing
+  // reflectance); water, wet sand and ice keep their full sheen.
+  const wet = clamp(tarnW.add(wetSand.mul(0.8)).add(tongueW.mul(0.5)), 0, 1);
+  m.specularIntensityNode = mix(float(0.18), float(1), wet);
   m.normalNode = transformNormalToView(nWater);
   return m;
 }
