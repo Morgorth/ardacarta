@@ -691,6 +691,25 @@ def house2(b, f, w, d, h, pitch, wall_mat, roof_mat, wall_col, roof_col, base=-4
     return ry
 
 
+def bole(b, p0, p1, r0, r1, mat, col, n=7):
+    """A tapered, many-sided limb or bough between two points (round, where a beam is square)."""
+    p0, p1 = Vector(p0), Vector(p1)
+    ax = p1 - p0
+    if ax.length < 1e-6:
+        return
+    ax.normalize()
+    ref = Vector((0, 1, 0)) if abs(ax.y) < 0.9 else Vector((1, 0, 0))
+    u = ax.cross(ref).normalized()
+    v = ax.cross(u).normalized()
+    R0 = [p0 + (u * math.cos(math.tau * i / n) + v * math.sin(math.tau * i / n)) * r0 for i in range(n)]
+    R1 = [p1 + (u * math.cos(math.tau * i / n + 0.3) + v * math.sin(math.tau * i / n + 0.3)) * r1 for i in range(n)]
+    mid = (p0 + p1) / 2
+    for i in range(n):
+        j = (i + 1) % n
+        b.face([R0[i], R0[j], R1[j], R1[i]], mat, col, away=mid)
+    b.face(R1, mat, col, d=ax)
+
+
 def beam(b, p0, p1, r, mat, col):
     """A square timber or bar between two points."""
     p0, p1 = Vector(p0), Vector(p1)
@@ -4615,54 +4634,86 @@ def treebeard_hill():
         z = 92 - k * 6.4
         y = ground(x, z)
         obox(b, Frame(x, y - 3, z, 0.15), -9, 9, 0, 3.4, -3.2, 3.2, ROCKP, (0.4, 0.38, 0.35))
-    # Treebeard on the ledge
-    BARK = (0.1, 0.11, 0.075)                     # grey-green bark (linear: dark, or it reads pale)
-    SKIN = (0.08, 0.06, 0.04)
-    BEARD = (0.14, 0.14, 0.12)
-    MOSS = (0.05, 0.09, 0.035)
+    # Treebeard on the ledge, built of knobbly faceted lumps like the map's trees (not smooth drums):
+    # a living bole of green-and-grey bark, ridged and mossy, knotted at the joints.
+    BARK = (0.085, 0.1, 0.055)                    # grey-green bark (linear: dark, or it reads pale)
+    RIDGE = (0.05, 0.055, 0.035)
+    SKIN = (0.08, 0.062, 0.04)
+    BEARD = (0.15, 0.14, 0.1)
+    MOSS = (0.045, 0.09, 0.03)
+    LEAF = (0.2, 0.32, 0.12)                     # (leaf() deepens it to the map trees' green)
     fx, fz = 4.0, 34.0
     fy = ground(fx, fz) - 2
+
+    def bark(k):
+        return mul(BARK, rng.uniform(0.85, 1.15) * k)
+
     for sx in (-1, 1):                                                      # great feet, seven toes
-        ico(b, (fx + sx * 16, fy + 4, fz + 6), 13, PAINT, SKIN, squash=(1.0, 0.45, 1.5))
+        ico(b, (fx + sx * 16, fy + 4, fz + 6), 13, PAINT, SKIN, squash=(1.0, 0.45, 1.5), jitter=0.2)
         for t in range(7):
             a = -0.9 + t * 0.3
-            ico(b, (fx + sx * 16 + 11 * math.sin(a), fy + 2, fz + 16 + 6 * math.cos(a)), 3.2, PAINT, SKIN, squash=(0.8, 0.6, 1.4))
-        cyl(b, fx + sx * 14, fz + 1, 13, fy + 4, fy + 80, 10, PAINT, BARK)                       # legs like boles
-    # the body: a tall bole, tapering, ridged with bark
-    for k, (y0, y1, r) in enumerate([(70, 120, 30), (120, 168, 27), (168, 214, 22)]):
-        cyl(b, fx, fz, r, fy + y0, fy + y1, 12, PAINT, mul(BARK, 0.95 + 0.05 * k))
-        for q in range(8):                                                  # bark ridges
-            a = math.tau * q / 8 + k * 0.4
-            beam(b, (fx + r * 1.02 * math.cos(a), fy + y0 + 4, fz + r * 1.02 * math.sin(a)),
-                 (fx + r * 0.98 * math.cos(a), fy + y1 - 4, fz + r * 0.98 * math.sin(a)), 2.4, PAINT, mul(BARK, 0.75))
-    # the tall head, hardly any neck; leafy tufts on its crown
-    cyl(b, fx, fz - 1, 17, fy + 212, fy + 262, 12, PAINT, mul(BARK, 1.1))
-    for _ in range(9):
+            ico(b, (fx + sx * 16 + 11 * math.sin(a), fy + 2, fz + 16 + 6 * math.cos(a)), 3.4, PAINT, SKIN,
+                squash=(0.8, 0.6, 1.4), jitter=0.25)
+        # legs like boles, knotted at the knee, the bark running down them
+        hip, knee, ankle = (fx + sx * 13, fy + 86, fz), (fx + sx * 15, fy + 46, fz + 3), (fx + sx * 16, fy + 8, fz + 5)
+        bole(b, hip, knee, 13, 11, PAINT, bark(1.0))
+        bole(b, knee, ankle, 11, 12, PAINT, bark(0.95))
+        ico(b, knee, 14, PAINT, bark(1.05), squash=(1, 0.9, 1), jitter=0.25)
+        for q in range(5):
+            a = math.tau * q / 5 + sx
+            beam(b, (hip[0] + 11.5 * math.cos(a), hip[1], hip[2] + 11.5 * math.sin(a)),
+                 (ankle[0] + 10 * math.cos(a), ankle[1] + 6, ankle[2] + 10 * math.sin(a)), 1.8, PAINT, RIDGE)
+    # the body: a tall bole of knobbly lumps, ridged, tapering to the shoulders
+    for k, (y, r) in enumerate([(92, 31), (122, 30), (150, 28), (178, 26), (204, 24)]):
+        ico(b, (fx + rng.uniform(-2, 2), fy + y, fz + rng.uniform(-2, 2)), r, PAINT, bark(1.0 + 0.04 * k),
+            squash=(1.0, 0.75, 0.82), sub=1, jitter=0.16)
+    for q in range(14):                                                     # bark ridges, twisting a little
+        a = math.tau * q / 14
+        beam(b, (fx + 30 * math.cos(a), fy + 82, fz + 25 * math.sin(a)),
+             (fx + 23 * math.cos(a + 0.35), fy + 214, fz + 19 * math.sin(a + 0.35)), 2.2, PAINT, RIDGE)
+    for _ in range(10):                                                     # moss on the shoulders and the bole
         a = rng.uniform(0, math.tau)
-        ico(b, (fx + 12 * math.cos(a), fy + 262 + rng.uniform(0, 10), fz - 3 + 12 * math.sin(a)), rng.uniform(6, 9),
-            PAINT, mul((0.06, 0.12, 0.04), rng.uniform(0.9, 1.15)))
+        y = rng.uniform(100, 215)
+        rr = 27 - (y - 100) * 0.04
+        ico(b, (fx + rr * math.cos(a), fy + y, fz + rr * 0.85 * math.sin(a)), rng.uniform(4, 7), PAINT,
+            mul(MOSS, rng.uniform(0.9, 1.25)), squash=(1, 0.6, 1), jitter=0.3)
+    # the tall head, hardly any neck; a crown of twigs, a few leaves on them
+    ico(b, (fx, fy + 242, fz - 1), 19, PAINT, bark(1.12), squash=(0.85, 1.45, 0.85), sub=1, jitter=0.12)
+    ico(b, (fx, fy + 252, fz + 9), 12, PAINT, bark(1.0), squash=(1.5, 0.45, 0.7), jitter=0.15)   # the brow
+    for _ in range(11):
+        a = rng.uniform(0, math.tau)
+        base = (fx + 9 * math.cos(a), fy + 262, fz - 1 + 8 * math.sin(a))
+        tip = (base[0] + 14 * math.cos(a) * rng.uniform(0.5, 1), base[1] + rng.uniform(12, 24), base[2] + 14 * math.sin(a) * rng.uniform(0.5, 1))
+        beam(b, base, tip, 1.6, PAINT, bark(0.9))
+        ico(b, tip, rng.uniform(4, 6.5), PAINT, mul(LEAF, rng.uniform(0.85, 1.25)), jitter=0.25)
     for sx in (-1, 1):                                                      # deep eyes, a green light in them
-        ico(b, (fx + sx * 6.5, fy + 246, fz + 13.5), 3.2, PAINT, (0.55, 0.62, 0.12))
-        ico(b, (fx + sx * 6.5, fy + 246, fz + 14.6), 1.4, PAINT, (0.02, 0.02, 0.01))
-    ico(b, (fx, fy + 236, fz + 16), 4.5, PAINT, mul(BARK, 1.2), squash=(0.7, 1.4, 0.8))                 # nose
+        ico(b, (fx + sx * 6.5, fy + 246, fz + 14.2), 3.4, PAINT, (0.55, 0.65, 0.1))
+        ico(b, (fx + sx * 6.5, fy + 246, fz + 15.4), 1.5, PAINT, (0.02, 0.02, 0.01))
+    ico(b, (fx, fy + 236, fz + 16.5), 4.8, PAINT, bark(1.2), squash=(0.7, 1.5, 0.8), jitter=0.2)          # nose
     # the beard: sweeping grey, twiggy at the roots, mossy at the ends
-    for k in range(16):
-        u = (k - 7.5) / 7.5
-        top = (fx + u * 11, fy + 230, fz + 15)
-        low = (fx + u * 15 + rng.uniform(-2, 2), fy + 150 + 22 * abs(u) + rng.uniform(-8, 6), fz + 26 + rng.uniform(0, 4))
-        beam(b, top, low, 3.0, PAINT, mul(BEARD, rng.uniform(0.9, 1.1)))
-        ico(b, low, 4.2, PAINT, mul(MOSS, rng.uniform(0.9, 1.2)), squash=(0.9, 1.4, 0.9))
-    # long arms, the hands with seven fingers, one raised in greeting
+    for k in range(22):
+        u = (k - 10.5) / 10.5
+        top = (fx + u * 12, fy + 231 - 4 * abs(u), fz + 15)
+        mid = (fx + u * 15 + rng.uniform(-2, 2), fy + 196 + 8 * abs(u), fz + 24 + rng.uniform(0, 3))
+        low = (fx + u * 16 + rng.uniform(-3, 3), fy + 146 + 26 * abs(u) + rng.uniform(-10, 6), fz + 28 + rng.uniform(0, 4))
+        bole(b, top, mid, 2.8, 2.2, PAINT, mul(BEARD, rng.uniform(0.85, 1.1)), n=5)
+        bole(b, mid, low, 2.2, 1.2, PAINT, mul(BEARD, rng.uniform(0.8, 1.0)), n=5)
+        ico(b, low, 4.0, PAINT, mul(MOSS, rng.uniform(0.9, 1.3)), squash=(0.9, 1.5, 0.9), jitter=0.25)
+    # long arms, knotted at elbow and wrist; the hands with seven fingers, one raised in greeting
     for sx in (-1, 1):
-        sh = (fx + sx * 26, fy + 200, fz)
-        el = (fx + sx * 44, fy + 150 + (40 if sx > 0 else 0), fz + 14)
-        ha = (fx + sx * 52, fy + 110 + (100 if sx > 0 else 0), fz + 22)
-        beam(b, sh, el, 8, PAINT, BARK)
-        beam(b, el, ha, 7, PAINT, BARK)
+        sh = (fx + sx * 27, fy + 202, fz)
+        el = (fx + sx * 46, fy + 150 + (44 if sx > 0 else 0), fz + 14)
+        ha = (fx + sx * 54, fy + 110 + (104 if sx > 0 else 0), fz + 22)
+        ico(b, sh, 12, PAINT, bark(1.05), jitter=0.2)
+        bole(b, sh, el, 9, 7.5, PAINT, bark(1.0))
+        ico(b, el, 10, PAINT, bark(1.1), jitter=0.25)
+        bole(b, el, ha, 7.5, 6, PAINT, bark(0.95))
+        ico(b, ha, 8.5, PAINT, bark(1.15), squash=(1, 1, 0.8), jitter=0.2)
         for t in range(7):
             a = (t - 3) * 0.28
-            tip = (ha[0] + sx * 8 * math.cos(a), ha[1] + (14 if sx > 0 else -14) * math.cos(a), ha[2] + 14 * math.sin(a))
-            beam(b, ha, tip, 1.8, PAINT, mul(BARK, 1.15))
+            tip = (ha[0] + sx * 9 * math.cos(a), ha[1] + (16 if sx > 0 else -16) * math.cos(a), ha[2] + 15 * math.sin(a))
+            beam(b, ha, tip, 1.9, PAINT, bark(1.15))
+            ico(b, tip, 1.8, PAINT, bark(1.2))
     return b, (2 * E, 2 * E), 290
 
 
