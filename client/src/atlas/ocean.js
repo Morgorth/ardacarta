@@ -21,11 +21,12 @@ export function buildOcean(atlas, clouds, sampler) {
   const sdf = texture(atlas.sdfTex, uvA.clamp(0.0005, 0.9995));
   const inside = smoothstep(0.0, 0.01, uvA.x).mul(smoothstep(1.0, 0.99, uvA.x)).mul(smoothstep(0.0, 0.01, uvA.y)).mul(smoothstep(1.0, 0.99, uvA.y));
   const coast = mix(float(-80), sdf.r.mul(255).sub(128).div(4), inside);      // km, negative at sea
-  const off = coast.negate().max(0);                                           // km out from the shore
-  // Depth (m): the sea floor's own, never deeper than a gentle shelf off the shore would make it (the floor
-  // falls away steeply, and the shallows would be a hairline), and the open deep beyond the map.
-  const bedM = sampler ? sampler.heightM(p) : coast.mul(40);
-  const depthM = mix(float(3000), min(bedM.negate().max(0), off.mul(11)).max(off.mul(2.5)), inside);
+  // Depth (m): the sea floor's own, and the open deep beyond the map. The land's height decides where the water
+  // ends (it is fitted to the map's coastline, coasts.js); distances off the shore come from the depth too (the
+  // floor shelves some 20-30 m a km), so breakers and surf follow the shore the land really makes.
+  const bedM = sampler ? sampler.heightM(p).toVar() : coast.mul(40);
+  const depthM = mix(float(3000), bedM.negate().max(0), inside);
+  const shoreKm = depthM.div(30);
   const shallow = float(1).sub(smoothstep(2, 14, depthM));
 
   // Waves: calmer in the shallows and the lee of the shore.
@@ -34,25 +35,33 @@ export function buildOcean(atlas, clouds, sampler) {
   col = mix(col, col.mul(1.25), smoothstep(0.2, 0.8, w.crest).mul(0.35));       // the lit faces of the waves
   // Caustics: the sun's net of light on the sandy bed, seen through the shallows close in.
   // (bright along the cells' borders, where the nearest two feature points are equally near)
-  const c1 = mx_worley_noise_vec2(vec3(p.mul(7.0), time.mul(0.35))), c2 = mx_worley_noise_vec2(vec3(p.mul(9.5).add(3.1), time.mul(0.28)));
-  const caustic = smoothstep(0.16, 0.0, c1.y.sub(c1.x)).mul(0.6).add(smoothstep(0.14, 0.0, c2.y.sub(c2.x)).mul(0.4))
-    .mul(shallow).mul(shows(0.12));
+  // (two 2D nets drifting apart, and only where they can show: 3D cells cost three times as much)
+  const causticW = shallow.mul(shows(0.12));
+  const caustic = Fn(() => {
+    const v = float(0).toVar();
+    If(causticW.greaterThan(0.01), () => {
+      const c1 = mx_worley_noise_vec2(p.mul(7.0).add(vec2(time.mul(0.05), time.mul(0.03))));
+      const c2 = mx_worley_noise_vec2(p.mul(9.5).add(vec2(time.mul(-0.04), time.mul(0.05)).add(3.1)));
+      v.assign(smoothstep(0.16, 0.0, c1.y.sub(c1.x)).mul(0.6).add(smoothstep(0.14, 0.0, c2.y.sub(c2.x)).mul(0.4)).mul(causticW));
+    });
+    return v;
+  })();
   col = col.add(vec3(0.16, 0.2, 0.17).mul(caustic));
 
   // Breakers: lines of foam rolling in towards the shore, in sets, broken up along their length.
   const breakup = mx_noise_float(vec2(p.x.mul(0.55), p.y.mul(0.55)).add(time.mul(0.02))).mul(0.5).add(0.5);
   const lace = mx_noise_float(p.mul(4.0).add(vec2(time.mul(0.12), 0))).mul(0.5).add(0.5);
-  const phase = coast.mul(9.0).sub(time.mul(1.3)).add(breakup.mul(2.0));      // crests move shoreward
+  const phase = shoreKm.mul(-9.0).sub(time.mul(1.3)).add(breakup.mul(2.0));   // crests move shoreward
   const crest = smoothstep(0.86, 0.985, sin(phase).mul(0.5).add(0.5));
-  const set = smoothstep(-0.3, 0.6, sin(coast.mul(1.3).sub(time.mul(0.19)).add(breakup.mul(3.0))));
-  const lines = crest.mul(smoothstep(-3.2, -0.5, coast)).mul(smoothstep(0.3, 0.7, breakup)).mul(set.mul(0.6).add(0.4))
+  const set = smoothstep(-0.3, 0.6, sin(shoreKm.mul(-1.3).sub(time.mul(0.19)).add(breakup.mul(3.0))));
+  const lines = crest.mul(float(1).sub(smoothstep(1.4, 2.8, shoreKm))).mul(smoothstep(0.04, 0.25, shoreKm)).mul(smoothstep(0.3, 0.7, breakup)).mul(set.mul(0.6).add(0.4))
     .mul(smoothstep(0.25, 0.65, lace));
   // Surf: the white edge, surging up the shore as each breaker lands and drawing back between.
   const surge = sin(time.mul(1.3).add(breakup.mul(2.0))).mul(0.5).add(0.5);
-  const surfW = float(0.1).add(surge.mul(0.16));
-  const surf = smoothstep(surfW.negate(), surfW.negate().mul(0.35), coast).mul(smoothstep(0.3, 0.7, lace.mul(0.6).add(breakup.mul(0.6)))).mul(0.9);
+  const surfM = float(0.8).add(surge.mul(2.8));                                // how deep the white water reaches, m
+  const surf = float(1).sub(smoothstep(surfM.mul(0.35), surfM, depthM)).mul(smoothstep(0.3, 0.7, lace.mul(0.6).add(breakup.mul(0.6)))).mul(0.9);
   // Whitecaps out on the open sea, close in.
-  const caps = smoothstep(0.68, 0.84, w.crest).mul(smoothstep(0.55, 0.75, lace)).mul(shows(0.3)).mul(smoothstep(-4, -8, coast)).mul(0.6);
+  const caps = smoothstep(0.68, 0.84, w.crest).mul(smoothstep(0.55, 0.75, lace)).mul(shows(0.3)).mul(smoothstep(3, 6, shoreKm)).mul(0.6);
   // Foam dissolves through a fine lace: thin foam frays into threads, only the thickest is solid white.
   const fine = mx_noise_float(vec3(p.mul(22.0), time.mul(0.4))).mul(0.5).add(0.5);
   const fray = mix(float(0.5), fine, shows(0.06));
@@ -75,8 +84,8 @@ export function buildOcean(atlas, clouds, sampler) {
   const gz = grazing();
   m.specularIntensityNode = mix(mix(float(0.55), float(0.28), gz), float(0.2), far);
   m.specularColorNode = color(0xcfe4f5);
-  // Only where the map says sea: never through a river valley eroded below sea level.
-  m.opacityNode = float(1).sub(smoothstep(0.2, 0.9, coast)).mul(sampler ? float(1).sub(smoothstep(2.0, 8.0, sampler.heightM(p))) : float(1));
+  // Only near the map's sea: never through a river valley eroded below sea level far inland.
+  m.opacityNode = float(1).sub(smoothstep(1.0, 2.0, coast)).mul(sampler ? float(1).sub(smoothstep(2.0, 8.0, bedM)) : float(1));
   m.alphaTest = 0.5;
   m.normalNode = transformNormalToView(normalize(mix(w.n, vec3(0, 1, 0), far.add(foam.mul(0.6)).add(gz.mul(0.6)).clamp(0, 1))));
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000, 1, 1).rotateX(-Math.PI / 2), m);

@@ -28,6 +28,7 @@ import { loadHeroCatalog, heroPads, areaGround, rangeGround, placeLandforms, ext
 import { buildRivers, riverUniforms } from "./rivers.js";
 import { waterUniforms } from "./water-look.js";
 import { buildLakes } from "./lakes.js";
+import { fitCoasts } from "./coasts.js";
 import { buildPost, postUniforms } from "./post.js";
 import { mapUniforms } from "./map-material.js";
 import { showPlace } from "../labels.js";
@@ -39,14 +40,17 @@ const slug = params.get("when") || index.dates.find((d) => d.when === index.defa
 const loadingEl = document.getElementById("loading");
 
 const heroCatalog = await loadHeroCatalog();
+let pads = [];
 const atlas = await loadAtlas(ATLAS, slug, (meta) => {
   snapToRivers(meta, heroCatalog);
   extraRoutes(meta, heroCatalog);
   extraPoints(meta, heroCatalog);
   extraJourneys(meta);
-  return [...heroPads(meta.places, heroCatalog, meta), ...areaGround(meta.areas), ...rangeGround(meta.places),
-    ...placeLandforms(meta.places, meta.areas)];
+  return (pads = [...heroPads(meta.places, heroCatalog, meta), ...areaGround(meta.areas), ...rangeGround(meta.places),
+    ...placeLandforms(meta.places, meta.areas)]);
 });
+// The land meets the sea where the map's coastline says (coasts.js), before anything is built on the heights.
+console.info(`[Ardacarta] coasts: ${fitCoasts(atlas, pads)} cells fitted`);
 const { meta } = atlas;
 { const lo = meta.places.find((p) => p.id === "place/lothlorien"); if (lo) groundUniforms.lorien.value.set(lo.x, lo.z); }
 { const rh = meta.places.find((p) => p.id === "place/caradhras"); if (rh) groundUniforms.redhorn.value.set(rh.x, rh.z, 10); }
