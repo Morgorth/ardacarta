@@ -206,8 +206,8 @@ export async function buildForest(atlas, clear = []) {
     if (!models[id]) continue;
     // Mallorns are the greatest of trees: larger, and kept more densely as the view thins the woods.
     const great = hab[0] === "mallorn";
-    giant.push({ x, y: atlas.heightAt(x, z), z, id, rot: hash2(gx, gz, 29) * 6.283, sc: (0.8 + hash2(gx, gz, 23) * 0.45) * (great ? 1.3 : 1),
-      col: tint(gx, gz), r: hash2(gx, gz, 41) * (great ? 0.4 : 1) });
+    giant.push({ x, y: atlas.heightAt(x, z), z, id, rot: hash2(gx, gz, 29) * 6.283, sc: (0.8 + hash2(gx, gz, 23) * 0.45) * (great ? 0.85 : 1),
+      col: tint(gx, gz), r: hash2(gx, gz, 41) * (great ? 0.15 : 1) });
   }
   giant.sort((a, b) => a.r - b.r);
 

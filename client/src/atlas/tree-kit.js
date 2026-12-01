@@ -344,9 +344,9 @@ const SPECIES = {
   "old-a": (s, n) => broadleaf(s, n, { crown: "clusters", H: 22, R: 6.3, trunk: 1.5, forkY: 0.3, boughs: 5, boughUp: 0.5, lumps: 10, roots: 0.9, gnarl: 1.6, sides: 8, squash: 0.72,
     bark: [0x585448, 0x6c6858], lo: 0x2c4626, hi: 0x587a38, strands: { per: 2, len: 3, r: 0.4, lo: 0x4e5a3a, hi: 0x6a7650 } }),
   // Lothlórien: the mallorns, smooth silver-grey and crowned with gold.
-  "mallorn-a": (s, n) => broadleaf(s, n, { H: 44, R: 7, trunk: 1.6, forkY: 0.5, boughs: 5, boughUp: 0.7, lumps: 11, roots: 0.6, sides: 9, squash: 0.62, lean: 0.25,
+  "mallorn-a": (s, n) => broadleaf(s, n, { H: 44, R: 7.5, trunk: 1.6, forkY: 0.4, boughs: 5, boughUp: 0.7, lumps: 11, roots: 0.6, sides: 9, squash: 0.62, lean: 0.25,
     bark: [0x7c776b, 0xa59f90], lo: 0x8a5a0e, hi: 0xdca632 }),
-  "mallorn-b": (s, n) => broadleaf(s, n, { H: 37.4, R: 6.3, trunk: 1.4, forkY: 0.46, boughs: 4, boughUp: 0.75, lumps: 9, roots: 0.5, sides: 8, squash: 0.66, lean: 0.25,
+  "mallorn-b": (s, n) => broadleaf(s, n, { H: 37.4, R: 6.8, trunk: 1.4, forkY: 0.38, boughs: 4, boughUp: 0.75, lumps: 9, roots: 0.5, sides: 8, squash: 0.66, lean: 0.25,
     bark: [0x7c776b, 0xa59f90], lo: 0x946412, hi: 0xe4b03a }),
 };
 
