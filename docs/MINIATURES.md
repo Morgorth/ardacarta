@@ -1,7 +1,8 @@
 # How the atlas's miniatures are sized and placed
 
-The atlas shows its places as board-game miniatures: hand-built pieces from Blender (`tools/blender/make_map_free.py`
-and `make_map_shadow.py`), one per place where a piece exists and the culture's town kit otherwise. This note says
+The atlas shows its places as board-game miniatures: hand-built pieces from Blender (`tools/blender/make_map_free.py`,
+`make_map_shadow.py` and, for the First Age, `make_map_first_age.py`), one per place where a piece exists and the
+culture's town kit otherwise. Each script writes its own catalog under `client/src/assets/models/map/<free|shadow|first-age>/`. This note says
 how big they are drawn, how they are set into the land, and how to check them. The code is in
 `client/src/atlas/heroes.js` (scale, pads, landforms, moves) and `client/src/atlas/settlements.js` (loading, facing,
 edge fading, growth from afar).
@@ -20,6 +21,14 @@ edge fading, growth from afar).
     Its vale reached the Fords of Isen, and the Gap of Rohan seemed to vanish between Isengard and Helm's Deep.
   - Osgiliath is drawn at 0.65. It lies 22 km from Minas Tirith on the map, so at full scale the two pieces met
     across the Pelennor.
+- **Landform pieces (`SCALE_OVERRIDE` in `settlements.js`)** are drawn like the terrain, not as miniatures: their
+  height at the map's 9x relief (0.009 km per metre) and their width a little more than life. They stand on a plain
+  levelled for them (`placeLandforms` in `heroes.js`), so the piece replaces the terrain's own peak.
+  - Mount Doom: 0.0019 across.
+  - Thangorodrim: 0.0045 across, so its three towers and the gates of Angband read from afar. The terrain's three
+    peaks (`relief/thangorodrim*`) stand under the piece's towers and Angband's place at its gates. Its smoke rises
+    from each summit (`offset` and `dy` in `effects.js`). The piece's apron of slag sinks under the plain at its rim, so
+    the map's ash ground (`AREA_ASH`, Dor Daedeloth) meets it in a ragged line.
 - Measure before you change a size: the dev contact sheet (below) and `atlas.settlements.pieceFor(id).R0` (the
   piece's radius in km) show what the map really draws.
 

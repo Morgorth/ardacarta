@@ -1,0 +1,41 @@
+{
+  "$comment": "The First Age atlas: Beleriand, the Blue Mountains and Eriador beyond them to the Misty Mountains, so Beleriand reads as the north-western outcrop of Middle-earth. Same Arda Grid and settings as third-age.json (docs/TERRAIN.md); bounds are miles from Hobbiton (x east, y north). The later atlas of every age will use the union of both windows.",
+  "id": "first-age",
+  "label": "Beleriand",
+  "subtitle": "and the North-west of Middle-earth",
+  "age": "First Age",
+  "dates": [
+    "FA 450"
+  ],
+  "default": "FA 450",
+  "eras": {
+    "FA 450": "The Siege of Angband"
+  },
+  "bounds_miles": [
+    -940,
+    -400,
+    560,
+    800
+  ],
+  "zoom": 7,
+  "exaggeration": 9,
+  "regions": [],
+  "terrain_zoom": 8,
+  "tree_step_km": 3.5,
+  "erosion": {
+    "droplets_per_px": 0.5,
+    "strength": 0.05,
+    "batch": 1000000
+  },
+  "plains": 0.4,
+  "tarns": {"min_m": 1800, "max_m": 3400, "min_depth_m": 4, "max_cells": 30},
+  "carve": {
+    "k": 0.06,
+    "iterations": 30,
+    "diffusion": 0.03,
+    "talus_deg": 11,
+    "talus_steps": 6,
+    "crest_km": 8,
+    "lift_max": 1.15
+  }
+}

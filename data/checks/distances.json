@@ -212,6 +212,64 @@
    "miles": 10,
    "tol": 0.3,
    "source": "map scale (Tolkien Gateway, Nen Hithoel)"
+  },
+  {
+   "label": "Sirion from the Pass (Tol Sirion) to the sea",
+   "kind": "river-length",
+   "a": "hydro/sirion",
+   "b": "place/tol-sirion",
+   "miles": 390,
+   "tol": 0.1,
+   "source": "Silm ch. 14: a hundred and thirty leagues",
+   "age": "FA"
+  },
+  {
+   "label": "Narog from Ivrin to Sirion",
+   "kind": "river-length",
+   "a": "hydro/narog",
+   "miles": 240,
+   "tol": 0.1,
+   "source": "Silm ch. 14: eighty leagues",
+   "age": "FA"
+  },
+  {
+   "label": "Dorthonion, west to east",
+   "kind": "extent-x",
+   "a": "relief/dorthonion",
+   "miles": 180,
+   "tol": 0.08,
+   "source": "HoMe V Quenta Silmarillion: sixty leagues",
+   "age": "FA"
+  },
+  {
+   "label": "Beleriand from Eglarest to the Blue Mountains",
+   "kind": "point-line",
+   "a": "place/eglarest",
+   "b": "relief/ered-luin-north",
+   "miles": 550,
+   "tol": 0.06,
+   "source": "NoME, The March of the Quendi: about 550 miles",
+   "age": "FA"
+  },
+  {
+   "label": "Himring east of the Pass of Aglon",
+   "kind": "point-point",
+   "a": "place/pass-of-aglon",
+   "b": "place/himring",
+   "miles": 30,
+   "tol": 0.35,
+   "source": "Silm ch. 14: some ten leagues",
+   "age": "FA"
+  },
+  {
+   "label": "Amon Ethir east of the Doors of Nargothrond",
+   "kind": "point-point",
+   "a": "place/nargothrond",
+   "b": "place/amon-ethir",
+   "miles": 3,
+   "abs_tol": 2,
+   "source": "CoH ch. 14: a league",
+   "age": "FA"
   }
  ]
 }

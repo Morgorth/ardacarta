@@ -41,7 +41,11 @@ const params = new URLSearchParams(location.search);
 const T0 = performance.now(), laps = [];
 const lap = (name) => laps.push(`${name} ${((performance.now() - T0) / 1000).toFixed(1)}s`);
 const ATLAS = params.get("atlas") || "third-age";
-const index = await fetch(`/atlas/${ATLAS}/index.json`).then((r) => r.json());
+// Every age's atlas, oldest first. They share the Arda Grid, so the seals can cross between them.
+const ATLASES = ["first-age", "third-age"];
+const indexes = (await Promise.all(ATLASES.map((id) => fetch(`/atlas/${id}/index.json`)
+  .then((r) => (r.ok ? r.json() : null)).catch(() => null)))).filter(Boolean);
+const index = indexes.find((ix) => ix.id === ATLAS) ?? await fetch(`/atlas/${ATLAS}/index.json`).then((r) => r.json());
 const slug = params.get("when") || index.dates.find((d) => d.when === index.default)?.slug || index.dates[0].slug;
 const loadingEl = document.getElementById("loading");
 
@@ -64,22 +68,33 @@ const { meta } = atlas;
 { const lo = meta.places.find((p) => p.id === "place/lothlorien"); if (lo) groundUniforms.lorien.value.set(lo.x, lo.z); }
 { const rh = meta.places.find((p) => p.id === "place/caradhras"); if (rh) groundUniforms.redhorn.value.set(rh.x, rh.z, 10); }
 document.getElementById("atlas-title").textContent = meta.label.replace(/ of Middle-earth$/, "");
-document.getElementById("atlas-sub").textContent = `of Middle-earth · Third Age ${meta.when.replace("TA ", "")}`;
+document.title = `Ardacarta · ${meta.label} · ${meta.age ?? "Third Age"}`;
+document.getElementById("atlas-sub").textContent =
+  `${meta.subtitle ?? "of Middle-earth"} · ${meta.age ?? "Third Age"} ${meta.when.split(" ")[1]}`;
 const seals = document.getElementById("eras");
-for (const d of index.dates) {
-  const b = document.createElement("button");
-  b.className = "seal";
-  b.setAttribute("aria-pressed", String(d.slug === slug));
-  b.innerHTML = `<b>${d.when}</b><small>${d.era}</small>`;
-  b.onclick = () => {
-    if (d.slug === slug) return;
-    const u = new URL(location.href);
-    u.searchParams.set("when", d.slug);
-    const c = camera.position, t = controls.target;
-    u.searchParams.set("view", [c.x, c.y, c.z, t.x, t.y, t.z].map((v) => v.toFixed(1)).join(","));
-    location.href = u.href;
-  };
-  seals.append(b);
+for (const ix of indexes.length ? indexes : [index]) {
+  for (const d of ix.dates) {
+    const here = ix.id === ATLAS && d.slug === slug;
+    const b = document.createElement("button");
+    b.className = "seal";
+    b.setAttribute("aria-pressed", String(here));
+    b.innerHTML = `<b>${d.when}</b><small>${d.era}</small>`;
+    b.onclick = () => {
+      if (here) return;
+      const u = new URL(location.href);
+      u.searchParams.set("when", d.slug);
+      u.searchParams.set("atlas", ix.id);
+      // The same spot of Arda in the other atlas's frame (x east, z south, km from its centre).
+      const o0 = index.origin_km, o1 = ix.origin_km;
+      const dx = ix.id === ATLAS ? 0 : o0 && o1 ? o0[0] - o1[0] : null;
+      const dz = ix.id === ATLAS ? 0 : o0 && o1 ? o1[1] - o0[1] : null;
+      const c = camera.position, t = controls.target;
+      if (dx === null) u.searchParams.delete("view");
+      else u.searchParams.set("view", [c.x + dx, c.y, c.z + dz, t.x + dx, t.y, t.z + dz].map((v) => v.toFixed(1)).join(","));
+      location.href = u.href;
+    };
+    seals.append(b);
+  }
 }
 
 // --------------------------------------------------------------- renderer

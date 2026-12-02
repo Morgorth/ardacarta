@@ -25,7 +25,7 @@ MI = 1609.344
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--when", default="TA 3018")
+    ap.add_argument("--when", default="TA 3018", help="checks with an 'age' (default TA) run only on that age's dates")
     args = ap.parse_args()
     feats = {}
     for layer in ("places", "cover", "relief", "hydro", "routes"):
@@ -53,12 +53,18 @@ def main() -> int:
     checks = json.loads((ROOT / "data" / "checks" / "distances.json").read_text(encoding="utf-8"))["checks"]
     bad = 0
     print(f"{'check':66s} {'map':>6s} {'book':>6s} {'off':>6s}")
+    age = args.when.split()[0]
+    checks = [c for c in checks if c.get("age", "TA") == age]
     for c in checks:
         try:
             if c["kind"] == "point-point":
                 v = float(np.hypot(*(pts(c["a"])[0] - pts(c["b"])[0])))
             elif c["kind"] == "point-line":
                 v = to_line(pts(c["a"])[0], pts(c["b"]))
+            elif c["kind"] == "river-length":                   # along river a, from the point nearest b (else its source) to its end
+                line = pts(c["a"])
+                i = int(np.argmin(np.hypot(*(line - pts(c["b"])[0]).T))) if "b" in c else 0
+                v = float(np.hypot(*np.diff(line[i:], axis=0).T).sum())
             elif c["kind"] == "extent-x":
                 p = pts(c["a"]); v = float(p[:, 0].max() - p[:, 0].min())
             elif c["kind"] == "extent-y":

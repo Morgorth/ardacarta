@@ -12,7 +12,10 @@ import { flowWaves, waterColour, grazing } from "./water-look.js";
 
 // Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
 // Mount Doom at the text's height: some 4,500 ft above the plain (RotK VI-3), at the land's 9x relief; its base broad.
-const SCALE_OVERRIDE = { "place/mount-doom": [0.0019, 0.009, 0.0019] };
+const SCALE_OVERRIDE = { "place/mount-doom": [0.0019, 0.009, 0.0019],
+  // Thangorodrim, the highest towers of the world (Silm ch. 13), at the map's 5,000 m and 9x relief; drawn 4.5x as
+  // broad as life so the three towers and Angband's gates at their foot read from afar.
+  "place/thangorodrim": [0.0045, 0.009, 0.0045] };
 // Heroes set into a slope: lowered (scene units) so the back sinks into the mountain and
 // the front terrace meets the falling ground instead of overhanging it.
 // Pieces that are mostly landform (a hill, a cliff, a cave mouth): from afar they grow less
@@ -52,6 +55,7 @@ const FALLS = new Set(["place/rauros", "place/henneth-annun", "place/rivendell"]
 const CORE_ONLY = { "place/carrock": 110, "place/ravenhill": 104 };
 // Which way a hero's front (+Z) faces, as a compass bearing (180 = south).
 const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flowing west-south-west (FR II-1)
+  "place/thangorodrim": 180,   // Angband's gates look south over Ard-galen toward the leaguer of the Noldor (Silm ch. 13)
   "place/cirith-ungol": 90,   // the tower looks east into Mordor, its back to the cleft (TT IV-10)
   "place/durthang": 225,   // the gate looks down into Udun, the crag's back in the mountainside (RotK VI-2)
   "place/fangorn": 180,   // Treebeard on his hill-shelf, facing the way the hobbits came

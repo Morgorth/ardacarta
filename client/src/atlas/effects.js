@@ -12,6 +12,11 @@ const PLUMES = [
   // The beacons of Gondor ablaze from Amon Din to the Halifirien, calling Rohan (RotK V-1, V-3)
   ...["amon-din", "eilenach", "nardol", "erelas", "min-rimmon", "calenhad", "halifirien"].map((b) => (
     { place: `relief/${b}`, when: (y) => y >= 7040, col: 0x57504a, glow: 0xffa43a, h: 5.5, w: 0.9, rate: 0.05, n: 26, dy: 0.5 })),
+  // The reek of Thangorodrim (Silm ch. 13), from each of its three towers (the piece's summits: 4,600 and 3,900 m at
+  // 0.009 km/m up, 0.0045 across, from its origin; settlements.js SCALE_OVERRIDE) until it was broken (FA 587).
+  ...[[0, 3.15, 41], [-19.35, 10.35, 35], [19.35, 10.35, 35]].map(([dx, dzN, dy]) => (
+    { place: "place/thangorodrim", offset: [dx, -dzN], when: (y) => y < 588, col: 0x1e1918, glow: 0xff4a14, h: 26, w: 5,
+      rate: 0.03, n: 70, dy })),
   { place: "place/mount-doom", when: (y) => y >= 6986, col: 0x2a2220, glow: 0xff5a1a, h: 26, w: 5, rate: 0.03, n: 70, dy: 6 },
   { place: "place/front-gate", when: (y) => y < 6974, col: 0x6b6460, glow: 0xff8a3a, h: 9, w: 1.6, rate: 0.05, n: 40, dy: 0.6 },
   { place: "place/isengard", when: (y) => y >= 7040, col: 0x3a3634, glow: 0xff7a2a, h: 10, w: 2.2, rate: 0.04, n: 50, dy: 0.5 },
@@ -254,7 +259,10 @@ export function buildEffects(atlas, ys) {
   for (const p of PLUMES) {
     const pl = byId[p.place];
     if (!pl || !p.when(ys)) continue;
-    group.add(plume(p, { x: pl.x, y: atlas.heightAt(pl.x, pl.z), z: pl.z }));
+    // (offset: km east and south of the place, where a piece's summit stands off its origin; dy then lifts the
+    // plume from the ground there to the summit)
+    const x = pl.x + (p.offset?.[0] ?? 0), z = pl.z + (p.offset?.[1] ?? 0);
+    group.add(plume(p, { x, y: atlas.heightAt(x, z), z }));
   }
   for (const p of WISPS) {
     const pl = byId[p.place];

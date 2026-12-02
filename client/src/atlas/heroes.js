@@ -1,7 +1,7 @@
 // The map-scale model catalogues (free peoples, shadow) shared by the terrain, which
 // levels a pad under heroes that bring their own landform, and by the settlements.
 import { cirithGorgor, imladMorgul, amonLanc, amonSul, fornostDown, hennethHill, ironHall, nanCurunir, imladris, spiderCleft, redhorn, beaconHill, argonathGates,
-  barrowDowns, doomPlain, isleChannel } from "./landforms.js";
+  barrowDowns, doomPlain, slagPlain, isleChannel } from "./landforms.js";
 
 export const SCALE = 0.012;        // scene units (km) per metre: town kits, ~12x life size
 export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
@@ -43,10 +43,11 @@ const HERO_MOVED = { "place/moria": "place/west-gate" };
 // Places drawn by the terrain itself, their piece never drawn: Erebor is the terrain's Mountain, its Front Gate (a
 // place of its own) carries the miniature. They cut no rivers either (the River Running below the Front Gate had
 // been cut away for 6 km round the Mountain's centre).
-export const NO_MODEL = new Set(["place/erebor", "place/moria"]);
+// Angband's gates are part of Thangorodrim's piece, at its middle tower's foot.
+export const NO_MODEL = new Set(["place/erebor", "place/moria", "place/angband"]);
 
 export async function loadHeroCatalog() {
-  const lists = await Promise.all(["free", "shadow"].map(async (k) => {
+  const lists = await Promise.all(["free", "shadow", "first-age"].map(async (k) => {
     try {
       const r = await fetch(new URL(`../assets/models/map/${k}/catalog.json`, import.meta.url));
       return r.ok ? (await r.json()).map((e) => ({ ...e, dir: k })) : [];
@@ -321,7 +322,8 @@ const AREA_BLIGHT = { "relief/udun": [13, 24] };
 const AREA_GRASS = { "relief/barrow-downs": [7, 11] };
 // ...and the ash of Mordor: Lithlad, "the plain of ash" below the Ered Lithui (TT IV-3), painted like steppe: laid
 // along the mountains' foot from the Dark Tower's spur eastward (offsets from the data's point, km).
-const AREA_ASH = { "cover/lithlad": [32, 62] };
+const AREA_ASH = { "cover/dor-daedeloth": [30, 52],   // the reeking slag about Thangorodrim (Silm ch. 13)
+  "cover/lithlad": [32, 62] };
 const ASH_ALONG = { "cover/lithlad": [[-88, -8], [0, 0], [82, -6]] };
 
 /** Landforms of places with no piece of their own: Caradhras the Redhorn (FR II-3); the beacon-hills (RotK V-1);
@@ -339,6 +341,11 @@ export function placeLandforms(places, areas = []) {
   const doom = places.find((p) => p.id === "place/mount-doom");     // (its piece's base radius: 4,200 m at 0.0019 km/m)
   if (doom) out.push({ id: doom.id, x: doom.x, z: doom.z, R: 8, rIn: 0, rOut: 0, level: false, ground: null,
     shape: (sample) => doomPlain({ x: doom.x, z: doom.z, r: 8.0, sample }) });
+  // Ard-galen levelled under Thangorodrim's piece (its apron's radius: 7,600 m at 0.0045 km/m), so the piece's three
+  // towers stand in place of the terrain's.
+  const thang = places.find((p) => p.id === "place/thangorodrim");
+  if (thang) out.push({ id: thang.id, x: thang.x, z: thang.z, R: 46, rIn: 0, rOut: 0, level: false, ground: null,
+    shape: (sample) => slagPlain({ x: thang.x, z: thang.z, rFull: 35, rOut: 46, sample }) });
   const car = places.find((p) => p.id === "place/caradhras");
   if (car) out.push({ id: car.id, x: car.x, z: car.z, R: 9, rIn: 0, rOut: 0, level: false, ground: null,
     shape: (sample) => redhorn({ x: car.x, z: car.z, sample }) });

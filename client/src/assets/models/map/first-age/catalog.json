@@ -1,0 +1,16 @@
+[
+ {
+  "id": "thangorodrim",
+  "file": "thangorodrim.glb",
+  "culture": "dark",
+  "kind": "volcano",
+  "hero_for": "place/thangorodrim",
+  "size_m": [
+   15200,
+   13217
+  ],
+  "height_m": 4600,
+  "tris": 45414,
+  "notes": "Silm ch. 3 'Of the Coming of the Elves', ch. 13 'Of the Return of the Noldor', ch. 18 'Of the Ruin of Beleriand': Thangorodrim, three towers reared by Morgoth above the gates of Angband from the slag and rubble of his delving, vast and dark, smoking, with sheer precipices; the highest hills of the world. Stepped, buttressed towers of slag above an apron of rubble with fire-pits and rivers of fire; the gates of Angband in a bastion at the middle tower's southern foot, with iron doors, flanking towers and spikes; a road across Ard-galen lined with iron spikes; a wall with towers between the towers' feet; forge chimneys, slag heaps, boulders and spikes (the hundreds of small pieces). Landform piece, drawn at the terrain's scale. Original design."
+ }
+]
