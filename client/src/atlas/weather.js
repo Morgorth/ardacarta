@@ -10,6 +10,7 @@ import {
   instanceIndex, hash, time, fract, vec2, vec3, float, mix, smoothstep, uniform, sin, cos, uv, length, color,
 } from "three/tsl";
 import { latitudeAt } from "./sky-cycle.js";
+import { weatherMap, cloudUniforms } from "./clouds.js";
 
 // ------------------------------------------------------------------ the field
 const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
@@ -212,8 +213,28 @@ export function buildWeather(atlas, params) {
   const want = MODES.includes(params.get("weather")) ? params.get("weather") : "auto";
   const W = Object.fromEntries(KEYS.map((k) => [k, 0]));       // the weather now, at the place in view
   let T = { ...W }, mode = want, hours = 0, lastHour = null, first = true;
+  const strikes = [];
   let nextStrike = 4, strikeT = -10, flash = 0, wetness = 0, lying = 0;
   const grey = new THREE.Color(), reekCol = new THREE.Color(0x4a3428), tmp = new THREE.Color(), white = new THREE.Color(0xdfe6ff);
+
+  // The weather over the whole map, for the clouds seen from high up: worked out a few rows a frame.
+  cloudUniforms.mapSize.value.set(atlas.sizeX, atlas.sizeZ);
+  const MW = weatherMap.image.width, MH = weatherMap.image.height, md = weatherMap.image.data;
+  let row = 0;
+  function mapRows(n, hoursNow, hour, sunY) {
+    const f = mode === "auto" ? null : FORCED[mode];
+    for (let k = 0; k < n; k++, row = (row + 1) % MH) {
+      const z = ((row + 0.5) / MH - 0.5) * atlas.sizeZ;
+      for (let c = 0; c < MW; c++) {
+        const x = ((c + 0.5) / MW - 0.5) * atlas.sizeX;
+        const w = f || weatherAt(atlas, x, z, hoursNow, hour, sunY);
+        const i = (row * MW + c) * 4;
+        md[i] = Math.round(255 * w.cloud); md[i + 1] = Math.round(255 * Math.min(1, w.rain + w.snow));
+        md[i + 2] = Math.round(255 * w.storm); md[i + 3] = Math.round(255 * (w.reek || 0));
+      }
+      if (row === MH - 1) weatherMap.needsUpdate = true;
+    }
+  }
 
   function flashAt(t) {
     // a stroke and its return strokes: two or three bright flickers within half a second
@@ -224,7 +245,9 @@ export function buildWeather(atlas, params) {
   function update(dt, { focus, near, dist, camera, clock, state: S }) {
     if (lastHour !== null) { let dh = clock.hour - lastHour; if (dh < -12) dh += 24; hours += Math.max(0, dh); }
     lastHour = clock.hour;
-    const here = weatherAt(atlas, focus.x, focus.z, hours + (Number(params.get("wseed")) || 0), clock.hour, S.rawSunY);
+    const hoursNow = hours + (Number(params.get("wseed")) || 0);
+    const here = weatherAt(atlas, focus.x, focus.z, hoursNow, clock.hour, S.rawSunY);
+    mapRows(first ? MH : 6, hoursNow, clock.hour, S.rawSunY);
     T = mode === "auto" ? here : { ...FORCED[mode], reek: 0 };
     W.tempC = here.tempC;
     const k = first ? 1 : 1 - Math.exp(-dt / 2.5);
@@ -243,6 +266,7 @@ export function buildWeather(atlas, params) {
         nextStrike = 2.5 + Math.random() * 7;
         strikeT = 0;
         const a = Math.random() * Math.PI * 2, r = dist * (0.25 + Math.random() * 0.7);
+        strikes.push({ near: 1 - (r / dist - 0.25) / 0.7, strength: Math.min(1, e.storm * 1.5) });   // (for the thunder)
         const x = focus.x + Math.cos(a) * r, z = focus.z + Math.sin(a) * r, g = atlas.heightAt(x, z);
         const toEye = camera.position.clone().sub(new THREE.Vector3(x, g, z)).setY(0).normalize();
         bolt.geometry.dispose();
@@ -307,6 +331,8 @@ export function buildWeather(atlas, params) {
 
   return {
     group, W, update,
+    /** Lightning strokes since last asked: { near 0..1, strength 0..1 } each. */
+    takeStrikes() { return strikes.splice(0); },
     get mode() { return mode; },
     set mode(m) { mode = m; },
     nextMode() { mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length]; return mode; },

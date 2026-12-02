@@ -8,7 +8,7 @@ import {
   mx_noise_float, transformNormalToView, min,
 } from "three/tsl";
 import { groundUniforms } from "./ground-material.js";
-import { windWaves, waterColour, shows, grazing } from "./water-look.js";
+import { windWaves, waterColour, shows, grazing, rainRipples } from "./water-look.js";
 
 export function buildLakes(atlas) {
   const { meta } = atlas;
@@ -108,13 +108,16 @@ function lakeMaterial(atlas) {
   const foam = smoothstep(float(1).sub(amount), float(1.18).sub(amount), fine).mul(amount.mul(4).min(1));
   col = mix(col, color(0xeef3f1), foam);
   const far = groundUniforms.far;
+  // rain on the water: rings spreading from each drop, their crests catching the light
+  const drops = rainRipples(p);
+  col = col.add(drops.z.mul(0.07));
   m.colorNode = col;
   m.roughnessNode = mix(float(0.2), float(0.55), foam);
   m.metalnessNode = float(0);
   const gz = grazing();
   m.specularIntensityNode = mix(float(0.35), float(0.16), gz);
   m.specularColorNode = color(0xc6dcef);
-  m.normalNode = transformNormalToView(normalize(mix(w.n, vec3(0, 1, 0), foam.mul(0.6).add(gz.mul(0.75)).min(1))));
+  m.normalNode = transformNormalToView(normalize(mix(w.n.add(vec3(drops.x, 0, drops.y).mul(0.55)), vec3(0, 1, 0), foam.mul(0.6).add(gz.mul(0.6)).min(1))));
   // Only on the map's water, the shore softened; gone into the parchment far out.
   m.opacityNode = float(1).sub(smoothstep(-0.08, 0.18, coast)).mul(float(1).sub(far));
   return m;

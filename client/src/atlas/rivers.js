@@ -8,7 +8,7 @@ import {
   attribute, smoothstep, abs, clamp, uniform, max, positionGeometry, texture, positionWorld,
 } from "three/tsl";
 import { groundUniforms } from "./ground-material.js";
-import { flowWaves, waterColour, shows, grazing } from "./water-look.js";
+import { flowWaves, waterColour, shows, grazing, rainRipples } from "./water-look.js";
 
 /** The ground as the terrain mesh draws it close up (terrain-cdlod.js): vertices on the height grid's texel corners,
  * each quad two flat triangles split along its anti-diagonal (it stands above the smooth height in places). */
@@ -73,6 +73,8 @@ export function buildRivers(atlas, cuts = [], falls = []) {
   // Zoomed out: map blue with a darker rim, so the river reads as a band across the land.
   const mapCol = mix(color(0x3b86b4), color(0x1f557c), smoothstep(0.55, 0.9, edge));
   col = mix(col, mapCol, farView);
+  const drops = rainRipples(positionWorld.xz);   // rain on the river
+  col = col.add(drops.z.mul(0.06));
   m.colorNode = col.mul(float(1).sub(groundUniforms.far));
   m.roughnessNode = mix(mix(float(0.13), float(0.55), foam), float(0.9), farView);
   m.metalnessNode = float(0);
@@ -82,7 +84,7 @@ export function buildRivers(atlas, cuts = [], falls = []) {
   m.specularColorNode = color(0xbcd8f0);
   const S = vec3(side.x, 0, side.y), T = vec3(side.y, 0, side.x.negate());
   const nW = S.mul(w.n.x.negate()).add(T.mul(w.n.z)).add(vec3(0, w.n.y, 0));
-  m.normalNode = transformNormalToView(normalize(mix(nW, vec3(0, 1, 0), farView.add(foam.mul(0.5)).add(gz.mul(0.5)).clamp(0, 1))));
+  m.normalNode = transformNormalToView(normalize(mix(nW.add(vec3(drops.x, 0, drops.y).mul(0.5)), vec3(0, 1, 0), farView.add(foam.mul(0.5)).add(gz.mul(0.5)).clamp(0, 1))));
   // (and melts into the lake or sea it runs into: the water sheets lie below its ribbon)
   const coast = texture(atlas.sdfTex, positionWorld.xz.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5)).r.mul(255).sub(128).div(4);
   const mouth = smoothstep(-0.9, -0.1, coast);

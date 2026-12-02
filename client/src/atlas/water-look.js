@@ -2,9 +2,9 @@
 // Ripples are a height field differentiated numerically, so the sun glints where they really tilt.
 // Everything is in km (scene units); `px` (km per screen pixel at the focus) fades out detail the
 // screen cannot show, which would otherwise shimmer.
-import { vec2, vec3, float, time, mx_noise_float, normalize, smoothstep, mix, color, uniform, clamp, cameraPosition, positionWorld } from "three/tsl";
+import { vec2, vec3, float, time, mx_noise_float, normalize, smoothstep, mix, color, uniform, clamp, cameraPosition, positionWorld, floor, fract, hash, cos, exp, length, If, Fn } from "three/tsl";
 
-export const waterUniforms = { px: uniform(0.02) };
+export const waterUniforms = { px: uniform(0.02), rain: uniform(0) };   // (rain: weather.js)
 
 /** Detail of `size` km shows only while it spans a few pixels. */
 export const shows = (size) => float(1).sub(smoothstep(size / 6, size / 2.5, waterUniforms.px));
@@ -61,4 +61,30 @@ export function waterColour(depthM) {
 export function grazing() {
   const v = normalize(cameraPosition.sub(positionWorld));
   return smoothstep(0.42, 0.08, v.y);
+}
+
+/**
+ * Rings spreading where raindrops strike still water (`p` world xz km), as a tilt to add to the water's normal (x, z),
+ * and their crests (0..1) to lighten. Drawn larger than life, as the miniatures are, and only while it rains.
+ */
+export function rainRipples(p) {
+  return Fn(() => {
+  const out = vec3(0).toVar();
+  If(waterUniforms.rain.greaterThan(0.01).and(waterUniforms.px.lessThan(0.04)), () => {
+    const ring = (cell, seed, speed) => {
+      const q = p.div(cell).add(seed), id = floor(q), f = fract(q).sub(0.5);
+      const h1 = hash(id.x.add(id.y.mul(57.13)).add(seed * 7.1)), h2 = hash(id.y.add(id.x.mul(31.7)).add(seed * 3.3));
+      const c = vec2(h1, h2).sub(0.5).mul(0.3);
+      const ph = fract(time.mul(speed).add(h1.mul(9.7)));          // 0 at the strike .. 1 faded
+      const d = length(f.sub(c)), r = ph.mul(0.32);
+      const x = d.sub(r);
+      const g = cos(x.mul(70)).mul(exp(x.mul(x).mul(-900))).mul(float(1).sub(ph)).mul(h2.greaterThan(float(1).sub(waterUniforms.rain)).select(float(1), float(0)));
+      const dir = f.sub(c).div(d.max(1e-4));
+      return vec3(dir.x.mul(g), dir.y.mul(g), g.max(0).mul(float(1).sub(ph)));
+    };
+    const a = ring(0.09, 0.0, 0.8), b = ring(0.13, 0.37, 0.65);
+    out.assign(a.add(b).mul(shows(0.06)));
+  });
+  return out;
+  })();
 }

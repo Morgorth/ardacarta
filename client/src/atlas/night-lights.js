@@ -44,7 +44,9 @@ function spotsOf(meshes) {
       if (paint) {
         const r = col.getX(i0), gg = col.getY(i0), bb = col.getZ(i0);
         const lum = 0.3 * r + 0.55 * gg + 0.15 * bb;
-        if (lum < 0.2 && gg < r * 1.4 + 0.04) {                        // dark glass, not dark leaves
+        // (the hobbits' warm painted panes glow by themselves: see settlements.js. A lamp sprite sits in some, for the halo)
+        const warmPane = Math.abs(r - 0.98) < 0.03 && Math.abs(gg - 0.86) < 0.03 && Math.abs(bb - 0.5) < 0.03;
+        if (warmPane || (lum < 0.2 && gg < r * 1.4 + 0.04)) {        // dark glass, not dark leaves
           windows.push([(a.x + b.x + c.x) / 3, cy, (a.z + b.z + c.z) / 3, n.x, n.y, n.z]);
           continue;
         }

@@ -37,6 +37,7 @@ import { showPlace } from "../labels.js";
 import { buildSkyCycle, hourName } from "./sky-cycle.js";
 import { buildWeather, weatherName, weatherUniforms } from "./weather.js";
 import { buildNightLights } from "./night-lights.js";
+import { buildSounds } from "./sounds.js";
 import { effectUniforms } from "./effects.js";
 
 const params = new URLSearchParams(location.search);
@@ -181,6 +182,9 @@ const nightLights = buildNightLights(settlements);
 scene.add(nightLights.sprite);
 const weather = buildWeather(atlas, params);
 scene.add(weather.group);
+const sounds = buildSounds();
+// where birds sing and crickets chirp: not over the sea, the ice, bare rock or the blasted lands
+const QUIET = { ocean: 0, lake: 0, ice: 0, "bare-rock": 0.2, blasted: 0, desert: 0.3, barren: 0.3, alpine: 0.4 };
 
 // Portals to detailed 3D regions: a golden frame on the map. Not drawn: even close in it read as a stray line across
 // the land; the region stays reachable from the place's card ("Explore in 3D"). ?frames shows them (dev).
@@ -655,6 +659,7 @@ skyEl.innerHTML = `<svg class="sc-dial" viewBox="-30 -18 60 22" aria-hidden="tru
   <line x1="-29" y1="0.5" x2="29" y2="0.5" stroke="currentColor" stroke-width="1"/><circle class="sc-body" r="4"/></svg>
   <div class="sc-text"><b class="sc-hour">Afternoon</b><button class="sc-weather" title="Change the weather">Clear</button></div>
   <button class="sc-play" title="Stop or start the day" aria-label="Stop or start the day">❚❚</button>
+  <button class="sc-sound" title="Sounds of the land" aria-label="Sounds of the land"></button>
   <input class="sc-slider" type="range" min="0" max="24" step="0.05" aria-label="Hour of the day">`;
 document.body.append(skyEl);
 const scHour = skyEl.querySelector(".sc-hour"), scWeather = skyEl.querySelector(".sc-weather"), scPlay = skyEl.querySelector(".sc-play");
@@ -663,6 +668,12 @@ let scDrag = false;
 scSlider.addEventListener("input", () => { cycle.clock.hour = Number(scSlider.value); scDrag = true; });
 scSlider.addEventListener("change", () => { scDrag = false; });
 scPlay.onclick = () => { cycle.clock.playing = !cycle.clock.playing; };
+const scSound = skyEl.querySelector(".sc-sound");
+const SPEAKER = (on) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/>${on
+  ? '<path d="M11 5.5q1.6 2.5 0 5M12.8 3.8q3 4.2 0 8.4" stroke="currentColor" stroke-width="1.3" fill="none"/>'
+  : '<path d="M11 6l4 4M15 6l-4 4" stroke="currentColor" stroke-width="1.3"/>'}</svg>`;
+scSound.innerHTML = SPEAKER(sounds.on);
+scSound.onclick = () => { scSound.innerHTML = SPEAKER(sounds.toggle()); };
 const MODE_WORD = { auto: "", clear: "Clear (fixed)", rain: "Rain (fixed)", storm: "Storm (fixed)", snow: "Snow (fixed)", mist: "Mist (fixed)" };
 scWeather.onclick = () => { weather.nextMode(); };
 let scLast = "";
@@ -779,9 +790,16 @@ renderer.setAnimationLoop(() => {
   const L = cycle.update(dt, controls.target, 1 - THREE.MathUtils.smoothstep(dist, 1400, 2700));
   const wx = weather.update(dt, { focus: controls.target, near: 1 - THREE.MathUtils.smoothstep(dist, 160, 480), dist, camera, clock: cycle.clock, state: L });
   cycle.apply(camera);
+  {
+    const bio = atlas.biomeNames[atlas.biomeAt(controls.target.x, controls.target.z)];
+    sounds.update({ dt, near: 1 - THREE.MathUtils.smoothstep(dist, 60, 420), W: weather.W, night: L.night * L.live, strikes: weather.takeStrikes(),
+      tempC: weather.W.tempC ?? 15, open: QUIET[bio] ?? 1, height: THREE.MathUtils.smoothstep(dist, 300, 2500) });
+  }
+  cloudUniforms.sun.value.copy(L.lightDir);   // (the clouds' shading and shadows follow the sun, or the moon)
   cycle.veil(wx.cloudCover, wx.flash);
   sky.cloudCoverage.value = 0.25 + 0.6 * wx.cloudCover;
   groundUniforms.wet.value = weatherUniforms.wet.value;
+  waterUniforms.rain.value = Math.max(weather.W.rain, weather.W.storm) * (1 - THREE.MathUtils.smoothstep(dist, 160, 480));
   groundUniforms.snowy.value = weatherUniforms.snowy.value;
   // (unlit smoke and cloud stood out pale against the moonlit land: dimmer by night)
   cloudUniforms.light.value.copy(weatherUniforms.light.value).multiplyScalar(1 - 0.55 * L.night);
@@ -835,5 +853,5 @@ renderer.setAnimationLoop(() => {
   for (const [o, k, v] of undo.reverse()) o[k] = v;
 }
 loadingEl.classList.add("done");
-window.atlas = { scene, camera, controls, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks, journeys, cycle, weather };
+window.atlas = { sounds, scene, camera, controls, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks, journeys, cycle, weather };
 if (params.has("dev")) import("./devsheet.js").then((m) => m.installDevSheet(window.atlas));

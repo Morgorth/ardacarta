@@ -9,7 +9,7 @@ import {
 } from "three/tsl";
 import { groundUniforms, mapEdge } from "./ground-material.js";
 import { paperColorNode } from "./map-material.js";
-import { windWaves, waterColour, shows, grazing } from "./water-look.js";
+import { windWaves, waterColour, shows, grazing, rainRipples } from "./water-look.js";
 
 /** Sea roughness rises with altitude so the sun glint stays a glint, not a white glare. */
 export const oceanUniforms = { roughness: uniform(0.2) };
@@ -75,6 +75,9 @@ export function buildOcean(atlas, clouds, sampler, calm = []) {
   if (clouds) col = col.mul(float(1).sub(clouds.shadowAt(positionWorld).mul(0.35)));
 
   const far = max(groundUniforms.far, mapEdge(atlas, p));
+  // rain on the water: rings spreading from each drop, their crests catching the light
+  const drops = rainRipples(p);
+  col = col.add(drops.z.mul(0.07));
   m.colorNode = col.mul(float(1).sub(far));
   const paper = Fn(() => {
     const v = vec3(0).toVar();
@@ -91,7 +94,7 @@ export function buildOcean(atlas, clouds, sampler, calm = []) {
   // Only near the map's sea: never through a river valley eroded below sea level far inland.
   m.opacityNode = float(1).sub(smoothstep(1.0, 2.0, coast)).mul(sampler ? float(1).sub(smoothstep(2.0, 8.0, bedM)) : float(1));
   m.alphaTest = 0.5;
-  m.normalNode = transformNormalToView(normalize(mix(w.n, vec3(0, 1, 0), far.add(foam.mul(0.6)).add(gz.mul(0.6)).clamp(0, 1))));
+  m.normalNode = transformNormalToView(normalize(mix(w.n.add(vec3(drops.x, 0, drops.y).mul(0.55)), vec3(0, 1, 0), far.add(foam.mul(0.6)).add(gz.mul(0.45)).clamp(0, 1))));
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000, 1, 1).rotateX(-Math.PI / 2), m);
   mesh.position.set(atlas.terrain.offset_km[0], 0, atlas.terrain.offset_km[1]);
   mesh.receiveShadow = true;

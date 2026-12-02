@@ -8,6 +8,7 @@ import { positionGeometry, positionWorld, normalGeometry, texture, attribute, ma
   uniform, vec2, vec3, vec4, abs, pow, smoothstep, step, mix, float, select, materialNormal, transformNormalToView, normalize,
   mx_noise_float, time } from "three/tsl";
 import { flowWaves, waterColour, grazing } from "./water-look.js";
+import { lampUniforms } from "./night-lights.js";
 
 // Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
 // Mount Doom at the text's height: some 4,500 ft above the plain (RotK VI-3), at the land's 9x relief; its base broad.
@@ -187,6 +188,16 @@ function edgeFaded(src, box, hero = null) {
     op = op.mul(float(1).sub(lawn.add(outside).add(lakeCut).add(wetSkirt).min(1)));
     // Grass and turf (a hill cut off square by its plate) fade out over a wider rim than the rest.
     op = op.mul(mix(float(1), smoothstep(1.0, 0.72, e), uniform(/grass|turf/.test(src.name) ? 1 : 0).mul(float(1).sub(step(60.0, g.y)))));
+  }
+  // Lit windows by night: the panes the kits paint (the hobbits' warm yellow, the elves' dark glass) glow from within
+  // as dusk falls, in the shape of their windows; most go dark in the small hours.
+  if (src.vertexColors && /paint/.test(src.name)) {
+    const vc = attribute("color", "vec3");
+    const isCol = (r, g, b) => step(abs(vc.x.sub(r)).max(abs(vc.y.sub(g))).max(abs(vc.z.sub(b))), 0.025);
+    const upright = float(1).sub(step(0.3, abs(normalGeometry.toVarying().y)));
+    const pane = isCol(0.98, 0.86, 0.5).add(isCol(0.13, 0.16, 0.21)).min(1).mul(upright);
+    const glow = lampUniforms.lamps.mul(float(1).sub(lampUniforms.late.mul(0.6)));
+    m.emissiveNode = vec3(1.0, 0.5, 0.16).mul(pane).mul(glow).mul(1.25);
   }
   m.opacityNode = op;
   m.alphaHash = true;
