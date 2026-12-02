@@ -28,7 +28,8 @@ const LANDFORM = new Set(["relief/barrow-downs", "relief/amon-din", "relief/eile
   "place/dunharrow", "place/rauros", "place/fornost", "place/helms-deep", "place/amon-hen", "place/caras-galadhon",
   // woodland pieces (Treebeard's hill, Mirkwood's spiders, Old Man Willow): grown twelvefold from afar their trees
   // stood as giant crowns among the forest's own tokens
-  "place/fangorn", "place/mirkwood", "place/old-forest"]);
+  "place/fangorn", "place/mirkwood", "place/old-forest", "place/hirilorn",
+  "place/menegroth", "place/nargothrond"]);
 // Raised (scene units) where the piece's floor would otherwise sit just under the levelled ground
 // (Isengard's paved ring showed the map's forest through it).
 // Fornost's down is raised in the terrain (landforms.js): the piece's own 70 m hill is dropped, and the ruins
@@ -40,7 +41,7 @@ const LAKE_CUT = new Set(["place/rauros"]);
 const LAKE_CUT_Y = 52.0;
 const LAKE_CUT_BELOW_Z = 70.0;
 // Lawn height (model metres) below which a piece's flat grass gives way to the map (default 12).
-const LAWN_Y = { "place/three-farthing-stone": 1.2, "place/fornost": 80, "place/bree": 3, "place/brandy-hall": 4, "place/crickhollow": 4, "place/bywater": 4, "place/fords-of-isen": 3.2, "place/ford-of-bruinen": 3.6, "place/caras-galadhon": 54, "place/rauros": 95, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8 };
+const LAWN_Y = { "place/three-farthing-stone": 1.2, "place/fornost": 80, "place/bree": 3, "place/brandy-hall": 4, "place/crickhollow": 4, "place/bywater": 4, "place/fords-of-isen": 3.2, "place/ford-of-bruinen": 3.6, "place/caras-galadhon": 54, "place/rauros": 95, "place/gondolin": 3, "place/menegroth": 8, "place/nargothrond": 8, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8 };
 // Grass and heath tinted toward the land around a piece (Fornost stands on the green North Downs).
 const TINT = { "place/fornost": [0.92, 0.98, 0.62], "place/east-gate": [0.86, 0.9, 0.78] };
 // Pieces whose flat low ground of every material gives way (a shelf or plinth the map's land should
@@ -48,7 +49,7 @@ const TINT = { "place/fornost": [0.92, 0.98, 0.62], "place/east-gate": [0.86, 0.
 const GROUND_ALL = new Set(["place/isenmouthe", "place/fornost"]);   // (Fornost: its grass down, the terrain carries it)
 // Pieces whose own water always gives way: the map's river runs through them instead.
 const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-halls",
-  "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry"]);   // bridges and fords: the map's river
+  "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry", "place/iant-iaur"]);   // bridges and fords: the map's river
 // Pieces whose pale blue-white sheets are falling water (and near-white flats below them churning foam):
 // Rauros's broad cascade (FR II-9), the curtain before Henneth Annun (TT IV-5), Rivendell's falls (FR II-1).
 const FALLS = new Set(["place/rauros", "place/henneth-annun", "place/rivendell"]);
@@ -87,7 +88,13 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/pelargir": 92,   // the quays along the Anduin, below the Sirith's mouth (RotK V-9)
   "place/fornost": 180,   // its gate toward the road from the south
   "place/brandy-hall": 270, "place/crickhollow": 200, "place/bywater": 24,   // Bywater's Pool on the Water, to its north   // Brandy Hall looks west over the Brandywine (FR I-5)
-  "place/elvenking-halls": 0 };   // the gates look north across the Forest River (Hobbit ch. 9)
+  "place/elvenking-halls": 0,   // the gates look north across the Forest River (Hobbit ch. 9)
+  "place/tol-sirion": 180,   // the isle along Sirion, flowing south through the Pass; its tower at the north end (Silm ch. 14)
+  "place/iant-iaur": 194,   // the bridge across the Esgalduin, flowing south-south-west out of Dorthonion
+  "place/hirilorn": 180,
+  "place/gondolin": 225,
+  "place/menegroth": 330,   // the gates and the bridge north-north-west across the Esgalduin, toward Neldoreth
+  "place/nargothrond": 90 };   // the doors look east over the Narog (Silm ch. 13)   // the stair and gate toward the south-west, where the Orfalch Echor comes in (UT Tuor)
 
 /**
  * The model's material, with its ground plate dissolving into the land at the rim (dithered,
@@ -226,7 +233,9 @@ function kitFor(pl, byId) {
     rohan: { town: "town-rohan", village: "village-rohan", fortress: "town-rohan", dwelling: "village-rohan" },
     northmen: { town: "town-northmen", village: "village-northmen", dwelling: "village-northmen", ruin: "ruin-town" },
     hobbit: { village: "village-hobbit", town: "village-hobbit", dwelling: "village-hobbit" },
-    elf: { city: "town-elven", town: "town-elven", haven: "haven-elven", dwelling: "town-elven" },
+    elf: { city: "town-elven", town: "town-elven", haven: "haven-elven", dwelling: "town-elven", fortress: "fort-elven", tower: "tower-elven" },
+    // the Edain of the First Age, forefathers of the Northmen's kin: timber halls and villages (Silm ch. 17)
+    edain: { village: "village-northmen", town: "town-northmen", dwelling: "village-northmen" },
     dwarf: { delving: "delving-dwarf", landmark: "delving-dwarf" },
     dark: { fortress: "fortress-dark", tower: "tower-dark", city: "fortress-dark" },
     numenorean: { city: "ruin-town", town: "ruin-town", ruin: "ruin-town", fortress: "fortress-numenorean", landmark: "ruin-tower" },

@@ -1,0 +1,100 @@
+[
+ {
+  "id": "fort-elven",
+  "file": "fort-elven.glb",
+  "culture": "elf",
+  "kind": "fortress",
+  "hero_for": null,
+  "size_m": [
+   326,
+   326
+  ],
+  "height_m": 147.8,
+  "tris": 14460,
+  "notes": "Silm ch. 13 'Of the Return of the Noldor', ch. 14 'Of Beleriand and its Realms': the march-fortresses of the Noldor about Angband (Himring, Barad Eithel). Kit piece: keep, spired tower, curtain wall with round towers, gatehouse, on a bare knoll. Original design."
+ },
+ {
+  "id": "tower-elven",
+  "file": "tower-elven.glb",
+  "culture": "elf",
+  "kind": "tower",
+  "hero_for": null,
+  "size_m": [
+   210,
+   209
+  ],
+  "height_m": 175.0,
+  "tris": 8294,
+  "notes": "Silm ch. 14: Barad Nimras, the white tower Finrod raised on the cape west of Eglarest to watch the sea. Kit piece: one tall white tower on a rocky knoll with a small walled court. Original design."
+ },
+ {
+  "id": "tol-sirion",
+  "file": "tol-sirion.glb",
+  "culture": "elf",
+  "kind": "fortress",
+  "hero_for": "place/tol-sirion",
+  "size_m": [
+   318,
+   524
+  ],
+  "height_m": 246.0,
+  "tris": 17342,
+  "notes": "Silm ch. 14, ch. 15, ch. 18: Minas Tirith, the tower Finrod built on Tol Sirion, the isle in the river in the Pass of Sirion, to watch the north. Original design."
+ },
+ {
+  "id": "hirilorn",
+  "file": "hirilorn.glb",
+  "culture": "elf",
+  "kind": "landmark",
+  "hero_for": "place/hirilorn",
+  "size_m": [
+   229,
+   230
+  ],
+  "height_m": 110.4,
+  "tris": 6953,
+  "notes": "Silm ch. 19 'Of Beren and L\u00fathien': H\u00edrilorn, the greatest of the beeches of Neldoreth, three-trunked, with a house of wood high in its boughs. Original design."
+ },
+ {
+  "id": "menegroth",
+  "file": "menegroth.glb",
+  "culture": "elf",
+  "kind": "city",
+  "hero_for": "place/menegroth",
+  "size_m": [
+   540,
+   524
+  ],
+  "height_m": 169.0,
+  "tris": 27374,
+  "notes": "Silm ch. 10 'Of the Sindar', ch. 19: Menegroth, the Thousand Caves, delved in a rocky hill on the Esgalduin; its only way in a stone bridge over the river to the great gates. Original design."
+ },
+ {
+  "id": "nargothrond",
+  "file": "nargothrond.glb",
+  "culture": "elf",
+  "kind": "city",
+  "hero_for": "place/nargothrond",
+  "size_m": [
+   500,
+   487
+  ],
+  "height_m": 185.0,
+  "tris": 25834,
+  "notes": "Silm ch. 13, ch. 21: Nargothrond, the halls Finrod delved in the steep eastern face of Taur-en-Faroth above the Narog, its great doors over the river. Original design."
+ },
+ {
+  "id": "gondolin",
+  "file": "gondolin.glb",
+  "culture": "elf",
+  "kind": "city",
+  "hero_for": "place/gondolin",
+  "size_m": [
+   801,
+   860
+  ],
+  "height_m": 348.5,
+  "tris": 53558,
+  "notes": "Silm ch. 15 'Of the Noldor in Beleriand', ch. 23 'Of Tuor and the Fall of Gondolin'; UT 'Of Tuor and his Coming to Gondolin': Gondolin, the hidden city on the hill of Amon Gwareth in the plain of Tumladen. Original design."
+ }
+]

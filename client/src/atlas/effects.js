@@ -36,6 +36,8 @@ const PLUMES = [
 // (Hobbit ch. 6), the ravens of Ravenhill (ch. 15), the crebain over Dunland (FR II-3), the Nazgul.
 const FLOCKS = [
   { near: "relief/eagles-eyrie", offset: [3, 0], when: () => true, n: 5, span: 2.4, radius: 7, height: 9, speed: 0.11, col: 0x5a4632, flap: 0.35 },
+  // Thorondor's eagles over the Crissaegrim, watching the Encircling Mountains (Silm ch. 14, 15)
+  { near: "place/crissaegrim", offset: [0, 0], when: () => true, n: 4, span: 3.0, radius: 9, height: 12, speed: 0.09, col: 0x5a4632, flap: 0.3 },
   { near: "place/ravenhill", offset: [0, 0], when: () => true, n: 9, span: 0.9, radius: 3.6, height: 9, speed: 0.22, col: 0x141414, flap: 1.4 },
   { near: "place/dunland", offset: [8, -6], when: (y) => y >= 7040, n: 22, span: 0.6, radius: 5, height: 7, speed: 0.3, col: 0x111111, flap: 2.2 },
   // The Nazgul on their winged steeds in the War of the Ring, slow and dark over Minas Morgul and the Dark Tower

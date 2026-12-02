@@ -10,7 +10,9 @@ export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
 // so the Gap of Rohan between Nan Curunir and the Deeping-coomb all but vanished.
 // Osgiliath, on both banks of the Anduin some 22 km from Minas Tirith on the map: at the full scale the two pieces,
 // each over 24 km wide, met across the Pelennor and the western half of the ruins lay buried under the City's plain.
-const HERO_SIZE = { "place/isengard": 0.55, "place/osgiliath-ruins": 0.65, "place/osgiliath": 0.65 };
+// Gondolin on Amon Gwareth, in the midst of Tumladen (Silm ch. 15): at the full scale its hill filled the vale inside
+// the Echoriath, about 26 by 24 miles across; drawn smaller, the green plain shows round it.
+const HERO_SIZE = { "place/isengard": 0.55, "place/osgiliath-ruins": 0.65, "place/osgiliath": 0.65, "place/gondolin": 0.7 };
 /** Scene units (km) per model metre for a place's hero piece. */
 export const heroScale = (placeId) => HERO_SCALE * (HERO_SIZE[placeId] ?? 1);
 
@@ -32,6 +34,7 @@ export const PADDED = new Set([
   "place/durthang", "place/michel-delving",
   "place/osgiliath-ruins", "place/osgiliath",   // (its two banks at the river's level, the Pelennor falling to it)
   "place/three-farthing-stone",
+  "place/iant-iaur", "place/hirilorn", "place/gondolin", "place/menegroth", "place/nargothrond",
 ]);
 // Pads levelled after all others, so their ground wins where another piece's pad reaches over it: Osgiliath's
 // banks inside the reach of Minas Tirith's plain.
@@ -45,9 +48,14 @@ const HERO_MOVED = { "place/moria": "place/west-gate" };
 // been cut away for 6 km round the Mountain's centre).
 // Angband's gates are part of Thangorodrim's piece, at its middle tower's foot.
 export const NO_MODEL = new Set(["place/erebor", "place/moria", "place/angband"]);
+// Places that share a piece already made: Iant Iaur, the Old Bridge over the Esgalduin, a stone bridge; the Pass of Aglon, which
+// Celegorm and Curufin fortified (Silm ch. 14), a march-fortress of the Noldor; Barad Nimras, the white tower Finrod
+// raised to watch the sea (Silm ch. 14), the Noldor's watch-tower.
+const HERO_ALSO = { "place/iant-iaur": "last-bridge", "place/pass-of-aglon": "fort-elven",
+  "place/barad-nimras": "tower-elven" };
 
 export async function loadHeroCatalog() {
-  const lists = await Promise.all(["free", "shadow", "first-age"].map(async (k) => {
+  const lists = await Promise.all(["free", "shadow", "first-age", "beleriand"].map(async (k) => {
     try {
       const r = await fetch(new URL(`../assets/models/map/${k}/catalog.json`, import.meta.url));
       return r.ok ? (await r.json()).map((e) => ({ ...e, dir: k })) : [];
@@ -61,6 +69,7 @@ export async function loadHeroCatalog() {
     if (heroFor[from] && !heroFor[to]) heroFor[to] = heroFor[from];
     delete heroFor[from];
   }
+  for (const [place, id] of Object.entries(HERO_ALSO)) if (byId[id] && !heroFor[place]) heroFor[place] = id;
   return { all, byId, heroFor };
 }
 
@@ -100,6 +109,7 @@ const PAD_SHAPE = {
   "place/dol-guldur": [1.5, 3.2],   // the hill's dead ground, fading into the forest
   "place/cirith-ungol": [0.3, 0.62, 0.6], "place/shelobs-lair": [0.5, 0.95, 0.7],
   "place/durthang": [0.55, 1.3],    // (ledges on the mountainside)
+  "place/nargothrond": [0.5, 1.2, 0.8],   // the terrace and the river before the doors
   // Osgiliath: its ruins flat on both banks, the land rising gently away (west to the Pelennor, east to Ithilien)
   "place/osgiliath-ruins": [0.95, 1.7], "place/osgiliath": [0.95, 1.7] };
 // Minas Tirith: its lowest circle and the Great Gate stand at the level of the Pelennor, facing east (RotK V-1);
@@ -110,13 +120,15 @@ const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/i
   // the head of the Stairs (TT IV-9, IV-10): each on a ledge levelled in front of it on the mountainside
   "place/cirith-ungol": 90, "place/shelobs-lair": 270,
   // Durthang's crag thrust out from the Ered Lithui's slope, its gate looking down into Udun (RotK VI-2)
-  "place/durthang": 225 };
+  "place/durthang": 225,
+  // Nargothrond's doors in the east face of Taur-en-Faroth (Silm ch. 13): the hills behind are left as they rise
+  "place/nargothrond": 90 };
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
 const OWN_RIVER = new Set(["place/cair-andros", "place/bywater", "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/dunharrow", "place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
   "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad",
   "place/rauros", "place/carrock", "place/elvenking-halls",
   "place/minas-tirith", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge", "place/ford-of-bruinen",
-  "place/bucklebury-ferry", "place/old-ford"]);   // (Minas Tirith carries no river: the Anduin runs on past the Harlond)   // their own water gives way to the map's river (settlements.js)
+  "place/bucklebury-ferry", "place/old-ford", "place/tol-sirion", "place/iant-iaur", "place/menegroth", "place/nargothrond"]);   // (Minas Tirith carries no river: the Anduin runs on past the Harlond)   // their own water gives way to the map's river (settlements.js)
 
 /** River ribbons are cut where a hero model covers the ground (its own water shows). */
 export function riverCuts(places, catalog) {
@@ -181,7 +193,8 @@ export function clearings(places, catalog) {
 // Crossings whose miniature carries a bridge or ford: set on the river itself. The data puts the place
 // by the river; the river's natural course may pass a little off it.
 const ON_RIVER = { "place/last-bridge": "hydro/mitheithel-gwathlo", "place/brandywine-bridge": "hydro/baranduin",
-  "place/fords-of-isen": "hydro/isen", "place/ford-of-bruinen": "hydro/bruinen", "place/bucklebury-ferry": "hydro/baranduin", "place/old-ford": "hydro/anduin" };
+  "place/fords-of-isen": "hydro/isen", "place/ford-of-bruinen": "hydro/bruinen", "place/bucklebury-ferry": "hydro/baranduin", "place/old-ford": "hydro/anduin",
+  "place/iant-iaur": "hydro/esgalduin", "place/tol-sirion": "hydro/sirion" };
 
 // Landmarks that stand by a road: set on the road itself (the piece leaves its own road out and stands beside the
 // map's). The data's sketched point may lie a few km off: the Three-Farthing Stone was "by the East Road" (RotK VI-8).
@@ -203,6 +216,10 @@ const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [218, 3.25
 const MOVED_TO = { "place/cirith-ungol": [539.4, 458.6], "place/shelobs-lair": [530.3, 457.6] };
 const CLEFT = [534.9, 458.1];
 const MOVED = { "place/morannon": [22.8, 22.7],
+  // Menegroth in Region, on the south bank where the Esgalduin turns west (Silm ch. 10): its hill set back from the
+  // river so the gates and bridge look north-north-west across it. Nargothrond in the cliff on the Narog's west bank
+  // (Silm ch. 13): the data's point lies 4 km inside the hills, the doors 2 km above the river.
+  "place/menegroth": [150, 2.0], "place/nargothrond": [90, 1.5],
   // Isengard: the ring stands at the head of its vale, "under the shelter of the mountain-side" of Methedras (TT III-8),
   // its back against the range's last foot; the vale opens south toward the Isen's plain and the Fords
   "place/isengard": [0, 5],
@@ -338,6 +355,10 @@ export function placeLandforms(places, areas = []) {
   const isle = places.find((p) => p.id === "place/cair-andros");       // (the isle: 1,030 x 244 m at 0.018 km/m)
   if (isle) out.push({ id: isle.id, x: isle.x, z: isle.z, R: 9, rIn: 0, rOut: 0, level: false, ground: null,
     shape: (sample) => isleChannel({ x: isle.x, z: isle.z, bearing: 113, len: 9.3, wide: 2.2, sample }) });
+  // Tol Sirion, the isle in the river in the Pass of Sirion (Silm ch. 14): its piece's isle is 340 x 156 m and its water 524 x 300 m at 0.018 km/m
+  const tol = places.find((p) => p.id === "place/tol-sirion");
+  if (tol) out.push({ id: tol.id, x: tol.x, z: tol.z, R: 7, rIn: 0, rOut: 0, level: false, ground: null,
+    shape: (sample) => isleChannel({ x: tol.x, z: tol.z, bearing: 180, len: 3.0, wide: 1.2, sample }) });
   const doom = places.find((p) => p.id === "place/mount-doom");     // (its piece's base radius: 4,200 m at 0.0019 km/m)
   if (doom) out.push({ id: doom.id, x: doom.x, z: doom.z, R: 8, rIn: 0, rOut: 0, level: false, ground: null,
     shape: (sample) => doomPlain({ x: doom.x, z: doom.z, r: 8.0, sample }) });

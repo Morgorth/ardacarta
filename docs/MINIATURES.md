@@ -1,8 +1,12 @@
 # How the atlas's miniatures are sized and placed
 
 The atlas shows its places as board-game miniatures: hand-built pieces from Blender (`tools/blender/make_map_free.py`,
-`make_map_shadow.py` and, for the First Age, `make_map_first_age.py`), one per place where a piece exists and the
-culture's town kit otherwise. Each script writes its own catalog under `client/src/assets/models/map/<free|shadow|first-age>/`. This note says
+`make_map_shadow.py` and, for the First Age, `make_map_first_age.py` (Thangorodrim) and `make_map_beleriand.py` (the
+Elves' cities, towers and landmarks, with the large pieces in `beleriand_*.py`)), one per place where a piece exists and
+the culture's town kit otherwise. Each script writes its own catalog under
+`client/src/assets/models/map/<free|shadow|first-age|beleriand>/`. A place of another age can share a piece already made
+(`HERO_ALSO` in `heroes.js`: Iant Iaur is the Last Bridge, and the Pass of Aglon and Barad Nimras use the fortress and tower kits). The Edain of
+the First Age use the Northmen's village kit. This note says
 how big they are drawn, how they are set into the land, and how to check them. The code is in
 `client/src/atlas/heroes.js` (scale, pads, landforms, moves) and `client/src/atlas/settlements.js` (loading, facing,
 edge fading, growth from afar).

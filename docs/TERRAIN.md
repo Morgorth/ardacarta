@@ -146,6 +146,13 @@ Use it for any new age, atlas, range or setting change.
 - **The grid is the limit.** A ridge narrower than about 10 cells (about 6 km in the atlas) is too thin to grow gullies. The Helm's Deep spur is one. Such places need a regional build or an explicit landform.
 - **Gorges and named notches are landforms, not erosion.** Places like Helm's Deep have to be drawn from the text. Erosion doesn't invent them.
 - **Keep small lakes clear of hero pads.** The East-gate's pad levels the Dimrill Dale for about 6 km east of the Gate. The Mirrormere, first drawn inside its blend, floated over lowered ground. It was moved down the dale, which the text allows.
+- **The climate model plants forest on every wet western land.** Beleriand came out one unbroken wood, with Talath
+  Dirnen, the Falas and Estolad all under trees. The texts name the forests and the open lands between them, so a new
+  coastal atlas needs large open-country cover polygons (grassland, heath) under its named woods. Larger polygons are
+  painted first, so the woods win where they overlap.
+- **A highland needs abrupt edges to read at 9×.** Dorthonion at 1,000 m with a 14 km edge looked like a raised plain.
+  At 1,200 m, rising to 1,950 m in the south, with 6–9 km edges and a rugged hill layer over the top, its walls read as
+  walls. Ered Gorgoroth at 2,800 m gives the southern precipices.
 - **Named peaks** (Caradhras, Celebdil, Fanuidhol) stay smooth domes near the summit by design: their heights are canon.
 
 ## Water and coasts in the client

@@ -202,20 +202,25 @@ relief = [
          notes="The southern peaks of the Echoriath, the eyries of Thorondor, inaccessible from the ground."),
     peak("crissaegrim-east", -603, 249, 2900, 5, sources=[S14], notes="The Crissaegrim."),
     peak("crissaegrim-south", -612, 243, 3000, 5, sources=[S14], notes="The Crissaegrim."),
-    plateau("dorthonion", poly(DORTHONION), 1000, 14, name="Dorthonion", sources=[QS, S14],
-            notes="Sixty leagues west to east (QS). A highland rising gradually from Ard-galen, with tarns and tors near "
-            "the precipices of Gorgoroth (S14). Its highest part survives as Tol Fuin, so it lies about that island."),
-    plateau("dorthonion-heights", poly([(-628, 306), (-628, 335), (-590, 345), (-520, 345), (-468, 338), (-462, 308),
-                                        (-520, 304), (-585, 304)]), 1500, 22, sources=[S14],
+    plateau("dorthonion", poly(DORTHONION), 1200, 6, name="Dorthonion", sources=[QS, S14],
+            notes="Sixty leagues west to east (QS). A great highland, a 'plateau' whose side above the Pass of Aglon "
+            "rises in very high, steep walls (S14); it rises gradually from Ard-galen to tarns and tors near the "
+            "precipices of Gorgoroth. Its highest part survives as Tol Fuin, so it lies about that island. The heights "
+            "are interpretation: the highland stands well above the plains, its edges abrupt."),
+    plateau("dorthonion-heights", poly([(-628, 306), (-628, 335), (-590, 348), (-520, 352), (-472, 360), (-458, 345),
+                                        (-460, 308), (-520, 304), (-585, 304)]), 1950, 9, sources=[S14],
             notes="Dorthonion rises gradually from Ard-galen to its highest, bleakest ground at the precipices of "
-            "Gorgoroth (S14), so the south of the highland stands highest."),
-    peak("foen", -558, 360, 1900, 12, name="Foen", sources=[WH],
+            "Gorgoroth (S14), so the south of the highland stands highest; its eastern side above Aglon is a high wall."),
+    hills("dorthonion-highland", poly(DORTHONION), 260, style="rugged", sources=[S14],
+          notes="The highland is broken country: pine-clad heights in the north and west, heather hills, tors and "
+          "tarns in the east and south (S14, S19)."),
+    peak("foen", -558, 360, 2500, 10, name="Foen", sources=[WH],
          notes="A tall peak in the midst of Dorthonion; placed under Tol Fuin, its highest land."),
-    ridge("ered-gorgoroth", [(-588, 303), (-560, 300), (-520, 298), (-485, 300), (-462, 306)], 2100, 9,
+    ridge("ered-gorgoroth", [(-588, 303), (-560, 300), (-520, 298), (-485, 300), (-462, 306)], 2800, 10,
           name="Ered Gorgoroth", sources=[S14, S16], notes="The southern edge of Dorthonion, falling in sheer precipices "
           "to Nan Dungortheb (S14); its only pass, Anach, is at the western end (CH ch. 9)."),
     hills("dorthonion-tors", poly([(-600, 306), (-596, 325), (-560, 330), (-500, 328), (-470, 322), (-468, 308),
-                                   (-520, 304)]), 220, style="rugged", sources=[S14],
+                                   (-520, 304)]), 420, style="rugged", sources=[S14],
           notes="Bare tors and tarns on the high ground above Gorgoroth."),
     peak("himring", -420, 331, 1150, 13, name="Himring", sources=[S14, UTI],
          notes="A wide-shouldered, treeless hill with a flattened top, about 10 leagues east of the Pass of Aglon (S14). "
@@ -241,9 +246,9 @@ relief = [
     peak("amon-ereb", -393, 58, 560, 10, name="Amon Ereb", sources=[S14],
          notes="A broad, shallow-sided lonely hill, the highest of the southern plains of East Beleriand, east of "
          "Ramdal and within sight of Gelion."),
-    hills("taur-en-faroth", blob(-712, 112, 20, 34, seed=9, rot=-8), 460, style="rugged", name="Taur-en-Faroth",
+    hills("taur-en-faroth", blob(-704, 112, 17, 34, seed=9, rot=-8), 520, style="rugged", name="Taur-en-Faroth",
           sources=[S13, S14], notes="Wooded highlands on the west of Narog, steep on their eastern side above it, with "
-          "Nargothrond delved in them (S13)."),
+          "Nargothrond delved in them (S13): they reach the river's west bank."),
     hills("nibin-noeg", blob(-668, 146, 20, 12, seed=13), 160, name="Moors of the Nibin-noeg", sources=[UTN, CH],
           notes="High moorlands between Sirion and Narog; Amon Rûdh on their eastern edge."),
     peak("amon-rudh", -650, 141, 640, 3, name="Amon Rûdh", sources=[CH, UTN],
@@ -354,6 +359,28 @@ ARD_GALEN = poly([(-700, 400), (-712, 440), (-730, 482), (-680, 505), (-620, 515
                   (-440, 470), (-450, 402), (-520, 400), (-600, 398), (-640, 392)])
 
 cover_f = [
+    # Open country. The climate model makes every wet western land broadleaf forest; Beleriand's texts name its
+    # forests (Doriath, Brethil, Núath, Nan Elmoth, Taur-im-Duinath, Dorthonion's pines...) and between them lie
+    # plains, moors and grassland. These large polygons are painted first, so the named woods win over them.
+    cover("west-beleriand-open", poly([(-935, 212), (-845, 212), (-800, 214), (-765, 220), (-738, 236), (-716, 256),
+                                       (-700, 282), (-672, 302), (-654, 302), (-648, 240), (-638, 200), (-628, 150),
+                                       (-614, 100), (-606, 40), (-600, -45), (-760, -45), (-935, 60)]),
+          "grassland", None, [S14, CH, UTT],
+          notes="West Beleriand between Ered Wethrin, Sirion and the sea: Talath Dirnen, the Guarded Plain (S14, CH); "
+          "the wide lands of the Falas; the moors of the Nibin-noeg. Its woods are polygons of their own."),
+    cover("east-beleriand-open", poly([(-646, 236), (-600, 242), (-586, 292), (-462, 294), (-452, 330), (-440, 345),
+                                       (-238, 345), (-232, 282), (-338, 268), (-342, 168), (-346, 88), (-400, 64),
+                                       (-450, 68), (-500, 73), (-560, 79), (-607, 82), (-628, 150), (-640, 200)]),
+          "grassland", None, [S14, S17],
+          notes="East Beleriand north of the Andram, and Dimbar: the cold plain of Himlad, Maglor's Gap, Estolad where "
+          "Men camped (S17), the empty lands of Dimbar and Nan Dungortheb. Doriath's forests and Nan Elmoth win over it."),
+    cover("nevrast-open", poly([(-918, 215), (-852, 225), (-852, 330), (-858, 392), (-918, 388)]), "grassland", None,
+          [S14, UTT], notes="Nevrast, a milder land by the sea, with reed marshes about Linaewen (S14)."),
+    cover("dorthonion-moors", poly(DORTHONION), "heath", None, [S14, S19], V(None, "FA 454"),
+          notes="Heather hills, tarns and bare tors in the south and east of the highland (S14, S19); the pines "
+          "(cover/dorthonion-pines) win over it in the north and west."),
+    cover("nibin-noeg", blob(-668, 146, 20, 12, seed=13), "heath", "Nibin-noeg", [UTN, CH],
+          notes="High, empty moorlands between Sirion and Narog (CH ch. 7)."),
     cover("dor-daedeloth", blob(-560, 548, 42, 22, seed=51), "blasted", "Dor Daedeloth", [S13, S3],
           notes="Morgoth's land about Angband and Thangorodrim, whose towers are slag and rubble (S13): bare, "
           "reeking ground."),
@@ -400,11 +427,12 @@ cover_f = [
           notes="The birch woods of Arvernien, west of the Mouths of Sirion."),
     cover("woods-of-nuath", blob(-762, 202, 30, 12, seed=39), "broadleaf-forest", "Woods of Núath", [UTT],
           notes="West of the upper Narog, south of Ered Wethrin."),
-    cover("taur-en-faroth-woods", blob(-712, 112, 19, 32, seed=9, rot=-8), "broadleaf-forest", None, [S13, S14],
+    cover("taur-en-faroth-woods", blob(-704, 112, 16, 32, seed=9, rot=-8), "broadleaf-forest", None, [S13, S14],
           notes="Taur-en-Faroth is wooded (Silm Index)."),
     cover("ossiriand", poly([(-342, 168), (-226, 186), (-219, 100), (-216, 20), (-236, -60), (-246, -82), (-362, -70),
-                             (-354, 0), (-348, 88)]), "broadleaf-forest", "Ossiriand", [S14, "TT III-4"],
-          notes="The land of seven rivers between Gelion, Ascar, Ered Luin and Adurant; elm woods (TT III-4)."),
+                             (-354, 0), (-348, 88)]), "woodland", "Ossiriand", [S14, "TT III-4"],
+          notes="The land of seven rivers between Gelion, Ascar, Ered Luin and Adurant; elm woods (TT III-4) and green "
+          "lands where the Green-elves walked unseen: open woodland, not a closed forest."),
     cover("thargelion", poly([(-340, 175), (-338, 272), (-300, 288), (-262, 280), (-228, 250), (-222, 190)]),
           "woodland", "Thargelion", [S14], notes="A flat wooded land between Gelion and Ered Luin north of the Ascar."),
     cover("fens-of-sirion", blob(-602, 97, 12, 7, seed=41), "wetland", "Aelin-uial", [S14],
@@ -456,8 +484,9 @@ places = [
                                                  {"name": "Tol-in-Gaurhoth", "valid": V("FA 457", None)}],
           "Tol Sirion", [S14, S15, S18], V("FA 52", "FA 590"), culture="elf", notes="Finrod's tower on the isle of Tol Sirion in the Pass of Sirion; "
           "taken by Sauron in FA 457 and called Tol-in-Gaurhoth."),
-    place("vinyamar", -908, 214, "city", "Vinyamar", "Vinyamar", [UTT, S15], V("FA 52", "FA 116"), culture="elf",
-          notes="Turgon's house on the terraces of Mount Taras, above the sea."),
+    place("vinyamar", -908, 214, "city", "Vinyamar", "Vinyamar", [UTT, S15], V("FA 52", "FA 590"), culture="elf",
+          notes="Turgon's house on the terraces of Mount Taras, above the sea. Deserted when Turgon went to Gondolin "
+          "(FA 116), its halls stood empty and whole until Tuor came there (UTT)."),
     place("barad-eithel", -674, 401, "fortress", "Barad Eithel", "Barad Eithel", [S13, S20], V("FA 60", "FA 472"),
           culture="elf", notes="Fingolfin's fortress at Eithel Sirion, on the eastern side of Ered Wethrin."),
     place("sarn-athrad", -345, 172, "crossing", "Sarn Athrad", "Sarn Athrad", [S17, S22],
@@ -484,6 +513,39 @@ places = [
     place("mount-rerir", -228, 307, "peak", "Mount Rerir", "Mount Rerir", [S14]),
     place("mount-dolmed", -206, 197, "peak", "Mount Dolmed", "Mount Dolmed", [GA]),
     place("amon-ereb", -393, 58, "peak", "Amon Ereb", "Amon Ereb", [S14]),
+    # The houses of Men (S17): the Edain came over Ered Luin in FA 310 and were given lands by the Noldor.
+    place("ladros", -478, 378, "village", "Ladros", "Ladros", [S17, S19], V("FA 410", "FA 455"), culture="edain",
+          notes="The lands in the north-east of Dorthonion given to the house of Bëor (S17); Tarn Aeluin lies south-west "
+          "of them (S19)."),
+    place("house-of-hador", -798, 302, "village", "House of Hador", "House of Hador", [S17, UTN], V("FA 416", "FA 473"),
+          culture="edain", notes="Fingolfin gave Hador the lordship of Dor-lómin (S17); the house of Húrin stood in "
+          "Dor-lómin by the Nen Lalaith, under Amon Darthir in Ered Wethrin (UTN)."),
+    place("haladin", -650, 188, "village", "Haladin", "Haladin", [S17, S21], V("FA 422", "FA 501"), culture="edain",
+          notes="The people of Haleth dwelt in the Forest of Brethil, between Teiglin and Sirion (S17)."),
+    place("haudh-en-arwen", -668, 204, "landmark", "Haudh-en-Arwen", "Haudh-en-Arwen", [S17], V("FA 422", "FA 590"),
+          notes="The Ladybarrow, the green mound of Haleth in the heights of the forest of Brethil (S17)."),
+    # Dwarves, elves and the land's own marks
+    place("bar-en-danwedh", -650, 141.5, "delving", "Bar-en-Danwedh", "Bar-en-Danwedh", [CH, UTN], V("YT", "FA 489"),
+          culture="dwarf", notes="The halls of Mîm the Petty-dwarf, delved under the crown of Amon Rûdh long before Men "
+          "came (CH ch. 7)."),
+    place("hirilorn", -556, 228, "landmark", "Hírilorn", "Hírilorn", [S19], V("YT", "FA 509"), culture="elf",
+          notes="The greatest of the beeches of Neldoreth, three-trunked, with a house of wood high in its boughs where "
+          "Thingol shut Lúthien (S19)."),
+    place("iant-iaur", -505, 262, "crossing", "Iant Iaur", "Iant Iaur", [GA, WH],
+          notes="The Old Bridge over the Esgalduin at the northern edge of Doriath."),
+    place("crissaegrim", -612, 247, "peak", "Crissaegrim", "Crissaegrim", [S14, S19],
+          notes="The southern peaks of the Echoriath, where Thorondor and his eagles had their eyries (S14)."),
+    place("pass-of-anach", -592, 299, "pass", "Pass of Anach", "Anach", [S14, CH],
+          notes="The pass at the western end of Ered Gorgoroth, between them and the Echoriath (CH ch. 9)."),
+    place("ered-gorgoroth", -520, 296, "range", "Ered Gorgoroth", "Ered Gorgoroth", [S14],
+          notes="The Mountains of Terror, Dorthonion's southern precipices above Nan Dungortheb."),
+    place("amon-obel", -660, 197, "peak", "Amon Obel", "Amon Obel", [CH, UTN]),
+    place("losgar", -904, 395, "landmark", "Losgar", "Losgar", [S9, S13],
+          notes="Where Fëanor burned the ships of the Teleri, at the mouth of the Firth of Drengist (S9)."),
+    place("gates-of-sirion", -605, 77, "landmark", "Gates of Sirion", "Gates of Sirion", [S14],
+          notes="Where Sirion came up again out of the earth, three leagues south of the Falls (S14)."),
+    place("ramdal", -414, 64, "landmark", "Ramdal", "Ramdal", [S14],
+          notes="Wall's End, the eastern end of the Andram, some miles west of Amon Ereb (S14)."),
     # Lands, written across the map under the names the stories use
     place("nevrast", -888, 330, "realm", "Nevrast", "Nevrast", [S14, UTT]),
     place("dor-lomin", -812, 340, "realm", "Dor-lómin", "Dor-lómin", [S14, S17]),
