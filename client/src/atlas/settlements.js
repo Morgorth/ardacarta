@@ -269,7 +269,7 @@ export async function buildSettlements(atlas, catalog) {
     const R0 = Math.max(...(e.size_m || [400, 400])) / 2 * (over ? over[0] : hero ? heroScale(list[0].id) : SCALE);
     const own = list.map((pl) => {
       const pc = { id: pl.id, x: pl.x, z: pl.z, R0: Math.max(R0, 0.1), hero, pri: placePriority(pl) - (hero ? 0.5 : 0), f: 1,
-        land: LANDFORM.has(pl.id) || !!over, noClash: !!over };
+        land: LANDFORM.has(pl.id) || !!over, noClash: !!over, type: pl.type, culture: pl.culture };
       pieces.push(pc);                                 // (Mount Doom grows a little from afar, as a land piece)
       return pc;
     });
@@ -303,7 +303,7 @@ export async function buildSettlements(atlas, catalog) {
   const order = [...pieces].sort((a, b) => a.pri - b.pri);
   // Sizes ease towards their targets over a few frames (and a piece stepping aside shrinks away
   // instead of vanishing), so nothing pops as the view zooms.
-  let lastKey = "", tall = 1;
+  let lastKey = "", tall = 1, version = 0;
   for (const pc of pieces) pc.fT = pc.f;
   function update(dist, kmPerPx = dist * 0.0011) {
     const t = THREE.MathUtils.smoothstep(dist, 150, 700);
@@ -334,6 +334,7 @@ export async function buildSettlements(atlas, catalog) {
       moved = true;
     }
     if (!moved) return;
+    version++;
     const sc = new THREE.Vector3(), sc2 = new THREE.Vector3();
     for (const { im, items } of scalable) {
       items.forEach(({ p: pp, q: qq, s: ss, piece }, k) => {
@@ -355,5 +356,7 @@ export async function buildSettlements(atlas, catalog) {
     }
     return null;
   }
-  return { group, count: placed, update, pieceFor: (id) => byPlace[id], pickAt };
+  return { group, count: placed, update, pieceFor: (id) => byPlace[id], pickAt,
+    // (for the lights in the windows by night: each model's meshes and where its pieces stand; `version` changes as they grow)
+    instances: scalable, get version() { return version; }, get tall() { return tall; } };
 }

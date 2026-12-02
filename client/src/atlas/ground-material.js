@@ -20,6 +20,8 @@ const FALLBACK = {
 export const groundUniforms = {
   far: uniform(0),          // 0 = full 3D, 1 = parchment map
   cloudShadow: uniform(0.4),
+  wet: uniform(0),          // the land's wetness after rain (weather.js)
+  snowy: uniform(0),        // snow lying on the land (weather.js)
   lorien: uniform(new THREE.Vector2(1e6, 1e6)),   // set from the place data (km)
   redhorn: uniform(new THREE.Vector3(1e6, 1e6, 1)),   // Caradhras: x, z, radius (km)
 };
@@ -461,6 +463,13 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
 
   // ---- the parchment map takes over when zoomed far out (and past the map's edges)
   const far = max(groundUniforms.far, mapEdge(atlas, p));
+  // After rain the land is darker and has a sheen (not the snow and ice, nor the water).
+  const wetG = groundUniforms.wet.mul(float(1).sub(far));
+  albedo = albedo.mul(float(1).sub(wetG.mul(0.3)));
+  // Fresh snow lies over the land, patchy where it is thin (not on water)
+  const snowG = groundUniforms.snowy.mul(float(1).sub(far)).mul(float(1).sub(clamp(tarnW.add(wetSand), 0, 1)));
+  const snowPatch = smoothstep(0.42, 0.58, snowG.mul(1.25).add(mx_fractal_noise_float(p.mul(7.0), 3, 2, 0.5).mul(0.3)).add(mx_noise_float(p.mul(0.7)).mul(0.12)).sub(0.12));
+  albedo = mix(albedo, vec3(0.86, 0.89, 0.94), snowPatch.mul(0.85));
   m.colorNode = albedo.mul(float(1).sub(far));
   const paper = Fn(() => {
     const v = vec3(0).toVar();
@@ -477,7 +486,8 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // washed the far land out like haze in every low view looking sunward. Capped (it also caps the grazing
   // reflectance); water, wet sand and ice keep their full sheen.
   const wet = clamp(tarnW.add(wetSand.mul(0.8)).add(tongueW.mul(0.5)), 0, 1);
-  m.specularIntensityNode = mix(float(0.18), float(1), wet);
+  m.specularIntensityNode = mix(float(0.18), float(1), wet).add(wetG.mul(0.35)).min(1);
+  m.roughnessNode = m.roughnessNode.mul(float(1).sub(wetG.mul(0.35)));
   m.normalNode = transformNormalToView(nWater);
   return m;
 }

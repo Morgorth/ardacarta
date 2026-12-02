@@ -120,7 +120,7 @@ function fleet(f, centre, waterY) {
 }
 
 /** Zoomed out, plumes and flyers grow with the models (1 close in .. ~2.4 far out). */
-export const effectUniforms = { landmark: uniform(1) };
+export const effectUniforms = { landmark: uniform(1), light: uniform(new THREE.Color(1, 1, 1)) };   // (light: the day's, on smoke and spray)
 
 /** One rising, drifting, fading plume of soft sprites. */
 function plume(p, base) {
@@ -137,7 +137,7 @@ function plume(p, base) {
   const d = length(uv().sub(0.5)).mul(2);
   const puff = float(1).sub(smoothstep(0.35, 1.0, d)).mul(mx_noise_float(uv().mul(3).add(r1.mul(9))).mul(0.35).add(0.75));
   const fade = smoothstep(0.0, 0.08, age).mul(float(1).sub(smoothstep(0.55, 1.0, age)));
-  let c = color(p.col);
+  let c = color(p.col).mul(effectUniforms.light);
   if (p.glow) c = mix(color(p.glow).mul(2.2), c, smoothstep(0.0, 0.18, age));    // lit from below by fire
   m.colorNode = c;
   m.opacityNode = puff.mul(fade).mul(p.mist ? 0.38 : p.spread ? 0.55 : 0.8);

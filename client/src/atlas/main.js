@@ -34,6 +34,10 @@ import { buildSeaRocks } from "./searocks.js";
 import { buildPost, postUniforms } from "./post.js";
 import { mapUniforms } from "./map-material.js";
 import { showPlace } from "../labels.js";
+import { buildSkyCycle, hourName } from "./sky-cycle.js";
+import { buildWeather, weatherName, weatherUniforms } from "./weather.js";
+import { buildNightLights } from "./night-lights.js";
+import { effectUniforms } from "./effects.js";
 
 const params = new URLSearchParams(location.search);
 const ATLAS = params.get("atlas") || "third-age";
@@ -127,10 +131,14 @@ const csm = new CSMShadowNode(sun, { cascades: 3, maxFar: 1600, mode: "practical
 csm.fade = true;
 sun.shadow.shadowNode = csm;
 scene.add(sun, sun.target);
-scene.add(new THREE.HemisphereLight(0xc8daf0, 0x6b5e45, 0.35));
+const hemi = new THREE.HemisphereLight(0xc8daf0, 0x6b5e45, 0.35);
+scene.add(hemi);
 mapUniforms.sun.value.set(-0.55, 0.62, -0.55).normalize();
 cloudUniforms.sun.value.copy(SUN);
 scene.fog = new THREE.FogExp2(0xbfcbd6, 0.00016);
+// The hours of the day and the weather (sky-cycle.js, weather.js): ?hour=21.5 starts at that hour, ?pause holds it,
+// ?weather=rain|storm|snow|mist|clear sets the weather.
+const cycle = buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, sun, hemi, params });
 
 // ---------------------------------------------------------------- world
 const sets = await loadTextureSets();
@@ -169,6 +177,10 @@ const [forest, settlements] = await Promise.all([buildForest(atlas, [...clearing
 scene.add(forest.group, settlements.group);
 const hills = buildHills(atlas);
 scene.add(hills.group);
+const nightLights = buildNightLights(settlements);
+scene.add(nightLights.sprite);
+const weather = buildWeather(atlas, params);
+scene.add(weather.group);
 
 // Portals to detailed 3D regions: a golden frame on the map. Not drawn: even close in it read as a stray line across
 // the land; the region stays reachable from the place's card ("Explore in 3D"). ?frames shows them (dev).
@@ -355,7 +367,7 @@ for (const L of labels) { L.shown = false; L.fs = 0; L.w = 0; L.h = 0; L.tf = ""
 const RANK_ORDER = [0, 2, 1, 3, 4];
 // Screen boxes of the map's furniture, as [cx, cy, halfW, halfH, rank]; measured again only when the page's layout
 // may have changed (a resize, the panel or a journey bar opening), never mid-frame otherwise.
-const HUD_SEL = [".cartouche-inner", "#compass", ".scale", "#panel:not([hidden])", ".journey-bar:not([hidden])"];
+const HUD_SEL = [".cartouche-inner", "#compass", ".scale", ".skyclock", "#panel:not([hidden])", ".journey-bar:not([hidden])"];
 let hudCache = null, hudKey = "";
 function hudBoxes() {
   const key = `${innerWidth}x${innerHeight}|${document.getElementById("panel").hidden}|${!!document.querySelector(".journey-bar:not([hidden])")}`;
@@ -634,6 +646,49 @@ function updateHud(dist) {
   if (barLabel.textContent !== label) barLabel.textContent = label;
 }
 
+// --------------------------------------------------------------- sky clock
+// The hour and the weather where you are looking, in the corner: drag the dial's slider to change the hour, the
+// button stops or starts the day, and a click on the weather picks one (or lets the land decide).
+const skyEl = document.createElement("div");
+skyEl.className = "skyclock";
+skyEl.innerHTML = `<svg class="sc-dial" viewBox="-30 -18 60 22" aria-hidden="true"><path d="M-26 0 A26 15 0 0 1 26 0" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>
+  <line x1="-29" y1="0.5" x2="29" y2="0.5" stroke="currentColor" stroke-width="1"/><circle class="sc-body" r="4"/></svg>
+  <div class="sc-text"><b class="sc-hour">Afternoon</b><button class="sc-weather" title="Change the weather">Clear</button></div>
+  <button class="sc-play" title="Stop or start the day" aria-label="Stop or start the day">❚❚</button>
+  <input class="sc-slider" type="range" min="0" max="24" step="0.05" aria-label="Hour of the day">`;
+document.body.append(skyEl);
+const scHour = skyEl.querySelector(".sc-hour"), scWeather = skyEl.querySelector(".sc-weather"), scPlay = skyEl.querySelector(".sc-play");
+const scSlider = skyEl.querySelector(".sc-slider"), scBody = skyEl.querySelector(".sc-body");
+let scDrag = false;
+scSlider.addEventListener("input", () => { cycle.clock.hour = Number(scSlider.value); scDrag = true; });
+scSlider.addEventListener("change", () => { scDrag = false; });
+scPlay.onclick = () => { cycle.clock.playing = !cycle.clock.playing; };
+const MODE_WORD = { auto: "", clear: "Clear (fixed)", rain: "Rain (fixed)", storm: "Storm (fixed)", snow: "Snow (fixed)", mist: "Mist (fixed)" };
+scWeather.onclick = () => { weather.nextMode(); };
+let scLast = "";
+function updateSkyClock(S) {
+  const h = cycle.clock.hour;
+  const near = camera.position.distanceTo(controls.target) < 480;
+  const wName = weather.mode === "auto" ? weatherName(weather.W) : MODE_WORD[weather.mode];
+  const key = `${hourName(h, S.rawSunY)}|${wName}|${near}|${cycle.clock.playing}|${Math.round(h * 20)}`;
+  if (key === scLast) return;
+  scLast = key;
+  scHour.textContent = hourName(h, S.rawSunY);
+  scWeather.textContent = wName;
+  scWeather.classList.toggle("far", !near);
+  scWeather.title = near ? "Change the weather" : "Come closer to feel the weather";
+  scPlay.textContent = cycle.clock.playing ? "❚❚" : "▶";
+  if (!scDrag) scSlider.value = h.toFixed(2);
+  // the sun (or the moon) on its arc: rises at the left, sets at the right
+  const day = S.rawSunY > -0.03;
+  const a = ((day ? h - 6 : h - 18 + 24) % 24) / 12;       // 0 at rising .. 1 at setting (roughly)
+  const t = Math.min(Math.max(a, 0), 1) * Math.PI;
+  scBody.setAttribute("cx", (-26 * Math.cos(t)).toFixed(1));
+  scBody.setAttribute("cy", (-15 * Math.sin(t)).toFixed(1));
+  scBody.setAttribute("class", `sc-body ${day ? "sun" : "moon"}`);
+  document.body.classList.toggle("night", S.night * S.live > 0.5);
+}
+
 // ------------------------------------------------------------------- loop
 const pipeline = buildPost(renderer, scene, camera);
 addEventListener("resize", () => {
@@ -719,9 +774,28 @@ renderer.setAnimationLoop(() => {
   postUniforms.glow.value = THREE.MathUtils.lerp(0.12, 0.22, THREE.MathUtils.smoothstep(elev, 0.2, 0.6));   // (less sky glow low down)
   sky.visible = far < 0.95;
   scene.background = far > 0.5 ? PAPER : null;
+  // The hour and the weather: lived close in; far out the map keeps its own steady light, and the weather is
+  // felt only below ~450 km (from higher up the land is a map, not a place to stand in).
+  const L = cycle.update(dt, controls.target, 1 - THREE.MathUtils.smoothstep(dist, 1400, 2700));
+  const wx = weather.update(dt, { focus: controls.target, near: 1 - THREE.MathUtils.smoothstep(dist, 160, 480), dist, camera, clock: cycle.clock, state: L });
+  cycle.apply(camera);
+  cycle.veil(wx.cloudCover, wx.flash);
+  sky.cloudCoverage.value = 0.25 + 0.6 * wx.cloudCover;
+  groundUniforms.wet.value = weatherUniforms.wet.value;
+  groundUniforms.snowy.value = weatherUniforms.snowy.value;
+  // (unlit smoke and cloud stood out pale against the moonlit land: dimmer by night)
+  cloudUniforms.light.value.copy(weatherUniforms.light.value).multiplyScalar(1 - 0.55 * L.night);
+  effectUniforms.light.value.copy(cloudUniforms.light.value);
+  const lamps = Math.max(1 - THREE.MathUtils.smoothstep(L.rawSunY, -0.06, 0.08), wx.cloudCover * 0.35 * (1 - THREE.MathUtils.smoothstep(L.rawSunY, 0.1, 0.3))) * L.live;
+  const h = cycle.clock.hour, late = h >= 22 || h < 5 ? THREE.MathUtils.smoothstep(h < 12 ? h + 24 : h, 22, 26.5) * (1 - THREE.MathUtils.smoothstep(h < 12 ? h : -1, 3.5, 5)) : 0;
+  nightLights.update(lamps, late, camera, settlements.group.visible);
+  postUniforms.night.value = L.night * L.live;
+  postUniforms.gloom.value = wx.gloom;
+  skyCol.copy(L.fog);
   scene.fog.color.copy(skyCol).lerp(PAPER, far);
   // Haze is for looking across the land; looking down from high up the air is clear.
-  scene.fog.density = 0.00016 * (1 - far) * THREE.MathUtils.lerp(1, 0.12, THREE.MathUtils.smoothstep(dist, 500, 2400));
+  scene.fog.density = (0.00016 * THREE.MathUtils.lerp(1, 0.12, THREE.MathUtils.smoothstep(dist, 500, 2400)) + wx.fogK / Math.max(dist, 5)) * (1 - far);
+  updateSkyClock(L);
   prof("terrain", () => terrain.update(camera));
   prof("forest", () => forest.update(camera, far < 0.5, dist));
   prof("hills", () => hills.update(dist));
@@ -761,5 +835,5 @@ renderer.setAnimationLoop(() => {
   for (const [o, k, v] of undo.reverse()) o[k] = v;
 }
 loadingEl.classList.add("done");
-window.atlas = { scene, camera, controls, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks, journeys };
+window.atlas = { scene, camera, controls, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks, journeys, cycle, weather };
 if (params.has("dev")) import("./devsheet.js").then((m) => m.installDevSheet(window.atlas));
