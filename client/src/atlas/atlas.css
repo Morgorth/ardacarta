@@ -131,3 +131,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
 .journey-bar .modes button:first-child { border-radius: 999px 0 0 999px; margin-left: 0; }
 .journey-bar .modes button:last-child { border-radius: 0 999px 999px 0; }
 .journey-bar .modes button[aria-pressed="true"] { background: var(--red); color: #fbeedd; border-color: var(--red); }
+/* Along the way: the caption folds away while going on; a little map of the journey in the top right corner */
+.journey-bar.folded p, .journey-bar.folded .jsrc { display: none; }
+.journey-bar.folded .jbtn { margin-top: 6px; }
+.waymap { position: fixed; top: 30px; right: 32px; padding: 5px; line-height: 0;
+  background: linear-gradient(var(--paper), var(--paper-2)); border: 2px solid var(--ink-soft); outline: 1px solid var(--ink-soft);
+  outline-offset: 3px; border-radius: 4px; box-shadow: 0 8px 26px rgba(60, 40, 15, .35); }
+.waymap canvas { cursor: pointer; border-radius: 2px; }

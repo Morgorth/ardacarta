@@ -6,7 +6,8 @@ import { roadUniforms } from "./roads.js";
 import { meshHeight } from "./rivers.js";
 
 // ------------------------------------------------------------------ how each leg is travelled, and by whom
-// Keyed by journey, then by the stop a leg arrives at. `by`: walk (default), ride, boat, barrels, eagles.
+// Keyed by journey, then by the stop a leg arrives at. `by`: walk (default), ride, boat, barrels, eagles. `via`: places
+// the leg passes through on the way, where the text names them.
 // `who`: the company for that leg and those after it (until another `who`). Each from the text cited.
 const LEGS = {
   "journey/there-and-back-again": { who: "thorin", legs: {
@@ -17,7 +18,9 @@ const LEGS = {
     "place/lake-town": { by: "barrels" },                       // ch. 9, 10: in barrels down the Forest River
     "place/back-door": { by: "boat" },                          // ch. 11: rowed up the Long Lake, then on foot to the Mountain
     "place/front-gate": { by: "walk" },
-    "place/hobbiton": { by: "ride" },                           // ch. 18, 19: riding home with Gandalf
+    // ch. 18, 19: riding home with Gandalf, by Beorn's house (where they stay till spring) and Rivendell, then the road
+    // west (not straight across Mirkwood and the mountains)
+    "place/hobbiton": { by: "ride", via: ["place/beorns-hall", "place/rivendell"] },
   } },
   "journey/the-ring-goes-south": { who: "hobbits", legs: {
     "place/rivendell": { who: "hobbits-strider" },              // FR I-10: Strider guides them from Bree
@@ -221,7 +224,7 @@ function smooth(pts, passes = 4) {
 export function makeRouter(meta) {
   const roads = graph((meta.roads || []).map((r) => r.points));
   const rivers = graph((meta.rivers || []).map((r) => r.points));
-  return (A, B, by) => {
+  const leg = (A, B, by) => {
     const straight = Math.hypot(B[0] - A[0], B[1] - A[1]);
     let pts = null;
     if (by === "eagles") pts = [A, B];
@@ -232,7 +235,13 @@ export function makeRouter(meta) {
       const r = viaGraph(roads, A, B, 45, 1.7);
       pts = r && r.cost < straight * 1.7 + 25 ? r.pts : null;
     }
-    return smooth(densify(pts || [A, B]));
+    return pts || [A, B];
+  };
+  // (through the places named on the way, if any: each stretch routed on its own)
+  return (A, B, by, via = []) => {
+    const stops = [A, ...via, B], pts = [];
+    for (let k = 1; k < stops.length; k++) pts.push(...leg(stops[k - 1], stops[k], by).slice(k > 1 ? 1 : 0));
+    return smooth(densify(pts));
   };
 }
 
@@ -378,6 +387,6 @@ export function legPlan(journey) {
     if (i === 0) return { by: "walk", who };
     const l = J.legs[s.place] || {};
     if (l.who) who = l.who;
-    return { by: l.by || "walk", who };
+    return { by: l.by || "walk", who, via: l.via || [] };
   });
 }

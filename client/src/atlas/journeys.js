@@ -6,6 +6,8 @@ import { canSpeak, speak, stopSpeaking, isSpeaking } from "../speech.js";
 import * as THREE from "three/webgpu";
 import { color, float, attribute, uniform, smoothstep, abs, fract, mix, time, positionGeometry, vec3, max } from "three/tsl";
 import { makeRouter, buildCompany, legPlan, wayHeight } from "./travel.js";
+import { buildWayMap } from "./waymap.js";
+import { canopyAt } from "./forest.js";
 
 const DWELL = 9000;          // ms at each stop after arriving (auto-play)
 const SPEEDS = [1, 2, 4];    // travel speed steps
@@ -131,6 +133,30 @@ export function buildJourneys(atlas, { goTo, rig }) {
   seal.children.forEach((m) => { m.renderOrder = 6; m.frustumCulled = false; });
   seal.visible = false;
   group.add(seal);
+  // ...a small map of the journey in the corner (a click on its way goes there)...
+  const wayMap = buildWayMap(atlas, (k, c) => pick(k, c));
+  // ...and what you are passing: a named place close by, or a stretch of country you are in.
+  const NEAR_TYPES = new Set(["village", "landmark", "fortress", "crossing", "city", "dwelling", "haven", "pass", "town", "delving", "peak", "ruin", "battlefield"]);
+  const nearPlaces = atlas.meta.places.filter((p) => NEAR_TYPES.has(p.type));
+  const areas = (atlas.meta.areas || []).filter((a) => Array.isArray(a.ring) && a.ring.length > 2).map((a) => {
+    const xs = a.ring.map((p) => p[0]), zs = a.ring.map((p) => p[1]);
+    return { label: a.label, ring: a.ring, box: [Math.min(...xs) - 4, Math.max(...xs) + 4, Math.min(...zs) - 4, Math.max(...zs) + 4] };
+  });
+  const inRing = (ring, x, z) => {
+    let inside = false;
+    for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) {
+      const [xa, za] = ring[a], [xb, zb] = ring[b];
+      if ((za > z) !== (zb > z) && x < (xb - xa) * (z - za) / (zb - za) + xa) inside = !inside;
+    }
+    return inside;
+  };
+  function passing(x, z) {
+    let best = null, bd = 9;                                // km: a place this near is passed
+    for (const p of nearPlaces) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = p.label; } }
+    if (best) return best;
+    for (const a of areas) if (x > a.box[0] && x < a.box[1] && z > a.box[2] && z < a.box[3] && inRing(a.ring, x, z)) return a.label;
+    return null;
+  }
 
   let active = null;          // { j, ribbon, i, arrivedAt, playing, plan, legs, legStart, s, following }
   // Read aloud: each stop's place and caption spoken (for children not yet reading), the choice remembered.
@@ -143,6 +169,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
     active = null;
     company.clear();
     seal.visible = false;
+    wayMap.show(false);
     bar.hidden = true;
     menu.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
   }
@@ -155,8 +182,10 @@ export function buildJourneys(atlas, { goTo, rig }) {
     const next = onWay ? byId[j.stops[i + 1].place] : null;
     const where = onWay ? `on the way to ${next ? next.label : "the next stop"}, ${BY_WORD[active.plan[i + 1].by] || ""}`
       : `${pl ? pl.label : ""}${s.date ? " · " + s.date : ""}`;
+    // (along the way, the caption folds away while going on, so more of the land shows; it opens at each stop)
+    bar.classList.toggle("folded", mode === "follow" && onWay);
     bar.innerHTML = `
-      <div class="jt"><b>${j.title}</b><span>${i + 1} / ${j.stops.length} · ${where}</span></div>
+      <div class="jt"><b>${j.title}</b><span>${i + 1} / ${j.stops.length} · <span class="jwhere">${where}</span></span></div>
       <p>${s.caption}</p>
       <div class="jsrc">${(s.sources || []).join(" · ")}</div>
       <div class="jbtn">
@@ -181,7 +210,8 @@ export function buildJourneys(atlas, { goTo, rig }) {
     active.plan = legPlan(j);
     active.legs = j.stops.map((s, i) => {
       if (i === 0 || !P[i] || !P[i - 1]) return null;
-      const pts = route(P[i - 1], P[i], active.plan[i].by);
+      const via = active.plan[i].via.map((id) => byId[id]).filter(Boolean).map((p) => [p.x, p.z]);
+      const pts = route(P[i - 1], P[i], active.plan[i].by, via);
       const cum = [0];
       for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
       const full = cum[cum.length - 1];
@@ -223,6 +253,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
     const settle = () => { if (active) { active.following = true; active.arrivedAt = performance.now(); } };
     if (fly && pl && rig) {
       active.following = false;
+      active.prevPt = null;                                 // (no glide from where the flight began)
       rig.controls.minDistance = 0.8;                       // (or the flight in would stop 7 km off)
       const [x0, z0] = here(0), [x1, z1] = leg ? here(Math.min(3, leg.L)) : [x0, z0 - 1];
       // from ahead of them, looking back at the company with the place behind it (once they set out, the camera
@@ -238,6 +269,26 @@ export function buildJourneys(atlas, { goTo, rig }) {
     } else settle();
     show();
     say(`${pl ? pl.label + ". " : ""}${j.stops[i].caption}`);
+  }
+  /** Along the way, from the little map: go on from `c` km into leg `active.mapLegs[k]` (the view flies there). */
+  function pick(k, c) {
+    if (!active || mode !== "follow" || !rig) return;
+    const n = active.mapLegs[k], leg = active.legs[n];
+    if (!leg) return;
+    stopSpeaking();
+    active.i = n - 1;
+    active.s = THREE.MathUtils.clamp(c - leg.s0, 0, leg.L * 0.98);
+    active.moving = true;
+    active.arrivedAt = null;
+    active.following = false;
+    active.prevPt = null;
+    const way = along(leg), [x0, z0] = way(active.s), [x1, z1] = way(Math.min(leg.L, active.s + 3));
+    active.yaw = Math.atan2(x0 - x1, z0 - z1);
+    const hop = Math.hypot(x0 - rig.controls.target.x, z0 - rig.controls.target.z);
+    rig.controls.minDistance = 0.8;
+    rig.flyTo(x0, z0, VIEW_D, THREE.MathUtils.clamp(1600 + hop * 5, 1800, 5000), () => { if (active) active.following = true; },
+      VIEW_PITCH, Math.min(700, hop * 0.45), active.yaw);
+    show();
   }
   function go(i) {
     const { j } = active;
@@ -298,6 +349,9 @@ export function buildJourneys(atlas, { goTo, rig }) {
       active.ribbon = routeRibbon(atlas, way, j.colour || "#8c2f1c");
       active.ribbon.k = active.ribbon.length / Math.max(1e-6, active.legStart[active.legStart.length - 1]);
       sealMat.color = new THREE.Color(j.colour || "#8c2f1c");
+      active.mapLegs = active.legs.map((l, n) => (l ? n : -1)).filter((n) => n > 0);
+      wayMap.setJourney(active.mapLegs.map((n) => active.legs[n].pts), j.stops.map((s) => byId[s.place]).filter(Boolean).map((p) => [p.x, p.z]),
+        j.colour || "#8c2f1c");
       group.add(active.ribbon.mesh);
       b.setAttribute("aria-pressed", "true");
       go(0);
@@ -314,11 +368,22 @@ export function buildJourneys(atlas, { goTo, rig }) {
     else if (mode === "follow" && (e.key === "-" || e.key === "_")) act("slower");
   });
 
+  /** The eye keeps over the treetops: the near wood's crowns (forest.js) under it and a crown's width about it, or
+   * 400 m over open land. (A fixed 950 m over any wood left it among the crowns of Mirkwood, which stand twice that.) */
+  function treeFloor(x, z) {
+    let top = atlas.heightAt(x, z) + 0.4;
+    for (const [ox, oz] of [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]]) {
+      const c = canopyAt(x + ox, z + oz);
+      if (c > 0) top = Math.max(top, atlas.heightAt(x + ox, z + oz) + c + 0.1);
+    }
+    return top;
+  }
   let lastT = performance.now();
   function update() {
     const now = performance.now(), dt = Math.min((now - lastT) / 1000, 0.1);
     lastT = now;
     if (!active) return;
+    wayMap.show(mode === "follow");
     const { ribbon, i, j } = active;
     // (reading aloud, the journey waits for the end of the caption before it moves on)
     const dwellDone = active.arrivedAt && now - active.arrivedAt > DWELL && !(voiceOn && isSpeaking());
@@ -369,6 +434,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
       camera.position.z = controls.target.z + Math.cos(a) * rh;
     }
     // (above the treetops: the near woods' crowns stand a quarter-mile high at the map's scale, the great forests' more)
+    // (with the company the eye stays down among the trunks with them, not up over the roof of the wood: not treeFloor)
     const wood = /forest|woodland|taiga/.test(atlas.biomeNames[atlas.biomeAt(camera.position.x, camera.position.z)] || "");
     const floor = atlas.heightAt(camera.position.x, camera.position.z) + (wood ? 0.95 : 0.4);
     if (camera.position.y < floor) camera.position.y += (floor - camera.position.y) * Math.min(1, dt * 6);
@@ -385,7 +451,10 @@ export function buildJourneys(atlas, { goTo, rig }) {
     }
     if (!leg) { seal.visible = false; if (active.following && rig) rig.controls.minDistance = 0.8; return; }
     const way = along(leg), by = active.plan[i + 1].by;
-    const v = PACES[paceK][0] * LEAGUE;
+    // (a new pace is taken up over a second or so, not at a lurch)
+    const want_v = PACES[paceK][0] * LEAGUE;
+    active.v = (active.v ?? want_v) + (want_v - (active.v ?? want_v)) * Math.min(1, dt * 1.5);
+    const v = active.v;
     if (active.playing && active.moving && active.following) {
       // (easing out of each stop and into the next over a couple of seconds' going)
       const ease = Math.min(1, 0.15 + Math.min(active.s, leg.L - active.s) / Math.max(0.6, v * 2.5));
@@ -407,37 +476,78 @@ export function buildJourneys(atlas, { goTo, rig }) {
     seal.visible = kmPerPx > 0.02;
     seal.position.set(x, y + 0.05, z);
     seal.scale.setScalar(kmPerPx * 9);
+    // (a few times a second: what you are passing and how far on the next stop is; the little map)
+    if (now - (active.hudAt || 0) > 250) {
+      active.hudAt = now;
+      const next = byId[active.j.stops[i + 1].place], left = Math.round((leg.L - active.s) / LEAGUE), by_ = passing(x, z);
+      const text = `${BY_WORD[by] || ""}, ${left < 1 ? "under a league" : `${left} league${left === 1 ? "" : "s"}`} to ${next ? next.label : "the next stop"}`
+        + (by_ && by_ !== next?.label ? ` · passing ${by_}` : "");
+      const w = bar.querySelector(".jwhere");
+      if (w && active.moving && w.textContent !== text) w.textContent = text;
+      const travelled = [];
+      for (const n of active.mapLegs) {
+        if (n <= i) travelled.push(active.legs[n].pts);
+        else if (n === i + 1) {
+          const upTo = leg.s0 + active.s, part = [];
+          for (let k = 0; k < leg.pts.length && leg.cum[k] < upTo; k++) part.push(leg.pts[k]);
+          part.push([x, z]);
+          travelled.push(part);
+        }
+      }
+      wayMap.draw(travelled, [x, z], Math.atan2(controls.target.x - camera.position.x, controls.target.z - camera.position.z));
+    }
+    // (a stop's miniature is crossed at a glide, not a jump: the next leg sets out from its far edge)
+    if (active.prevPt && active.following) {
+      const jx = x - active.prevPt[0], jy = y - active.prevPt[1], jz = z - active.prevPt[2];
+      if (Math.hypot(jx, jz) > Math.max(0.6, v * dt * 3)) {
+        const g = active.glide || [0, 0, 0];
+        active.glide = [g[0] - jx, g[1] - jy, g[2] - jz];
+      }
+    }
+    active.prevPt = [x, y, z];
+    let gx = 0, gy = 0, gz = 0;
+    if (active.glide) {
+      const f = Math.exp(-dt / 0.6);
+      active.glide = active.glide.map((q) => q * f);
+      [gx, gy, gz] = active.glide;
+      if (Math.hypot(gx, gz) < 0.01) active.glide = null;
+    }
     if (!active.following) return;
     controls.minDistance = 0.8;
     // The view goes on with the point, keeping the angle the reader turned it to...
-    const dx = x - controls.target.x, dy = y + LIFT - controls.target.y, dz = z - controls.target.z;
+    // (in a wood the point looked at rises to the treetops, so the view goes over the forest roof with the horizon
+    // ahead, not down into the crowns; it comes down again where a road or river runs between the trees)
+    const lift = Math.max(LIFT, treeFloor(x, z) - y - 0.1);
+    active.lift = (active.lift ?? lift) + (lift - (active.lift ?? lift)) * Math.min(1, dt * 1.2);
+    const dx = x + gx - controls.target.x, dy = y + gy + active.lift - controls.target.y, dz = z + gz - controls.target.z;
     controls.target.x += dx; controls.target.y += dy; controls.target.z += dz;
     camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;
     // ...turning with the way's bends (not when looking down on the map from far out)...
-    const want = Math.atan2(-(bx - ax), -(bz - az));        // (the side the view is from: behind)
+    // (the side the view is from: behind, over the way itself a view's length back, so on a winding road or river the
+    // eye stays down in its lane between the trees rather than over the wood beside it; at a leg's start, the heading)
+    const [qx, qz] = way(Math.max(0, active.s - VIEW_D));
+    const want = Math.hypot(qx - x, qz - z) > 1 ? Math.atan2(qx - x, qz - z) : Math.atan2(-(bx - ax), -(bz - az));
     active.yaw ??= want;
     let turn = Math.atan2(Math.sin(want - active.yaw), Math.cos(want - active.yaw)) * Math.min(1, dt * 1.2);
     active.yaw += turn;
     turn *= 1 - THREE.MathUtils.smoothstep(camD, 30, 150);
     const rh = Math.hypot(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
     let az0 = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z) + turn;
-    // ...and coming back round to look along the way a moment after the reader lets it be
-    if ((active.moving && now - lastUser > IDLE && camD < 60) || active.reset) {
-      az0 += Math.atan2(Math.sin(active.yaw - az0), Math.cos(active.yaw - az0)) * Math.min(1, dt * (active.reset ? 2.5 : 0.6));
-    }
+    // ...and coming back round and down to look along the way a moment after the reader lets it be (the treetops may
+    // have lifted it), or at once with the button, which also brings it back to its distance
+    const back = active.reset ? 2.5 : active.moving && now - lastUser > IDLE && camD < 60 ? 0.6 : 0;
+    if (back) az0 += Math.atan2(Math.sin(active.yaw - az0), Math.cos(active.yaw - az0)) * Math.min(1, dt * back);
     camera.position.x = controls.target.x + Math.sin(az0) * rh;
     camera.position.z = controls.target.z + Math.cos(az0) * rh;
-    if (active.reset) {                                     // ("◎": back down to the view along the way)
-      const off = camera.position.clone().sub(controls.target), r = off.length(), k = Math.min(1, dt * 2.5);
+    if (back) {
+      const off = camera.position.clone().sub(controls.target), r = off.length(), k = Math.min(1, dt * back);
       const el = Math.asin(THREE.MathUtils.clamp(off.y / r, -1, 1));
-      const r1 = r * Math.pow(VIEW_D / r, k), el1 = el + (THREE.MathUtils.degToRad(VIEW_PITCH) - el) * k;
+      const r1 = active.reset ? r * Math.pow(VIEW_D / r, k) : r, el1 = el + (THREE.MathUtils.degToRad(VIEW_PITCH) - el) * k;
       camera.position.set(controls.target.x + Math.sin(az0) * Math.cos(el1) * r1, controls.target.y + Math.sin(el1) * r1,
         controls.target.z + Math.cos(az0) * Math.cos(el1) * r1);
-      if (Math.abs(r1 - VIEW_D) < 0.02 && Math.abs(Math.atan2(Math.sin(active.yaw - az0), Math.cos(active.yaw - az0))) < 0.02) active.reset = false;
+      if (active.reset && Math.abs(r1 - VIEW_D) < 0.02 && Math.abs(Math.atan2(Math.sin(active.yaw - az0), Math.cos(active.yaw - az0))) < 0.02) active.reset = false;
     }
-    // (above the treetops, as when travelling with them)
-    const wood = /forest|woodland|taiga/.test(atlas.biomeNames[atlas.biomeAt(camera.position.x, camera.position.z)] || "");
-    const floor = atlas.heightAt(camera.position.x, camera.position.z) + (wood ? 0.95 : 0.4);
+    const floor = treeFloor(camera.position.x, camera.position.z);
     if (camera.position.y < floor) camera.position.y += (floor - camera.position.y) * Math.min(1, dt * 6);
   }
   return { group, update, stop, company, get active() { return active; } };

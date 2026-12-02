@@ -76,6 +76,10 @@ export function clearEdge(c, x, z) {
 /** `lanes`: polylines [[x, z], ...] (km), the roads: the near woods keep a verge clear along them (and step down
  * toward it), so a road through a wood is a ride between the trees, and a company on it can be seen. */
 const VERGE = 0.22, VERGE_FADE = 0.7;          // km: clear, then trees stepping back up to full size
+/** The top of the near wood at (x, z), km above the ground, once the forest is built (see `canopy` below). */
+let canopyOf = null;
+export const canopyAt = (x, z) => (canopyOf ? canopyOf(x, z) : 0);
+
 export async function buildForest(atlas, clear = [], lanes = []) {
   // the lanes' segments, bucketed by chunk
   const laneBuckets = new Map();
@@ -458,6 +462,25 @@ export async function buildForest(atlas, clear = [], lanes = []) {
       mdl.prevN = mdl.n;
     }
   }
-  return { group, update, count: () => Object.values(models).reduce((a, m) => a + m.n, 0) + Object.values(far).reduce((a, f) => a + f.n, 0) +
+  // The top of the near wood at (x, z), in km above the ground: its tallest kind of tree at the largest size it is drawn
+  // close by, stepped down beside a road or river as the trees there are (0 in open country, where trees stand alone).
+  // (a view going low along the way keeps above it, not in the crowns)
+  const setTop = {};
+  for (const [set, ids] of Object.entries(SETS)) {
+    setTop[set] = Math.max(0, ...Object.keys(ids).filter((id) => kit.near[id]).map((id) => {
+      const g = kit.near[id];
+      if (!g.boundingBox) g.computeBoundingBox();
+      return g.boundingBox.max.y;
+    }));
+  }
+  function canopy(x, z) {
+    const hab = habitat(x, z);
+    if (!hab || hab[1] < 0.3) return 0;
+    const segs = laneBuckets.get(`${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`) || [];
+    const lane = segs.length ? laneDist(segs, x, z) : Infinity;
+    return setTop[hab[0]] * SCALE * 1.25 * CLOSE_K * (0.35 + 0.65 * THREE.MathUtils.smoothstep(lane, VERGE, VERGE + VERGE_FADE));
+  }
+  canopyOf = canopy;
+  return { group, update, canopy, count: () => Object.values(models).reduce((a, m) => a + m.n, 0) + Object.values(far).reduce((a, f) => a + f.n, 0) +
     (giantGroup.visible ? tiles.reduce((a, t) => a + t.geo.instanceCount, 0) : 0) };
 }
