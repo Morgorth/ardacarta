@@ -12,7 +12,9 @@ const PLUMES = [
   // The beacons of Gondor ablaze from Amon Din to the Halifirien, calling Rohan (RotK V-1, V-3)
   ...["amon-din", "eilenach", "nardol", "erelas", "min-rimmon", "calenhad", "halifirien"].map((b) => (
     { place: `relief/${b}`, when: (y) => y >= 7040, col: 0x57504a, glow: 0xffa43a, h: 5.5, w: 0.9, rate: 0.05, n: 26, dy: 0.5 })),
-  { place: "place/mount-doom", when: (y) => y >= 6986, col: 0x2a2220, glow: 0xff5a1a, h: 26, w: 5, rate: 0.03, n: 70, dy: 6 },
+  // (its reek drifts west over the Ephel Duath toward Gondor, as the Darkness flows out of Mordor (RotK V-1, V-4): drifting
+  // east, the column stood over Barad-dur, 47 km east-north-east, and hid the tower from every view from the south)
+  { place: "place/mount-doom", when: (y) => y >= 6986, col: 0x2a2220, glow: 0xff5a1a, h: 26, w: 5, rate: 0.03, n: 70, dy: 6, dir: [-1, 0.25] },
   { place: "place/front-gate", when: (y) => y < 6974, col: 0x6b6460, glow: 0xff8a3a, h: 9, w: 1.6, rate: 0.05, n: 40, dy: 0.6 },
   { place: "place/isengard", when: (y) => y >= 7040, col: 0x3a3634, glow: 0xff7a2a, h: 10, w: 2.2, rate: 0.04, n: 50, dy: 0.5 },
   { place: "place/hobbiton", when: () => true, col: 0xd9d6cf, h: 3, w: 0.35, rate: 0.06, n: 14, dy: 0.6, spread: 2.2 },
@@ -127,7 +129,7 @@ function plume(p, base) {
   const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false });
   const i = float(instanceIndex), r1 = hash(instanceIndex), r2 = hash(instanceIndex.add(7)), r3 = hash(instanceIndex.add(13));
   const age = fract(time.mul(p.rate).add(i.div(p.n)));                  // 0 at the vent .. 1 gone
-  const wind = vec3(1.0, 0, 0.35).mul(age.pow(1.6)).mul(p.h * (p.wind ?? 0.35));
+  const wind = vec3(p.dir?.[0] ?? 1.0, 0, p.dir?.[1] ?? 0.35).mul(age.pow(1.6)).mul(p.h * (p.wind ?? 0.35));
   const wobble = vec3(sin(time.mul(0.7).add(r1.mul(6.28))), 0, cos(time.mul(0.6).add(r2.mul(6.28)))).mul(age).mul(p.w * 0.4);
   const spread = (p.spread ? vec3(r1.sub(0.5), 0, r2.sub(0.5)).mul(p.spread) : vec3(0)).add(vec3(p.off?.[0] ?? 0, 0, p.off?.[1] ?? 0));
   const L = effectUniforms.landmark;
