@@ -792,59 +792,148 @@ function updateHud(dist) {
 }
 
 // --------------------------------------------------------------- sky clock
-// The hour and the weather where you are looking, in the corner: drag the dial's slider to change the hour, the
-// button stops or starts the day, and a click on the weather picks one (or lets the land decide).
+// The hour, the season and the weather where you are looking, in the corner: drag the slider to change the hour, the
+// button stops or starts the day, the rows below pick a season and a weather (or let the land decide), and the
+// sunrise button turns the view to watch the sun cross the sky. (Its size is fixed: the words change, the card doesn't.)
+const ICON = (body) => `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const CLOUD = '<path d="M4.5 11.5h7a2.5 2.5 0 0 0 .2-5 3.5 3.5 0 0 0-6.6-.6A2.8 2.8 0 0 0 4.5 11.5z"/>';
+const CLOUD_HI = '<path d="M4.5 8.5h7a2.3 2.3 0 0 0 .2-4.6 3.3 3.3 0 0 0-6.3-.5A2.5 2.5 0 0 0 4.5 8.5z"/>';
+const WEATHERS = [
+  ["auto", "As the land has it", ICON('<circle cx="8" cy="8" r="6"/><path d="M8 3.2 9.3 8 8 12.8 6.7 8z" fill="currentColor"/>')],
+  ["clear", "Sunny", ICON('<circle cx="8" cy="8" r="2.8" fill="currentColor"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>')],
+  ["cloud", "Cloudy", ICON(CLOUD)],
+  ["rain", "Rain", ICON(CLOUD_HI + '<path d="M5.5 10.5l-1 2.5M8.5 10.5l-1 2.5M11.5 10.5l-1 2.5"/>')],
+  ["storm", "Thunderstorm", ICON(CLOUD_HI + '<path d="M8.8 9 6.8 12h2.4l-1.6 3" stroke-width="1.5"/>')],
+  ["snow", "Snow", ICON('<path d="M8 1.5v13M2.4 4.75l11.2 6.5M2.4 11.25l11.2-6.5M6.5 2.5 8 4l1.5-1.5M6.5 13.5 8 12l1.5 1.5"/>')],
+  ["mist", "Mist", ICON('<path d="M2 5c2-1.2 4-1.2 6 0s4 1.2 6 0M2 8.5c2-1.2 4-1.2 6 0s4 1.2 6 0M2 12c2-1.2 4-1.2 6 0s4 1.2 6 0"/>')],
+];
+// the seasons, the day each one picks (1 January = 0: late April, Midsummer, mid-October, Midwinter), and its span
+const SEASONS = [["Spring", 110, 60, 152], ["Summer", 171, 152, 244], ["Autumn", 285, 244, 335], ["Winter", 355, 335, 425]];
 const skyEl = document.createElement("div");
 skyEl.className = "skyclock";
 skyEl.innerHTML = `<svg class="sc-dial" viewBox="-30 -18 60 22" aria-hidden="true"><path d="M-26 0 A26 15 0 0 1 26 0" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>
   <line x1="-29" y1="0.5" x2="29" y2="0.5" stroke="currentColor" stroke-width="1"/><circle class="sc-body" r="4"/></svg>
-  <div class="sc-text"><span class="sc-when"><b class="sc-hour">Afternoon</b><button class="sc-date" title="Change the season"></button></span><button class="sc-weather" title="Change the weather">Clear</button></div>
-  <button class="sc-play" title="Stop or start the day" aria-label="Stop or start the day">❚❚</button>
-  <button class="sc-sound" title="Sounds of the land" aria-label="Sounds of the land"></button>
-  <input class="sc-slider" type="range" min="0" max="24" step="0.05" aria-label="Hour of the day">`;
+  <div class="sc-text"><b class="sc-hour">Afternoon</b><span class="sc-weather">Clear</span></div>
+  <button class="sc-btn sc-watch" title="Watch the sun cross the sky" aria-label="Watch the sun cross the sky">${ICON('<path d="M1.5 12h13"/><path d="M4.5 12a3.5 3.5 0 0 1 7 0" fill="currentColor"/><path d="M8 3v2.5M3.2 5.6l1.5 1.4M12.8 5.6l-1.5 1.4M1.6 9.3h1.6M12.8 9.3h1.6"/>')}</button>
+  <button class="sc-btn sc-play" title="Stop or start the day" aria-label="Stop or start the day"></button>
+  <button class="sc-btn sc-sound" title="Sounds of the land" aria-label="Sounds of the land"></button>
+  <input class="sc-slider" type="range" min="0" max="24" step="0.05" aria-label="Hour of the day">
+  <div class="sc-row sc-seasons" role="group" aria-label="Season">${SEASONS.map(([n], i) => `<button data-i="${i}">${n}</button>`).join("")}<span class="sc-date"></span></div>
+  <div class="sc-row sc-weathers" role="group" aria-label="Weather">${WEATHERS.map(([m, t, ic]) => `<button data-m="${m}" title="${t}" aria-label="${t}">${ic}</button>`).join("")}</div>`;
 document.body.append(skyEl);
-const scHour = skyEl.querySelector(".sc-hour"), scWeather = skyEl.querySelector(".sc-weather"), scPlay = skyEl.querySelector(".sc-play");
-const scSlider = skyEl.querySelector(".sc-slider"), scBody = skyEl.querySelector(".sc-body"), scDate = skyEl.querySelector(".sc-date");
-// a click on the date moves on a season: spring, midsummer, autumn, midwinter
-scDate.onclick = () => {
-  const SEASONS = [110, 171, 285, 355];
-  const d = cycle.clock.day, next = SEASONS.find((x) => x > d + 5) ?? SEASONS[0];
-  cycle.clock.day = next;
-};
+const $sc = (q) => skyEl.querySelector(q);
+const scHour = $sc(".sc-hour"), scWeather = $sc(".sc-weather"), scPlay = $sc(".sc-play"), scWatch = $sc(".sc-watch");
+const scSlider = $sc(".sc-slider"), scBody = $sc(".sc-body"), scDate = $sc(".sc-date"), scWeathers = $sc(".sc-weathers");
+const scSeasonBtns = [...skyEl.querySelectorAll(".sc-seasons button")], scWeatherBtns = [...scWeathers.querySelectorAll("button")];
+scSeasonBtns.forEach((b) => { b.onclick = () => { cycle.clock.day = SEASONS[+b.dataset.i][1]; }; });
+scWeatherBtns.forEach((b) => { b.onclick = () => { weather.mode = b.dataset.m; }; });
 let scDrag = false;
 scSlider.addEventListener("input", () => { cycle.clock.hour = Number(scSlider.value); scDrag = true; });
 scSlider.addEventListener("change", () => { scDrag = false; });
+const PLAY = ICON('<path d="M5 3.2v9.6L12.5 8z" fill="currentColor"/>'), PAUSE = ICON('<path d="M5.5 3.5v9M10.5 3.5v9" stroke-width="2.2"/>');
 scPlay.onclick = () => { cycle.clock.playing = !cycle.clock.playing; };
-const scSound = skyEl.querySelector(".sc-sound");
-const SPEAKER = (on) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/>${on
-  ? '<path d="M11 5.5q1.6 2.5 0 5M12.8 3.8q3 4.2 0 8.4" stroke="currentColor" stroke-width="1.3" fill="none"/>'
-  : '<path d="M11 6l4 4M15 6l-4 4" stroke="currentColor" stroke-width="1.3"/>'}</svg>`;
+const scSound = $sc(".sc-sound");
+const SPEAKER = (on) => ICON(`<path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor" stroke="none"/>${on
+  ? '<path d="M11 5.5q1.6 2.5 0 5M12.8 3.8q3 4.2 0 8.4"/>' : '<path d="M11 6l4 4M15 6l-4 4"/>'}`);
 scSound.innerHTML = SPEAKER(sounds.on);
 scSound.onclick = () => { scSound.innerHTML = SPEAKER(sounds.toggle()); };
-const MODE_WORD = { auto: "", clear: "Clear (fixed)", rain: "Rain (fixed)", storm: "Storm (fixed)", snow: "Snow (fixed)", mist: "Mist (fixed)" };
-scWeather.onclick = () => { weather.nextMode(); };
+const MODE_WORD = Object.fromEntries(WEATHERS.map(([m, t]) => [m, t]));
+
+// Watching the sun: the view goes down near the land and turns to the sun (or, by night, the moon), looks up to keep
+// it in sight with a wider eye, and the day runs faster, so it rises in the east, climbs and sets in the west in a
+// couple of minutes. Any drag, wheel or key gives the view back.
+const watch = { on: false, k: 0, fov: camera.fov, dayLength: cycle.clock.dayLength };
+function setWatch(on) {
+  if (on === watch.on) return;
+  watch.on = on;
+  if (on) {
+    watch.dayLength = cycle.clock.dayLength;
+    cycle.clock.dayLength = 4 * 60;                    // (an hour every 10 s)
+    cycle.clock.playing = true;
+    // the whole day: from just before sunrise
+    cycle.clock.hour = 24 - sunsetHour(cycle.clock.day, latitudeAt(controls.target.z)) - 0.6;
+    const d = camera.position.distanceTo(controls.target);
+    // (down to the land, the eye turned east, where the sun comes up; it follows the sun from there)
+    flyTo(controls.target.x, controls.target.z, THREE.MathUtils.clamp(d, 18, 70), 1800, null, 6, -Math.PI / 2);
+  } else cycle.clock.dayLength = watch.dayLength;
+}
+scWatch.onclick = () => setWatch(!watch.on);
+// (dev: ?dev puts the sky's handles on window.__sky, for testing from the console)
+if (params.has("dev")) window.__sky = { cycle, weather, setWatch, camera, controls, sky };
+for (const ev of ["pointerdown", "wheel"]) canvas.addEventListener(ev, () => { if (watch.on && !flight) setWatch(false); }, { passive: true });
+addEventListener("keydown", (e) => { if (watch.on && !e.target.closest?.("input, textarea") && !e.ctrlKey && !e.metaKey && !e.altKey) setWatch(false); });
+const watchV = new THREE.Vector3(), watchSph = new THREE.Spherical();
+/** One frame of watching (after the controls' update): turn toward the body, and look up to it. */
+function stepWatch(dt, L) {
+  watch.k += ((watch.on ? 1 : 0) - watch.k) * (1 - Math.exp(-dt / 0.7));
+  if (watch.k < 0.002 && !watch.on) {
+    watch.k = 0;
+    if (camera.fov !== watch.fov) { camera.fov = watch.fov; camera.updateProjectionMatrix(); if (csm.camera) csm.updateFrustums(); }
+    return;
+  }
+  const body = L.sunDir.y > -0.06 ? L.sunDir : L.moonDir;
+  if (watch.on && !flight) {
+    // turn about the place looked at so that the body stands before the eye, and stay low over the land
+    watchV.copy(camera.position).sub(controls.target);
+    watchSph.setFromVector3(watchV);
+    let dth = Math.atan2(-body.x, -body.z) - watchSph.theta;
+    dth = Math.atan2(Math.sin(dth), Math.cos(dth));
+    watchSph.theta += dth * (1 - Math.exp(-dt / 0.9));
+    // (high enough to see over the land toward the body: in the mountains the peaks would hide its rising)
+    const bx = -Math.sin(watchSph.theta), bz = -Math.cos(watchSph.theta);
+    let over = -1e9;
+    for (let i = 0; i <= 24; i++) {
+      const r = 2 + i * i * 0.2;                                 // (out to ~120 km beyond the place looked at)
+      const hh = atlas.heightAt(controls.target.x + bx * r, controls.target.z + bz * r);
+      if (hh > over) over = hh;
+    }
+    const lift = THREE.MathUtils.clamp((over + 0.3 - controls.target.y) / watchSph.radius, Math.cos(THREE.MathUtils.degToRad(84)), Math.cos(THREE.MathUtils.degToRad(70)));
+    const wantPhi = Math.min(controls.maxPolarAngle, Math.acos(lift));
+    watchSph.phi += (wantPhi - watchSph.phi) * (1 - Math.exp(-dt / 1.2));
+    camera.position.copy(controls.target).add(watchV.setFromSpherical(watchSph));
+    camera.lookAt(controls.target);
+  }
+  // a wider eye, looking up to the body but keeping the horizon at the foot of the frame
+  const fov = THREE.MathUtils.lerp(watch.fov, 62, watch.k);
+  if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); if (csm.camera) csm.updateFrustums(); }
+  const half = THREE.MathUtils.degToRad(fov / 2);
+  const elev = Math.asin(THREE.MathUtils.clamp(body.y, -1, 1));
+  const pitch = Math.asin(THREE.MathUtils.clamp(camera.getWorldDirection(watchV).y, -1, 1));
+  const wantPitch = THREE.MathUtils.clamp(elev - half * 0.6, pitch, half * 0.62);   // (the land keeps a quarter of the frame)
+  camera.rotateX((wantPitch - pitch) * watch.k);
+  camera.updateMatrixWorld();
+}
+
 let scLast = "", lastStop = "", stopWeather = null;
 function updateSkyClock(S) {
   const h = cycle.clock.hour;
   const near = camera.position.distanceTo(controls.target) < 480;
-  const wName = weather.mode === "auto" ? weatherName(weather.W) : MODE_WORD[weather.mode];
-  const key = `${hourName(h, S.rawSunY)}|${wName}|${near}|${cycle.clock.playing}|${Math.round(h * 20)}|${Math.round(cycle.clock.day)}`;
+  const auto = weather.mode === "auto";
+  const wName = !near && !auto ? "Come closer to see it" : auto ? weatherName(weather.W) : MODE_WORD[weather.mode];
+  const day = cycle.clock.day;
+  const key = `${hourName(h, S.rawSunY)}|${wName}|${near}|${cycle.clock.playing}|${Math.round(h * 20)}|${Math.round(day)}|${weather.mode}|${watch.on}`;
   if (key === scLast) return;
   scLast = key;
   scHour.textContent = hourName(h, S.rawSunY);
-  scDate.textContent = dateName(cycle.clock.day);
+  scDate.textContent = dateName(day, true);
+  scDate.title = `${dateName(day)}, Third Age ${cycle.clock.year}`;
   scWeather.textContent = wName;
+  scWeather.title = wName;
   scWeather.classList.toggle("far", !near);
-  scWeather.title = near ? "Change the weather" : "Come closer to feel the weather";
-  scPlay.textContent = cycle.clock.playing ? "❚❚" : "▶";
+  scWeathers.classList.toggle("far", !near);
+  for (const b of scWeatherBtns) b.setAttribute("aria-pressed", b.dataset.m === weather.mode);
+  const dd = day < 60 ? day + 365 : day;
+  scSeasonBtns.forEach((b, i) => b.setAttribute("aria-pressed", dd >= SEASONS[i][2] && dd < SEASONS[i][3]));
+  scPlay.innerHTML = cycle.clock.playing ? PAUSE : PLAY;
+  scWatch.setAttribute("aria-pressed", watch.on);
   if (!scDrag) scSlider.value = h.toFixed(2);
   // the sun (or the moon) on its arc: rises at the left, sets at the right
-  const day = S.rawSunY > -0.03;
-  const a = ((day ? h - 6 : h - 18 + 24) % 24) / 12;       // 0 at rising .. 1 at setting (roughly)
+  const up = S.rawSunY > -0.03;
+  const a = ((up ? h - 6 : h - 18 + 24) % 24) / 12;       // 0 at rising .. 1 at setting (roughly)
   const t = Math.min(Math.max(a, 0), 1) * Math.PI;
   scBody.setAttribute("cx", (-26 * Math.cos(t)).toFixed(1));
   scBody.setAttribute("cy", (-15 * Math.sin(t)).toFixed(1));
-  scBody.setAttribute("class", `sc-body ${day ? "sun" : "moon"}`);
+  scBody.setAttribute("class", `sc-body ${up ? "sun" : "moon"}`);
   document.body.classList.toggle("night", S.night * S.live > 0.5);
 }
 
@@ -956,6 +1045,7 @@ renderer.setAnimationLoop(() => {
   const wx = weather.update(dt, { focus: controls.target, near: 1 - THREE.MathUtils.smoothstep(dist, 160, 480), dist, camera, clock: cycle.clock, state: L,
     story: storyWeather(meta, controls.target, cycle.clock, stopWeather) });
   cycle.apply(camera);
+  stepWatch(dt, L);
   {
     const bio = atlas.biomeNames[atlas.biomeAt(controls.target.x, controls.target.z)];
     sounds.update({ dt, near: 1 - THREE.MathUtils.smoothstep(dist, 60, 420), W: weather.W, night: L.night * L.live, strikes: weather.takeStrikes(),

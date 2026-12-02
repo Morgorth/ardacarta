@@ -63,6 +63,9 @@ export const nightUniforms = {
   night: uniform(0),             // 0 by day .. 1 in full night (the stars' strength)
   veil: uniform(0),              // cloud cover hiding the stars
   flash: uniform(0),             // lightning lighting the clouds
+  sunShown: uniform(1),          // the sun's disc: shown close in, where the hours are lived
+  overcast: uniform(0),          // cloud over the whole sky (0..1)
+  cloudCol: uniform(new THREE.Color(0.6, 0.62, 0.65)),
 };
 
 /** The night sky: a deep blue dome, two fields of stars, a faint band of the heavens, and the moon. Added over the day sky. */
@@ -115,6 +118,54 @@ function nightDome() {
 }
 
 /**
+ * The sun itself, as a body in the sky: a disc larger than life (as the moon is), golden high up, swelling orange and
+ * red toward the horizon, with a glow about it. Behind the land, so the hills hide it at rising and setting; dimmed by
+ * cloud. (The sky's own disc is the true size, a speck at this field of view.)
+ */
+function sunBody() {
+  // (painted over the sky, not added to it: the sky about the sun is already near white, and added light only spread
+  // the white further; a solid golden disc reads as the sun)
+  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false });
+  m.fog = false;
+  const d = normalize(positionLocal), s = nightUniforms.sun;
+  const c = dot(d, s), ang = sqrt(max(float(0), float(2).mul(float(1).sub(c))));   // (the angle from the sun's centre)
+  const low = float(1).sub(smoothstep(0.0, 0.3, s.y));                               // 1 at the horizon .. 0 high up
+  const R = float(0.021).mul(low.mul(0.18).add(1));                                  // (a little larger near the horizon)
+  const disc = smoothstep(R, R.mul(0.92), ang);
+  const rim = smoothstep(R.mul(0.35), R, ang).mul(disc);                             // (a deeper colour at the edge)
+  const glow = exp(ang.div(R).sub(1).max(0).mul(-1.6)).mul(0.45).mul(float(1).sub(disc));
+  // (a storybook gold, deep enough to stand out against the white glare about it: brighter only washed it pale)
+  const core = mix(vec3(1.9, 1.05, 0.16), vec3(1.7, 0.5, 0.07), low.pow(1.5));
+  const edge = mix(vec3(1.6, 0.66, 0.08), vec3(1.3, 0.3, 0.04), low);
+  const halo = mix(vec3(1.7, 1.05, 0.35), vec3(1.6, 0.55, 0.15), low);
+  const up = smoothstep(-0.045, 0.005, s.y);                                         // (gone below the horizon)
+  const clear = float(1).sub(nightUniforms.veil.mul(0.95));
+  m.colorNode = mix(halo, mix(core, edge, rim.mul(0.6)), disc);
+  m.opacityNode = disc.max(glow).mul(up).mul(clear).mul(nightUniforms.sunShown);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), m);
+  mesh.scale.setScalar(19000);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+/**
+ * Cloud over the whole sky: the sky drawn over in the colour of the haze, so under heavy cloud and in a storm the sky
+ * goes grey and dark with the air below it (the sky's own model knows only clear air). A little lighter low down.
+ */
+function overcast() {
+  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false });
+  m.fog = false;
+  const d = normalize(positionLocal);
+  m.colorNode = nightUniforms.cloudCol.mul(float(1).add(float(1).sub(smoothstep(0.0, 0.5, d.y)).mul(0.12)));
+  m.opacityNode = nightUniforms.overcast.mul(smoothstep(-0.2, 0.0, d.y).mul(0.15).add(0.85));
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), m);
+  mesh.scale.setScalar(19500);
+  mesh.renderOrder = -2;
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+/**
  * The clock and the light. `hour` runs 0..24 (12 = the sun due south); one day passes in `dayLength` seconds.
  * Each frame `update(dt, focus, live)` works out the look for the place in view (`live`: 1 close in, 0 for the
  * fixed light of the far map) into `state`, which the weather then changes; `apply()` sets it on the scene.
@@ -130,6 +181,9 @@ export function buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, s
   if (params.has("day")) clock.day = Number(params.get("day"));
   const dome = nightDome();
   scene.add(dome);
+  const sunDisc = sunBody(), cloudSky = overcast();
+  scene.add(sunDisc, cloudSky);
+  sky.showSunDisc.value = 0;
   const S = {
     sunDir: new THREE.Vector3(), moonDir: new THREE.Vector3(), lightDir: new THREE.Vector3(),
     sunCol: new THREE.Color(), sunI: 0, hemiSky: new THREE.Color(), hemiGround: new THREE.Color(), hemiI: 0,
@@ -190,6 +244,12 @@ export function buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, s
     nightUniforms.night.value = S.night;
     dome.position.copy(camera.position);
     dome.visible = sky.visible && (S.night > 0.002 || nightUniforms.flash.value > 0.002);
+    sunDisc.position.copy(camera.position);
+    cloudSky.position.copy(camera.position);
+    nightUniforms.cloudCol.value.copy(S.fog);
+    cloudSky.visible = sky.visible && nightUniforms.overcast.value > 0.01;
+    nightUniforms.sunShown.value = S.live;
+    sunDisc.visible = sky.visible && S.live > 0.01 && S.sunDir.y > -0.05 && nightUniforms.veil.value < 0.98;
     // The sky's light on the land (reflections, sheen): drawn again when the sun has moved a little.
     envTarget.t += 1;
     if (envTarget.at.distanceToSquared(S.skySun) > 4e-4 && envTarget.t > 20) {
@@ -203,7 +263,11 @@ export function buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, s
   }
 
   /** Cloud cover hides the stars and the moon; lightning lights the sky. */
-  function veil(cover, flash = 0) { nightUniforms.veil.value = cover; nightUniforms.flash.value = flash; }
+  function veil(cover, flash = 0) {
+    nightUniforms.veil.value = cover; nightUniforms.flash.value = flash;
+    // (a sky of broken cloud keeps its blue; only heavy cloud covers it)
+    nightUniforms.overcast.value = THREE.MathUtils.smoothstep(cover, 0.35, 0.95) * 0.92 * S.live;
+  }
 
   return { clock, state: S, update, apply, veil, dome };
 }
@@ -222,12 +286,12 @@ export function hourName(hour, sunY) {
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 /** "23 September" for a day of the year (1 January = 0). The books give their dates in our months (RotK Appendix D). */
-export function dateName(day) {
+export function dateName(day, short = false) {
   let d = ((Math.round(day) % 365) + 365) % 365, m = 0;
   while (d >= MDAYS[m]) { d -= MDAYS[m]; m++; }
   if (m === 5 && d >= 20 && d <= 22) return "Midsummer";
   if (m === 11 && d >= 20 && d <= 22) return "Midwinter";
-  return `${d + 1} ${MONTHS[m]}`;
+  return `${d + 1} ${short ? MONTHS[m].slice(0, 3) : MONTHS[m]}`;
 }
 /** The day of the year of a date such as "TA 3018, 23 September" (and the year), or null. */
 export function parseDate(text) {
@@ -240,7 +304,7 @@ export function parseDate(text) {
   return { year: Number(m[1]), day: Math.min(day, 364) };
 }
 
-/** The hour the sun sets on a day of the year at a latitude (degrees). */
+/** The hour the sun sets on a day of the year at a latitude (degrees); it rises at 24 minus that. */
 export function sunsetHour(day, lat) {
   const d = THREE.MathUtils.degToRad(23.44 * Math.sin((day - 80) / 365 * Math.PI * 2)), f = THREE.MathUtils.degToRad(lat);
   const c = THREE.MathUtils.clamp(-Math.tan(f) * Math.tan(d), -1, 1);

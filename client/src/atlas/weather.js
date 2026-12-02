@@ -29,7 +29,7 @@ function vnoise(x, y, z) {
 }
 const fbm = (x, y, z) => (vnoise(x, y, z) * 0.55 + vnoise(x * 2.1 + 17, y * 2.1 - 9, z * 1.7) * 0.3 + vnoise(x * 4.3 - 5, y * 4.3 + 3, z * 2.9) * 0.15);
 
-export const MODES = ["auto", "clear", "rain", "storm", "snow", "mist"];
+export const MODES = ["auto", "clear", "cloud", "rain", "storm", "snow", "mist"];
 const KEYS = ["cloud", "rain", "snow", "storm", "mist", "reek", "bright"];
 
 export const weatherUniforms = {
@@ -112,6 +112,7 @@ function weatherAt(atlas, x, z, hours, hour, sunY, day = 172) {
 const FORCED = {
   dark: { cloud: 0.9, rain: 0, snow: 0, storm: 0, mist: 0, reek: 0.9 },
   clear: { cloud: 0, rain: 0, snow: 0, storm: 0, mist: 0, reek: 0 },
+  cloud: { cloud: 0.9, rain: 0, snow: 0, storm: 0, mist: 0.05, reek: 0 },
   rain: { cloud: 0.85, rain: 0.8, snow: 0, storm: 0, mist: 0.1, reek: 0 },
   storm: { cloud: 1, rain: 1, snow: 0, storm: 1, mist: 0.1, reek: 0 },
   snow: { cloud: 0.85, rain: 0, snow: 0.9, storm: 0, mist: 0.15, reek: 0 },
@@ -350,14 +351,19 @@ export function buildWeather(atlas, params) {
     if (e.storm > 0.25) {
       nextStrike -= dt * e.storm;
       if (nextStrike <= 0) {
-        nextStrike = 2.5 + Math.random() * 7;
+        nextStrike = 1.6 + Math.random() * 5;
         strikeT = 0;
-        const a = Math.random() * Math.PI * 2, r = dist * (0.25 + Math.random() * 0.7);
-        strikes.push({ near: 1 - (r / dist - 0.25) / 0.7, strength: Math.min(1, e.storm * 1.5) });   // (for the thunder)
-        const x = focus.x + Math.cos(a) * r, z = focus.z + Math.sin(a) * r, g = atlas.heightAt(x, z);
+        // (in front of the eye, about the place looked at or beyond it, so the bolt is seen and not only its flash)
+        const fwd = new THREE.Vector3(focus.x - camera.position.x, 0, focus.z - camera.position.z);
+        if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
+        fwd.normalize();
+        const along = (Math.random() - 0.3) * dist * 0.8, across = (Math.random() - 0.5) * dist * 0.9;
+        const x = focus.x + fwd.x * along - fwd.z * across, z = focus.z + fwd.z * along + fwd.x * across, g = atlas.heightAt(x, z);
+        const r = Math.hypot(along, across);
+        strikes.push({ near: THREE.MathUtils.clamp(1 - r / (dist * 0.7), 0, 1), strength: Math.min(1, e.storm * 1.5) });   // (for the thunder)
         const toEye = camera.position.clone().sub(new THREE.Vector3(x, g, z)).setY(0).normalize();
         bolt.geometry.dispose();
-        bolt.geometry = boltGeometry(new THREE.Vector3(x, g + dist * 0.55, z), new THREE.Vector3(x, g, z), toEye, dist * 0.0035);
+        bolt.geometry = boltGeometry(new THREE.Vector3(x, g + dist * 0.55, z), new THREE.Vector3(x, g, z), toEye, dist * 0.005);
       }
     }
     flash = flashAt(strikeT) * Math.min(1, e.storm * 1.5);
@@ -366,7 +372,7 @@ export function buildWeather(atlas, params) {
 
     // The light under cloud: the sun dimmed, the sky's light grey and even; the haze greyer and closer.
     S.lightI *= Math.max(0.04, 1 - 0.9 * cl - 0.15 * e.reek);
-    S.exposure *= 1 - 0.18 * cl - 0.12 * e.storm;
+    S.exposure *= 1 - 0.18 * cl - 0.24 * e.storm;   // (a thunderstorm darkens the day)
     S.hemiI *= 1 + 0.25 * cl;
     const lum = S.hemiSky.r * 0.3 + S.hemiSky.g * 0.55 + S.hemiSky.b * 0.15;
     S.hemiSky.lerp(grey.setRGB(lum * 0.95, lum, lum * 1.08), cl * 0.75);
@@ -401,7 +407,7 @@ export function buildWeather(atlas, params) {
     // Snow settles over a minute or two of snowfall, and melts slowly once it stops (faster if it turns to rain).
     // (and in a hard winter it lies anyway: that is already there when you arrive)
     const snowNow = W.snow;
-    const winterNow = mode === "auto" ? here.winterSnow : 0;
+    const winterNow = here.winterSnow;   // (the season's, whatever the weather chosen for today)
     winterLying += (winterNow - winterLying) * (first2 ? 1 : 1 - Math.exp(-dt / 4));
     first2 = false;
     lying += (snowNow - lying) * (1 - Math.exp(-dt / tauK(snowNow > lying ? 45 : W.rain > 0.2 ? 30 : 120)));
