@@ -203,7 +203,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
       <div class="jbtn">
         <span class="modes">${MODES.map(([m, label, title]) => `<button data-a="mode:${m}" aria-pressed="${mode === m}" title="${title}">${label}</button>`).join("")}</span>
         ${mode === "travel" ? `<button data-a="speed" title="Travel faster">×${SPEEDS[speedK]}</button>` : ""}
-        ${mode === "follow" ? `<span class="pace"><button data-a="slower" title="Slower (−)" ${paceK === 0 ? "disabled" : ""}>−</button><span title="The pace along the way">${PACES[paceK][1]} league${paceK > 3 ? "s" : ""} a second</span><button data-a="faster" title="Faster (+)" ${paceK === PACES.length - 1 ? "disabled" : ""}>+</button></span>
+        ${mode === "follow" ? `<span class="pace"><button data-a="slower" title="Slower" ${paceK === 0 ? "disabled" : ""}>−</button><span title="The pace along the way">${PACES[paceK][1]} league${paceK > 3 ? "s" : ""} a second</span><button data-a="faster" title="Faster" ${paceK === PACES.length - 1 ? "disabled" : ""}>+</button></span>
         <button data-a="view" title="Look along the way again">◎</button>` : ""}
         <button data-a="prev" ${i === 0 ? "disabled" : ""}>◂</button>
         <button data-a="play">${active.playing ? "❚❚" : "▶"}</button>
@@ -287,7 +287,10 @@ export function buildJourneys(atlas, { goTo, rig }) {
         const [xa, za] = came ? came(0) : [x0, z0], [xb, zb] = came ? came(-3) : [x1, z1];
         active.yaw = came ? Math.atan2(xb - xa, zb - za) : heading + Math.PI;
         rig.flyTo(xa, za, VIEW_D, dur, settle, VIEW_PITCH, Math.min(700, hop * 0.45), active.yaw);
-      } else rig.flyTo(x0, z0, 1.5, dur, settle, 18, Math.min(700, hop * 0.45), heading);
+      } else {
+        // (further back on a narrow, upright screen, whose view is as tall but much narrower)
+        rig.flyTo(x0, z0, 1.5 * Math.max(1, 1.15 / rig.camera.aspect), dur, settle, 18, Math.min(700, hop * 0.45), heading);
+      }
     } else settle();
     show();
     say(`${pl ? pl.label + ". " : ""}${j.stops[i].caption}`);
@@ -386,8 +389,6 @@ export function buildJourneys(atlas, { goTo, rig }) {
     else if (e.key === "ArrowLeft") act("prev");
     else if (e.key === "Escape") act("stop");
     else if (e.key === " ") { e.preventDefault(); act("play"); }
-    else if (mode === "follow" && (e.key === "+" || e.key === "=")) act("faster");
-    else if (mode === "follow" && (e.key === "-" || e.key === "_")) act("slower");
   });
 
   /** The eye keeps over the treetops: the near wood's crowns (forest.js) under it and a crown's width about it, or
@@ -610,5 +611,8 @@ export function buildJourneys(atlas, { goTo, rig }) {
     const floor = treeFloor(camera.position.x, camera.position.z);
     if (camera.position.y < floor) camera.position.y += (floor - camera.position.y) * Math.min(1, dt * 6);
   }
-  return { group, update, stop, company, get active() { return active; } };
+  // (the keyboard and the phone's motion move the view too: the company's camera waits for them as for the fingers,
+  // and along the way the view leaves the reader's angle be)
+  return { group, update, stop, company, get active() { return active; },
+    userMoved: () => { lastUser = performance.now(); if (active) active.reset = false; } };
 }

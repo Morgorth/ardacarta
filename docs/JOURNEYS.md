@@ -10,10 +10,11 @@ one you chose:
   back behind them. At each stop they halt, the caption shows (and is read aloud if you turned that on), and then
   they set out again. The controls offer ×1, ×2 or ×4 speed, ◂ and ▸ to step between stops, and Space to pause.
 - **Along the way** is the quiet one: no figures, just the view going on along the way by itself, low over the land
-  and looking ahead (3 km behind a point 350 m above the way, 6 degrees up). You pick the pace with − and + (or the
-  − and + keys), from ⅛ to 8 leagues a second; it is remembered, and a new pace is taken up over a second or so.
+  and looking ahead (3 km behind a point 350 m above the way, 6 degrees up). You pick the pace with the − and + buttons
+  (the + and − keys zoom, as everywhere on the map), from ⅛ to 8 leagues a second; it is remembered, and a new pace is taken up over a second or so.
   - **Looking about.** Drag to turn the view (here a left drag or one finger turns it, at half the map's speed: the
-    view is held to the way, so panning did nothing), and zoom out as you like. It keeps the angle you gave it and turns with the way's
+    view is held to the way, so panning did nothing), or turn and tilt it with the keys (Q / E, R / F), and zoom out
+    as you like. It keeps the angle you gave it and turns with the way's
     bends; 5 seconds after you let it be it comes back round and down to look ahead. ◎ brings it back at once, to
     its distance too. Zoomed far out, a seal in the journey's colour marks where you are.
   - **Where you are.** The bar says how you are going, how far on the next stop is and what you are passing ("on
@@ -76,5 +77,6 @@ zoom out.
 - **Road and route height.** The road ribbon's lift and the route ribbon's lift and width scale with the zoom. A
   fixed lift made them float at a walker's chest height close in, and the route ribbon fades out at travelling range.
 - **Camera floor.** The camera rides above the treetops: about 400 m over open land and about 950 m over forest.
-- **Looking about.** The view counts as "being looked about" while you press, drag or wheel on the map. The wheel is
+- **Looking about.** The view counts as "being looked about" while you press, drag or wheel on the map, or move it
+  with the keys or the phone (`userMoved`). The wheel is
   caught on the way down (`capture`), because the atlas's own wheel zoom stops the event before it reaches the canvas.

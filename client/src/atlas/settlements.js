@@ -2,6 +2,7 @@
 // place, otherwise the town kit of the place's culture, scaled up as miniatures.
 import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { fetchBuffer } from "../packed.js";
 import { SCALE, heroScale } from "./heroes.js";
 import { placePriority, NO_MODEL } from "./heroes.js";
 import { positionGeometry, positionWorld, normalGeometry, texture, attribute, materialColor, materialRoughness, color,
@@ -231,6 +232,13 @@ export function calmWaters(places) {
 /** The way a piece faces (compass bearing of its front), where it has one. */
 export const facingOf = (id) => FACING[id] ?? null;
 
+/** Where a catalogue model is served (Vite rewrites this to the built asset's hashed name). */
+const modelUrl = (e) => new URL(`../assets/models/map/${e.dir}/${e.file}`, import.meta.url).href;
+/** Start fetching every catalogue model now, alongside the terrain and textures (they are reused when placed). */
+export function prefetchModels(catalog) {
+  for (const e of catalog.all) if (e.file) fetchBuffer(modelUrl(e)).catch(() => {});
+}
+
 export async function buildSettlements(atlas, catalog) {
   const group = new THREE.Group();
   const { all, byId, heroFor } = catalog;
@@ -256,7 +264,7 @@ export async function buildSettlements(atlas, catalog) {
   await Promise.all(Object.entries(want).map(async ([id, list]) => {
     const e = byId[id];
     let gltf;
-    try { gltf = await loader.loadAsync(new URL(`../assets/models/map/${e.dir}/${e.file}`, import.meta.url).href); }
+    try { gltf = await loader.parseAsync(await fetchBuffer(modelUrl(e)), ""); }
     catch (err) { console.warn("[Ardacarta] could not load", id, err); return; }
     const hero = !!e.hero_for;
     // The plate's real extent (plates need not be centred on the origin): the union of the meshes' bounds.
