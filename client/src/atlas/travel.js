@@ -240,8 +240,8 @@ export function makeRouter(meta) {
 const SCALE = 0.09;                  // km per figure unit: a man ~90 m, to read among the miniatures from a mile off
 const GAP = { walk: 0.14, ride: 0.22, boat: 0.32, barrels: 0.09, eagles: 0.65 };
 
-export function buildCompany(atlas) {
-  const group = new THREE.Group();
+/** What the way lies on: the ground, or a river's surface. */
+function surfaces(atlas) {
   const meshAt = meshHeight(atlas);
   /** The ground the company stands on: the terrain mesh as drawn close up, and the gullies it adds on rocky slopes. */
   const groundAt = (x, z) => {
@@ -256,7 +256,26 @@ export function buildCompany(atlas) {
     const bank = Math.min(atlas.heightAt(x + ox * 3, z + oz * 3), atlas.heightAt(x - ox * 3, z - oz * 3));
     return Math.max(floor + 0.12 + Math.min(0.6, 0.45 * Math.max(0, bank - floor)), Math.max(atlas.heightAt(x, z), meshAt(x, z)) + 0.06);
   };
-  const mat = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, specularIntensity: 0.3 });
+  return { groundAt, waterAt };
+}
+
+/** The height of the way at (x, z), for the view that follows it alone: on the ground or a road's surface, on a
+ * river's, or with the Eagles high in the air (as the company goes). `hx, hz`: the heading; `u`: how far along the
+ * leg (0..1); `mid`: the land's heights a quarter, half and three quarters along it. */
+export function wayHeight(atlas) {
+  const { groundAt, waterAt } = surfaces(atlas);
+  return (x, z, hx, hz, by, u, mid) => {
+    if (by === "boat" || by === "barrels") return waterAt(x, z, hx, hz);
+    const y = groundAt(x, z);
+    if (by === "eagles") return Math.max(y, ...mid) * 0.6 + y * 0.4 + 2.6 * Math.sin(Math.PI * u) + 0.4;
+    return Math.max(y, atlas.heightAt(x, z) + roadUniforms.lift.value);
+  };
+}
+
+export function buildCompany(atlas) {
+  const group = new THREE.Group();
+  const { groundAt, waterAt } = surfaces(atlas);
+  const mat =new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, specularIntensity: 0.3 });
   const geoCache = new Map();
   const geo = (key, make) => { if (!geoCache.has(key)) geoCache.set(key, make()); return geoCache.get(key); };
   let members = [], who = "", by = "";

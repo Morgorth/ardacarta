@@ -1,13 +1,25 @@
 // Journeys through the stories: the company travelling the way from stop to stop with a short caption at each (or,
-// "Fly over", a guided flight from stop to stop), and the route drawn across the land as it is travelled
-// (data/journeys, via meta.journeys; the way and the company in travel.js).
+// "Along the way", the view alone going along the way low over the land; or "Fly over", a guided flight from stop to
+// stop), and the route drawn across the land as it is travelled (data/journeys, via meta.journeys; the way and the
+// company in travel.js).
 import { canSpeak, speak, stopSpeaking, isSpeaking } from "../speech.js";
 import * as THREE from "three/webgpu";
 import { color, float, attribute, uniform, smoothstep, abs, fract, mix, time, positionGeometry, vec3, max } from "three/tsl";
-import { makeRouter, buildCompany, legPlan } from "./travel.js";
+import { makeRouter, buildCompany, legPlan, wayHeight } from "./travel.js";
 
 const DWELL = 9000;          // ms at each stop after arriving (auto-play)
 const SPEEDS = [1, 2, 4];    // travel speed steps
+// The three ways of following a journey (the choice remembered).
+const MODES = [["travel", "Company", "Travel along the way with the company"],
+  ["follow", "Along the way", "Go along the way yourself, low over the land, and look about as you go"],
+  ["fly", "Fly over", "Fly from place to place"]];
+// Along the way: the pace in the books' leagues (three miles, 4.8 km) a second, chosen with - and + and remembered;
+// the view looks at a point LIFT km above the way, from this far (km) behind it and this many degrees above it
+// (raised over the treetops): the land ahead and the horizon both in the frame.
+const LEAGUE = 4.828;
+const PACES = [[1 / 8, "⅛"], [1 / 4, "¼"], [1 / 2, "½"], [1, "1"], [2, "2"], [4, "4"], [8, "8"]];
+const VIEW_D = 3, VIEW_PITCH = 6, LIFT = 0.35;
+const IDLE = 5000;           // ms after the reader last turned the view before it comes back round to look along the way
 const W = 0.16;              // km: built width; widened per frame to stay a few pixels wide
 
 /** Per frame: the route's half-width (km) for the current zoom. */
@@ -98,9 +110,27 @@ export function buildJourneys(atlas, { goTo, rig }) {
   const route = makeRouter(atlas.meta);
   const company = buildCompany(atlas);
   group.add(company.group);
-  let travelMode = localStorage.getItem("ardacarta.journeyMode") !== "fly";
+  let mode = localStorage.getItem("ardacarta.journeyMode");
+  if (!MODES.some(([m]) => m === mode)) mode = "travel";
   let speedK = 0, lastUser = 0;
-  if (rig?.canvas) for (const ev of ["pointerdown", "wheel"]) rig.canvas.addEventListener(ev, () => { lastUser = performance.now(); }, { passive: true });
+  // (caught on the way down: the atlas's own wheel zoom stops the event before it reaches the canvas)
+  if (rig?.canvas) for (const ev of ["pointerdown", "pointermove", "wheel"]) {
+    addEventListener(ev, (e) => {
+      if (e.target !== rig.canvas || (ev === "pointermove" && !e.buttons)) return;
+      lastUser = performance.now();
+      if (active) active.reset = false;
+    }, { passive: true, capture: true });
+  }
+  // Along the way (no company): the height of the way, the pace, and from far out a seal on the land where you are.
+  const heightOf = wayHeight(atlas);
+  let paceK = THREE.MathUtils.clamp(Math.round(Number(localStorage.getItem("ardacarta.pace") ?? 2)) || 0, 0, PACES.length - 1);
+  const seal = new THREE.Group();
+  const sealMat = new THREE.MeshBasicNodeMaterial({ depthTest: false, transparent: true });
+  seal.add(new THREE.Mesh(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ color: 0xfbeedd, depthTest: false, transparent: true })),
+    new THREE.Mesh(new THREE.CircleGeometry(0.7, 28).rotateX(-Math.PI / 2).translate(0, 0.01, 0), sealMat));
+  seal.children.forEach((m) => { m.renderOrder = 6; m.frustumCulled = false; });
+  seal.visible = false;
+  group.add(seal);
 
   let active = null;          // { j, ribbon, i, arrivedAt, playing, plan, legs, legStart, s, following }
   // Read aloud: each stop's place and caption spoken (for children not yet reading), the choice remembered.
@@ -112,6 +142,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
     if (active) group.remove(active.ribbon.mesh);
     active = null;
     company.clear();
+    seal.visible = false;
     bar.hidden = true;
     menu.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
   }
@@ -120,7 +151,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
     const { j, i } = active;
     const s = j.stops[i];
     const pl = byId[s.place];
-    const onWay = travelMode && active.moving && i + 1 < j.stops.length;
+    const onWay = mode !== "fly" && active.moving && i + 1 < j.stops.length;
     const next = onWay ? byId[j.stops[i + 1].place] : null;
     const where = onWay ? `on the way to ${next ? next.label : "the next stop"}, ${BY_WORD[active.plan[i + 1].by] || ""}`
       : `${pl ? pl.label : ""}${s.date ? " · " + s.date : ""}`;
@@ -129,8 +160,10 @@ export function buildJourneys(atlas, { goTo, rig }) {
       <p>${s.caption}</p>
       <div class="jsrc">${(s.sources || []).join(" · ")}</div>
       <div class="jbtn">
-        <button data-a="mode" class="mode" title="${travelMode ? "Fly from place to place instead" : "Travel along the way with the company"}">${travelMode ? "Fly over" : "Travel with them"}</button>
-        ${travelMode ? `<button data-a="speed" title="Travel faster">×${SPEEDS[speedK]}</button>` : ""}
+        <span class="modes">${MODES.map(([m, label, title]) => `<button data-a="mode:${m}" aria-pressed="${mode === m}" title="${title}">${label}</button>`).join("")}</span>
+        ${mode === "travel" ? `<button data-a="speed" title="Travel faster">×${SPEEDS[speedK]}</button>` : ""}
+        ${mode === "follow" ? `<span class="pace"><button data-a="slower" title="Slower (−)" ${paceK === 0 ? "disabled" : ""}>−</button><span title="The pace along the way">${PACES[paceK][1]} league${paceK > 3 ? "s" : ""} a second</span><button data-a="faster" title="Faster (+)" ${paceK === PACES.length - 1 ? "disabled" : ""}>+</button></span>
+        <button data-a="view" title="Look along the way again">◎</button>` : ""}
         <button data-a="prev" ${i === 0 ? "disabled" : ""}>◂</button>
         <button data-a="play">${active.playing ? "❚❚" : "▶"}</button>
         <button data-a="next" ${i === j.stops.length - 1 ? "disabled" : ""}>▸</button>
@@ -178,11 +211,15 @@ export function buildJourneys(atlas, { goTo, rig }) {
     active.arrivedAt = null;
     const leg = active.legs[i + 1];
     const plan = active.plan[Math.min(i + 1, j.stops.length - 1)];
-    company.build(plan.who, leg ? plan.by : "walk");
     const pl = byId[j.stops[i].place];
     const prev = active.legs[i];
     const here = leg ? along(leg) : prev ? ((u) => along(prev)(prev.L + u)) : () => [pl.x, pl.z];
-    company.place(here, 0, leg ? leg.L : 0, performance.now() / 1000, false);
+    const alone = mode === "follow";
+    if (alone) company.clear();
+    else {
+      company.build(plan.who, leg ? plan.by : "walk");
+      company.place(here, 0, leg ? leg.L : 0, performance.now() / 1000, false);
+    }
     const settle = () => { if (active) { active.following = true; active.arrivedAt = performance.now(); } };
     if (fly && pl && rig) {
       active.following = false;
@@ -191,8 +228,13 @@ export function buildJourneys(atlas, { goTo, rig }) {
       // from ahead of them, looking back at the company with the place behind it (once they set out, the camera
       // swings round behind them)
       const heading = Math.atan2(x1 - x0, z1 - z0);
-      const hop = Math.hypot(x0 - rig.controls.target.x, z0 - rig.controls.target.z);
-      rig.flyTo(x0, z0, 1.5, THREE.MathUtils.clamp(2000 + hop * 6, 2400, 6500), settle, 18, Math.min(700, hop * 0.45), heading);
+      const hop = Math.hypot(x0 - rig.controls.target.x, z0 - rig.controls.target.z), dur = THREE.MathUtils.clamp(2000 + hop * 6, 2400, 6500);
+      if (alone) {
+        // along the way: from behind, looking on along it (at the journey's end, on along the way come)
+        const [xb, zb] = leg ? [x1, z1] : here(-3);
+        active.yaw = leg ? heading + Math.PI : Math.atan2(xb - x0, zb - z0);
+        rig.flyTo(x0, z0, VIEW_D, dur, settle, VIEW_PITCH, Math.min(700, hop * 0.45), active.yaw);
+      } else rig.flyTo(x0, z0, 1.5, dur, settle, 18, Math.min(700, hop * 0.45), heading);
     } else settle();
     show();
     say(`${pl ? pl.label + ". " : ""}${j.stops[i].caption}`);
@@ -200,7 +242,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
   function go(i) {
     const { j } = active;
     i = Math.max(0, Math.min(j.stops.length - 1, i));
-    if (travelMode) { arriveTravel(i, true); return; }
+    if (mode !== "fly") { arriveTravel(i, true); return; }
     active.i = i;
     active.s = 0;
     active.arrivedAt = null;
@@ -216,10 +258,19 @@ export function buildJourneys(atlas, { goTo, rig }) {
     else if (a === "play") { active.playing = !active.playing; if (!active.moving) active.arrivedAt = performance.now(); show(); }
     else if (a === "stop") stop();
     else if (a === "speed") { speedK = (speedK + 1) % SPEEDS.length; show(); }
-    else if (a === "mode") {
-      travelMode = !travelMode;
-      localStorage.setItem("ardacarta.journeyMode", travelMode ? "travel" : "fly");
-      if (!travelMode) { company.clear(); if (rig?.controls) rig.controls.minDistance = 7; }
+    else if (a === "slower" || a === "faster") {
+      paceK = THREE.MathUtils.clamp(paceK + (a === "faster" ? 1 : -1), 0, PACES.length - 1);
+      localStorage.setItem("ardacarta.pace", String(paceK));
+      show();
+    } else if (a === "view") active.reset = true;
+    else if (a.startsWith("mode:")) {
+      const m = a.slice(5);
+      if (m === mode) return;
+      mode = m;
+      localStorage.setItem("ardacarta.journeyMode", mode);
+      company.clear();
+      seal.visible = false;
+      if (mode === "fly" && rig?.controls) rig.controls.minDistance = 7;
       go(active.i);
     } else if (a === "voice") {
       voiceOn = !voiceOn;
@@ -246,6 +297,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
       if (way.length < 2) way.push(...j.stops.map((s) => byId[s.place]).filter(Boolean).map((p) => [p.x, p.z]));
       active.ribbon = routeRibbon(atlas, way, j.colour || "#8c2f1c");
       active.ribbon.k = active.ribbon.length / Math.max(1e-6, active.legStart[active.legStart.length - 1]);
+      sealMat.color = new THREE.Color(j.colour || "#8c2f1c");
       group.add(active.ribbon.mesh);
       b.setAttribute("aria-pressed", "true");
       go(0);
@@ -258,6 +310,8 @@ export function buildJourneys(atlas, { goTo, rig }) {
     else if (e.key === "ArrowLeft") act("prev");
     else if (e.key === "Escape") act("stop");
     else if (e.key === " ") { e.preventDefault(); act("play"); }
+    else if (mode === "follow" && (e.key === "+" || e.key === "=")) act("faster");
+    else if (mode === "follow" && (e.key === "-" || e.key === "_")) act("slower");
   });
 
   let lastT = performance.now();
@@ -268,7 +322,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
     const { ribbon, i, j } = active;
     // (reading aloud, the journey waits for the end of the caption before it moves on)
     const dwellDone = active.arrivedAt && now - active.arrivedAt > DWELL && !(voiceOn && isSpeaking());
-    if (!travelMode) {
+    if (mode === "fly") {
       // The route lights up to the current stop.
       ribbon.progress.value += ((active.legStart[i] ?? 0) * ribbon.k - ribbon.progress.value) * 0.04;
       if (active.playing && dwellDone) {
@@ -277,6 +331,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
       }
       return;
     }
+    if (mode === "follow") { alongTheWay(now, dt); return; }
     // ---- travelling
     const leg = active.legs[i + 1];
     if (active.playing && !active.moving && dwellDone) {
@@ -314,6 +369,73 @@ export function buildJourneys(atlas, { goTo, rig }) {
       camera.position.z = controls.target.z + Math.cos(a) * rh;
     }
     // (above the treetops: the near woods' crowns stand a quarter-mile high at the map's scale, the great forests' more)
+    const wood = /forest|woodland|taiga/.test(atlas.biomeNames[atlas.biomeAt(camera.position.x, camera.position.z)] || "");
+    const floor = atlas.heightAt(camera.position.x, camera.position.z) + (wood ? 0.95 : 0.4);
+    if (camera.position.y < floor) camera.position.y += (floor - camera.position.y) * Math.min(1, dt * 6);
+  }
+  /** Along the way: the view itself goes on along the way at the chosen pace, low over the land and looking ahead.
+   * The reader may turn it about and zoom out to see where they are; it turns with the way's bends, and a moment
+   * after they let it be it comes back round to look on along the way ("◎": at once, and back down to the ground). */
+  function alongTheWay(now, dt) {
+    const { ribbon, i } = active;
+    const leg = active.legs[i + 1];
+    const dwellDone = active.arrivedAt && now - active.arrivedAt > DWELL && !(voiceOn && isSpeaking());
+    if (active.playing && !active.moving && dwellDone) {
+      if (leg) { active.moving = true; active.arrivedAt = null; show(); } else { active.playing = false; show(); }
+    }
+    if (!leg) { seal.visible = false; if (active.following && rig) rig.controls.minDistance = 0.8; return; }
+    const way = along(leg), by = active.plan[i + 1].by;
+    const v = PACES[paceK][0] * LEAGUE;
+    if (active.playing && active.moving && active.following) {
+      // (easing out of each stop and into the next over a couple of seconds' going)
+      const ease = Math.min(1, 0.15 + Math.min(active.s, leg.L - active.s) / Math.max(0.6, v * 2.5));
+      active.s = Math.min(leg.L, active.s + v * ease * dt);
+      if (active.s >= leg.L) { arriveTravel(i + 1, false); return; }
+    }
+    // the point on the way, and the way's heading over a stretch before and after it (its small bends smoothed)
+    const [x, z] = way(active.s);
+    const look = THREE.MathUtils.clamp(v * 1.5, 1.2, 6);
+    const [ax, az] = way(Math.max(0, active.s - look)), [bx, bz] = way(Math.min(leg.L, active.s + look));
+    const hd = Math.hypot(bx - ax, bz - az) || 1;
+    leg.mid ??= [0.25, 0.5, 0.75].map((f) => atlas.heightAt(...way(leg.L * f)));
+    const y = heightOf(x, z, (bx - ax) / hd, (bz - az) / hd, by, active.s / leg.L, leg.mid);
+    ribbon.progress.value = ((active.legStart[i] || 0) + leg.s0 + active.s) * ribbon.k;
+    if (!rig) return;
+    const { camera, controls } = rig;
+    const camD = camera.position.distanceTo(controls.target);
+    const kmPerPx = 2 * camD * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight;
+    seal.visible = kmPerPx > 0.02;
+    seal.position.set(x, y + 0.05, z);
+    seal.scale.setScalar(kmPerPx * 9);
+    if (!active.following) return;
+    controls.minDistance = 0.8;
+    // The view goes on with the point, keeping the angle the reader turned it to...
+    const dx = x - controls.target.x, dy = y + LIFT - controls.target.y, dz = z - controls.target.z;
+    controls.target.x += dx; controls.target.y += dy; controls.target.z += dz;
+    camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;
+    // ...turning with the way's bends (not when looking down on the map from far out)...
+    const want = Math.atan2(-(bx - ax), -(bz - az));        // (the side the view is from: behind)
+    active.yaw ??= want;
+    let turn = Math.atan2(Math.sin(want - active.yaw), Math.cos(want - active.yaw)) * Math.min(1, dt * 1.2);
+    active.yaw += turn;
+    turn *= 1 - THREE.MathUtils.smoothstep(camD, 30, 150);
+    const rh = Math.hypot(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
+    let az0 = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z) + turn;
+    // ...and coming back round to look along the way a moment after the reader lets it be
+    if ((active.moving && now - lastUser > IDLE && camD < 60) || active.reset) {
+      az0 += Math.atan2(Math.sin(active.yaw - az0), Math.cos(active.yaw - az0)) * Math.min(1, dt * (active.reset ? 2.5 : 0.6));
+    }
+    camera.position.x = controls.target.x + Math.sin(az0) * rh;
+    camera.position.z = controls.target.z + Math.cos(az0) * rh;
+    if (active.reset) {                                     // ("◎": back down to the view along the way)
+      const off = camera.position.clone().sub(controls.target), r = off.length(), k = Math.min(1, dt * 2.5);
+      const el = Math.asin(THREE.MathUtils.clamp(off.y / r, -1, 1));
+      const r1 = r * Math.pow(VIEW_D / r, k), el1 = el + (THREE.MathUtils.degToRad(VIEW_PITCH) - el) * k;
+      camera.position.set(controls.target.x + Math.sin(az0) * Math.cos(el1) * r1, controls.target.y + Math.sin(el1) * r1,
+        controls.target.z + Math.cos(az0) * Math.cos(el1) * r1);
+      if (Math.abs(r1 - VIEW_D) < 0.02 && Math.abs(Math.atan2(Math.sin(active.yaw - az0), Math.cos(active.yaw - az0))) < 0.02) active.reset = false;
+    }
+    // (above the treetops, as when travelling with them)
     const wood = /forest|woodland|taiga/.test(atlas.biomeNames[atlas.biomeAt(camera.position.x, camera.position.z)] || "");
     const floor = atlas.heightAt(camera.position.x, camera.position.z) + (wood ? 0.95 : 0.4);
     if (camera.position.y < floor) camera.position.y += (floor - camera.position.y) * Math.min(1, dt * 6);
