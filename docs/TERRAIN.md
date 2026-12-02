@@ -175,3 +175,16 @@ Use it for any new age, atlas, range or setting change.
 4. Run the working loop above on three crops of the new map.
 5. If the age's heights or climate differ, move the snowline into the atlas meta rather than editing the shader per age.
 6. Record any new setting or lesson in this file.
+
+### The First Age atlas (`data/atlas/first-age.json`)
+
+Started on 2026-12-02. The window covers Beleriand, the Blue Mountains and Eriador east to the Misty Mountains, so Beleriand reads as the north-western outcrop of Middle-earth. The later atlas of every age will use the union of this window and the Third Age's. Settings are the Third Age's, unchanged so far.
+
+- **Sources** are in `data/sources/<layer>/beleriand.geojson`, written by `tools/seed_beleriand.py`. The facts used are in `docs/research/2026-12-beleriand.md`. Tolkien Gateway states many relations only from the published map; features placed from those stay `sketch`.
+- **The frame comes from text distances.** These are the Sirion (130 leagues from the Pass to the sea), the Narog (80 leagues from Ivrin), Dorthonion (60 leagues west to east) and the breadth of Beleriand (550 miles from Eglarest to the Blue Mountains). Together they force Ered Wethrin to run south-west from the Pass, with Ivrin well south of it. The v0 sketch had Beleriand about 1.4× too long north to south.
+- **Ties to the Third Age.** Ered Luin is the same range in both ages. Himring stands under Himling and Dorthonion's top under Tol Fuin. Ossiriand's rivers span the later Gulf of Lhûn, because Ossiriand became Lindon. Lindon's names, the Gulf's havens and the Lhûn are dated from SA 1.
+- **Landforms drawn from the text:**
+  - Tumladen is a flat `plateau` inside the Echoriath ring.
+  - The Andram is the southern edge of an upland `plateau`, lined with a low `hills` ridge, so the land falls about 200 m at the "dividing fall".
+  - Dorthonion is a `plateau` with Ered Gorgoroth as a narrow ridge on its southern edge.
+  - Thangorodrim is three peaks above Angband.

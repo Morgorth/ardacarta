@@ -291,7 +291,9 @@ def build_atlas(aid: str, only: str | None = None) -> None:
                 stops = [s for s in j["stops"] if s["place"] in ids]
                 if len(stops) >= 2:
                     journeys_out.append({**{k: j[k] for k in ("id", "title", "subtitle", "colour") if k in j}, "stops": stops})
-        meta = {"id": aid, "label": spec["label"], "when": when, "era": spec["eras"].get(when, ""),
+        meta = {"id": aid, "label": spec["label"], "subtitle": spec.get("subtitle", "of Middle-earth"),
+                "age": spec.get("age", "Third Age"), "when": when, "era": spec["eras"].get(when, ""),
+                "origin_km": [cx / 1000, cy / 1000],
                 "rivers": rivers_out, "roads": roads_out, "journeys": journeys_out,
                 "width": W, "height": H, "res_km": km, "size_km": [W * km, H * km], "hmax": hmax,
                 "exaggeration": ex, "places": places, "areas": areas, "portals": portals,
@@ -302,7 +304,11 @@ def build_atlas(aid: str, only: str | None = None) -> None:
         (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"[atlas {aid} @ {when}] {W}x{H} @ {km:.2f} km, {len(places)} places, {len(trees)} tree tokens, "
               f"{len(portals)} portals ({time.time() - t0:.0f}s)")
-    index = {"id": aid, "label": spec["label"], "default": spec["default"],
+    # Every age shares the Arda Grid: the window's centre (km) lets the client carry the camera
+    # from one age's atlas to another's.
+    g, _, w = atlas_window(spec)
+    index = {"id": aid, "label": spec["label"], "age": spec.get("age", "Third Age"), "default": spec["default"],
+             "origin_km": [(w.x0 + w.width * w.res / 2) / 1000, (w.y1 - w.height * w.res / 2) / 1000],
              "dates": [{"when": d, "slug": slug(d), "era": spec["eras"].get(d, "")} for d in spec["dates"]
                        if (root / slug(d) / "meta.json").exists()]}
     (root / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")

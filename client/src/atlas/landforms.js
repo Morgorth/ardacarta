@@ -479,6 +479,27 @@ export function doomPlain({ x: cx, z: cz, r, sample }) {
 }
 
 /**
+ * The plain a landform piece stands on, levelled both ways (Thangorodrim on Ard-galen, Silm ch. 13): flat out to
+ * rFull km, easing back into the land by rOut. Its level is the low fifth of the land round it, so the piece's rim
+ * never stands proud where the land falls away (south, onto Ard-galen) nor drowns where it rises (the Iron
+ * Mountains' foothills, north).
+ */
+export function slagPlain({ x: cx, z: cz, rFull, rOut, sample }) {
+  const ring = [];
+  for (let k = 0; k < 24; k++) { const t = (k * Math.PI) / 12; ring.push(sample(cx + rOut * Math.cos(t), cz + rOut * Math.sin(t))); }
+  ring.sort((a, b) => a - b);
+  const plain = ring[4];
+  return {
+    box: [cx - rOut, cz - rOut, cx + rOut, cz + rOut],
+    fn(x, z, h) {
+      const d = Math.hypot(x - cx, z - cz);
+      if (d > rOut) return h;
+      return h + (plain - h) * (1 - S(rFull, rOut, d + 2.5 * fbm(x * 0.15, z * 0.15, 517)));
+    },
+  };
+}
+
+/**
  * A river widened about an isle in its stream (Cair Andros, RotK V-1; 'Cirion and Eorl'): a broad channel at the
  * river's level, a little longer and wider than the isle, so the water runs round it. (x, z): the isle; bearing:
  * downstream along the isle; len, wide: its half-length and half-width, km.

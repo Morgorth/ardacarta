@@ -10,12 +10,32 @@ one you chose:
   back behind them. At each stop they halt, the caption shows (and is read aloud if you turned that on), and then
   they set out again. The controls offer ×1, ×2 or ×4 speed, ◂ and ▸ to step between stops, and Space to pause.
 - **Along the way** is the quiet one: no figures, just the view going on along the way by itself, low over the land
-  and looking ahead (from 3 km behind a point 350 m above the way, 6 degrees up, raised over the treetops). You pick
-  the pace with − and + (or the − and + keys), from ⅛ to 8 leagues a second, and it is remembered. You can turn
-  the view about and zoom out to see where you are: the view keeps the angle you gave it and turns with the way's
-  bends, and 5 seconds after you let it be it comes back round to look ahead. ◎ brings it straight back down to the
-  view along the way. Zoomed far out, a seal in the journey's colour marks where you are. Stops, captions and
-  reading aloud work as with the company.
+  and looking ahead (3 km behind a point 350 m above the way, 6 degrees up). You pick the pace with the − and + buttons
+  (the + and − keys zoom, as everywhere on the map), from ⅛ to 8 leagues a second; it is remembered, and a new pace is taken up over a second or so.
+  - **Looking about.** Drag to turn the view (here a left drag or one finger turns it, at half the map's speed: the
+    view is held to the way, so panning did nothing), or turn and tilt it with the keys (Q / E, R / F), and zoom out
+    as you like. It keeps the angle you gave it and turns with the way's
+    bends; 5 seconds after you let it be it comes back round and down to look ahead. ◎ brings it back at once, to
+    its distance too. Zoomed far out, a seal in the journey's colour marks where you are.
+  - **Where you are.** The bar says how you are going, how far on the next stop is and what you are passing ("on
+    foot, 106 leagues to The Stone Trolls · passing Frogmorton": a named place within 9 km, or an area such as the
+    Barrow-downs you are in). A little map in the top right corner (`waymap.js`, drawn on the painted land map
+    `paint.png`) shows the journey's way, the part travelled, the stops, you, and a wedge for where you are looking.
+    Click the way on it to go there.
+  - **Over the trees.** The eye keeps above the crowns of the near wood (`canopyAt` in `forest.js`: the tallest tree
+    of that wood at the largest size it is drawn, stepped down beside roads and rivers as the trees there are). In a
+    wood the point looked at rises to the treetops, so you go over the forest roof with the horizon ahead; where a
+    road or river runs between the trees the view comes down into its lane. The view sits over the way itself a
+    view's length back, so on a winding river it stays down in the lane. In the same way, where the land behind stands
+    high (coming down off a pass), the point looked at rises with it, so the eye keeps its low angle over the relief.
+    Close in the route's ribbon is hidden (it was laid between sampled heights and cut through ridges); it shows
+    once you zoom out.
+  - **Stops.** The view waits on the side it came from, looking at the place, while its caption shows (jumping to a
+    stop with ◂ ▸ frames it the same way). Setting out, it glides across the place's miniature to where the next leg
+    begins, at its far edge. The caption folds away while you go on.
+  - **Under the earth.** A leg may go `dark` for a stretch (`LEGS` in `travel.js`): through Moria, from the West-gate
+    to the East-gate (FR II-4, II-5), the view goes black but for a faint wavering light, with a line to say where you
+    are, and opens again in the Dimrill Dale.
 - **Fly over** is the older guided flight from one stop's miniature to the next.
 
 ## The way (`client/src/atlas/travel.js`, `makeRouter`)
@@ -31,6 +51,9 @@ Each leg goes from the edge of one stop's miniature to the edge of the next. The
 
 Along the way uses `by` alone: it picks the way (roads, rivers, the air) and its height (`wayHeight`: on the
 ground or a road, on a river's surface, or with the Eagles high in an arc, as the company goes).
+
+A leg may also name places it goes `via`, where the text does: the ride home in The Hobbit goes by Beorn's house
+and Rivendell (ch. 18, 19), not straight across Mirkwood and the Misty Mountains. Each stretch is routed on its own.
 
 `LEGS` maps each journey's stops to how the leg arriving there was travelled (`walk`, `ride`, `boat`, `barrels`,
 `eagles`) and who travelled it. Each entry cites its chapter. Examples:
@@ -54,5 +77,6 @@ zoom out.
 - **Road and route height.** The road ribbon's lift and the route ribbon's lift and width scale with the zoom. A
   fixed lift made them float at a walker's chest height close in, and the route ribbon fades out at travelling range.
 - **Camera floor.** The camera rides above the treetops: about 400 m over open land and about 950 m over forest.
-- **Looking about.** The view counts as "being looked about" while you press, drag or wheel on the map. The wheel is
+- **Looking about.** The view counts as "being looked about" while you press, drag or wheel on the map, or move it
+  with the keys or the phone (`userMoved`). The wheel is
   caught on the way down (`capture`), because the atlas's own wheel zoom stops the event before it reaches the canvas.

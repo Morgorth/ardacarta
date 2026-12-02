@@ -40,7 +40,7 @@ The list form covers places that were abandoned and later re-occupied (Erebor, D
 
 ## 3. Source layers (`data/sources/<layer>/*.geojson`)
 
-One feature per line, sorted by id, so diffs stay readable. Common properties:
+One feature per line, sorted by id, so diffs stay readable. A layer may have several files: `v0-sketch.geojson` holds the first sketch of every age, and `beleriand.geojson` holds the First Age's second pass (`tools/seed_beleriand.py`). Common properties:
 
 | Property | Meaning |
 |---|---|
