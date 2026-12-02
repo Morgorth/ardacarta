@@ -167,6 +167,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
   .scale { left: 8px; bottom: 8px; padding: 3px 7px 1px; font-size: 11px; }
   #scale-bar { height: 5px; }
   .compass { width: 50px; height: 50px; right: 8px; bottom: 8px; }
+  /* the phone's motion in the free top-right corner (the story bar and the place card take the bottom) */
+  .motion-toggle { right: 8px; bottom: auto; top: 8px; width: 42px; height: 42px; padding: 8px; }
+  .motion-hint { right: 8px; bottom: auto; top: 58px; font-size: 14px; }
   /* the story bar along the bottom edge; the scale and compass step aside while it shows */
   .journey-bar { left: 8px; right: 8px; bottom: 8px; width: auto; transform: none; padding: 8px 10px; }
   .journey-bar .jt b { font-size: 13px; }

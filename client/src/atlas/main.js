@@ -835,7 +835,6 @@ renderer.setAnimationLoop(() => {
   // the distance and the horizon, which it blurred into haze. It fades out below ~35 degrees of elevation.
   const elev = Math.asin(THREE.MathUtils.clamp((camera.position.y - controls.target.y) / Math.max(dist, 1e-6), -1, 1));
   postUniforms.tilt.value = (1 - THREE.MathUtils.smoothstep(dist, 300, 1400)) * 0.3 * THREE.MathUtils.smoothstep(elev, 0.42, 0.65);
-  postUniforms.glow.value = THREE.MathUtils.lerp(0.12, 0.22, THREE.MathUtils.smoothstep(elev, 0.2, 0.6));   // (less sky glow low down)
   sky.visible = far < 0.95;
   scene.background = far > 0.5 ? PAPER : null;
   scene.fog.color.copy(skyCol).lerp(PAPER, far);
