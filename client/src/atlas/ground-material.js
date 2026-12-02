@@ -469,7 +469,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // Fresh snow lies over the land, patchy where it is thin (not on water)
   const snowG = groundUniforms.snowy.mul(float(1).sub(far)).mul(float(1).sub(clamp(tarnW.add(wetSand), 0, 1)));
   const snowPatch = smoothstep(0.42, 0.58, snowG.mul(1.25).add(mx_fractal_noise_float(p.mul(7.0), 3, 2, 0.5).mul(0.3)).add(mx_noise_float(p.mul(0.7)).mul(0.12)).sub(0.12));
-  albedo = mix(albedo, vec3(0.86, 0.89, 0.94), snowPatch.mul(0.85));
+  albedo = mix(albedo, vec3(0.86, 0.89, 0.94), snowPatch.mul(smoothstep(0.0, 0.06, snowG)).mul(0.85));   // (none at all without snow)
   m.colorNode = albedo.mul(float(1).sub(far));
   const paper = Fn(() => {
     const v = vec3(0).toVar();

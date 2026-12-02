@@ -141,6 +141,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
 .skyclock .sc-body.moon { fill: #e9ecf4; stroke: #5a6478; stroke-width: 0.8; }
 .skyclock .sc-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 118px; }
 .skyclock .sc-hour { font-family: Cinzel, serif; font-size: 14px; letter-spacing: .06em; }
+.skyclock .sc-when { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.skyclock .sc-date { all: unset; cursor: pointer; font-size: 13px; color: var(--ink-soft); }
+.skyclock .sc-date:hover { color: var(--red); }
 .skyclock .sc-weather { all: unset; cursor: pointer; font-style: italic; font-size: 14px; color: var(--ink-soft); }
 .skyclock .sc-weather:hover { color: var(--red); }
 .skyclock .sc-weather.far { opacity: .55; }
@@ -151,5 +154,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
 .skyclock .sc-sound svg { width: 100%; height: 100%; display: block; }
 .skyclock .sc-sound:hover, .skyclock .sc-play:hover { background: var(--red); color: #fbeedd; border-color: var(--red); }
 .skyclock .sc-slider { grid-column: 1 / -1; width: 100%; height: 14px; accent-color: #8c2f1c; margin: 0; }
+/* (above the journey bar while a journey is shown) */
+body:has(.journey-bar:not([hidden])) .skyclock { bottom: 190px; }
 /* by night the names' paper halo would glow on the dark land: softer */
 body.night .al { text-shadow: 0 0 3px rgba(239, 226, 196, .75), 0 0 7px rgba(239, 226, 196, .35); }

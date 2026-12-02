@@ -5,6 +5,8 @@
 // Rolling country (the Downs) gets rounded green hills; rugged country (Emyn Muil, the
 // Ettenmoors, the Trollshaws) gets craggy grey-brown knolls.
 import * as THREE from "three/webgpu";
+import { seasonLook } from "./weather.js";
+import { attribute as tslAttribute, normalGeometry as tslNormal } from "three/tsl";
 import { Kit, grad, lump } from "./tree-kit.js";
 
 const BASE_SPACING = 7;            // km between pieces when every one is shown
@@ -108,6 +110,7 @@ export function buildHills(atlas) {
   const group = new THREE.Group();
   const peaks = [];
   const peakMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.92, flatShading: true });
+  peakMat.colorNode = seasonLook(tslAttribute("color", "vec3"), tslNormal.y);   // (snow on the peaks' shoulders after a fall)
   for (const pk of PEAKS) {
     const pl = atlas.meta.places.find((p) => p.id === pk.place);
     if (!pl) continue;
@@ -157,6 +160,7 @@ export function buildHills(atlas) {
   const spots = atlas.meta.places.filter((pl) => !["realm", "range", "forest", "water"].includes(pl.type));
   const meshes = {};
   const hillMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
+  hillMat.colorNode = seasonLook(tslAttribute("color", "vec3"), tslNormal.y);
   for (const kind of ["rolling", "rugged"]) {
     const all = kinds[kind].filter((h) => { const b = names[atlas.biomeAt(h.x, h.z)]; return b !== "lake" && b !== "ocean"; });
     for (const h of all) {

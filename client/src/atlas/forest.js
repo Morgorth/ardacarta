@@ -2,8 +2,10 @@
 // life size, as on strategy-game maps), scattered in chunks around the camera from the
 // land-type map. Far away, the canopy texture on the ground stands in for them.
 import * as THREE from "three/webgpu";
+import { seasonLook } from "./weather.js";
 import { buildTreeKit, familyOf } from "./tree-kit.js";
-import { attribute, uniform, float, vec3, sin, cos, smoothstep, mix, select, positionGeometry, positionLocal, instanceIndex, time, cameraPosition } from "three/tsl";
+import { attribute, uniform, float, vec3, sin, cos, smoothstep, mix, select, positionGeometry, positionLocal, instanceIndex, time, cameraPosition, normalGeometry, hash
+} from "three/tsl";
 
 const SCALE = 0.18;                 // scene units (km) per metre of tree
 const CHUNK = 24;                   // km
@@ -117,6 +119,9 @@ export async function buildForest(atlas, clear = [], lanes = []) {
     const ph = float(instanceIndex).mul(2.399), up = positionGeometry.y.div(22).clamp(0, 2.5);
     const sway = vec3(sin(time.mul(1.3).add(ph)), 0, cos(time.mul(0.9).add(ph.mul(1.7))).mul(0.6)).mul(up.mul(up).mul(0.016));
     treeMat.positionNode = positionLocal.sub(iB.xyz).add(sway).mul(f).add(iB.xyz);
+    // autumn in the broadleaf woods, snow on the crowns (weather.js)
+    treeMat.colorNode = seasonLook(attribute("color", "vec3"), normalGeometry.y, { leaf: true, seed: hash(instanceIndex.add(311)) });
+    farMat.colorNode = treeMat.colorNode;
   }
   for (const id of want) {
     if (!kit.near[id]) continue;
@@ -308,7 +313,8 @@ export async function buildForest(atlas, clear = [], lanes = []) {
     const sc = pr.y.mul(FU.k).mul(SCALE * TREE_M).mul(fade);
     const c = cos(pr.x), sn = sin(pr.x), g = positionGeometry.mul(sc);
     giantMat.positionNode = vec3(g.x.mul(c).add(g.z.mul(sn)), g.y, g.z.mul(c).sub(g.x.mul(sn))).add(ip);
-    giantMat.colorNode = attribute("color", "vec3").mul(ic);
+    const gc = attribute("color", "vec3").mul(ic);
+    giantMat.colorNode = gc.mul(seasonLook(gc, normalGeometry.y, { leaf: true, seed: hash(instanceIndex.add(311)) }));
   }
   const ZC = 60, zones = new Map();
   for (const c of clear) {

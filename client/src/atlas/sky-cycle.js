@@ -124,8 +124,10 @@ export function buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, s
     hour: params.has("hour") ? Number(params.get("hour")) : 15.5,
     playing: !params.has("pause"),
     dayLength: Number(params.get("daylen")) || 16 * 60,       // seconds for a whole day: an hour is 40 s
-    decl: 14,                                                  // the sun's declination: late spring, or late summer
+    day: 172,                                                  // the day of the year (1 January = 0): the season
+    year: 3018,                                                // the year of the Third Age (for the story's dates)
   };
+  if (params.has("day")) clock.day = Number(params.get("day"));
   const dome = nightDome();
   scene.add(dome);
   const S = {
@@ -141,9 +143,11 @@ export function buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, s
     if (clock.playing) clock.hour = (clock.hour + dt * 24 / clock.dayLength) % 24;
     S.live = live;
     S.lat = THREE.MathUtils.clamp(latitudeAt(focus.z), 20, 70);
-    bodyDir(clock.hour - 12, clock.decl, S.lat, S.sunDir);
+    // the sun's declination through the year: high at midsummer, low at midwinter
+    const decl = 23.44 * Math.sin((clock.day - 80) / 365 * Math.PI * 2);
+    bodyDir(clock.hour - 12, decl, S.lat, S.sunDir);
     // The moon: about full, so opposite the sun, a little behind it.
-    bodyDir(clock.hour - 0.8, -clock.decl * 0.8, S.lat, S.moonDir);
+    bodyDir(clock.hour - 0.8, -decl * 0.8, S.lat, S.moonDir);
     S.rawSunY = S.sunDir.y;
     lookAt(S.sunDir.y, S);
     S.night = 1 - THREE.MathUtils.smoothstep(S.sunDir.y, -0.16, 0.0);
@@ -213,4 +217,32 @@ export function hourName(hour, sunY) {
   if (sunY < 0.1) return am ? "Sunrise" : "Sunset";
   if (sunY < 0.35) return am ? "Morning" : hour < 15 ? "Afternoon" : "Evening";
   return am ? "Morning" : "Afternoon";
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+/** "23 September" for a day of the year (1 January = 0). The books give their dates in our months (RotK Appendix D). */
+export function dateName(day) {
+  let d = ((Math.round(day) % 365) + 365) % 365, m = 0;
+  while (d >= MDAYS[m]) { d -= MDAYS[m]; m++; }
+  if (m === 5 && d >= 20 && d <= 22) return "Midsummer";
+  if (m === 11 && d >= 20 && d <= 22) return "Midwinter";
+  return `${d + 1} ${MONTHS[m]}`;
+}
+/** The day of the year of a date such as "TA 3018, 23 September" (and the year), or null. */
+export function parseDate(text) {
+  const m = /TA\s*(\d+)\s*,\s*(\d+)\s+([A-Za-z]+)/.exec(String(text || ""));
+  if (!m) return null;
+  const mi = MONTHS.findIndex((n) => n.toLowerCase().startsWith(m[3].toLowerCase().slice(0, 3)));
+  if (mi < 0) return null;
+  let day = Number(m[2]) - 1;
+  for (let k = 0; k < mi; k++) day += MDAYS[k];
+  return { year: Number(m[1]), day: Math.min(day, 364) };
+}
+
+/** The hour the sun sets on a day of the year at a latitude (degrees). */
+export function sunsetHour(day, lat) {
+  const d = THREE.MathUtils.degToRad(23.44 * Math.sin((day - 80) / 365 * Math.PI * 2)), f = THREE.MathUtils.degToRad(lat);
+  const c = THREE.MathUtils.clamp(-Math.tan(f) * Math.tan(d), -1, 1);
+  return 12 + THREE.MathUtils.radToDeg(Math.acos(c)) / 15;
 }

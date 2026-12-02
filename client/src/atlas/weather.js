@@ -30,16 +30,43 @@ function vnoise(x, y, z) {
 const fbm = (x, y, z) => (vnoise(x, y, z) * 0.55 + vnoise(x * 2.1 + 17, y * 2.1 - 9, z * 1.7) * 0.3 + vnoise(x * 4.3 - 5, y * 4.3 + 3, z * 2.9) * 0.15);
 
 export const MODES = ["auto", "clear", "rain", "storm", "snow", "mist"];
-const KEYS = ["cloud", "rain", "snow", "storm", "mist", "reek"];
+const KEYS = ["cloud", "rain", "snow", "storm", "mist", "reek", "bright"];
 
 export const weatherUniforms = {
   wet: uniform(0),                 // the ground's wetness after rain (0..1)
   snowy: uniform(0),               // snow lying on the ground (0..1)
   light: uniform(new THREE.Color(1, 1, 1)),   // the light falling on clouds and smoke
+  autumn: uniform(0),              // the woods' autumn colours (0..1), from the season
+  winter: uniform(0),              // the broadleaf woods dull and bare-looking in midwinter (0..1)
 };
 
-/** What the weather would be at a place (x, z km) at a time (hours since the start), 0..1 each. */
-function weatherAt(atlas, x, z, hours, hour, sunY) {
+/**
+ * Snow lying on the tops of things, and autumn in the broadleaf woods, as a factor for a material's colour (it is
+ * multiplied by the vertex colour `vc` afterwards, as three does). `up`: the face's upward normal (-1..1); `leaf`:
+ * true for the trees (their leaves turn in autumn); `seed`: a per-tree number for the turning (0..1).
+ */
+export function seasonLook(vc, up, { leaf = false, seed = null, divide = true } = {}) {
+  const one = vec3(1, 1, 1);
+  const tgt = (c) => (divide && vc ? c.div(vc.max(0.02)) : c);
+  let k = one;
+  if (leaf && vc) {
+    // broadleaf leaves: green and not blue-green (the conifers' needles keep their colour)
+    const isLeaf = vc.y.greaterThan(vc.x.mul(1.5)).and(vc.z.lessThan(vc.y.mul(0.3))).select(float(1), float(0));
+    const s = seed ?? float(0.5);
+    // (linear colours: russet, orange, gold; a few trees stay green a while longer)
+    const turn = mix(mix(vec3(0.3, 0.045, 0.01), vec3(0.48, 0.13, 0.01), smoothstep(0.25, 0.55, s)), vec3(0.5, 0.27, 0.015), smoothstep(0.6, 0.9, s));
+    k = mix(k, divide ? tgt(turn) : turn, weatherUniforms.autumn.mul(isLeaf).mul(smoothstep(0.08, 0.3, s)).mul(0.92));
+    const dull = vec3(0.075, 0.06, 0.04);                        // (winter: the leaves gone, the twigs grey-brown)
+    k = mix(k, divide ? tgt(dull) : dull, weatherUniforms.winter.mul(isLeaf).mul(0.75));
+  }
+  // (the trees' crowns hold less of it, on their upper faces only: they stay trees, not snowballs)
+  const cover = leaf ? smoothstep(0.6, 0.92, up).mul(weatherUniforms.snowy).mul(0.7) : smoothstep(0.35, 0.75, up).mul(weatherUniforms.snowy).mul(0.9);
+  return mix(k, tgt(vec3(0.88, 0.91, 0.96)), cover);
+}
+
+/** What the weather would be at a place (x, z km) at a time (hours since the start), 0..1 each; `day`: the day of
+ * the year (1 January = 0), for the season. */
+function weatherAt(atlas, x, z, hours, hour, sunY, day = 172) {
   const names = atlas.biomeNames;
   let dry = 0, wetBonus = 0, cold = 0, reek = 0, marsh = 0;
   const R = 25;
@@ -59,7 +86,10 @@ function weatherAt(atlas, x, z, hours, hour, sunY) {
   const lat = latitudeAt(z);
   const altM = atlas.heightAt(x, z) / atlas.EX * 1000;
   const diurnal = Math.cos((hour - 15) / 24 * Math.PI * 2) * 4;
-  const tempC = 24 - (lat - 38) * 0.75 - altM * 0.0065 + diurnal - cold;
+  // the seasons: coldest about the 20th of January, warmest in July
+  const season = -8 * Math.cos((day - 20) / 365 * Math.PI * 2);
+  const meanC = 17 + season - (lat - 38) * 0.75 - altM * 0.0065 - cold;
+  const tempC = meanC + diurnal;
   const cloud = THREE.MathUtils.smoothstep(wet, 0.44, 0.6);
   const fall = THREE.MathUtils.smoothstep(wet, 0.56, 0.68);
   const snowy = 1 - THREE.MathUtils.smoothstep(tempC, -1, 2.5);   // (three's smoothstep wants its edges in order)
@@ -74,10 +104,13 @@ function weatherAt(atlas, x, z, hours, hour, sunY) {
     mist: Math.min(1, (dawn * THREE.MathUtils.smoothstep(wet, 0.36, 0.52) + marsh * (0.35 * night + 0.5 * dawn)) * noReek),
     reek,
     tempC,
+    // snow lying through a hard winter, whether or not it is snowing now
+    winterSnow: (1 - THREE.MathUtils.smoothstep(meanC, -6, 0.5)) * noReek,
   };
 }
 
 const FORCED = {
+  dark: { cloud: 0.9, rain: 0, snow: 0, storm: 0, mist: 0, reek: 0.9 },
   clear: { cloud: 0, rain: 0, snow: 0, storm: 0, mist: 0, reek: 0 },
   rain: { cloud: 0.85, rain: 0.8, snow: 0, storm: 0, mist: 0.1, reek: 0 },
   storm: { cloud: 1, rain: 1, snow: 0, storm: 1, mist: 0.1, reek: 0 },
@@ -87,6 +120,7 @@ const FORCED = {
 
 /** A name for the weather, as a traveller would say it. */
 export function weatherName(W) {
+  if (W.storyName) return W.storyName;
   if (W.reek > 0.5) return "The reek of Mordor";
   if (W.storm > 0.45) return W.snow > W.rain ? "Blizzard" : "Thunderstorm";
   if (W.snow > 0.4) return "Snow";
@@ -96,6 +130,7 @@ export function weatherName(W) {
   if (W.mist > 0.45) return "Mist";
   if (W.cloud > 0.75) return "Overcast";
   if (W.cloud > 0.35) return "Clouds";
+  if (W.bright > 0.4) return "Clearing after rain";
   if (W.cloud > 0.1) return "Fair";
   return "Clear";
 }
@@ -210,24 +245,56 @@ export function buildWeather(atlas, params) {
   bolt.visible = false;
   group.add(bolt);
 
+  // The rainbow: a ring 42 degrees about the point opposite the sun, red outside, violet inside, faint.
+  const bowK = uniform(0);
+  const bow = (() => {
+    const N = 160, pos = [], uvs = [], idx = [];
+    const r0 = Math.tan(THREE.MathUtils.degToRad(40.4)), r1 = Math.tan(THREE.MathUtils.degToRad(42.6));
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      for (const [r, v] of [[r0, 0], [r1, 1]]) {
+        const d = new THREE.Vector3(c * r, sn * r, -1).normalize();
+        pos.push(d.x, d.y, d.z); uvs.push(i / N, v);
+      }
+      if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    g.setIndex(idx);
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    m.fog = false;
+    const v = uv().y;
+    // the spectrum across the band, soft at its edges
+    const spec = vec3(smoothstep(0.45, 0.95, v), smoothstep(0.15, 0.55, v).mul(float(1).sub(smoothstep(0.6, 0.95, v))), float(1).sub(smoothstep(0.1, 0.5, v)))
+      .mul(smoothstep(0.0, 0.15, v).mul(float(1).sub(smoothstep(0.85, 1.0, v))));
+    m.colorNode = spec.mul(bowK).mul(0.5);
+    const mesh = new THREE.Mesh(g, m);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 19;
+    mesh.visible = false;
+    return mesh;
+  })();
+  group.add(bow);
+
   const want = MODES.includes(params.get("weather")) ? params.get("weather") : "auto";
   const W = Object.fromEntries(KEYS.map((k) => [k, 0]));       // the weather now, at the place in view
   let T = { ...W }, mode = want, hours = 0, lastHour = null, first = true;
   const strikes = [];
-  let nextStrike = 4, strikeT = -10, flash = 0, wetness = 0, lying = 0;
+  let nextStrike = 4, strikeT = -10, flash = 0, wetness = 0, lying = 0, winterLying = 0, first2 = true;
   const grey = new THREE.Color(), reekCol = new THREE.Color(0x4a3428), tmp = new THREE.Color(), white = new THREE.Color(0xdfe6ff);
 
   // The weather over the whole map, for the clouds seen from high up: worked out a few rows a frame.
   cloudUniforms.mapSize.value.set(atlas.sizeX, atlas.sizeZ);
   const MW = weatherMap.image.width, MH = weatherMap.image.height, md = weatherMap.image.data;
   let row = 0;
-  function mapRows(n, hoursNow, hour, sunY) {
+  function mapRows(n, hoursNow, hour, sunY, day) {
     const f = mode === "auto" ? null : FORCED[mode];
     for (let k = 0; k < n; k++, row = (row + 1) % MH) {
       const z = ((row + 0.5) / MH - 0.5) * atlas.sizeZ;
       for (let c = 0; c < MW; c++) {
         const x = ((c + 0.5) / MW - 0.5) * atlas.sizeX;
-        const w = f || weatherAt(atlas, x, z, hoursNow, hour, sunY);
+        const w = f || weatherAt(atlas, x, z, hoursNow, hour, sunY, day);
         const i = (row * MW + c) * 4;
         md[i] = Math.round(255 * w.cloud); md[i + 1] = Math.round(255 * Math.min(1, w.rain + w.snow));
         md[i + 2] = Math.round(255 * w.storm); md[i + 3] = Math.round(255 * (w.reek || 0));
@@ -236,20 +303,40 @@ export function buildWeather(atlas, params) {
     }
   }
 
+  let qf = null;
+  function quick0(focus, dist, dt) {
+    const sp = qf ? Math.hypot(focus.x - qf.x, focus.z - qf.y) / Math.max(dt, 1e-3) : 0;
+    (qf ||= new THREE.Vector2()).set(focus.x, focus.z);
+    return sp > Math.max(8, dist * 0.6);
+  }
+
   function flashAt(t) {
     // a stroke and its return strokes: two or three bright flickers within half a second
     if (t < 0 || t > 1.2) return 0;
     return Math.exp(-t / 0.05) + (t > 0.13 ? 0.75 * Math.exp(-(t - 0.13) / 0.07) : 0) + (t > 0.32 ? 0.45 * Math.exp(-(t - 0.32) / 0.12) : 0);
   }
 
-  function update(dt, { focus, near, dist, camera, clock, state: S }) {
+  let rainMemory = 0, lastFocus = null;
+  /**
+   * `story`: weather the books give for the place and date in view (story-skies.js), or null: { w (0..1), name,
+   * cloud, rain, snow, storm, mist, reek }.
+   */
+  function update(dt, { focus, near, dist, camera, clock, state: S, story = null }) {
     if (lastHour !== null) { let dh = clock.hour - lastHour; if (dh < -12) dh += 24; hours += Math.max(0, dh); }
     lastHour = clock.hour;
     const hoursNow = hours + (Number(params.get("wseed")) || 0);
-    const here = weatherAt(atlas, focus.x, focus.z, hoursNow, clock.hour, S.rawSunY);
-    mapRows(first ? MH : 6, hoursNow, clock.hour, S.rawSunY);
-    T = mode === "auto" ? here : { ...FORCED[mode], reek: 0 };
+    const here = weatherAt(atlas, focus.x, focus.z, hoursNow, clock.hour, S.rawSunY, clock.day);
+    mapRows(first ? MH : 6, hoursNow, clock.hour, S.rawSunY, clock.day);
+    T = mode === "auto" ? { ...here } : { ...FORCED[mode], reek: 0 };
+    if (mode === "auto" && story && story.w > 0) for (const key of KEYS) if (key in story) T[key] = THREE.MathUtils.lerp(T[key], story[key], story.w);
+    W.storyName = mode === "auto" && story && story.w > 0.5 ? story.name : "";
     W.tempC = here.tempC;
+    // A bright spell after rain: once the rain has passed, the sun breaks through and the washed air is clear.
+    if (W.rain > 0.35 || W.storm > 0.3) rainMemory = 1;
+    else rainMemory = Math.max(0, rainMemory - dt / 150);
+    if (quick0(focus, dist, dt)) rainMemory = 0;   // (not a rainbow over a place where it never rained)
+    T.bright = rainMemory * (1 - THREE.MathUtils.smoothstep(Math.max(T.rain, T.snow), 0.03, 0.2)) * (T.reek > 0.3 ? 0 : 1);
+    if (T.bright > 0) T.cloud *= 1 - 0.75 * T.bright;
     const k = first ? 1 : 1 - Math.exp(-dt / 2.5);
     first = false;
     for (const key of KEYS) W[key] += (T[key] - W[key]) * k;
@@ -289,22 +376,36 @@ export function buildWeather(atlas, params) {
     S.fog.lerp(tmp.copy(reekCol).multiplyScalar(0.35 + 0.65 * day), e.reek * 0.75);
     S.hemiSky.lerp(tmp.setRGB(0.55, 0.4, 0.32).multiplyScalar(0.4 + 0.6 * day), e.reek * 0.6);
     S.lightCol.lerp(tmp.setRGB(1, 0.6, 0.4), e.reek * 0.6);
-    S.env *= 1 - 0.45 * cl;
+    S.env *= (1 - 0.45 * cl) * (1 - 0.55 * e.reek);
+    // the reek, or the Darkness out of Mordor: a brown dusk at noon (RotK V-1, V-4)
+    S.exposure *= 1 - 0.32 * e.reek;
+    S.hemiI *= 1 - 0.4 * e.reek;
     // mist: the land fades white close by; snow lightens the air
     S.fog.lerp(tmp.setRGB(0.8, 0.82, 0.84).multiplyScalar(0.25 + 0.75 * day), Math.max(e.mist * 0.7, e.snow * 0.5));
     S.hemiI += flash * 2.2;
     S.hemiSky.lerp(white, Math.min(1, flash));
     S.fog.lerp(white, Math.min(0.6, flash * 0.4));
     // Haze density (per km), measured against the view's distance so it reads the same close in or further out.
-    const fogK = 0.04 * cl + 0.2 * e.rain + 0.32 * e.snow + 0.5 * e.mist + 0.22 * e.reek;
-    // The ground wets in rain over a minute and dries more slowly.
+    const fogK = (0.04 * cl + 0.2 * e.rain + 0.32 * e.snow + 0.5 * e.mist + 0.22 * e.reek) * (1 - 0.6 * e.bright);
+    // after rain: the sun a little stronger, the colours fresher (see `clearAir` below)
+    S.lightI *= 1 + 0.12 * e.bright;
+    // The ground wets in rain over a minute and dries more slowly. Wet ground and lying snow belong to the place:
+    // flying fast or far to somewhere else, or seen from high up, they are that place's own at once.
+    const speed = lastFocus ? Math.hypot(focus.x - lastFocus.x, focus.z - lastFocus.z) / Math.max(dt, 1e-3) : 0;
+    (lastFocus ||= new THREE.Vector2()).set(focus.x, focus.z);
+    const quick = speed > Math.max(8, dist * 0.6) || near < 0.3;
+    const tauK = (t) => (quick ? 1.5 : t);
     const rainNow = Math.max(W.rain, W.storm * 0.8);
-    wetness += (rainNow - wetness) * (1 - Math.exp(-dt / (rainNow > wetness ? 25 : 70)));
+    wetness += (rainNow - wetness) * (1 - Math.exp(-dt / tauK(rainNow > wetness ? 25 : 70)));
     weatherUniforms.wet.value = wetness * near;
     // Snow settles over a minute or two of snowfall, and melts slowly once it stops (faster if it turns to rain).
+    // (and in a hard winter it lies anyway: that is already there when you arrive)
     const snowNow = W.snow;
-    lying += (snowNow - lying) * (1 - Math.exp(-dt / (snowNow > lying ? 45 : W.rain > 0.2 ? 30 : 120)));
-    weatherUniforms.snowy.value = lying * near;
+    const winterNow = mode === "auto" ? here.winterSnow : 0;
+    winterLying += (winterNow - winterLying) * (first2 ? 1 : 1 - Math.exp(-dt / 4));
+    first2 = false;
+    lying += (snowNow - lying) * (1 - Math.exp(-dt / tauK(snowNow > lying ? 45 : W.rain > 0.2 ? 30 : 120)));
+    weatherUniforms.snowy.value = Math.max(lying, winterLying) * near;
     // The light on clouds, smoke and spray: the sun's share and the sky's.
     weatherUniforms.light.value.copy(S.lightCol).multiplyScalar(Math.min(1, S.lightI / 3.5) * 0.7)
       .add(tmp.copy(S.hemiSky).multiplyScalar(Math.min(1.4, S.hemiI * 2.0) * 0.45));
@@ -325,8 +426,18 @@ export function buildWeather(atlas, params) {
       P.wind.value.set(0.12 + 0.25 * e.storm, 0.04);
     }
     // (the grade: colours drained under heavy cloud)
-    const gloom = Math.min(1, 0.45 * cl + 0.35 * e.storm + 0.3 * e.reek);
-    return { fogK, cloudCover: cl, flash, gloom };
+    const gloom = Math.min(1, 0.45 * cl + 0.35 * e.storm + 0.3 * e.reek) - 0.25 * e.bright;
+    // The rainbow: in the bright spell, with the sun low behind the eye (it stands 42 degrees from the point opposite the sun).
+    const sunUp = S.rawSunY;
+    const bowW = e.bright * day * THREE.MathUtils.smoothstep(sunUp, 0.02, 0.1) * (1 - THREE.MathUtils.smoothstep(sunUp, 0.5, 0.66));
+    bow.visible = bowW > 0.01;
+    if (bow.visible) {
+      bowK.value = bowW;
+      bow.position.copy(camera.position);
+      bow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-S.sunDir.x, -S.sunDir.y, -S.sunDir.z));
+      bow.scale.setScalar(dist * 0.42);   // (between the eye and the land: the rain it shines in is near)
+    }
+    return { fogK, cloudCover: cl, flash, gloom, bright: e.bright };
   }
 
   return {

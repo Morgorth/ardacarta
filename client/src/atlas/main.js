@@ -34,10 +34,12 @@ import { buildSeaRocks } from "./searocks.js";
 import { buildPost, postUniforms } from "./post.js";
 import { mapUniforms } from "./map-material.js";
 import { showPlace } from "../labels.js";
-import { buildSkyCycle, hourName } from "./sky-cycle.js";
+import { buildSkyCycle, hourName, dateName, sunsetHour, latitudeAt } from "./sky-cycle.js";
+import { stopSky, storyWeather } from "./story-skies.js";
 import { buildWeather, weatherName, weatherUniforms } from "./weather.js";
 import { buildNightLights } from "./night-lights.js";
 import { buildSounds } from "./sounds.js";
+import { buildFireflies } from "./fireflies.js";
 import { effectUniforms } from "./effects.js";
 
 const params = new URLSearchParams(location.search);
@@ -140,6 +142,10 @@ scene.fog = new THREE.FogExp2(0xbfcbd6, 0.00016);
 // The hours of the day and the weather (sky-cycle.js, weather.js): ?hour=21.5 starts at that hour, ?pause holds it,
 // ?weather=rain|storm|snow|mist|clear sets the weather.
 const cycle = buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, sun, hemi, params });
+// The season of the date shown: The Hobbit at Midsummer (Rivendell, Hobbit ch. 3); The Lord of the Rings on the
+// 23rd of September 3018, the day Frodo leaves Bag End (RotK Appendix B). A journey's stops set their own dates.
+cycle.clock.year = Number(String(meta.when).split(" ")[1]) || 3018;
+if (!params.has("day")) cycle.clock.day = cycle.clock.year === 2941 ? 171 : 265;
 
 // ---------------------------------------------------------------- world
 const sets = await loadTextureSets();
@@ -183,6 +189,8 @@ scene.add(nightLights.sprite);
 const weather = buildWeather(atlas, params);
 scene.add(weather.group);
 const sounds = buildSounds();
+const fireflies = buildFireflies(atlas);
+scene.add(fireflies.sprite);
 // where birds sing and crickets chirp: not over the sea, the ice, bare rock or the blasted lands
 const QUIET = { ocean: 0, lake: 0, ice: 0, "bare-rock": 0.2, blasted: 0, desert: 0.3, barren: 0.3, alpine: 0.4 };
 
@@ -657,13 +665,19 @@ const skyEl = document.createElement("div");
 skyEl.className = "skyclock";
 skyEl.innerHTML = `<svg class="sc-dial" viewBox="-30 -18 60 22" aria-hidden="true"><path d="M-26 0 A26 15 0 0 1 26 0" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>
   <line x1="-29" y1="0.5" x2="29" y2="0.5" stroke="currentColor" stroke-width="1"/><circle class="sc-body" r="4"/></svg>
-  <div class="sc-text"><b class="sc-hour">Afternoon</b><button class="sc-weather" title="Change the weather">Clear</button></div>
+  <div class="sc-text"><span class="sc-when"><b class="sc-hour">Afternoon</b><button class="sc-date" title="Change the season"></button></span><button class="sc-weather" title="Change the weather">Clear</button></div>
   <button class="sc-play" title="Stop or start the day" aria-label="Stop or start the day">❚❚</button>
   <button class="sc-sound" title="Sounds of the land" aria-label="Sounds of the land"></button>
   <input class="sc-slider" type="range" min="0" max="24" step="0.05" aria-label="Hour of the day">`;
 document.body.append(skyEl);
 const scHour = skyEl.querySelector(".sc-hour"), scWeather = skyEl.querySelector(".sc-weather"), scPlay = skyEl.querySelector(".sc-play");
-const scSlider = skyEl.querySelector(".sc-slider"), scBody = skyEl.querySelector(".sc-body");
+const scSlider = skyEl.querySelector(".sc-slider"), scBody = skyEl.querySelector(".sc-body"), scDate = skyEl.querySelector(".sc-date");
+// a click on the date moves on a season: spring, midsummer, autumn, midwinter
+scDate.onclick = () => {
+  const SEASONS = [110, 171, 285, 355];
+  const d = cycle.clock.day, next = SEASONS.find((x) => x > d + 5) ?? SEASONS[0];
+  cycle.clock.day = next;
+};
 let scDrag = false;
 scSlider.addEventListener("input", () => { cycle.clock.hour = Number(scSlider.value); scDrag = true; });
 scSlider.addEventListener("change", () => { scDrag = false; });
@@ -676,15 +690,16 @@ scSound.innerHTML = SPEAKER(sounds.on);
 scSound.onclick = () => { scSound.innerHTML = SPEAKER(sounds.toggle()); };
 const MODE_WORD = { auto: "", clear: "Clear (fixed)", rain: "Rain (fixed)", storm: "Storm (fixed)", snow: "Snow (fixed)", mist: "Mist (fixed)" };
 scWeather.onclick = () => { weather.nextMode(); };
-let scLast = "";
+let scLast = "", lastStop = "", stopWeather = null;
 function updateSkyClock(S) {
   const h = cycle.clock.hour;
   const near = camera.position.distanceTo(controls.target) < 480;
   const wName = weather.mode === "auto" ? weatherName(weather.W) : MODE_WORD[weather.mode];
-  const key = `${hourName(h, S.rawSunY)}|${wName}|${near}|${cycle.clock.playing}|${Math.round(h * 20)}`;
+  const key = `${hourName(h, S.rawSunY)}|${wName}|${near}|${cycle.clock.playing}|${Math.round(h * 20)}|${Math.round(cycle.clock.day)}`;
   if (key === scLast) return;
   scLast = key;
   scHour.textContent = hourName(h, S.rawSunY);
+  scDate.textContent = dateName(cycle.clock.day);
   scWeather.textContent = wName;
   scWeather.classList.toggle("far", !near);
   scWeather.title = near ? "Change the weather" : "Come closer to feel the weather";
@@ -788,7 +803,25 @@ renderer.setAnimationLoop(() => {
   // The hour and the weather: lived close in; far out the map keeps its own steady light, and the weather is
   // felt only below ~450 km (from higher up the land is a map, not a place to stand in).
   const L = cycle.update(dt, controls.target, 1 - THREE.MathUtils.smoothstep(dist, 1400, 2700));
-  const wx = weather.update(dt, { focus: controls.target, near: 1 - THREE.MathUtils.smoothstep(dist, 160, 480), dist, camera, clock: cycle.clock, state: L });
+  // the story's skies: the date, hour and weather of the journey's stop, and weather the books tie to places and dates
+  const ja = journeys.active;
+  const stopKey = ja ? `${ja.j.id}:${ja.i}` : "";
+  if (stopKey !== lastStop) {
+    lastStop = stopKey;
+    stopWeather = null;
+    if (ja) {
+      const st = stopSky(ja.j, ja.i);
+      if (st.day !== undefined) { cycle.clock.day = st.day; cycle.clock.year = st.year ?? cycle.clock.year; }
+      const pl = meta.places.find((q) => q.id === ja.j.stops[ja.i].place);
+      if (st.hour === "sunset") cycle.clock.hour = sunsetHour(cycle.clock.day, latitudeAt(pl ? pl.z : controls.target.z)) - 0.2;
+      else if (typeof st.hour === "number") cycle.clock.hour = st.hour;
+      stopWeather = st.weather || null;
+    }
+  }
+  weatherUniforms.autumn.value = THREE.MathUtils.smoothstep(cycle.clock.day, 250, 282) * (1 - THREE.MathUtils.smoothstep(cycle.clock.day, 318, 338));
+  { const dd = cycle.clock.day; weatherUniforms.winter.value = Math.max(THREE.MathUtils.smoothstep(dd, 318, 345), 1 - THREE.MathUtils.smoothstep(dd, 70, 110)); }
+  const wx = weather.update(dt, { focus: controls.target, near: 1 - THREE.MathUtils.smoothstep(dist, 160, 480), dist, camera, clock: cycle.clock, state: L,
+    story: storyWeather(meta, controls.target, cycle.clock, stopWeather) });
   cycle.apply(camera);
   {
     const bio = atlas.biomeNames[atlas.biomeAt(controls.target.x, controls.target.z)];
@@ -807,6 +840,12 @@ renderer.setAnimationLoop(() => {
   const lamps = Math.max(1 - THREE.MathUtils.smoothstep(L.rawSunY, -0.06, 0.08), wx.cloudCover * 0.35 * (1 - THREE.MathUtils.smoothstep(L.rawSunY, 0.1, 0.3))) * L.live;
   const h = cycle.clock.hour, late = h >= 22 || h < 5 ? THREE.MathUtils.smoothstep(h < 12 ? h + 24 : h, 22, 26.5) * (1 - THREE.MathUtils.smoothstep(h < 12 ? h : -1, 3.5, 5)) : 0;
   nightLights.update(lamps, late, camera, settlements.group.visible);
+  {
+    // fireflies: warm, dry summer nights, close in (from June into August)
+    const d = cycle.clock.day, summer = THREE.MathUtils.smoothstep(d, 145, 165) * (1 - THREE.MathUtils.smoothstep(d, 225, 245));
+    const warm = THREE.MathUtils.smoothstep(weather.W.tempC ?? 0, 9, 14), dry = 1 - Math.min(1, (weather.W.rain + weather.W.snow + weather.W.storm) * 4);
+    fireflies.update(L.night * L.live * summer * warm * dry * (1 - THREE.MathUtils.smoothstep(dist, 25, 90)), controls.target, dist);
+  }
   postUniforms.night.value = L.night * L.live;
   postUniforms.gloom.value = wx.gloom;
   skyCol.copy(L.fog);
@@ -853,5 +892,6 @@ renderer.setAnimationLoop(() => {
   for (const [o, k, v] of undo.reverse()) o[k] = v;
 }
 loadingEl.classList.add("done");
+console.info(`[Ardacarta] ready in ${(performance.now() / 1000).toFixed(1)} s`);
 window.atlas = { sounds, scene, camera, controls, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks, journeys, cycle, weather };
 if (params.has("dev")) import("./devsheet.js").then((m) => m.installDevSheet(window.atlas));

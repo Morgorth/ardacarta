@@ -9,6 +9,7 @@ import { positionGeometry, positionWorld, normalGeometry, texture, attribute, ma
   mx_noise_float, time } from "three/tsl";
 import { flowWaves, waterColour, grazing } from "./water-look.js";
 import { lampUniforms } from "./night-lights.js";
+import { weatherUniforms } from "./weather.js";
 
 // Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
 // Mount Doom at the text's height: some 4,500 ft above the plain (RotK VI-3), at the land's 9x relief; its base broad.
@@ -114,6 +115,7 @@ function edgeFaded(src, box, hero = null) {
   const e = pow(pow(abs(g.x).div(hx), 4).add(pow(abs(g.z).div(hz), 4)), 0.25);   // 1 at a square or round rim
   const nearGround = float(1).sub(step(30.0, g.y));   // raised banks and plates too; tall walls stand above
   let op = mix(float(1), smoothstep(1.0, 0.9, e), nearGround);
+  let noSnow = uniform(/water|glow|smoke|lava|eye/.test(src.name) ? 1 : 0);   // (a uniform, not a constant: shaders stay shared)
   if (hero && src.vertexColors) {
     const { atlas, id } = hero;
     const uv = positionWorld.xz.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
@@ -152,6 +154,7 @@ function edgeFaded(src, box, hero = null) {
       .mul(vec4(uniform(new THREE.Vector3(...tint)), 1));
     m.colorNode = mix(mix(mix(base, vec4(wcol, 1), water), vec4(fallCol.div(vc.max(0.05)), 1), sheet), vec4(foamCol.div(vc.max(0.05)), 1), foamy);
     m.roughnessNode = mix(mix(mix(materialRoughness, float(0.16), water), float(0.5), sheet), float(0.95), foamy);
+    noSnow = noSnow.add(water).add(sheet).add(foamy).min(1);
     if (/paint|water/.test(src.name)) {                     // (materialNormal keeps the paint's own normal map elsewhere)
       const nW = vec3(P.x, 0, P.y).mul(fw.n.x.negate()).add(vec3(D.x, 0, D.y).mul(fw.n.z)).add(vec3(0, fw.n.y, 0));
       const gz = grazing();
@@ -188,6 +191,13 @@ function edgeFaded(src, box, hero = null) {
     op = op.mul(float(1).sub(lawn.add(outside).add(lakeCut).add(wetSkirt).min(1)));
     // Grass and turf (a hill cut off square by its plate) fade out over a wider rim than the rest.
     op = op.mul(mix(float(1), smoothstep(1.0, 0.72, e), uniform(/grass|turf/.test(src.name) ? 1 : 0).mul(float(1).sub(step(60.0, g.y)))));
+  }
+  // Snow lying on roofs, ledges and the tops of the rocks (weather.js), never on water.
+  {
+    const vc = src.vertexColors ? attribute("color", "vec3") : null;
+    const cover = smoothstep(0.35, 0.75, normalGeometry.toVarying().y).mul(weatherUniforms.snowy).mul(0.9).mul(float(1).sub(noSnow));
+    const white = vec3(0.88, 0.91, 0.96);
+    m.colorNode = mix(m.colorNode ?? materialColor, vec4(vc ? white.div(vc.max(0.02)) : white, 1), cover);
   }
   // Lit windows by night: the panes the kits paint (the hobbits' warm yellow, the elves' dark glass) glow from within
   // as dusk falls, in the shape of their windows; most go dark in the small hours.
