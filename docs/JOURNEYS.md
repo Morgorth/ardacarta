@@ -12,7 +12,8 @@ one you chose:
 - **Along the way** is the quiet one: no figures, just the view going on along the way by itself, low over the land
   and looking ahead (3 km behind a point 350 m above the way, 6 degrees up). You pick the pace with − and + (or the
   − and + keys), from ⅛ to 8 leagues a second; it is remembered, and a new pace is taken up over a second or so.
-  - **Looking about.** Turn the view and zoom out as you like. It keeps the angle you gave it and turns with the way's
+  - **Looking about.** Drag to turn the view (here a left drag or one finger turns it, at half the map's speed: the
+    view is held to the way, so panning did nothing), and zoom out as you like. It keeps the angle you gave it and turns with the way's
     bends; 5 seconds after you let it be it comes back round and down to look ahead. ◎ brings it back at once, to
     its distance too. Zoomed far out, a seal in the journey's colour marks where you are.
   - **Where you are.** The bar says how you are going, how far on the next stop is and what you are passing ("on
@@ -24,9 +25,16 @@ one you chose:
     of that wood at the largest size it is drawn, stepped down beside roads and rivers as the trees there are). In a
     wood the point looked at rises to the treetops, so you go over the forest roof with the horizon ahead; where a
     road or river runs between the trees the view comes down into its lane. The view sits over the way itself a
-    view's length back, so on a winding river it stays down in the lane.
-  - **Stops.** The caption folds away while you go on and opens at each stop. The next leg sets out from the far edge
-    of the stop's miniature; the view glides across rather than jumping.
+    view's length back, so on a winding river it stays down in the lane. In the same way, where the land behind stands
+    high (coming down off a pass), the point looked at rises with it, so the eye keeps its low angle over the relief.
+    Close in the route's ribbon is hidden (it was laid between sampled heights and cut through ridges); it shows
+    once you zoom out.
+  - **Stops.** The view waits on the side it came from, looking at the place, while its caption shows (jumping to a
+    stop with ◂ ▸ frames it the same way). Setting out, it glides across the place's miniature to where the next leg
+    begins, at its far edge. The caption folds away while you go on.
+  - **Under the earth.** A leg may go `dark` for a stretch (`LEGS` in `travel.js`): through Moria, from the West-gate
+    to the East-gate (FR II-4, II-5), the view goes black but for a faint wavering light, with a line to say where you
+    are, and opens again in the Dimrill Dale.
 - **Fly over** is the older guided flight from one stop's miniature to the next.
 
 ## The way (`client/src/atlas/travel.js`, `makeRouter`)

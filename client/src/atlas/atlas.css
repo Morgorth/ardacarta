@@ -138,3 +138,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
   background: linear-gradient(var(--paper), var(--paper-2)); border: 2px solid var(--ink-soft); outline: 1px solid var(--ink-soft);
   outline-offset: 3px; border-radius: 4px; box-shadow: 0 8px 26px rgba(60, 40, 15, .35); }
 .waymap canvas { cursor: pointer; border-radius: 2px; }
+/* Along the way, under the earth (Moria): dark but for a faint wavering light, and a line to say where you are */
+.way-dark { position: fixed; inset: 0; pointer-events: none; visibility: hidden; opacity: 0;
+  background: radial-gradient(circle at 50% 48%, #000 0, #050403 70%); display: flex; align-items: center; justify-content: center; }
+.way-dark .glim { position: absolute; left: 50%; top: 48%; width: 46vmin; height: 46vmin; transform: translate(-50%, -50%);
+  border-radius: 50%; background: radial-gradient(circle, rgba(220, 230, 255, .30) 0, rgba(160, 180, 230, .10) 30%, transparent 68%);
+  animation: glim 3.2s ease-in-out infinite alternate; }
+@keyframes glim { 0% { opacity: .55; transform: translate(-50%, -50%) scale(.94); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); } }
+.way-dark p { position: relative; margin-top: 34vmin; font-family: Cinzel, serif; font-size: 22px; letter-spacing: 2px;
+  color: rgba(230, 220, 200, .82); text-shadow: 0 0 12px rgba(0, 0, 0, .9); }

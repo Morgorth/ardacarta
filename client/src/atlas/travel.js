@@ -7,7 +7,8 @@ import { meshHeight } from "./rivers.js";
 
 // ------------------------------------------------------------------ how each leg is travelled, and by whom
 // Keyed by journey, then by the stop a leg arrives at. `by`: walk (default), ride, boat, barrels, eagles. `via`: places
-// the leg passes through on the way, where the text names them.
+// the leg passes through on the way, where the text names them. `dark`: the leg goes under the earth from its start
+// to the place `to` (followed alone, the view darkens there, with `words` to say where you are).
 // `who`: the company for that leg and those after it (until another `who`). Each from the text cited.
 const LEGS = {
   "journey/there-and-back-again": { who: "thorin", legs: {
@@ -25,7 +26,9 @@ const LEGS = {
   "journey/the-ring-goes-south": { who: "hobbits", legs: {
     "place/rivendell": { who: "hobbits-strider" },              // FR I-10: Strider guides them from Bree
     "place/west-gate": { who: "fellowship" },                   // FR II-3: the nine walkers
-    "place/caras-galadhon": { who: "fellowship-eight" },        // FR II-5: Gandalf falls in Moria
+    // FR II-4, II-5: through the Mines of Moria from the West-gate to the East-gate, in the dark under the mountains
+    // (Gandalf falls on the Bridge), then down the Dimrill Dale to Lórien
+    "place/caras-galadhon": { who: "fellowship-eight", via: ["place/east-gate"], dark: { to: "place/east-gate", words: "Under the mountains, in the dark of Moria" } },
     "place/argonath": { by: "boat" },                           // FR II-9: in three elven boats down the Great River
     "place/rauros": { by: "boat" },                             // FR II-9, II-10
   } },
@@ -387,6 +390,6 @@ export function legPlan(journey) {
     if (i === 0) return { by: "walk", who };
     const l = J.legs[s.place] || {};
     if (l.who) who = l.who;
-    return { by: l.by || "walk", who, via: l.via || [] };
+    return { by: l.by || "walk", who, via: l.via || [], dark: l.dark || null };
   });
 }

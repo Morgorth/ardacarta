@@ -133,6 +133,17 @@ export function buildJourneys(atlas, { goTo, rig }) {
   seal.children.forEach((m) => { m.renderOrder = 6; m.frustumCulled = false; });
   seal.visible = false;
   group.add(seal);
+  // ...the dark under the earth (Moria): the view goes black but for a faint light, with a line to say where you are...
+  const dark = document.createElement("div");
+  dark.className = "way-dark";
+  dark.innerHTML = `<div class="glim"></div><p></p>`;
+  (document.getElementById("labels") || rig?.canvas)?.after(dark);
+  const setDark = (k, words) => {
+    dark.style.opacity = k.toFixed(3);
+    dark.style.visibility = k > 0.001 ? "visible" : "hidden";
+    if (words && dark.lastChild.textContent !== words) dark.lastChild.textContent = words;
+  };
+  setDark(0);
   // ...a small map of the journey in the corner (a click on its way goes there)...
   const wayMap = buildWayMap(atlas, (k, c) => pick(k, c));
   // ...and what you are passing: a named place close by, or a stretch of country you are in.
@@ -170,6 +181,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
     company.clear();
     seal.visible = false;
     wayMap.show(false);
+    setDark(0);
     bar.hidden = true;
     menu.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
   }
@@ -218,7 +230,15 @@ export function buildJourneys(atlas, { goTo, rig }) {
       // (the company sets out from the edge of a stop's miniature and halts at the next one's, not inside them)
       const rA = rig?.pieceR?.(j.stops[i - 1].place) || 0, rB = rig?.pieceR?.(s.place) || 0;
       const s0 = Math.min(rA * 1.25, full * 0.35), s1 = full - Math.min(rB * 1.25, full * 0.35);
-      return { pts, cum, full, s0, L: Math.max(0.01, s1 - s0) };
+      // (a stretch under the earth, from the leg's start to the place named: km along the way)
+      let dark = null;
+      const dTo = active.plan[i].dark && byId[active.plan[i].dark.to];
+      if (dTo) {
+        let best = 0, bd = Infinity;
+        pts.forEach(([x, z], k) => { const d = Math.hypot(x - dTo.x, z - dTo.z); if (d < bd) { bd = d; best = cum[k]; } });
+        dark = { to: best, words: active.plan[i].dark.words };
+      }
+      return { pts, cum, full, s0, L: Math.max(0.01, s1 - s0), dark };
     });
     active.legStart = [0];
     for (let i = 1; i < j.stops.length; i++) active.legStart.push(active.legStart[i - 1] + (active.legs[i]?.full || 0));
@@ -261,10 +281,12 @@ export function buildJourneys(atlas, { goTo, rig }) {
       const heading = Math.atan2(x1 - x0, z1 - z0);
       const hop = Math.hypot(x0 - rig.controls.target.x, z0 - rig.controls.target.z), dur = THREE.MathUtils.clamp(2000 + hop * 6, 2400, 6500);
       if (alone) {
-        // along the way: from behind, looking on along it (at the journey's end, on along the way come)
-        const [xb, zb] = leg ? [x1, z1] : here(-3);
-        active.yaw = leg ? heading + Math.PI : Math.atan2(xb - x0, zb - z0);
-        rig.flyTo(x0, z0, VIEW_D, dur, settle, VIEW_PITCH, Math.min(700, hop * 0.45), active.yaw);
+        // along the way: on the side come from, looking at the place (at the first stop, from behind, looking on
+        // along the way ahead)
+        const came = prev ? ((u) => along(prev)(prev.L + u)) : null;
+        const [xa, za] = came ? came(0) : [x0, z0], [xb, zb] = came ? came(-3) : [x1, z1];
+        active.yaw = came ? Math.atan2(xb - xa, zb - za) : heading + Math.PI;
+        rig.flyTo(xa, za, VIEW_D, dur, settle, VIEW_PITCH, Math.min(700, hop * 0.45), active.yaw);
       } else rig.flyTo(x0, z0, 1.5, dur, settle, 18, Math.min(700, hop * 0.45), heading);
     } else settle();
     show();
@@ -369,21 +391,42 @@ export function buildJourneys(atlas, { goTo, rig }) {
   });
 
   /** The eye keeps over the treetops: the near wood's crowns (forest.js) under it and a crown's width about it, or
-   * 400 m over open land. (A fixed 950 m over any wood left it among the crowns of Mirkwood, which stand twice that.) */
+   * 600 m over open land (as the atlas's own floor has it at this range). (A fixed 950 m over any wood left it among the
+   * crowns of Mirkwood, which stand twice that.) */
   function treeFloor(x, z) {
-    let top = atlas.heightAt(x, z) + 0.4;
+    let top = atlas.heightAt(x, z) + 0.6;
     for (const [ox, oz] of [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]]) {
       const c = canopyAt(x + ox, z + oz);
       if (c > 0) top = Math.max(top, atlas.heightAt(x + ox, z + oz) + c + 0.1);
     }
     return top;
   }
+  // Along the way the view is held to the way, so a drag that pans the map did nothing: there a drag (left button, or
+  // one finger) turns the view instead, to look about, and more gently; the map's own controls come back afterwards.
+  let looking = false, savedButtons = null;
+  function lookControls(on) {
+    const c = rig?.controls;
+    if (!c || on === looking) return;
+    looking = on;
+    if (on) {
+      savedButtons = { left: c.mouseButtons.LEFT, one: c.touches.ONE, speed: c.rotateSpeed };
+      c.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+      c.touches.ONE = THREE.TOUCH.ROTATE;
+      c.rotateSpeed = savedButtons.speed * 0.5;            // (a calmer turn: a sweep across the screen is about half round)
+    } else if (savedButtons) {
+      c.mouseButtons.LEFT = savedButtons.left;
+      c.touches.ONE = savedButtons.one;
+      c.rotateSpeed = savedButtons.speed;
+    }
+  }
   let lastT = performance.now();
   function update() {
     const now = performance.now(), dt = Math.min((now - lastT) / 1000, 0.1);
     lastT = now;
+    lookControls(!!active && mode === "follow");
     if (!active) return;
     wayMap.show(mode === "follow");
+    if (mode !== "follow") setDark(0);
     const { ribbon, i, j } = active;
     // (reading aloud, the journey waits for the end of the caption before it moves on)
     const dwellDone = active.arrivedAt && now - active.arrivedAt > DWELL && !(voiceOn && isSpeaking());
@@ -451,6 +494,10 @@ export function buildJourneys(atlas, { goTo, rig }) {
     }
     if (!leg) { seal.visible = false; if (active.following && rig) rig.controls.minDistance = 0.8; return; }
     const way = along(leg), by = active.plan[i + 1].by;
+    // Waiting at a stop, the view stays on the side it came from, looking at the place while its caption shows; setting
+    // out, it glides across the place's miniature to where the next leg begins, at its far edge.
+    const came = !active.moving && active.legs[i] ? active.legs[i] : null;
+    const W = came || leg, wayW = came ? along(came) : way, sW = came ? came.L : active.s, byW = came ? active.plan[i].by : by;
     // (a new pace is taken up over a second or so, not at a lurch)
     const want_v = PACES[paceK][0] * LEAGUE;
     active.v = (active.v ?? want_v) + (want_v - (active.v ?? want_v)) * Math.min(1, dt * 1.5);
@@ -462,24 +509,33 @@ export function buildJourneys(atlas, { goTo, rig }) {
       if (active.s >= leg.L) { arriveTravel(i + 1, false); return; }
     }
     // the point on the way, and the way's heading over a stretch before and after it (its small bends smoothed)
-    const [x, z] = way(active.s);
+    const [x, z] = wayW(sW);
     const look = THREE.MathUtils.clamp(v * 1.5, 1.2, 6);
-    const [ax, az] = way(Math.max(0, active.s - look)), [bx, bz] = way(Math.min(leg.L, active.s + look));
+    const [ax, az] = wayW(Math.max(0, sW - look)), [bx, bz] = wayW(Math.min(W.L, sW + look));
     const hd = Math.hypot(bx - ax, bz - az) || 1;
-    leg.mid ??= [0.25, 0.5, 0.75].map((f) => atlas.heightAt(...way(leg.L * f)));
-    const y = heightOf(x, z, (bx - ax) / hd, (bz - az) / hd, by, active.s / leg.L, leg.mid);
+    W.mid ??= [0.25, 0.5, 0.75].map((f) => atlas.heightAt(...wayW(W.L * f)));
+    const y = heightOf(x, z, (bx - ax) / hd, (bz - az) / hd, byW, sW / W.L, W.mid);
     ribbon.progress.value = ((active.legStart[i] || 0) + leg.s0 + active.s) * ribbon.k;
     if (!rig) return;
     const { camera, controls } = rig;
     const camD = camera.position.distanceTo(controls.target);
     const kmPerPx = 2 * camD * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight;
     seal.visible = kmPerPx > 0.02;
+    // (the route's ribbon only once zoomed out: close in the little map shows the way, and the ribbon, laid between
+    // sampled heights, cut through ridges where no road runs)
+    journeyUniforms.near.value = THREE.MathUtils.smoothstep(kmPerPx, 0.012, 0.03);
     seal.position.set(x, y + 0.05, z);
     seal.scale.setScalar(kmPerPx * 9);
+    // (under the earth: dark, coming on and lifting over the first and last stretch)
+    const u = leg.s0 + active.s, dk = leg.dark;
+    // (from the start of the leg as travelled, the edge of the gate's miniature: at the stop the gate itself is seen)
+    const fade = Math.max(3, v * 1.5);                      // (over a second and a half's going at least)
+    const inDark = dk && active.moving ? THREE.MathUtils.clamp(Math.min(active.s, dk.to - u) / fade, 0, 1) : 0;
+    setDark(THREE.MathUtils.smoothstep(inDark, 0, 1), dk?.words);
     // (a few times a second: what you are passing and how far on the next stop is; the little map)
     if (now - (active.hudAt || 0) > 250) {
       active.hudAt = now;
-      const next = byId[active.j.stops[i + 1].place], left = Math.round((leg.L - active.s) / LEAGUE), by_ = passing(x, z);
+      const next = byId[active.j.stops[i + 1].place], left = Math.round((leg.L - active.s) / LEAGUE), by_ = inDark > 0.5 ? null : passing(x, z);
       const text = `${BY_WORD[by] || ""}, ${left < 1 ? "under a league" : `${left} league${left === 1 ? "" : "s"}`} to ${next ? next.label : "the next stop"}`
         + (by_ && by_ !== next?.label ? ` · passing ${by_}` : "");
       const w = bar.querySelector(".jwhere");
@@ -499,7 +555,8 @@ export function buildJourneys(atlas, { goTo, rig }) {
     // (a stop's miniature is crossed at a glide, not a jump: the next leg sets out from its far edge)
     if (active.prevPt && active.following) {
       const jx = x - active.prevPt[0], jy = y - active.prevPt[1], jz = z - active.prevPt[2];
-      if (Math.hypot(jx, jz) > Math.max(0.6, v * dt * 3)) {
+      const jump = Math.hypot(jx, jz);
+      if (jump > Math.max(0.6, v * dt * 3) && jump < 40) {   // (anything further is a move elsewhere, not a stop crossed)
         const g = active.glide || [0, 0, 0];
         active.glide = [g[0] - jx, g[1] - jy, g[2] - jz];
       }
@@ -516,8 +573,11 @@ export function buildJourneys(atlas, { goTo, rig }) {
     controls.minDistance = 0.8;
     // The view goes on with the point, keeping the angle the reader turned it to...
     // (in a wood the point looked at rises to the treetops, so the view goes over the forest roof with the horizon
-    // ahead, not down into the crowns; it comes down again where a road or river runs between the trees)
-    const lift = Math.max(LIFT, treeFloor(x, z) - y - 0.1);
+    // ahead, not down into the crowns; it comes down again where a road or river runs between the trees. And where
+    // the land behind stands high, coming down off a pass or a ridge, it rises with it, so the eye keeps its low angle
+    // and rides over the relief rather than looking steeply down into it.)
+    const behind = camD < 30 ? treeFloor(camera.position.x, camera.position.z) - camD * Math.sin(THREE.MathUtils.degToRad(VIEW_PITCH)) - y : 0;
+    const lift = Math.max(LIFT, treeFloor(x, z) - y - 0.1, behind);
     active.lift = (active.lift ?? lift) + (lift - (active.lift ?? lift)) * Math.min(1, dt * 1.2);
     const dx = x + gx - controls.target.x, dy = y + gy + active.lift - controls.target.y, dz = z + gz - controls.target.z;
     controls.target.x += dx; controls.target.y += dy; controls.target.z += dz;
@@ -525,7 +585,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
     // ...turning with the way's bends (not when looking down on the map from far out)...
     // (the side the view is from: behind, over the way itself a view's length back, so on a winding road or river the
     // eye stays down in its lane between the trees rather than over the wood beside it; at a leg's start, the heading)
-    const [qx, qz] = way(Math.max(0, active.s - VIEW_D));
+    const [qx, qz] = wayW(Math.max(0, sW - VIEW_D));
     const want = Math.hypot(qx - x, qz - z) > 1 ? Math.atan2(qx - x, qz - z) : Math.atan2(-(bx - ax), -(bz - az));
     active.yaw ??= want;
     let turn = Math.atan2(Math.sin(want - active.yaw), Math.cos(want - active.yaw)) * Math.min(1, dt * 1.2);
