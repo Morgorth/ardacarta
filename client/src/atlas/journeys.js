@@ -319,5 +319,6 @@ export function buildJourneys(atlas, { goTo, rig }) {
     const floor = atlas.heightAt(camera.position.x, camera.position.z) + (wood ? 0.95 : 0.4);
     if (camera.position.y < floor) camera.position.y += (floor - camera.position.y) * Math.min(1, dt * 6);
   }
-  return { group, update, stop, company, get active() { return active; } };
+  // (the keyboard and the phone's motion move the view too: the company's camera waits for them as for the fingers)
+  return { group, update, stop, company, get active() { return active; }, userMoved: () => { lastUser = performance.now(); } };
 }

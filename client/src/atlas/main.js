@@ -32,6 +32,7 @@ import { buildLakes } from "./lakes.js";
 import { fitCoasts } from "./coasts.js";
 import { buildSeaRocks } from "./searocks.js";
 import { buildPost, postUniforms } from "./post.js";
+import { buildSteer } from "./steer.js";
 import { mapUniforms } from "./map-material.js";
 import { showPlace } from "../labels.js";
 
@@ -211,6 +212,8 @@ camera.position.set(start.x - 330, 1400, start.z + 330 + 1250);     // ~42 degre
 const view = params.get("view")?.split(",").map(Number);
 if (view?.length === 6) { camera.position.set(view[0], view[1], view[2]); controls.target.set(view[3], view[4], view[5]); }
 controls.update();
+// The keyboard (ZQSD / WASD, arrows) and, on a phone, the phone's own motion.
+const steer = buildSteer({ camera, controls, busy: () => !!flight, onUser: () => { zoomGoal = null; journeys.userMoved(); } });
 
 // ------------------------------------------------------------------ labels
 const ICONS = {
@@ -365,7 +368,7 @@ for (const L of labels) { L.shown = false; L.fs = 0; L.w = 0; L.h = 0; L.tf = ""
 const RANK_ORDER = [0, 2, 1, 3, 4];
 // Screen boxes of the map's furniture, as [cx, cy, halfW, halfH, rank]; measured again only when the page's layout
 // may have changed (a resize, the panel or a journey bar opening), never mid-frame otherwise.
-const HUD_SEL = [".cartouche-inner", "#compass", ".scale", "#panel:not([hidden])", ".journey-bar:not([hidden])"];
+const HUD_SEL = [".cartouche-inner", "#compass", ".motion-toggle", ".scale", "#panel:not([hidden])", ".journey-bar:not([hidden])"];
 let hudCache = null, hudKey = "";
 function hudBoxes() {
   const key = `${innerWidth}x${innerHeight}|${document.getElementById("panel").hidden}|${!!document.querySelector(".journey-bar:not([hidden])")}|${document.querySelector(".cartouche").classList.contains("open")}`;
@@ -797,6 +800,7 @@ renderer.setAnimationLoop(() => {
   // silhouettes; nearly straight down only when the parchment sheet takes over)
   // (close in, down to 5 degrees above the horizon: a view across the land as a traveller sees it)
   controls.maxPolarAngle = THREE.MathUtils.degToRad(85 - 7 * S(d0, 40, 350) - 36 * S(d0, 350, 2200) - 26 * S(d0, 2600, 3300));
+  steer.update(dt);
   // Keep the view over the map (camera and target move together, so the view doesn't swivel).
   const tx = THREE.MathUtils.clamp(controls.target.x, -atlas.sizeX * 0.46, atlas.sizeX * 0.46) - controls.target.x;
   const tz = THREE.MathUtils.clamp(controls.target.z, -atlas.sizeZ * 0.46, atlas.sizeZ * 0.46) - controls.target.z;
@@ -892,5 +896,5 @@ function onFirstFrame() {
   console.info(`[Ardacarta] map open: ${laps.join(", ")}`);
   setTimeout(warmUp, 400);
 }
-window.atlas = { scene, camera, controls, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks, journeys };
+window.atlas = { scene, camera, controls, steer, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks, journeys };
 if (params.has("dev")) import("./devsheet.js").then((m) => m.installDevSheet(window.atlas));
