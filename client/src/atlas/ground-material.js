@@ -492,33 +492,30 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   return m;
 }
 
-/** Load the terrain texture sets and pack them into two texture arrays. */
-export async function loadTextureSets() {
+/** Load the terrain texture sets and pack them into two texture arrays. The files are fetched, decoded and packed by
+ * a worker (texture-sets.worker.js), alongside the terrain's download and build rather than after it on the page's
+ * thread (one at a time there, they took some 1.5 s). `track` counts their bytes on the opening screen. */
+export async function loadTextureSets(track = null) {
   const url = new URL("../assets/textures/terrain/catalog.json", import.meta.url).href;
   let catalog = [];
   try { const r = await fetch(url); if (r.ok) catalog = await r.json(); } catch { /* not built yet */ }
   if (!catalog.length) return { byId: {}, arrays: null };
   const S = 1024, n = catalog.length;
-  const alb = new Uint8Array(S * S * 4 * n), nrm = new Uint8Array(S * S * 4 * n);
-  const cv = new OffscreenCanvas(S, S), ctx = cv.getContext("2d", { willReadFrequently: true });
-  const read = async (name) => {
-    const bmp = await createImageBitmap(await fetch(new URL(`../assets/textures/terrain/${name}`, import.meta.url)).then((r) => r.blob()),
-      { colorSpaceConversion: "none", premultiplyAlpha: "none", resizeWidth: S, resizeHeight: S });
-    ctx.clearRect(0, 0, S, S);
-    ctx.drawImage(bmp, 0, 0);
-    return ctx.getImageData(0, 0, S, S).data;
-  };
+  const at = (name) => new URL(`../assets/textures/terrain/${name}`, import.meta.url).href;
+  const { alb, nrm } = await new Promise((resolve, reject) => {
+    const w = new Worker(new URL("./texture-sets.worker.js", import.meta.url), { type: "module" });
+    const t = track ? track(0) : null;
+    let want = 0;
+    w.onmessage = ({ data }) => {
+      if (data.expect) { want += data.expect; t?.total(want); }
+      else if (data.got) t?.add(data.got);
+      else { t?.done(); w.terminate(); if (data.error) reject(new Error(data.error)); else resolve(data); }
+    };
+    w.onerror = (e) => { w.terminate(); reject(e); };
+    w.postMessage({ sets: catalog.map((e) => ({ albedo: at(e.albedo), rough: at(e.rough), normal: at(e.normal) })), S });
+  });
   const byId = {};
-  for (const [i, e] of catalog.entries()) {
-    const a = await read(e.albedo), r = await read(e.rough), nn = await read(e.normal);
-    const o = i * S * S * 4;
-    for (let k = 0; k < S * S; k++) {
-      alb[o + k * 4] = a[k * 4]; alb[o + k * 4 + 1] = a[k * 4 + 1]; alb[o + k * 4 + 2] = a[k * 4 + 2];
-      alb[o + k * 4 + 3] = r[k * 4];
-      nrm[o + k * 4] = nn[k * 4]; nrm[o + k * 4 + 1] = nn[k * 4 + 1]; nrm[o + k * 4 + 2] = nn[k * 4 + 2]; nrm[o + k * 4 + 3] = 255;
-    }
-    byId[e.id] = { ...e, layer: i };
-  }
+  for (const [i, e] of catalog.entries()) byId[e.id] = { ...e, layer: i };
   const mk = (data, srgb) => {
     const t = new THREE.DataArrayTexture(data, S, S, n);
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;

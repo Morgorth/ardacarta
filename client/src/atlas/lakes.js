@@ -16,12 +16,15 @@ export function buildLakes(atlas) {
   const x0 = -atlas.sizeX / 2, z0 = -atlas.sizeZ / 2;
   // (inland lakes are often typed "ocean" in the land-type map, Nen Hithoel among them: any water standing above
   // the sea is a lake)
-  const wetIds = new Set(["lake", "ocean"].map((n) => atlas.biomeNames.indexOf(n)).filter((i) => i >= 0));
+  const wet = new Uint8Array(256);
+  for (const n of ["lake", "ocean"]) { const i = atlas.biomeNames.indexOf(n); if (i >= 0) wet[i] = 1; }
   const group = new THREE.Group();
   const isLake = new Uint8Array(W * H), isSea = new Uint8Array(W * H);
+  // (the land-type map is on this very grid: each cell read straight from it, not through biomeAt)
+  const bg = atlas.biomeGrid;
   for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
     const x = x0 + (c + 0.5) * res, z = z0 + (r + 0.5) * res;
-    if (!wetIds.has(atlas.biomeAt(x, z))) continue;
+    if (!wet[bg ? bg.data[(r * bg.width + c) * 4] : atlas.biomeAt(x, z)]) continue;
     if (atlas.heightAt(x, z) > 0.005) isLake[r * W + c] = 1; else isSea[r * W + c] = 1;
   }
   // Each lake: its cells (4-connected), drawn with a margin of two cells so the sheet runs under the shore.

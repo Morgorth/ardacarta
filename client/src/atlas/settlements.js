@@ -1,12 +1,12 @@
 // Campaign-map settlements: a hand-crafted hero piece where one exists for the
 // place, otherwise the town kit of the place's culture, scaled up as miniatures.
 import * as THREE from "three/webgpu";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { fetchBuffer } from "../packed.js";
+import { sharedLoader } from "./gltf-shared.js";
+import { fetchBuffer, forgetBuffer } from "../packed.js";
 import { SCALE, heroScale } from "./heroes.js";
 import { placePriority, NO_MODEL } from "./heroes.js";
 import { positionGeometry, positionWorld, normalGeometry, texture, attribute, materialColor, materialRoughness, color,
-  uniform, vec2, vec3, vec4, abs, pow, smoothstep, step, mix, float, select, materialNormal, transformNormalToView, normalize,
+  uniform, reference, vec2, vec3, vec4, abs, pow, smoothstep, step, mix, float, select, materialNormal, transformNormalToView, normalize,
   mx_noise_float, time } from "three/tsl";
 import { flowWaves, waterColour, grazing } from "./water-look.js";
 import { lampUniforms } from "./night-lights.js";
@@ -96,40 +96,61 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/menegroth": 330,   // the gates and the bridge north-north-west across the Esgalduin, toward Neldoreth
   "place/nargothrond": 90 };   // the doors look east over the Narog (Silm ch. 13)   // the stair and gate toward the south-west, where the Orfalch Echor comes in (UT Tuor)
 
-/**
- * The model's material, with its ground plate dissolving into the land at the rim (dithered,
- * so no sorting): the square or round plate of every miniature otherwise reads as a tile.
- * Only near ground level (walls and towers at the edge stay whole). `box`: the plate's bounds (model metres).
- *
- * For hero pieces (`hero`: { atlas, id }) the miniature also gives way to the map where both draw
- * the same thing, so a piece stands in the land instead of sitting on a tile:
- * - its water takes the map's river colour, and vanishes over the map's own lakes and sea;
- * - its flat, low lawns vanish, showing the map's ground (levelled under padded pieces);
- * - Rauros (the south end of Nen Hithoel): its low shore inside the map's lake and its gorge
- *   below the falls give way to the map's lake, land and river.
- */
-function edgeFaded(src, box, hero = null) {
-  // (hero paint, which carries the pieces' water, is physical so its water's reflections can be tempered as the map's
-  // are; with the defaults it shades exactly as the standard material)
-  const m = hero && src.vertexColors && /paint|water/.test(src.name) ? new THREE.MeshPhysicalNodeMaterial() : new THREE.MeshStandardNodeMaterial();
-  for (const k of ["name", "map", "vertexColors", "roughness", "metalness", "roughnessMap", "metalnessMap", "normalMap",
-    "normalScale", "emissiveMap", "emissiveIntensity", "aoMap", "side", "alphaTest"]) {
-    if (src[k] !== undefined && src[k] !== null) m[k] = src[k];
-  }
-  m.color.copy(src.color);
-  if (src.emissive) m.emissive.copy(src.emissive);
-  // Everything that differs between pieces is a uniform, not a constant: pieces then share their
-  // compiled shaders (dozens of distinct programs made the map take twice as long to open).
+// Every number that differs between pieces or materials is read at draw time from the mesh being drawn (its
+// userData.ac, set by pieceValues), never baked into the node graph: one graph then serves every piece of a kind.
+// three.js builds a material's shader from its nodes, and nodes made apart never match even when alike (each counts
+// its own id in the cache key), so 251 piece materials made with their own nodes were 251 shader builds, several
+// seconds of the map's opening; shared graphs and shared materials (edgeFaded) make it a handful.
+const ref = (() => {
+  const made = new Map();
+  return (key, type = "float") => {
+    if (!made.has(key)) made.set(key, reference(`userData.ac.${key}`, type));
+    return made.get(key);
+  };
+})();
+
+/** The numbers a piece's mesh carries for its material's graph (model metres; flags 0 or 1). */
+function pieceValues(src, box, id) {
+  const name = src.name || "";
+  const isPaint = /paint/.test(name) ? 1 : 0, isWater = /water/.test(name) ? 1 : 0;
+  const brg = THREE.MathUtils.degToRad(FACING[id] ?? 180);
+  const hard = /stone|white|slate|timber|thatch|roof|sail/.test(name);
+  const tint = new THREE.Vector3(1, 1, 1);
+  // Pale rock reads as ice under the haze: a darker, warmer stone (the map's own rock is darker still).
+  if (/rock_pale/.test(name)) tint.set(0.6, 0.58, 0.54);
+  if (/grass|heath|turf/.test(name) && TINT[id]) tint.multiply(new THREE.Vector3(...TINT[id]));
+  return {
+    hxP: box.max.x, hxN: -box.min.x, hzP: box.max.z, hzN: -box.min.z,
+    noSnow: /water|glow|smoke|lava|eye/.test(name) ? 1 : 0,
+    grassRim: /grass|turf/.test(name) ? 1 : 0,
+    water: isWater, paint: isPaint, falls: FALLS.has(id) ? isPaint : 0,
+    D: new THREE.Vector2(Math.sin(brg), -Math.cos(brg)), P: new THREE.Vector2(-Math.cos(brg), -Math.sin(brg)),
+    tint,
+    hideWater: HIDE_WATER.has(id) ? 1 : 0,
+    groundMat: /grass|turf|ash/.test(name) || ((HIDE_WATER.has(id) || GROUND_ALL.has(id)) && !hard) ? 1 : 0,
+    groundAll: GROUND_ALL.has(id) ? 1 : 0,
+    lawnY: LAWN_Y[id] ?? (id ? 12.0 : 5.0),
+    lowCut: id ? Math.min((LAWN_Y[id] ?? 12.0) * 0.4, 3.5) : 5.0,
+    coreR: CORE_ONLY[id] ?? 1e6,
+    lakeCut: LAKE_CUT.has(id) ? 1 : 0,
+  };
+}
+
+/** The node graph of one kind of piece material (`kind`: "plain", "vc", "vc-water" or "vc-paint"), made once. */
+const graphs = new Map();
+function edgeGraph(kind, atlas) {
+  if (graphs.has(kind)) return graphs.get(kind);
+  const vcol = kind !== "plain", wet = kind === "vc-water" || kind === "vc-paint";
+  const G = {};
   const g = positionGeometry.toVarying();          // instancing rewrites positionLocal: use the raw geometry
   // Each side has its own extent: plates need not be centred on the model's origin.
-  const hx = select(g.x.greaterThan(0), uniform(box.max.x), uniform(-box.min.x));
-  const hz = select(g.z.greaterThan(0), uniform(box.max.z), uniform(-box.min.z));
+  const hx = select(g.x.greaterThan(0), ref("hxP"), ref("hxN"));
+  const hz = select(g.z.greaterThan(0), ref("hzP"), ref("hzN"));
   const e = pow(pow(abs(g.x).div(hx), 4).add(pow(abs(g.z).div(hz), 4)), 0.25);   // 1 at a square or round rim
   const nearGround = float(1).sub(step(30.0, g.y));   // raised banks and plates too; tall walls stand above
   let op = mix(float(1), smoothstep(1.0, 0.9, e), nearGround);
-  let noSnow = uniform(/water|glow|smoke|lava|eye/.test(src.name) ? 1 : 0);   // (a uniform, not a constant: shaders stay shared)
-  if (hero && src.vertexColors) {
-    const { atlas, id } = hero;
+  let noSnow = ref("noSnow");
+  if (vcol) {
     const uv = positionWorld.xz.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
     const coast = texture(atlas.sdfTex, uv).r.mul(255).sub(128).div(4);
     const mapWater = float(1).sub(smoothstep(-0.6, 0.2, coast));                // the map's lake or sea here
@@ -137,18 +158,16 @@ function edgeFaded(src, box, hero = null) {
     const vc = attribute("color", "vec3");
     // Water: a material of its own (the Shadow's pieces), or paint in a blue vertex colour, lying flat.
     const blue = step(0.15, vc.z.sub(vc.x)).mul(step(vc.y.sub(0.02), vc.z)).mul(step(0.9, ny));
-    const water = uniform(/water/.test(src.name) ? 1 : 0).max(blue.mul(uniform(/paint/.test(src.name) ? 1 : 0)));
+    const water = ref("water").max(blue.mul(ref("paint")));
     // The water moves as the map's rivers do: the current runs along the piece's +Z (most pieces lay their river
     // so), streaked and rippled, in the rivers' colour.
-    const brg = THREE.MathUtils.degToRad(FACING[id] ?? 180);
-    const D = uniform(new THREE.Vector2(Math.sin(brg), -Math.cos(brg))), P = uniform(new THREE.Vector2(-Math.cos(brg), -Math.sin(brg)));
+    const D = ref("D", "vec2"), P = ref("P", "vec2");
     const pw = positionWorld.xz;
     const fw = flowWaves(vec2(pw.dot(P), pw.dot(D)), 0.05, 0.6);
     let wc = waterColour(float(10)).mul(vec3(0.42, 0.48, 0.4));
     wc = mix(wc, wc.mul(1.5).add(0.025), smoothstep(0.2, 0.7, fw.h).mul(0.4));
     // Falling water: pale sheets, upright, in the pieces that have falls; streaks pouring down them.
-    const isPaint = uniform(/paint/.test(src.name) ? 1 : 0);
-    const fallsHere = uniform(FALLS.has(id) ? 1 : 0).mul(isPaint);
+    const fallsHere = ref("falls");
     const bw = vc.z.sub(vc.x);
     const sheet = step(0.05, bw).mul(step(bw, 0.2)).mul(step(0.74, vc.z)).mul(float(1).sub(step(0.8, abs(ny)))).mul(fallsHere);
     const along = pw.dot(P).add(pw.dot(D).mul(0.5));
@@ -160,70 +179,105 @@ function edgeFaded(src, box, hero = null) {
     const foamy = step(0.88, vc.x).mul(step(vc.x.sub(0.005), vc.z)).mul(float(1).sub(sheet)).mul(fallsHere).mul(float(1).sub(step(70.0, g.y)));
     const foamCol = mix(color(0xcfdde2), color(0xffffff), smoothstep(-0.35, 0.3, churn));
     const wcol = wc.div(vc.max(0.05));                                             // vertex colours multiply in later
-    // Pale rock reads as ice under the haze: a darker, warmer stone (the map's own rock is darker still).
-    const tint = /grass|heath|turf/.test(src.name) && TINT[id] ? TINT[id] : [1, 1, 1];
-    const base = (/rock_pale/.test(src.name) ? materialColor.mul(vec4(0.6, 0.58, 0.54, 1)) : materialColor)
-      .mul(vec4(uniform(new THREE.Vector3(...tint)), 1));
-    m.colorNode = mix(mix(mix(base, vec4(wcol, 1), water), vec4(fallCol.div(vc.max(0.05)), 1), sheet), vec4(foamCol.div(vc.max(0.05)), 1), foamy);
-    m.roughnessNode = mix(mix(mix(materialRoughness, float(0.16), water), float(0.5), sheet), float(0.95), foamy);
+    const base = materialColor.mul(vec4(ref("tint", "vec3"), 1));
+    G.colorNode = mix(mix(mix(base, vec4(wcol, 1), water), vec4(fallCol.div(vc.max(0.05)), 1), sheet), vec4(foamCol.div(vc.max(0.05)), 1), foamy);
+    G.roughnessNode = mix(mix(mix(materialRoughness, float(0.16), water), float(0.5), sheet), float(0.95), foamy);
     noSnow = noSnow.add(water).add(sheet).add(foamy).min(1);
-    if (/paint|water/.test(src.name)) {                     // (materialNormal keeps the paint's own normal map elsewhere)
+    if (wet) {                                              // (materialNormal keeps the paint's own normal map elsewhere)
       const nW = vec3(P.x, 0, P.y).mul(fw.n.x.negate()).add(vec3(D.x, 0, D.y).mul(fw.n.z)).add(vec3(0, fw.n.y, 0));
       const gz = grazing();
-      m.normalNode = mix(mix(materialNormal, transformNormalToView(normalize(mix(nW, vec3(0, 1, 0), gz.mul(0.5)))), water),
+      G.normalNode = mix(mix(materialNormal, transformNormalToView(normalize(mix(nW, vec3(0, 1, 0), gz.mul(0.5)))), water),
         transformNormalToView(vec3(0, 1, 0)), foamy.mul(0.75));   // (foam soft, not cut crystal)
-      if (m.isMeshPhysicalNodeMaterial) {
-        m.specularIntensityNode = mix(float(1), mix(float(0.3), float(0.14), gz), water);
-        m.specularColorNode = mix(vec3(1), vec3(0.78, 0.86, 0.94), water);
-      }
+      G.specularIntensityNode = mix(float(1), mix(float(0.3), float(0.14), gz), water);
+      G.specularColorNode = mix(vec3(1), vec3(0.78, 0.86, 0.94), water);
     }
-    op = op.mul(float(1).sub(water.mul(mapWater.max(uniform(HIDE_WATER.has(id) ? 1 : 0)))));
+    op = op.mul(float(1).sub(water.mul(mapWater.max(ref("hideWater")))));
     // A river drawn straight across the piece fades out well before the plate's edge, handing over to the map's river.
     op = op.mul(mix(float(1), smoothstep(1.0, 0.6, e), water));
     // Lawns: flat (and the plates' upright edges), below the piece's lawn height.
     // (upright faces only at the piece's outer rim, where a plate's skirt hangs: hedges and green walls inside stay)
     const flatOrSkirt = step(0.93, ny).add(float(1).sub(step(0.35, ny)).mul(smoothstep(0.86, 0.96, e))).min(1);
-    const groundMat = uniform(/grass|turf|ash/.test(src.name) || ((HIDE_WATER.has(id) || GROUND_ALL.has(id)) && !/stone|white|slate|timber|thatch|roof|sail/.test(src.name)) ? 1 : 0);   // (all ground, where the river runs through)
     // (the flat test goes by whole triangles, and cut a hill's foot in a saw-tooth where flat and sloping faces meet;
     // the lowest band of ground goes whatever its slope, so the foot ends along a smooth contour instead)
     // (kit pieces, shared by many places, cut all their low ground along one smooth contour:
     // the knoll or the houses stand, and no disc of the kit's own grass lies on the map's fields)
-    const lowCut = id ? Math.min((LAWN_Y[id] ?? 12.0) * 0.4, 3.5) : 5.0;
-    const lawn = flatOrSkirt.max(uniform(GROUND_ALL.has(id) ? 1 : 0)).mul(float(1).sub(step(uniform(LAWN_Y[id] ?? (id ? 12.0 : 5.0)), g.y)))
-      .max(float(1).sub(smoothstep(lowCut, lowCut + 2.0, g.y)).mul(step(0.12, ny))).mul(groundMat);   // (ground however steep, not upright walls)
+    const lowCut = ref("lowCut");
+    const lawn = flatOrSkirt.max(ref("groundAll")).mul(float(1).sub(step(ref("lawnY"), g.y)))
+      .max(float(1).sub(smoothstep(lowCut, lowCut.add(2.0), g.y)).mul(step(0.12, ny))).mul(ref("groundMat"));   // (ground however steep, not upright walls)
     // Pieces kept only near their centre; Rauros's low shore in the map's lake and its gorge below the falls.
-    const outside = step(uniform(CORE_ONLY[id] ?? 1e6), g.xz.length());
+    const outside = step(ref("coreR"), g.xz.length());
     // (and its own lake above the falls, but for a strip along the lip: past the map's shore it stood as loose slabs)
     const lakeCut = mapWater.mul(float(1).sub(step(LAKE_CUT_Y, g.y))).add(step(LAKE_CUT_BELOW_Z, g.z))
       .add(water.mul(step(30.0, g.y)).mul(float(1).sub(sheet)).mul(step(160.0, abs(g.x)).max(step(g.z, -260.0))))
       .add(mapWater.mul(step(0.9, ny)).mul(float(1).sub(step(75.0, g.y)))).min(1)   // (the lawn of Parth Galen afloat on the map's lake)
-      .mul(uniform(LAKE_CUT.has(id) ? 1 : 0));
+      .mul(ref("lakeCut"));
     // The plate's edges hanging down into the map's lake or sea (a ruin on a shore).
     const wetSkirt = float(1).sub(step(0.35, ny)).mul(float(1).sub(step(2.0, g.y))).mul(mapWater);
     op = op.mul(float(1).sub(lawn.add(outside).add(lakeCut).add(wetSkirt).min(1)));
     // Grass and turf (a hill cut off square by its plate) fade out over a wider rim than the rest.
-    op = op.mul(mix(float(1), smoothstep(1.0, 0.72, e), uniform(/grass|turf/.test(src.name) ? 1 : 0).mul(float(1).sub(step(60.0, g.y)))));
+    op = op.mul(mix(float(1), smoothstep(1.0, 0.72, e), ref("grassRim").mul(float(1).sub(step(60.0, g.y)))));
   }
   // Snow lying on roofs, ledges and the tops of the rocks (weather.js), never on water.
   {
-    const vc = src.vertexColors ? attribute("color", "vec3") : null;
+    const vc = vcol ? attribute("color", "vec3") : null;
     const cover = smoothstep(0.35, 0.75, normalGeometry.toVarying().y).mul(weatherUniforms.snowy).mul(0.9).mul(float(1).sub(noSnow));
     const white = vec3(0.88, 0.91, 0.96);
-    m.colorNode = mix(m.colorNode ?? materialColor, vec4(vc ? white.div(vc.max(0.02)) : white, 1), cover);
+    G.colorNode = mix(G.colorNode ?? materialColor, vec4(vc ? white.div(vc.max(0.02)) : white, 1), cover);
   }
   // Lit windows by night: the panes the kits paint (the hobbits' warm yellow, the elves' dark glass) glow from within
   // as dusk falls, in the shape of their windows; most go dark in the small hours.
-  if (src.vertexColors && /paint/.test(src.name)) {
+  if (kind === "vc-paint") {
     const vc = attribute("color", "vec3");
-    const isCol = (r, g, b) => step(abs(vc.x.sub(r)).max(abs(vc.y.sub(g))).max(abs(vc.z.sub(b))), 0.025);
+    const isCol = (r, gg, b) => step(abs(vc.x.sub(r)).max(abs(vc.y.sub(gg))).max(abs(vc.z.sub(b))), 0.025);
     const upright = float(1).sub(step(0.3, abs(normalGeometry.toVarying().y)));
     const pane = isCol(0.98, 0.86, 0.5).add(isCol(0.13, 0.16, 0.21)).min(1).mul(upright);
     const glow = lampUniforms.lamps.mul(float(1).sub(lampUniforms.late.mul(0.6)));
-    m.emissiveNode = vec3(1.0, 0.5, 0.16).mul(pane).mul(glow).mul(1.25);
+    G.emissiveNode = vec3(1.0, 0.5, 0.16).mul(pane).mul(glow).mul(1.25);
   }
-  m.opacityNode = op;
-  m.alphaHash = true;
-  return m;
+  G.opacityNode = op;
+  graphs.set(kind, G);
+  return G;
+}
+
+/**
+ * The model's material, with its ground plate dissolving into the land at the rim (dithered,
+ * so no sorting): the square or round plate of every miniature otherwise reads as a tile.
+ * Only near ground level (walls and towers at the edge stay whole). `box`: the plate's bounds (model metres).
+ *
+ * The miniature also gives way to the map where both draw the same thing, so a piece stands in the land instead
+ * of sitting on a tile (pieces with vertex colours: all of the kits' and heroes'):
+ * - its water takes the map's river colour, and vanishes over the map's own lakes and sea;
+ * - its flat, low lawns vanish, showing the map's ground (levelled under padded pieces);
+ * - Rauros (the south end of Nen Hithoel): its low shore inside the map's lake and its gorge
+ *   below the falls give way to the map's lake, land and river.
+ *
+ * Returns { material, values }: the material is shared by every piece drawing the same source material (the same
+ * textures and colours), and `values` go on the piece's mesh as userData.ac.
+ */
+const sharedMats = new Map();
+function edgeFaded(src, box, { atlas, id }) {
+  const name = src.name || "";
+  const kind = !src.vertexColors ? "plain" : /paint/.test(name) ? "vc-paint" : /water/.test(name) ? "vc-water" : "vc";
+  const key = [kind, name, src.map?.uuid, src.normalMap?.uuid, src.roughnessMap?.uuid, src.metalnessMap?.uuid, src.emissiveMap?.uuid,
+    src.aoMap?.uuid, src.color?.getHex(), src.emissive?.getHex(), src.roughness, src.metalness, src.emissiveIntensity,
+    src.normalScale?.x, src.normalScale?.y, src.side, src.alphaTest].join("|");
+  let m = sharedMats.get(key);
+  if (!m) {
+    // (paint and water, which carry the pieces' water, are physical so their water's reflections can be tempered as the
+    // map's are; with the defaults they shade exactly as the standard material)
+    m = kind === "vc-paint" || kind === "vc-water" ? new THREE.MeshPhysicalNodeMaterial() : new THREE.MeshStandardNodeMaterial();
+    for (const k of ["name", "map", "vertexColors", "roughness", "metalness", "roughnessMap", "metalnessMap", "normalMap",
+      "normalScale", "emissiveMap", "emissiveIntensity", "aoMap", "side", "alphaTest"]) {
+      if (src[k] !== undefined && src[k] !== null) m[k] = src[k];
+    }
+    m.color.copy(src.color);
+    if (src.emissive) m.emissive.copy(src.emissive);
+    Object.assign(m, edgeGraph(kind, atlas));
+    m.alphaHash = true;
+    m.userData.plainShadow = true;        // (opaque: its shadow needs none of the graph; see main.js)
+    sharedMats.set(key, m);
+  }
+  return { material: m, values: pieceValues(src, box, id) };
 }
 
 function kitFor(pl, byId) {
@@ -289,7 +343,7 @@ export async function buildSettlements(atlas, catalog) {
     const id = heroFor[a.id];
     if (id) (want[id] ||= []).push({ id: a.id, label: a.label, type: "landmark", x: a.x, z: a.z });
   }
-  const loader = new GLTFLoader();
+  const loader = sharedLoader();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   let placed = 0;
@@ -298,7 +352,7 @@ export async function buildSettlements(atlas, catalog) {
   await Promise.all(Object.entries(want).map(async ([id, list]) => {
     const e = byId[id];
     let gltf;
-    try { gltf = await loader.parseAsync(await fetchBuffer(modelUrl(e)), ""); }
+    try { gltf = await loader.parseAsync(await fetchBuffer(modelUrl(e)), ""); forgetBuffer(modelUrl(e)); }
     catch (err) { console.warn("[Ardacarta] could not load", id, err); return; }
     const hero = !!e.hero_for;
     // The plate's real extent (plates need not be centred on the origin): the union of the meshes' bounds.
@@ -317,7 +371,9 @@ export async function buildSettlements(atlas, catalog) {
     });
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
-      const im = new THREE.InstancedMesh(o.geometry, fade ? edgeFaded(o.material, bb, { atlas, id: hero ? list[0].id : "" }) : o.material, list.length);
+      const ef = fade ? edgeFaded(o.material, bb, { atlas, id: hero ? list[0].id : "" }) : null;
+      const im = new THREE.InstancedMesh(o.geometry, ef ? ef.material : o.material, list.length);
+      if (ef) im.userData.ac = ef.values;
       const items = [];
       list.forEach((pl, k) => {
         const bearing = FACING[pl.id] ?? ((pl.x * 7.3 + pl.z * 3.1) % 360);

@@ -1,14 +1,16 @@
 // Loads one atlas date: layers, the high-resolution eroded terrain, catalogs.
 import * as THREE from "three/webgpu";
-import { fetchBuffer } from "../packed.js";
+import { fetchBuffer, fetchCounted, forgetBuffer } from "../packed.js";
+import { step, breathe } from "./progress.js";
+import { lap } from "./timing.js";
 
 /** A binary layer, joined back together when the site build split it into parts
  *  (meta.parts[name] = count; static hosts cap file size, see scripts/stage-site.mjs). */
 async function fetchMaybeSplit(base, name, meta) {
   const n = meta.parts?.[name];
-  if (!n) return fetch(`${base}/${name}`).then((r) => r.arrayBuffer());
+  if (!n) return fetchCounted(`${base}/${name}`).then((r) => r.arrayBuffer());
   const parts = await Promise.all(Array.from({ length: n }, (_, i) =>
-    fetch(`${base}/${name}.part${i}`).then((r) => {
+    fetchCounted(`${base}/${name}.part${i}`).then((r) => {
       if (!r.ok) throw new Error(`${base}/${name}.part${i}: HTTP ${r.status}`);
       return r.arrayBuffer();
     })));
@@ -26,16 +28,22 @@ export async function loadAtlas(atlasId, slug, padsFor = null) {
     metaReady,
     // (packed on the site: about 45% of its size; split into parts where a host caps file size)
     metaReady.then((m) => fetchBuffer(`${base}/terrain.u16`, () => fetchMaybeSplit(base, "terrain.u16", m))),
-    fetch(`${base}/trees.bin`).then((r) => r.arrayBuffer()),
+    fetchCounted(`${base}/trees.bin`).then((r) => r.arrayBuffer()),
     tex(`${base}/paint.png`, true), tex(`${base}/sdf.png`), tex(`${base}/m7-masks.png`), tex(`${base}/m7-masks2.png`),
     pixels(`${base}/m7-biome.png`),
   ]);
+  lap("atlas fetched", true);
+  forgetBuffer(`${base}/terrain.u16`);
+  step("land");
+  await breathe();
   const T = meta.terrain;
   const q = new Uint16Array(terrainBuf);
   const heightsM = new Float32Array(q.length);                    // metres, sea floor negative
   const k = (T.hmax - T.hmin) / 65535;
   for (let i = 0; i < q.length; i++) heightsM[i] = T.hmin + q[i] * k;
+  lap("heights to float", true);
   const pads = padsFor ? padsFor(meta) : [];
+  lap("pads", true);
   // (landforms keep off the map's lakes and sea: their surface is the ground's own water colour)
   const wetNames = new Set(["lake", "ocean"]);
   const wetAt = (x, z) => {
@@ -44,36 +52,20 @@ export async function loadAtlas(atlasId, slug, padsFor = null) {
     return wetNames.has((meta.biomes || [])[biomePx.data[(r * biomePx.width + c) * 4]]);
   };
   levelPads(heightsM, T, pads, meta.exaggeration, wetAt, meta.rivers || []);
+  lap("level pads", true);
   const padTex = padGroundTexture(meta, pads);
+  lap("pad texture", true);
   const heightTex = new THREE.DataTexture(heightsM, T.width, T.height, THREE.RedFormat, THREE.FloatType);
   heightTex.minFilter = heightTex.magFilter = THREE.NearestFilter;
   heightTex.generateMipmaps = false;
   heightTex.needsUpdate = true;
 
-  // Normals and curvature of the exaggerated relief, computed once on the CPU so the
-  // ground shader needs a single texture read instead of ~50 height fetches.
-  const normalCurvTex = (() => {
-    const W = T.width, H = T.height, e = T.res_km, ex = meta.exaggeration / 1000;
-    const out = new Uint8Array(W * H * 4);
-    const hAt = (c, r) => Math.max(heightsM[Math.min(Math.max(r, 0), H - 1) * W + Math.min(Math.max(c, 0), W - 1)], 0) * ex;
-    for (let r = 0; r < H; r++) {
-      for (let c = 0; c < W; c++) {
-        const h = hAt(c, r), hl = hAt(c - 1, r), hr = hAt(c + 1, r), hu = hAt(c, r - 1), hd = hAt(c, r + 1);
-        let nx = hl - hr, ny = 2 * e, nz = hu - hd;
-        const L = Math.hypot(nx, ny, nz); nx /= L; nz /= L;
-        const c1 = (hl + hr + hu + hd - 4 * h) / e;
-        const c2 = (hAt(c - 4, r) + hAt(c + 4, r) + hAt(c, r - 4) + hAt(c, r + 4) - 4 * h) / (4 * e);
-        const k = (r * W + c) * 4;
-        out[k] = (nx * 0.5 + 0.5) * 255; out[k + 1] = (nz * 0.5 + 0.5) * 255;
-        out[k + 2] = Math.min(Math.max(c1 * 60 + 128, 0), 255); out[k + 3] = Math.min(Math.max(c2 * 60 + 128, 0), 255);
-      }
-    }
-    const t = new THREE.DataTexture(out, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
-    t.colorSpace = THREE.NoColorSpace;
-    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-    t.generateMipmaps = true; t.needsUpdate = true;
-    return t;
-  })();
+  // Normals and curvature of the exaggerated relief: filled by normals.js once the heights are final (after the
+  // coasts are fitted), in workers.
+  const normalCurvTex = new THREE.DataTexture(new Uint8Array(T.width * T.height * 4), T.width, T.height, THREE.RGBAFormat, THREE.UnsignedByteType);
+  normalCurvTex.colorSpace = THREE.NoColorSpace;
+  normalCurvTex.minFilter = THREE.LinearMipmapLinearFilter; normalCurvTex.magFilter = THREE.LinearFilter;
+  normalCurvTex.generateMipmaps = true;
   const [sizeX, sizeZ] = meta.size_km;
   const tW = T.width * T.res_km, tH = T.height * T.res_km;
   const EX = meta.exaggeration;
@@ -96,6 +88,7 @@ export async function loadAtlas(atlasId, slug, padsFor = null) {
   }
   return {
     meta, base, heightTex, normalCurvTex, padTex, heightsM, heightAt, biomeAt, biomeNames, sizeX, sizeZ, EX,
+    biomeGrid: biomePx,                       // (the land-type map itself, RGBA: R is the type, for whole-map scans)
     terrain: { ...T, sizeX: tW, sizeZ: tH },
     paintTex, sdfTex, masksTex, masks2Tex, trees: new Float32Array(treesBuf),
   };
@@ -227,7 +220,7 @@ export async function loadJSON(url, fallback = null) {
 }
 
 export async function tex(url, srgb = false, repeat = false) {
-  const bmp = await createImageBitmap(await fetch(url).then((r) => r.blob()),
+  const bmp = await createImageBitmap(await fetchCounted(url).then((r) => r.blob()),
     { colorSpaceConversion: "none", premultiplyAlpha: "none" });
   const t = new THREE.Texture(bmp);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -242,7 +235,7 @@ export async function tex(url, srgb = false, repeat = false) {
 }
 
 async function pixels(url) {
-  const bmp = await createImageBitmap(await fetch(url).then((r) => r.blob()), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  const bmp = await createImageBitmap(await fetchCounted(url).then((r) => r.blob()), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
   const cv = new OffscreenCanvas(bmp.width, bmp.height);
   const ctx = cv.getContext("2d", { willReadFrequently: true });
   ctx.drawImage(bmp, 0, 0);

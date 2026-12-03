@@ -15,6 +15,23 @@ const started = new Map();
 
 const pathOf = (url) => new URL(url, location.href).pathname;
 
+// A page may count the bytes of the files fetched here (the atlas's opening progress bar): setDownloadTracker(fn),
+// fn(expectedBytes) -> { total(n), add(n), done() }.
+let tracker = null;
+export function setDownloadTracker(fn) { tracker = fn; }
+/** The response with its body counted as it arrives (when a tracker is set). */
+export function counted(response) {
+  if (!tracker || !response.ok || !response.body || typeof TransformStream === "undefined") return response;
+  const t = tracker(Number(response.headers.get("content-length")) || 0);
+  const body = response.body.pipeThrough(new TransformStream({
+    transform(chunk, ctl) { t.add(chunk.byteLength); ctl.enqueue(chunk); },
+    flush() { t.done(); },
+  }));
+  return new Response(body, { status: response.status, headers: response.headers });
+}
+/** fetch(), counted. */
+export const fetchCounted = (url, init) => fetch(url, init).then(counted);
+
 async function gunzip(response) {
   return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 }
@@ -39,17 +56,20 @@ export function fetchBuffer(url, fallback = null) {
     started.set(path, (async () => {
       const entry = canUnpack ? (await manifest)[path] : null;
       if (entry) {
-        const r = await fetch(`${path}.pk`);
+        const r = counted(await fetch(`${path}.pk`));
         if (r.ok) {
           const buf = await gunzip(r);
           return entry.codec === "delta16" ? undelta16(buf, entry.width) : buf;
         }
       }
       if (fallback) return fallback();
-      const r = await fetch(url);
+      const r = counted(await fetch(url));
       if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
       return r.arrayBuffer();
     })());
   }
   return started.get(path);
 }
+
+/** Drop the kept copy of a fetched file once it has been used (the terrain and the miniatures are tens of MB). */
+export function forgetBuffer(url) { started.delete(pathOf(url)); }

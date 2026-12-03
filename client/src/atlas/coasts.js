@@ -9,7 +9,7 @@
 // - on the land side, ground that lies too low rises into that profile, climbing gently inland (beaches and low
 //   shores, ~15 m within 2 km);
 // - on the sea side, ground standing too high sinks below the waves, shelving off.
-// Pads levelled under miniatures are left as they are. Normals and curvature are recomputed where it changed.
+// Pads levelled under miniatures are left as they are. (Normals and curvature are computed after this: normals.js.)
 
 const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 
@@ -37,11 +37,11 @@ export function fitCoasts(atlas, pads = []) {
   };
 
   atlas.coastAt = coastAt;                                  // (kept: the sea rocks are placed by it, searocks.js)
+  atlas.coastField = { px, SW, SH };                         // (and the raw field: km = (R - 128) / 4)
   const T = atlas.terrain, W = T.width, H = T.height, res = T.res_km, hs = atlas.heightsM;
   const x0 = T.offset_km[0] - T.sizeX / 2, z0 = T.offset_km[1] - T.sizeZ / 2;
   const level = pads.filter((p) => p.level !== false);
   const onPad = (x, z) => level.some((p) => (x - p.x) ** 2 + (z - p.z) ** 2 < (p.rOut + 0.6) ** 2);
-  const changed = new Uint8Array(W * H);
   let n = 0;
   for (let r = 0; r < H; r++) {
     const z = z0 + (r + 0.5) * res;
@@ -64,35 +64,11 @@ export function fitCoasts(atlas, pads = []) {
       want = want + (prof - want) * exact;
       if (want === h || onPad(x, z)) continue;
       hs[i] = want;
-      changed[i] = 1;
       n++;
     }
   }
   if (!n) return 0;
   atlas.heightTex.needsUpdate = true;
 
-  // Normals and curvature where the heights changed (the formula of data.js, over the cells within reach of it).
-  const nc = atlas.normalCurvTex.image.data, ex = atlas.EX / 1000;
-  const hAt = (c, r) => Math.max(hs[Math.min(Math.max(r, 0), H - 1) * W + Math.min(Math.max(c, 0), W - 1)], 0) * ex;
-  const near = new Uint8Array(W * H);
-  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
-    if (!changed[r * W + c]) continue;
-    for (let dr = -4; dr <= 4; dr++) for (let dc = -4; dc <= 4; dc++) {
-      const rr = r + dr, cc = c + dc;
-      if (rr >= 0 && cc >= 0 && rr < H && cc < W) near[rr * W + cc] = 1;
-    }
-  }
-  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
-    if (!near[r * W + c]) continue;
-    const h = hAt(c, r), hl = hAt(c - 1, r), hr = hAt(c + 1, r), hu = hAt(c, r - 1), hd = hAt(c, r + 1);
-    let nx = hl - hr, nz = hu - hd;
-    const L = Math.hypot(nx, 2 * res, nz); nx /= L; nz /= L;
-    const c1 = (hl + hr + hu + hd - 4 * h) / res;
-    const c2 = (hAt(c - 4, r) + hAt(c + 4, r) + hAt(c, r - 4) + hAt(c, r + 4) - 4 * h) / (4 * res);
-    const k = (r * W + c) * 4;
-    nc[k] = (nx * 0.5 + 0.5) * 255; nc[k + 1] = (nz * 0.5 + 0.5) * 255;
-    nc[k + 2] = Math.min(Math.max(c1 * 60 + 128, 0), 255); nc[k + 3] = Math.min(Math.max(c2 * 60 + 128, 0), 255);
-  }
-  atlas.normalCurvTex.needsUpdate = true;
   return n;
 }

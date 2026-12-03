@@ -52,10 +52,34 @@ export function buildSeaRocks(atlas) {
   const avoid = atlas.meta.places.filter((p) => ["haven", "city", "town", "fortress", "village"].includes(p.type) || /haven|harlond|lond/.test(p.id));
   const spots = [];
   const STEP = 0.7;
+  // Only near a coast: the coast field's cells within reach of the band the rocks stand in (0.12 to 0.8 km out), the
+  // jitter and the field's bilinear blend, are looked at; the rest of the map's ~20 million grid points are skipped
+  // with a single lookup (it scanned them all, 0.7 s of the opening). The grid and its hashes are unchanged.
+  const cf = atlas.coastField;
+  let near = null;
+  if (cf) {
+    const { px, SW, SH } = cf;
+    const band = new Uint8Array(SW * SH);
+    for (let i = 0; i < SW * SH; i++) { const km = (px[i * 4] - 128) / 4; band[i] = km > -0.8 - 2.5 && km < -0.12 + 2.5 ? 1 : 0; }
+    near = new Uint8Array(SW * SH);                         // (grown by a cell each way)
+    for (let r = 0; r < SH; r++) for (let c = 0; c < SW; c++) {
+      if (!band[r * SW + c]) continue;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const rr = r + dr, cc = c + dc;
+        if (rr >= 0 && cc >= 0 && rr < SH && cc < SW) near[rr * SW + cc] = 1;
+      }
+    }
+  }
+  const cellOf = (x, z) => {
+    const c = Math.min(Math.max(Math.round((x / atlas.sizeX + 0.5) * cf.SW - 0.5), 0), cf.SW - 1);
+    const r = Math.min(Math.max(Math.round((z / atlas.sizeZ + 0.5) * cf.SH - 0.5), 0), cf.SH - 1);
+    return r * cf.SW + c;
+  };
   let n = 0;
   for (let z = -atlas.sizeZ / 2 + 4; z < atlas.sizeZ / 2 - 4; z += STEP) {
     for (let x = -atlas.sizeX / 2 + 4; x < atlas.sizeX / 2 - 4; x += STEP) {
       const k = n++;
+      if (near && !near[cellOf(x, z)]) continue;
       const px = x + (hash(k, 1) - 0.5) * STEP, pz = z + (hash(k, 2) - 0.5) * STEP;
       const off = atlas.coastAt ? -atlas.coastAt(px, pz) : -hM(px, pz) / 20;
       if (off < 0.12 || off > 0.8 || hM(px, pz) > -0.8) continue;          // in the water, just off the coastline

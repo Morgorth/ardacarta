@@ -106,9 +106,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
 .panel .enter { display: inline-block; margin: 6px 0 12px; padding: 8px 16px; border: 0; border-radius: 999px; cursor: pointer;
   background: var(--red); color: #fbeedd; font-family: Cinzel, serif; letter-spacing: 1.5px; font-size: 14px; }
 
-.loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--paper); font-style: italic;
-  font-size: 26px; color: var(--ink-soft); transition: opacity .9s; z-index: 10; }
-.loading.done { opacity: 0; pointer-events: none; }
+/* (the opening screen, .loading, is styled in atlas.html itself: it shows before this sheet arrives) */
 .foot { position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 12px; color: var(--ink-soft); font-style: italic;
   pointer-events: none;
   /* (a halo of paper round the letters: legible over the land, as on the old maps' margins) */

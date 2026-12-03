@@ -30,6 +30,7 @@ import { tarnTexture } from "./tarns.js";
 import { waterUniforms } from "./water-look.js";
 import { buildLakes } from "./lakes.js";
 import { fitCoasts } from "./coasts.js";
+import { computeNormals } from "./normals.js";
 import { buildSeaRocks } from "./searocks.js";
 import { buildPost, postUniforms } from "./post.js";
 import { buildSteer } from "./steer.js";
@@ -42,11 +43,16 @@ import { buildNightLights } from "./night-lights.js";
 import { buildSounds } from "./sounds.js";
 import { buildFireflies } from "./fireflies.js";
 import { effectUniforms } from "./effects.js";
+import { lap, lapsLine } from "./timing.js";
+import { step, breathe, finish, message, download } from "./progress.js";
+import { setDownloadTracker } from "../packed.js";
+
+// The opening screen counts the bytes of the big files as they arrive (progress.js).
+setDownloadTracker(download);
+step("fetch");
 
 const params = new URLSearchParams(location.search);
 // (start-up timing: one line in the console when the map opens, to keep the opening fast)
-const T0 = performance.now(), laps = [];
-const lap = (name) => laps.push(`${name} ${((performance.now() - T0) / 1000).toFixed(1)}s`);
 const ATLAS = params.get("atlas") || "third-age";
 // Every age's atlas, oldest first. They share the Arda Grid, so the seals can cross between them.
 const ATLASES = ["first-age", "third-age"];
@@ -54,12 +60,12 @@ const indexes = (await Promise.all(ATLASES.map((id) => fetch(`/atlas/${id}/index
   .then((r) => (r.ok ? r.json() : null)).catch(() => null)))).filter(Boolean);
 const index = indexes.find((ix) => ix.id === ATLAS) ?? await fetch(`/atlas/${ATLAS}/index.json`).then((r) => r.json());
 const slug = params.get("when") || index.dates.find((d) => d.when === index.default)?.slug || index.dates[0].slug;
-const loadingEl = document.getElementById("loading");
 
 const heroCatalog = await loadHeroCatalog();
+lap("hero catalog", true);
 // The miniatures and the ground's texture sets download alongside the terrain, not after it.
 prefetchModels(heroCatalog);
-const setsReady = loadTextureSets();
+const setsReady = loadTextureSets(download);
 let pads = [];
 const atlas = await loadAtlas(ATLAS, slug, (meta) => {
   snapToRivers(meta, heroCatalog);
@@ -70,7 +76,11 @@ const atlas = await loadAtlas(ATLAS, slug, (meta) => {
     ...placeLandforms(meta.places, meta.areas)]);
 });
 // The land meets the sea where the map's coastline says (coasts.js), before anything is built on the heights.
+lap("atlas loaded", true);
 console.info(`[Ardacarta] coasts: ${fitCoasts(atlas, pads)} cells fitted`);
+lap("coasts", true);
+// Normals and curvature of the final heights, in workers while the rest is built (awaited before the first frame).
+const normalsReady = computeNormals(atlas);
 const { meta } = atlas;
 { const lo = meta.places.find((p) => p.id === "place/lothlorien"); if (lo) groundUniforms.lorien.value.set(lo.x, lo.z); }
 { const rh = meta.places.find((p) => p.id === "place/caradhras"); if (rh) groundUniforms.redhorn.value.set(rh.x, rh.z, 10); }
@@ -122,6 +132,13 @@ renderer.toneMappingExposure = 0.82;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 await renderer.init();
+lap("renderer init", true);
+// Opaque materials flagged userData.plainShadow (the miniatures) cast a plain shadow: three.js otherwise wraps every
+// material's colour graph into a shadow graph of its own (to read its alpha), one more shader build per material.
+if (typeof renderer._getShadowNodes === "function") {
+  const shadowNodes = renderer._getShadowNodes, PLAIN = Object.freeze({ colorNode: null, depthNode: null, positionNode: null });
+  renderer._getShadowNodes = function (material) { return material.userData?.plainShadow ? PLAIN : shadowNodes.call(this, material); };
+}
 const scene = new THREE.Scene();
 const PAPER = new THREE.Color(0xefe2c4);
 // (near plane 50 m: with the logarithmic depth buffer it costs no precision, and close in the
@@ -144,6 +161,7 @@ envSky.scale.setScalar(100);
 envSky.turbidity.value = 3.2; envSky.rayleigh.value = 1.3; envSky.sunPosition.value.copy(SUN);
 envScene.add(envSky);
 scene.environment = pmrem.fromScene(envScene).texture;
+lap("pmrem", true);
 scene.environmentIntensity = 0.45;
 
 const sun = new THREE.DirectionalLight(0xffeed8, 3.6);
@@ -163,6 +181,7 @@ cloudUniforms.sun.value.copy(SUN);
 scene.fog = new THREE.FogExp2(0xbfcbd6, 0.00016);
 // The hours of the day and the weather (sky-cycle.js, weather.js): ?hour=21.5 starts at that hour, ?pause holds it,
 // ?weather=rain|storm|snow|mist|clear sets the weather.
+lap("lights", true);
 const cycle = buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, sun, hemi, params });
 // The season of the date shown: The Hobbit at Midsummer (Rivendell, Hobbit ch. 3); The Lord of the Rings on the
 // 23rd of September 3018, the day Frodo leaves Bag End (RotK Appendix B). A journey's stops set their own dates.
@@ -171,14 +190,23 @@ if (!params.has("day")) cycle.clock.day = cycle.clock.year === 2941 ? 171 : 265;
 
 // ---------------------------------------------------------------- world
 lap("data");
+step("inks");
+await breathe();
 const sets = await setsReady;
 lap("textures");
+step("water");
+await breathe();
 const sampler = terrainSampler(atlas);
+lap("sampler", true);
 const clouds = buildClouds();
-atlas.tarnTex = tarnTexture(atlas);   // mountain tarns, painted as water by the ground shader
+lap("clouds", true);
+atlas.tarnTex = tarnTexture(atlas);
+lap("tarns", true);   // mountain tarns, painted as water by the ground shader
 const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds), sampler);
 scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler, calmWaters(meta.places)), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog), riverFalls(meta.places)), buildLakes(atlas), buildRoads(atlas, roadCuts(meta.places)));
+lap("terrain+ocean+rivers+lakes+roads", true);
 const seaRocks = buildSeaRocks(atlas);
+lap("sea rocks", true);
 scene.add(seaRocks.group);
 lap("land");
 // Where a miniature's falls land on the map's river: Rauros, whose foot is the piece's origin (FR II-10).
@@ -190,6 +218,7 @@ const ERA_START = { FA: 1, SA: 591, TA: 4032, FoA: 7053 };
 const [eraKey, eraYear] = String(meta.when).split(" ");
 const ys = (ERA_START[eraKey] ?? 4032) + Number(eraYear) - 1;
 const effects = buildEffects(atlas, ys);
+lap("effects", true);
 scene.add(effects.group);
 const walls = buildWalls(atlas, ys);
 scene.add(walls.group);
@@ -203,20 +232,28 @@ const journeys = buildJourneys(atlas, { goTo: (pl, arrived) => {
 rig: { canvas, get camera() { return camera; }, get controls() { return controls; }, flyTo: (...a) => flyTo(...a),
   pieceR: (id) => { const pc = settlements.pieceFor(id); return pc ? pc.R0 : 0; } } });
 scene.add(journeys.group);
+lap("walls+journeys", true);
+step("woods");
+await breathe();
 const [forest, settlements] = await Promise.all([buildForest(atlas, [...clearings(atlas.meta.places, heroCatalog), ...areaGround(meta.areas).map((p) => ({ x: p.x, z: p.z, r: p.rOut * 0.9 }))],
   // (roads and rivers keep open verges close in)
   [...(meta.roads || []), ...(meta.rivers || [])].map((r) => r.points)), buildSettlements(atlas, heroCatalog)]);
 scene.add(forest.group, settlements.group);
 lap("woods and pieces");
 const hills = buildHills(atlas);
+lap("hills", true);
 scene.add(hills.group);
 const nightLights = buildNightLights(settlements);
 scene.add(nightLights.sprite);
+lap("night lights", true);
 const weather = buildWeather(atlas, params);
+lap("weather", true);
 scene.add(weather.group);
 const sounds = buildSounds();
 const fireflies = buildFireflies(atlas);
 scene.add(fireflies.sprite);
+lap("sounds+fireflies", true);
+step("names");
 // where birds sing and crickets chirp: not over the sea, the ice, bare rock or the blasted lands
 const QUIET = { ocean: 0, lake: 0, ice: 0, "bare-rock": 0.2, blasted: 0, desert: 0.3, barren: 0.3, alpine: 0.4 };
 
@@ -329,6 +366,7 @@ for (const a of meta.areas || []) {
     pos: new THREE.Vector3(a.x, atlas.heightAt(a.x, a.z) + 6, a.z) });
 }
 labels.sort((a, b) => a.rank - b.rank || a.pri - b.pri);
+lap("label elements", true);
 
 // ------------------------------------------------------------------ finder
 // "Find a place": type a few letters of any name on the map (accents optional: "annun" finds Henneth Annûn),
@@ -768,8 +806,7 @@ function flyTo(x, z, dist, dur = 1800, then, pitch = null, arc = 0, heading = nu
 }
 function dive(pt) {
   flyTo(pt.x, pt.z, 35, 2600, () => {
-    loadingEl.textContent = `Descending to ${pt.label}…`;
-    loadingEl.classList.remove("done");
+    message(`Descending to ${pt.label}…`);
     setTimeout(() => { location.href = `/index.html?region=${pt.region}&when=${pt.when_slug}`; }, 700);
   });
 }
@@ -964,6 +1001,11 @@ const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const skyCol = new THREE.Color(0xbfcbd6);
 // Dev profiling: set window.__prof = {} in the console; per-section milliseconds accumulate there.
 const prof = (name, fn) => { const P = window.__prof; if (!P) return fn(); const t = performance.now(); const r = fn(); P[name] = (P[name] || 0) + performance.now() - t; return r; };
+// (the first frame builds every shader the opening view needs: the longest single step)
+step("light");
+await normalsReady;
+lap("normals", true);
+await breathe();
 let lastT = performance.now();
 renderer.setAnimationLoop(() => {
   if (window.__prof) window.__prof.frames = (window.__prof.frames || 0) + 1;
@@ -1127,8 +1169,8 @@ function onFirstFrame() {
   if (opened) return;
   opened = true;
   lap("first frame");
-  loadingEl.classList.add("done");
-  console.info(`[Ardacarta] map open: ${laps.join(", ")}`);
+  finish();
+  console.info(`[Ardacarta] map open: ${lapsLine()}`);
   setTimeout(warmUp, 400);
 }
 window.atlas = { sounds, cycle, weather, scene, camera, controls, steer, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks, journeys };

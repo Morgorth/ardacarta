@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 // The pipeline writes region data to ../build/regions/<id>/; serve ../build as static files.
 export default defineConfig({
   publicDir: fileURLToPath(new URL("../build", import.meta.url)),
-  server: { port: 5173, host: "127.0.0.1", watch: { ignored: ["**/assets/models/**", "**/assets/textures/**"] } },
+  // (Document-Policy js-profiling: lets ?profile sample the start-up with the JS Self-Profiling API, dev only)
+  server: { port: 5173, host: "127.0.0.1", headers: { "Document-Policy": "js-profiling" }, watch: { ignored: ["**/assets/models/**", "**/assets/textures/**"] } },
   build: {
     target: "es2022",
     rollupOptions: { input: { main: fileURLToPath(new URL("index.html", import.meta.url)), atlas: fileURLToPath(new URL("atlas.html", import.meta.url)) } },

@@ -41,7 +41,42 @@
     <div id="panel-body"></div>
   </aside>
 
-  <div id="loading" class="loading">Unrolling the map…</div>
+  <!-- The opening screen (src/atlas/progress.js drives it). Styled here, not in atlas.css, so it shows at once,
+       before the scripts arrive. The rose swings on the compositor: it keeps moving while the page is busy. -->
+  <div id="loading" class="loading" role="progressbar" aria-label="Loading the map">
+    <div class="ld-card">
+      <div class="ld-rose"><svg viewBox="-60 -60 120 120" aria-hidden="true">
+        <circle r="44" fill="none" stroke="#3b2a1a" stroke-width="1.2"/><circle r="38" fill="none" stroke="#3b2a1a" stroke-width="0.6"/>
+        <path d="M0,-54 L7,-7 L0,0 Z" fill="#8c2f1c"/><path d="M0,-54 L-7,-7 L0,0 Z" fill="#c9573a"/>
+        <path d="M0,54 L7,7 L0,0 Z" fill="#3b2a1a"/><path d="M0,54 L-7,7 L0,0 Z" fill="#6b5236"/>
+        <path d="M54,0 L7,7 L0,0 Z" fill="#3b2a1a"/><path d="M54,0 L7,-7 L0,0 Z" fill="#6b5236"/>
+        <path d="M-54,0 L-7,7 L0,0 Z" fill="#6b5236"/><path d="M-54,0 L-7,-7 L0,0 Z" fill="#3b2a1a"/>
+      </svg></div>
+      <div class="ld-title">Unrolling the map…</div>
+      <div class="ld-bar"><i></i></div>
+      <div class="ld-row"><span class="ld-step">Fetching the map…</span><span class="ld-pct">0%</span></div>
+    </div>
+  </div>
+  <style>
+    body.atlas { margin: 0; background: #efe2c4; }
+    .loading { position: fixed; inset: 0; display: grid; place-items: center; z-index: 10; color: #6b5236;
+      background: radial-gradient(ellipse at center, #f4e9cf 0%, #efe2c4 55%, #e2cfa6 100%); transition: opacity .9s;
+      font-family: "IM Fell English", Georgia, serif; }
+    .loading.done { opacity: 0; pointer-events: none; }
+    .ld-card { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(420px, 80vw); }
+    .ld-rose { width: 96px; height: 96px; will-change: transform; animation: ld-swing 2.6s ease-in-out infinite alternate; }
+    .ld-rose svg { width: 100%; height: 100%; display: block; }
+    @keyframes ld-swing { from { transform: rotate(-28deg); } to { transform: rotate(22deg); } }
+    .ld-title { font-style: italic; font-size: 26px; color: #3b2a1a; }
+    .ld-bar { width: 100%; height: 6px; border: 1px solid #3b2a1a; border-radius: 4px; padding: 1px; box-sizing: content-box;
+      background: rgba(255, 250, 235, .5); overflow: hidden; }
+    .ld-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #8c2f1c, #c9573a);
+      transform: scaleX(0); transform-origin: left center; will-change: transform; }
+    .ld-row { width: 100%; display: flex; justify-content: space-between; gap: 12px; font-size: 15px; font-style: italic; }
+    .ld-pct { font-variant-numeric: tabular-nums; font-style: normal; font-family: Cinzel, Georgia, serif; }
+    .loading.plain .ld-bar, .loading.plain .ld-row { visibility: hidden; }
+    @media (prefers-reduced-motion: reduce) { .ld-rose { animation: none; } }
+  </style>
   <footer class="foot">
     Ardacarta by Nathan Rudman · unofficial, free, non-commercial fan project, not affiliated with the Tolkien Estate or Middle-earth Enterprises ·
     map drawn from the texts, not traced from any published map · place summaries from Tolkien Gateway (CC BY-SA 4.0) ·
