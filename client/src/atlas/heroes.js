@@ -1,6 +1,6 @@
 // The map-scale model catalogues (free peoples, shadow) shared by the terrain, which
 // levels a pad under heroes that bring their own landform, and by the settlements.
-import { cirithGorgor, imladMorgul, amonLanc, amonSul, fornostDown, hennethHill, ironHall, nanCurunir, imladris, spiderCleft, redhorn, beaconHill, argonathGates,
+import { cliffBehind, breeHill, ereborArms, cirithGorgor, imladMorgul, amonLanc, amonSul, fornostDown, hennethHill, ironHall, nanCurunir, imladris, spiderCleft, redhorn, beaconHill, argonathGates,
   barrowDowns, doomPlain, slagPlain, isleChannel } from "./landforms.js";
 
 export const SCALE = 0.012;        // scene units (km) per metre: town kits, ~12x life size
@@ -15,6 +15,9 @@ export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
 // Eglarest's haven in the narrow bay at the Nenning's mouth: at full size its moles lay on the land either side.
 const HERO_SIZE = { "place/isengard": 0.55, "place/osgiliath-ruins": 0.65, "place/osgiliath": 0.65, "place/gondolin": 0.7,
   "place/eglarest": 0.6,
+  // Minas Tirith: at the common scale 24 km across, its first wall reaching the Anduin at the Harlond, in a Pelennor
+  // four leagues deep (RotK V-1); a little smaller, the townlands show between wall and quays.
+  "place/minas-tirith": 0.85,
   // the fords across the broad Gelion and Sirion: at the common scale the map's river was twice the piece's
   "place/sarn-athrad": 2.0, "place/brithiach": 1.6,
   // the Leaguer's camps: the host that held Morgoth in for four centuries, large enough to read before Thangorodrim
@@ -88,7 +91,7 @@ export async function loadHeroCatalog() {
 // Negative: raised, where a piece stands on a terrace or headland of its own, so the land rises to
 // meet it instead of the piece sitting on a block (the Grey Havens' terrace, Umbar's terraced hill,
 // the mound of Caras Galadhon).
-const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/caras-galadhon": -0.92,
+const SINK = { "place/minas-tirith": 5.3, "place/grey-havens": -0.38, "place/caras-galadhon": -0.92,
   "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/east-gate": 6.0, "place/west-gate": 1.5, "place/back-door": 0.3, "place/front-porch": 0.5, "place/helms-deep": 20.5,
   "place/ravenhill": 0.6,
   "place/dunharrow": 1.35 };   // (the Firienfeld sunk to meet Harrowdale's floor at the foot of its cliff)
@@ -100,6 +103,7 @@ const SINK = { "place/minas-tirith": 4.0, "place/grey-havens": -0.38, "place/car
 const BEHIND = { "place/front-porch": 0.08, "place/back-door": 0.12, "place/cirith-ungol": 0.1, "place/shelobs-lair": 0.1 };   // the Back Door's bay is cut into the flank
 // Pads of another shape (fractions of the piece's radius).
 const PAD_SHAPE = {
+  "place/minas-tirith": [0.9, 2.0],       // flat to the first wall, then the Pelennor falls gently to the Anduin's flats
   "place/dunharrow": [1.0, 1.6],          // (the field back to the Dwimorberg's wall; the dale in front is the map's own)
   "place/front-porch": [0.35, 0.8, 0.6],  // a ledge before the cave high in the Pass, not a broad shelf (Hobbit ch. 4)
   "place/edoras": [1.05, 1.6],             // (a shorter shoulder: on the long slope a wide one built a shelf over the river)
@@ -169,7 +173,7 @@ export function roadCuts(places) {
 // Ground laid under a pad (default: the land as it is).
 const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "place/bree", "place/caras-galadhon",
   "place/beorns-hall", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",
-  "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/carrock",
+  "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/carrock",
   "place/grey-havens", "place/white-towers", "place/cross-roads", "place/field-of-cormallen", "place/rhosgobel", "place/greenfields",
   "place/brandy-hall", "place/crickhollow", "place/bywater", "place/fords-of-isen", "place/dol-amroth", "place/michel-delving",
   "place/three-farthing-stone"]);
@@ -226,7 +230,10 @@ const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [218, 3.25
   // its cape; Vinyamar under Mount Taras "by the sea" (UT), its terrace looking over the shore
   "place/brithombar": [275, 11.2], "place/eglarest": [355, 0.55],
   // Eithel Ivrin on the northern shore of the pool, under Ered Wethrin (the falls drop south into the map's lake)
-  "place/eithel-ivrin": [0, 5.3], "place/barad-nimras": [205, 4.0], "place/vinyamar": [290, 14.5] };
+  "place/eithel-ivrin": [0, 5.3], "place/barad-nimras": [205, 4.0], "place/vinyamar": [290, 14.5],
+  // the Harlond: its quays on the Anduin's northern bank where the river bends west below the Pelennor (RotK V-1);
+  // the data's point lies 1.6 km from the water, under the city's first wall at the map's scale
+  "place/harlond": [111, 2.3] };
 
 // Pieces that stand where the text puts them rather than at the data's sketched point: moved this far (km)
 // along this bearing. The Black Gate: the data's point lies on the Ephel Dúath's eastern slope, inside the
@@ -280,10 +287,19 @@ const ROAD_VIA = { "place/morannon": { road: "route/harad-road", via: [[546.4, 2
 export const MORANNON_FACING = 343;
 export const MORGUL_FACING = 287;      // down its vale toward the Cross-roads (TT IV-8)
 // Landforms a piece needs and the map's terrain lacks (landforms.js): shaped when the atlas loads.
+// Landforms raised on a piece's levelled pad, after the levelling (data.js levelPads): the piece's own hill made in the
+// terrain, so the map's ground carries its houses (the piece's turf gives way, settlements.js GROUND_ALL).
+const OVER_PAD = { "place/bree": (pl, sample) => breeHill({ x: pl.x, z: pl.z, bearing: 270, k: heroScale(pl.id), sample }),
+  // the Dwimorberg (RotK V-3): the piece's black wall at the Dimholt's back, 290 m behind the field's centre, with the
+  // mountain itself rising on behind it; the pad had levelled the land there, and the wall stood as a dark block
+  "place/dunharrow": (pl, sample) => cliffBehind({ x: pl.x - 300 * heroScale(pl.id), z: pl.z, bearing: 90, half: 9,
+    rise: 520, depth: 2.4, seed: 71, sample }) };
 const LANDFORM = { "place/morannon": (pl, sample) => cirithGorgor({ x: pl.x, z: pl.z, bearing: MORANNON_FACING, sample }),
   "place/minas-morgul": (pl, sample, meta) => imladMorgul({ x: pl.x, z: pl.z, bearing: MORGUL_FACING, sample,
     pass: ((p) => p && [p.x, p.z])(meta.places.find((q) => q.id === "place/morgul-pass")) }),
   "place/cirith-ungol": (pl, sample) => spiderCleft({ x: CLEFT[0], z: CLEFT[1], bearing: 92, sample }),
+  "place/front-gate": (pl, sample) => ereborArms({ x: pl.x, z: pl.z, sample }),
+  "place/west-gate": (pl, sample) => cliffBehind({ x: pl.x, z: pl.z, bearing: 270, sample }),
   "place/dol-guldur": (pl, sample) => amonLanc({ x: pl.x, z: pl.z, sample }),
   "place/weathertop": (pl, sample) => amonSul({ x: pl.x, z: pl.z, sample }),
   "place/fornost": (pl, sample) => fornostDown({ x: pl.x, z: pl.z, sample }),
@@ -307,7 +323,7 @@ export function snapToRivers(meta, catalog) {
   for (const pl of meta.places) {
     if (MOVED_TO[pl.id] && catalog.heroFor[pl.id]) [pl.x, pl.z] = MOVED_TO[pl.id];
     const sh = TO_SHORE[pl.id] || MOVED[pl.id];
-    if (sh && catalog.heroFor[pl.id]) {
+    if (sh && (catalog.heroFor[pl.id] || TO_SHORE[pl.id])) {         // (havens move whether hero or common piece)
       const ox = pl.x, oz = pl.z;
       pl.x += sh[1] * Math.sin(sh[0] * Math.PI / 180);
       pl.z -= sh[1] * Math.cos(sh[0] * Math.PI / 180);
@@ -351,6 +367,47 @@ export function snapToRivers(meta, catalog) {
       }
     }
     if (best && best.d < 6) { pl.x = best.x; pl.z = best.z; }
+  }
+  offRivers(meta, catalog);
+}
+
+// Common pieces (the culture's town and village kits) a river ran through: a village "upon" its river stands by it,
+// not across it (Calembel upon Ciril, RotK V-2; Stock on its brook). Radii (km) as the kits are drawn on the map
+// (settlements.js SCALE); each such piece steps to the nearer bank, just clear of the water. (Havens stay: their quays
+// belong on the water.)
+const KIT_R = { village: 1.6, town: 1.9 };
+// Towns, forts and havens drawn with the culture's kit stand on a small levelled pad (heroPads): on a slope their flat
+// ground disc hung out pale over the falling land (Forannest on the mountains' foot). Radii (km) of the kits' discs.
+const KIT_PAD = { town: 1.9, fortress: 1.1, haven: 2.2 };
+function offRivers(meta, catalog) {
+  for (const pl of meta.places) {
+    if (KIT_PAD[pl.type] && !catalog.heroFor[pl.id]) pl.kitPad = KIT_PAD[pl.type];
+    const R = KIT_R[pl.type];
+    if (!R || catalog.heroFor[pl.id] || TO_SHORE[pl.id]) continue;
+    let best = null;
+    for (const r of meta.rivers || []) {
+      for (let i = 0; i < r.points.length - 1; i++) {
+        const [ax, az] = r.points[i], [bx, bz] = r.points[i + 1];
+        const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+        const t = Math.min(1, Math.max(0, ((pl.x - ax) * dx + (pl.z - az) * dz) / L2));
+        const x = ax + dx * t, z = az + dz * t, d = Math.hypot(x - pl.x, z - pl.z);
+        if (!best || d < best.d) best = { x, z, d, tx: dx / Math.sqrt(L2), tz: dz / Math.sqrt(L2) };
+      }
+    }
+    // (clear of the strip beside a river that pads never raise, data.js levelPads RIV: there the kit's flat ground disc
+    // hung pale over the falling bank)
+    const want = R + 1.9;
+    if (!best || best.d >= want) continue;
+    // away from the river, on the side the place already lies (on the water itself: the left bank)
+    let nx = pl.x - best.x, nz = pl.z - best.z;
+    if (best.d < 0.05) { nx = -best.tz; nz = best.tx; }
+    const L = Math.hypot(nx, nz) || 1;
+    const ox = pl.x, oz = pl.z;
+    pl.x = best.x + (nx / L) * want; pl.z = best.z + (nz / L) * want;
+    pl.kitPad = R;                                            // (levelled under it: heroPads)
+    for (const r of meta.roads || []) {                      // (roads to the old point go to the new one)
+      r.points = r.points.map(([x, z]) => (Math.hypot(x - ox, z - oz) < 1.2 ? [x + pl.x - ox, z + pl.z - oz] : [x, z]));
+    }
   }
 }
 
@@ -530,6 +587,11 @@ export function areaGround(areas = []) {
 // Pads levelled only behind a piece's front edge (bearing of the front, km along it: flat to the first, none past the
 // second), the land in front left as it is: the Firienfeld above its cliff, Harrowdale below (RotK V-3).
 const BACK_ONLY = { "place/dunharrow": [90, 1.6, 3.4] };
+// A river may run inside a piece's square plate but outside what the piece draws (fraction of its radius): there its
+// channel stays as the land has it. Minas Tirith's outer wall stands at about 0.8 of its plate, and at the map's
+// scale the Anduin's knee by the Harlond (RotK V-1) passes 11.7 km from its centre, under the plate's corner; the
+// levelled Pelennor lifted the river 200 m onto it, the water climbing to the quays.
+const RIVER_CORE = { "place/minas-tirith": 0.82 };
 
 /** Level pads (km) under padded heroes: flat inside `rIn`, blending back by `rOut`. */
 export function heroPads(places, catalog, meta = { places, rivers: [] }) {
@@ -544,11 +606,20 @@ export function heroPads(places, catalog, meta = { places, rivers: [] }) {
     // Flat under the whole ground plate (corners included), then a wide shoulder.
     const [kIn, kOut, across] = PAD_SHAPE[pl.id] || [1.05, 2.2];
     pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * kIn, rOut: R * kOut, across, last: PAD_LAST.has(pl.id), sink: SINK[pl.id] || 0, front,
-      behind: BEHIND[pl.id] ?? 0.62,
+      behind: BEHIND[pl.id] ?? 0.62, riverCore: RIVER_CORE[pl.id] ?? 1,
       back: BACK_ONLY[pl.id] && [Math.sin(BACK_ONLY[pl.id][0] * Math.PI / 180), -Math.cos(BACK_ONLY[pl.id][0] * Math.PI / 180),
         BACK_ONLY[pl.id][1], BACK_ONLY[pl.id][2]],
       ground: GRASS.has(pl.id) ? "grass" : BLIGHT.has(pl.id) ? "blight" : null, level: !GROUND_ONLY.has(pl.id),
-      shape: LANDFORM[pl.id] ? (sample, wetAt) => LANDFORM[pl.id](pl, sample, meta, wetAt) : null });
+      shape: LANDFORM[pl.id] ? (sample, wetAt) => LANDFORM[pl.id](pl, sample, meta, wetAt) : null,
+      over: OVER_PAD[pl.id] ? (sample) => OVER_PAD[pl.id](pl, sample) : null });
+  }
+  // Kits stepped off a river (offRivers) stand on the valley's side: a small pad, or their flat ground disc hangs pale
+  // over the falling land
+  for (const pl of places) {
+    if (!pl.kitPad) continue;
+    const R = pl.kitPad;
+    pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * 1.3, rOut: R * 2.4, last: false, sink: 0, front: null, behind: 0.62,
+      back: null, riverCore: 1, ground: null, level: true, shape: null, over: null });
   }
   return pads.sort((a, b) => a.last - b.last);   // (stable: the rest keep their order)
 }

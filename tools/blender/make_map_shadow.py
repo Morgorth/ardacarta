@@ -636,15 +636,17 @@ def drape_ribbon(b, path, width_fn, hfn, mat, lift=6.0, shade=1.0):
 
 # ============================================================ HERO PIECES
 def orthanc_isengard(M):
-    """TT III-8, III-10. Drawn ~1.6x the 500 ft of the text so the tower reads on the map. The ring-wall stands
-    like towering cliffs (the vale and the mountain-side behind it are the atlas's landform, nanCurunir)."""
+    """TT III-8, III-10. Drawn ~2x the 500 ft of the text, and broad, so the tower reads on the map above its ring.
+    The ring-wall stands like towering cliffs, but well below the tower: at 150 m it rose as high as Orthanc's own
+    500 ft and hid it, the piece reading from afar as a black ring (the vale and the mountain-side behind it are the
+    atlas's landform, nanCurunir)."""
     b = A.Builder(201)
     rng = random.Random(201)
     R_in, R_out = 760.0, 820.0
     gate_a = math.pi / 2                        # the southern arch faces the front (+Z)
 
     def top_at(a):
-        return 150 + 30 * nz(math.cos(a) * 3, math.sin(a) * 3, 1.0) + 14 * nz(a * 11, 0, 2.0)
+        return 92 + 18 * nz(math.cos(a) * 3, math.sin(a) * 3, 1.0) + 8 * nz(a * 11, 0, 2.0)
 
     def wall_h(r, a):
         da = abs((a - gate_a + math.pi) % TAU - math.pi)
@@ -663,7 +665,7 @@ def orthanc_isengard(M):
     polar_field(b, 0, 0, [R_in - 6, R_in, R_in + 3, R_in + 10, R_out - 12, R_out - 3, R_out + 6, R_out + 30, R_out + 60,
                           R_out + 90, R_out + 120], 260, wall_h,
                 lambda c, n: "isengard_rock" if c.y > 1.0 else "pavement",
-                shade_fn=lambda c, n: (0.42 + 0.58 * min(c.y / 150, 1)) * (0.7 + 0.3 * max(n.y, 0)),
+                shade_fn=lambda c, n: (0.42 + 0.58 * min(c.y / 92, 1)) * (0.7 + 0.3 * max(n.y, 0)),
                 inner_r=(R_in + R_out) / 2)                                # (its inner cliff faces the plain)
     # Chambers and halls tunnelled into the inner face: countless windows and dark doors.
     for row, (yw, hh, ww, step) in enumerate(((4.0, 10.0, 7.0, 46.0), (22.0, 6.0, 3.6, 30.0), (40.0, 6.0, 3.6, 30.0),
@@ -732,12 +734,13 @@ def orthanc_isengard(M):
     # The great arch in the southern wall: a long tunnel with iron doors at either end.
     gz = (R_in + R_out) / 2
     for x0, x1 in ((-48, -17), (17, 48)):
-        prism(b, [(x0, gz - 40), (x1, gz - 40), (x1, gz + 40), (x0, gz + 40)], 0, 150, "isengard_rock", 0.7)
-    obox(b, (0, 100, gz), (36, 112, 80), "isengard_rock", 0.62)
+        prism(b, [(x0, gz - 40), (x1, gz - 40), (x1, gz + 40), (x0, gz + 40)], 0, 95, "isengard_rock", 0.7)
+    obox(b, (0, 66, gz), (36, 58, 80), "isengard_rock", 0.62)
     for zz in (gz + 38.5, gz - 38.5):
         obox(b, (0, 19, zz), (32, 38, 3), "shadow_iron", 0.5)
     # ORTHANC: four many-sided piers welded into one, opening near the summit into horns with
     # knife-edged pinnacles; between them a floor of polished stone; the stair of 27 steps.
+    n_orthanc = len(b.verts)
     for k, (r, h) in enumerate([(78, 4), (66, 9), (54, 14)]):
         prism(b, ngon(0, 0, r, 16, 0.1), 0, h, "orthanc_black", 0.62 + 0.08 * k)
     for k in range(27):
@@ -773,8 +776,11 @@ def orthanc_isengard(M):
     obox(b, (0, 79, 25.3), (6, 14, 1.0), "shadow_iron", 0.2)                                      # the window
     for k in range(6):                                                                            # high windows
         obox(b, (0, 104 + k * 18, 25.3), (4, 8, 1.0), "shadow_iron", 0.25)
-    b.dark_fn = lambda p: 0.72 + 0.28 * min(max(p.y, 0) / 300, 1) if abs(p.x) < 90 and abs(p.z) < 90 else 1.0
-    return b, [2 * (R_out + 120), 2 * (R_out + 120)], TOP + 92
+    OS_XZ, OS_Y = 1.6, 1.35                     # the tower made bolder than the plain about it (see the docstring)
+    for v in b.verts[n_orthanc:]:
+        v.x *= OS_XZ; v.z *= OS_XZ; v.y *= OS_Y
+    b.dark_fn = lambda p: 0.72 + 0.28 * min(max(p.y, 0) / 400, 1) if abs(p.x) < 150 and abs(p.z) < 150 else 1.0
+    return b, [2 * (R_out + 120), 2 * (R_out + 120)], (TOP + 92) * OS_Y
 
 
 def barad_dur(M):
@@ -2683,7 +2689,7 @@ CAT = [
      "centre between lines of pillars of marble and iron joined by chains; shafts under low mounds and domes of "
      "stone, open pits, iron wheels; at the centre Orthanc, black and gleaming, four many-sided piers welded into "
      "one, opening near the summit into horns with knife-edged pinnacles, a polished floor between them, a stair of "
-     "27 steps to the door, a railed balcony above it. Tower drawn ~1.6x the text's 500 ft so it reads on the map."),
+     "27 steps to the door, a railed balcony above it. Tower drawn ~2x the text's 500 ft and broad, the ring-wall about 90 m, so the tower stands well above its ring and reads on the map."),
     ("barad-dur", barad_dur, "dark", "fortress", "place/barad-dur", None,
      "v2. RotK VI-2 'The Land of Shadow', VI-3 'Mount Doom': the Dark Tower on a spur of the Ash Mountains, a "
      "mountain-throne above pits; tower upon tower and battlement upon battlement: two curtains with spiked towers "

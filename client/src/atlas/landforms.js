@@ -518,3 +518,105 @@ export function isleChannel({ x: cx, z: cz, bearing, len, wide, sample }) {
     },
   };
 }
+
+/**
+ * The Mountain's southern arms (The Hobbit ch. 11, 13, 14; Thror's map): the Front Gate opens at the head of a valley
+ * between two great spurs running south from Erebor, the River Running coming out of the Gate between them; the
+ * western arm ends at Ravenhill, the old watch-post looking over Dale. The map's Mountain is a lone cone, so the gate's
+ * cliff piece stood out of its slope as a block, its sides bare. The arms are raised here (never lowering the land),
+ * their crests falling from the Mountain's shoulder toward the vale. (x, z): the gate; it faces south (+z).
+ * Offsets in km from the gate; heights in metres above the gate's ground.
+ */
+export function ereborArms({ x: gx, z: gz, sample }) {
+  const h0 = sample(gx, gz);
+  const ARMS = [
+    { a: [-4.9, -5.0], b: [-6.6, 17.5], top: 560, end: 200, w: 2.7, seed: 41 },   // west, to Ravenhill
+    { a: [4.9, -5.0], b: [8.4, 10.5], top: 540, end: 150, w: 2.5, seed: 47 },      // east, ending above Dale
+  ];
+  return {
+    box: [gx - 14, gz - 10, gx + 14, gz + 22],
+    fn(x, z, h) {
+      let out = h;
+      for (const A of ARMS) {
+        const ax = gx + A.a[0], az = gz + A.a[1], bx = gx + A.b[0], bz = gz + A.b[1];
+        const vx = bx - ax, vz = bz - az, L2 = vx * vx + vz * vz;
+        const t = ((x - ax) * vx + (z - az) * vz) / L2, tc = Math.min(Math.max(t, 0), 1);
+        const d = Math.hypot(x - (ax + vx * tc), z - (az + vz * tc));
+        // the crest wanders a little and is broken by crags; the arm ends in a rounded nose
+        const w = A.w * (1 + 0.18 * fbm(x * 0.35, z * 0.35, A.seed));
+        const along = 1 - S(1.0, 1.0 + 2.6 / Math.sqrt(L2), t);
+        const prof = Math.pow(1 - S(0, 1, d / w), 1.6) * along;
+        if (prof <= 0) continue;
+        const crest = A.top + (A.end - A.top) * Math.pow(tc, 0.9);
+        const crag = 0.1 * crest * Math.pow(1 - Math.abs(fbm(x * 0.8, z * 0.8, A.seed + 5)), 3) * S(0.2, 0.6, prof);
+        // (where the land lies below the gate's ground, the arm's foot comes down to it)
+        out = Math.max(out, h0 + (crest + crag) * prof + Math.min(h - h0, 0) * (1 - prof));
+      }
+      return out;
+    },
+  };
+}
+
+/**
+ * Bree-hill (FR I-9): the village of stone houses on the hill's western side, the hill rising behind it to the east,
+ * the dike and hedge about it. The terrain carries the piece's own hill, to the very shape the piece was built on
+ * (tools/blender/make_map_free.py bree(): an oval 215 by 185 m, 60 m high, its crown 150 m behind the piece's centre,
+ * the dike a groove 6 m deep), so the houses stand on the map's ground and the hill is shaded as the land is, not as a
+ * faceted green dome. Laid over the levelled pad. (x, z): the piece; bearing: its front; k: km per model metre.
+ */
+export function breeHill({ x: cx, z: cz, bearing, k, sample }) {
+  const h0 = sample(cx, cz);
+  const b = (bearing * Math.PI) / 180, fx = Math.sin(b), fz = -Math.cos(b);       // the piece's +Z, on the map
+  const rx = fz, rz = -fx;                                                        // its +X (settlements.js turns it by PI - bearing)
+  const sm = (e0, e1, v) => { const t = Math.min(Math.max((v - e0) / (e1 - e0), 0), 1); return t * t * (3 - 2 * t); };
+  const EX = 9;                                                                   // (the map's relief: metres of terrain per metre of piece, over k)
+  const hillM = (lx, lz) => {                                                     // the piece's hill, model metres
+    const d = Math.hypot(lx / 215, (lz + 150) / 185);
+    let y = 60 * Math.pow(1 - sm(0.1, 1.05, d), 1.15);
+    const r = Math.hypot(lx, lz - 10);
+    if (lz > -80) y -= 6 * Math.exp(-(((r - 232) / 6) ** 2));
+    return Math.max(y, 0);
+  };
+  const R = 330 * k;
+  return {
+    box: [cx - R, cz - R, cx + R, cz + R],
+    fn(x, z, h) {
+      const dx = x - cx, dz = z - cz;
+      const lx = (dx * rx + dz * rz) / k, lz = (dx * fx + dz * fz) / k;
+      const yM = hillM(lx, lz);
+      if (yM <= 0) return h;
+      // model metres -> scene km (k) -> terrain metres before the map's exaggeration (1000 / EX per km)
+      return Math.max(h, h0 + yM * k * 1000 / EX);
+    },
+  };
+}
+
+/**
+ * A mountain wall behind a gate cut in a cliff: the Doors of Durin stand in the sheer face where the Misty Mountains'
+ * western walls come down to the valley of the Sirannon (FR II-4). The map's range rose some 4 km further back, so
+ * the gate's rock stood alone in the foothill forest like a spire. The land behind the gate is raised (never lowered)
+ * into a steep wall running along the face, folding back into the range at its ends. (x, z): the gate; bearing: the
+ * way it faces; half: the wall's half length (km); rise: its height (m) a few km behind the face; depth: how far
+ * back it reaches that height (km).
+ */
+export function cliffBehind({ x: gx, z: gz, bearing, half = 9, rise = 650, depth = 2.6, seed = 61, sample }) {
+  const h0 = sample(gx, gz);
+  const b = (bearing * Math.PI) / 180, fx = Math.sin(b), fz = -Math.cos(b);
+  const R = half + depth + 3;
+  return {
+    box: [gx - R, gz - R, gx + R, gz + R],
+    fn(x, z, h) {
+      const dx = x - gx, dz = z - gz;
+      const u = -(dx * fx + dz * fz), v = dx * fz - dz * fx;          // behind the face; along it
+      if (u < -0.5) return h;
+      // the face bows back toward its ends, so the wall folds into the range instead of ending square
+      const bow = 1.6 * (v / half) ** 2 + 0.35 * fbm(v * 0.4, 0, seed);
+      const uu = u - bow;
+      const along = 1 - S(half * 0.65, half, Math.abs(v));
+      const prof = S(-0.2, depth, uu) * along;
+      if (prof <= 0) return h;
+      const crag = 0.12 * rise * Math.pow(1 - Math.abs(fbm(x * 0.7, z * 0.7, seed + 3)), 3) * S(0.15, 0.6, prof);
+      return Math.max(h, h0 + (rise + crag) * Math.pow(prof, 0.85));
+    },
+  };
+}

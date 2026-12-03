@@ -132,11 +132,11 @@
   "kind": "fortress",
   "hero_for": "place/dol-amroth",
   "size_m": [
-   406,
-   542
+   350,
+   517
   ],
   "height_m": 136.5,
-  "tris": 7006,
+  "tris": 5708,
   "notes": "RotK V-1, V-9: the Prince's castle on a promontory over the sea, white walls and towers, a haven with swan-prowed ships below. Original design."
  },
  {

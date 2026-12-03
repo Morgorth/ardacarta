@@ -38,19 +38,21 @@ const LANDFORM = new Set(["relief/barrow-downs", "relief/amon-din", "relief/eile
 // (Isengard's paved ring showed the map's forest through it).
 // Fornost's down is raised in the terrain (landforms.js): the piece's own 70 m hill is dropped, and the ruins
 // are lowered by it, onto the terrain's crown.
-const Y_OFFSET = { "place/fornost": -1.24, "place/isengard": 0.05, "place/west-gate": 0.06, "place/old-ford": 0.12, "place/argonath": 0.14 };   // rocks and piers stand out of the map's river ribbon
+// (Bree: the terrain's hill, heroes.js OVER_PAD, stands 0.13 km at the piece's centre; the piece sits on the pad below it)
+const Y_OFFSET = { "place/bree": -0.11, "place/fornost": -1.24, "place/isengard": 0.05, "place/west-gate": 0.06, "place/old-ford": 0.12, "place/argonath": 0.14 };   // rocks and piers stand out of the map's river ribbon
 // Pieces whose low parts (below LAKE_CUT_Y model metres) give way to the map's own lake, and whose
 // gorge below the falls (past LAKE_CUT_BELOW_Z) gives way to the map's river.
 const LAKE_CUT = new Set(["place/rauros"]);
 const LAKE_CUT_Y = 52.0;
 const LAKE_CUT_BELOW_Z = 70.0;
 // Lawn height (model metres) below which a piece's flat grass gives way to the map (default 12).
-const LAWN_Y = { "place/three-farthing-stone": 1.2, "place/fornost": 80, "place/bree": 3, "place/brandy-hall": 4, "place/crickhollow": 4, "place/bywater": 4, "place/fords-of-isen": 3.2, "place/ford-of-bruinen": 3.6, "place/caras-galadhon": 54, "place/rauros": 95, "place/gondolin": 3, "place/menegroth": 8, "place/nargothrond": 8, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8 };
+const LAWN_Y = { "place/three-farthing-stone": 1.2, "place/fornost": 80, "place/bree": 80, "place/brandy-hall": 4, "place/crickhollow": 4, "place/bywater": 4, "place/fords-of-isen": 3.2, "place/ford-of-bruinen": 3.6, "place/caras-galadhon": 54, "place/rauros": 95, "place/gondolin": 3, "place/menegroth": 8, "place/nargothrond": 8, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8 };
 // Grass and heath tinted toward the land around a piece (Fornost stands on the green North Downs).
-const TINT = { "place/fornost": [0.92, 0.98, 0.62], "place/east-gate": [0.86, 0.9, 0.78] };
+const TINT = { "place/fornost": [0.92, 0.98, 0.62], "place/east-gate": [0.66, 0.74, 0.6],
+  "place/umbar": [1.45, 1.08, 0.55] };   // (Umbar's heath as dry as the semi-desert about the firth: green, it lay as a lawn on the sand)   // (the Dimrill Dale's turf as dark as the map's mountain grass)
 // Pieces whose flat low ground of every material gives way (a shelf or plinth the map's land should
 // carry instead): Minas Morgul's dark rock disc.
-const GROUND_ALL = new Set(["place/isenmouthe", "place/fornost"]);   // (Fornost: its grass down, the terrain carries it)
+const GROUND_ALL = new Set(["place/isenmouthe", "place/fornost", "place/bree"]);   // (Fornost, Bree: their grass down, the terrain carries the hill)
 // Pieces whose own water always gives way: the map's river runs through them instead.
 const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-halls",
   "place/eglarest", "place/brithombar", "place/barad-nimras", "place/vinyamar",   // (the Falas: the map's own sea)
@@ -91,6 +93,7 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/ford-of-bruinen": 230, "place/shelobs-lair": 270, "place/field-of-cormallen": 200, "place/rhosgobel": 270,
   "place/bucklebury-ferry": 184, "place/old-ford": 183, "place/forsaken-inn": 180, "place/three-farthing-stone": 181,
   "place/back-door": 270, "place/greenfields": 180, "place/isenmouthe": 0,
+  "place/harlond": 190,   // the quays on the Anduin's bend, the water to the south
   "place/pelargir": 92,   // the quays along the Anduin, below the Sirith's mouth (RotK V-9)
   "place/fornost": 180,   // its gate toward the road from the south
   "place/brandy-hall": 270, "place/crickhollow": 200, "place/bywater": 24,   // Bywater's Pool on the Water, to its north   // Brandy Hall looks west over the Brandywine (FR I-5)

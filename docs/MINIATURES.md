@@ -25,6 +25,10 @@ edge fading, growth from afar).
     Its vale reached the Fords of Isen, and the Gap of Rohan seemed to vanish between Isengard and Helm's Deep.
   - Osgiliath is drawn at 0.65. It lies 22 km from Minas Tirith on the map, so at full scale the two pieces met
     across the Pelennor.
+  - Minas Tirith is drawn at 0.85. At full scale it was 24 km across in a Pelennor four leagues deep, its first wall
+    on the Anduin at the Harlond. Its pad lies just above the river flats (`SINK`), flat to the first wall and then
+    falling gently (`PAD_SHAPE`): at the city's own foot, 200 m up, the levelled Pelennor lifted the river onto a shelf
+    and the water climbed to the quays.
 - **Landform pieces (`SCALE_OVERRIDE` in `settlements.js`)** are drawn like the terrain, not as miniatures: their
   height at the map's 9x relief (0.009 km per metre) and their width a little more than life. They stand on a plain
   levelled for them (`placeLandforms` in `heroes.js`), so the piece replaces the terrain's own peak.
@@ -99,9 +103,28 @@ Every setting below is keyed by place id. Each one carries a comment that cites 
 | `CLEAR_KM` | Keep the forest off ground further out than the piece's own plate. Clearings have ragged edges too. |
 | `LAWN_Y`, `GROUND_ALL`, `HIDE_WATER`, `OWN_RIVER` (settlements.js, heroes.js) | Choose which of the piece's own grass and water gives way to the map's. |
 
+**Rivers under a plate.** A pad never raises a river's channel outside the piece's plate. Where a river runs inside
+the square plate but outside what the piece draws, `RIVER_CORE` (heroes.js) shrinks the protected core (Minas
+Tirith's outer wall stands at about 0.82 of its plate; the Anduin's knee by the Harlond passes under its corner).
+A haven's quays go on the map's water with `TO_SHORE`, hero or common piece (the Harlond). A common town or village kit a river
+runs through steps to the nearer bank (`offRivers` in heroes.js: Calembel upon Ciril, Stock on its brook), clear of
+the strip beside the river that pads never raise, on a small pad of its own; otherwise its flat ground disc hangs pale
+over the falling bank. Havens stay on their water.
+
+**A piece in a mountainside needs the mountain.** A cliff piece set into land lower than its own crown stands out as
+a block or a lone spire. Raise the land round it from the text as a landform, never lowering anything: the
+Mountain's southern arms either side of Erebor's Front Gate, the western arm ending at Ravenhill (`ereborArms`); the
+mountain wall behind the Doors of Durin (`cliffBehind`). And keep grass pads (`GRASS`) off pieces in gorges: at
+Helm's Deep the pad's grass painted the coomb's walls green as far as the pad reached, and without it they are rock.
+
 **A lesson from Fornost.** A piece's own hill of faceted grass shows a checkerboard up close, and the lawn cut leaves
 a saw-tooth at its foot. Raise the hill in the terrain instead, with a landform. Then drop the piece's grass
 (`GROUND_ALL` with a high `LAWN_Y`) and lower the piece onto the terrain's crown (`Y_OFFSET`).
+
+Bree goes one step further: its hill is laid over its levelled pad (`OVER_PAD` in heroes.js, `breeHill` in
+landforms.js) to the very shape the Blender piece was built on, so the houses stand on the map's own ground. With
+`GROUND_ALL` every soft material of the piece below `LAWN_Y` gives way, so what must stay (the hedge, the trees) is
+built in a hard one (thatch, tinted green).
 
 ## Checking the pieces
 
@@ -112,6 +135,8 @@ Open `atlas.html?dev`. In the console, these helpers are available:
   default view from the south-south-east can sit inside a mountain, as at Helm's Deep, Minas Morgul and the West-gate.
 - `__heroes()` lists every place that has a piece.
 - `__look(x, z, distance, bearing, elevation)` points the camera.
+- `__lk(id, k, bearing, elevation)` points it at a place's piece from `k` times its radius. The contact sheet's
+  copies of a WebGPU canvas sometimes come out blank; `__lk` and a screenshot never do.
 
 Review a change on a sheet of the pieces it touches, both close up and from afar. Then check the pieces' distances
 against `data/checks/distances.json` (`python tools/check_distances.py`).

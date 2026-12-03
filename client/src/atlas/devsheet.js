@@ -12,6 +12,12 @@ export function installDevSheet(A) {
     A.controls.update();
   };
   window.__place = (id) => [...A.meta.places, ...(A.meta.areas || [])].find((p) => p.id === id);
+  /** Look at a place's piece from k times its radius (at least 22 km), bearing b, elevation e. */
+  window.__lk = (id, k = 3.2, b = 165, e = 32) => {
+    const p = window.__place(id), pc = A.settlements.pieceFor(id), R = pc ? pc.R0 : 5;
+    window.__look(p.x, p.z, Math.max(22, R * k), b, e);
+    return [id, R];
+  };
   window.__hide = () => { const o = document.getElementById("__ov"); if (o) o.style.display = "none"; };
   window.__heroes = () => A.meta.places.filter((p) => { const pc = A.settlements.pieceFor(p.id); return pc && pc.hero; }).map((p) => p.id);
   window.__sheet = async (ids, { cols = 4, rows = 2, k = 3.2, elev = 32, bearing = 165, minD = 22 } = {}) => {

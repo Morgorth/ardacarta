@@ -1158,8 +1158,9 @@ def helms_deep():
     ground = faded(raw, -300, 300, -380, 320, 150)
 
     def paint(x, z, y, nrm):
-        if nrm.y < 0.72:                                            # the gorge's grey-brown rock, not pale slabs
-            return ROCK, mul((0.66, 0.63, 0.58), (0.62 + 0.38 * nrm.y) * (0.9 + 0.2 * fbm(x, z, 30, 2, 4.0)))
+        if nrm.y < 0.72:            # the gorge's grey rock, as dark and cool as the atlas's own rock about it (0.66
+            # linear stood out as pale slabs against the map's mountain walls)
+            return ROCK, mul((0.38, 0.38, 0.39), (0.62 + 0.38 * nrm.y) * (0.9 + 0.2 * fbm(x, z, 30, 2, 4.0)))
         if y > 60:
             return TURF, mul((0.78, 0.82, 0.68), 0.85 + 0.15 * fbm(x, z, 40))
         return TURF, mul((0.95, 0.98, 0.82), 0.88 + 0.12 * fbm(x, z, 40))
@@ -2415,7 +2416,9 @@ def bree():
         return TURF, (v, v * 1.03, v * 0.9)
     field(b, -270, 270, -300, 270, 32, 32, hill, paint)
     # The hedge on the inner side of the dike, more than half a circle from the hill and back.
-    ring_wall(b, 0, 10, 222, -1.95, 1.95, -2, 6, 5, TURF, (0.45, 0.6, 0.34), seg=14, gaps=[(-1.25, 8), (1.25, 8)])
+    # (hedge and trees in thatch, a "hard" material: the atlas lets every softer one of this piece give way to the
+    # map's own Bree-hill, settlements.js GROUND_ALL; the straw's grain tinted green reads as leaves)
+    ring_wall(b, 0, 10, 222, -1.95, 1.95, -2, 6, 5, THATCH, (0.36, 0.5, 0.22), seg=14, gaps=[(-1.25, 8), (1.25, 8)])
     for th in (-1.25, 1.25):                                          # gates where the Road passes the hedge
         gx, gz = P(th, 222, 0, 10)
         for s in (-1, 1):
@@ -2445,7 +2448,7 @@ def bree():
     obox(b, Frame(20, hill(20, 95) + 13, 108, 0), -2, 2, 0, 2.5, -0.3, 0.3, SLATE, (1.3, 1.25, 1.1))     # the sign
     for _ in range(30):
         x, z = rng.uniform(-260, 260), rng.uniform(-290, -150)
-        tree(b, x, hill(x, z), z, rng.uniform(10, 16), rng.uniform(4, 6.5), mul(rng.choice(GREENS), 1.6), mat=TURF,
+        tree(b, x, hill(x, z), z, rng.uniform(10, 16), rng.uniform(4, 6.5), mul(rng.choice(GREENS), 1.3), mat=THATCH,
              trunk_mat=STONE, trunk_col=(0.5, 0.4, 0.3))
     return b, (540, 570), 70
 
@@ -2588,11 +2591,12 @@ def dol_amroth():
         width = max(width, 30.0)
         tip = 300 + 22 * fbm(x, 0, 60, 2, 7.0)
         w_eff = width * math.sqrt(max(0.0, 1 - (max(0.0, z - (tip - width)) / width) ** 2))
-        land = smooth(w_eff + 8, w_eff - 34, abs(x)) if w_eff > 0 else 0.0
+        fall = 42 + 170 * smooth(80, -160, z)     # sheer over the sea; landward its sides fall gently into the land
+        land = smooth(w_eff + 8, w_eff + 8 - fall, abs(x)) if w_eff > 0 else 0.0
         top = 46 + 24 * smooth(-120, 170, z) * (1 - smooth(240, 300, z)) + 8 * fbm(x, z, 50, 3, 5.0)
         gully = 7 * (1 - abs(fbm(x, z, 22, 2, 9.0))) * (1 - land) * smooth(0.0, 0.4, land + 0.2)
         y = top * land - gully
-        y *= smooth(-260, -160, z)
+        y *= smooth(-260, -20, z) ** 0.8          # (rising gently from the land behind: a short step read as a block)
         return y - 10 * (1 - land) - 2
 
     def paint(x, z, y, nrm):
@@ -3519,10 +3523,17 @@ def rauros():
             y = land + (LAKE - 9 - land) * (1 - smooth(-22, 46, d))
         else:
             y = land + (RIV - 7 - land) * (1 - smooth(-12, 22, d))
-        for (cx, cz), R, H in ((AH, 330.0, 196.0), (AL, 300.0, 168.0)):
+        for k_, ((cx, cz), R, H) in enumerate(((AH, 330.0, 196.0), (AL, 300.0, 168.0))):
             r = math.hypot(x - cx, z - cz)
-            if r < R:
-                hill = H * (1 - smooth(0, R, r)) ** 1.25 + 4 * fbm(x, z, 40, 2, 2.0) * smooth(30, 90, r)
+            if r < R * 1.3:
+                # not cones: lobed spurs with gullies between them, a steeper crown, crags on the upper slopes
+                a_ = math.atan2(z - cz, x - cx)
+                lobes = 1 + 0.16 * math.sin(5 * a_ + 1.1 + k_ * 2) + 0.09 * math.sin(9 * a_ + 0.3 + k_)                     + 0.12 * fbm(math.cos(a_) * 90, math.sin(a_) * 90, 120, 2, 11.0 + k_)
+                rr = r / (R * lobes)
+                prof = (1 - smooth(0.0, 1.0, rr)) ** 1.25 * (1 - 0.18 * smooth(0.25, 0.55, rr) * (1 - smooth(0.55, 0.8, rr)))
+                gully = 1 - 0.16 * abs(math.sin(a_ * 7 + 2 * fbm(x, z, 80, 2, 12.0 + k_))) ** 3 * smooth(0.3, 0.7, rr)
+                crag = 0.09 * H * (1 - abs(fbm(x, z, 26, 3, 13.0 + k_))) ** 3 * smooth(0.2, 0.35, rr) * (1 - smooth(0.55, 0.8, rr))
+                hill = H * prof * gully + crag + 4 * fbm(x, z, 40, 2, 2.0) * smooth(30, 90, r)
                 top = (70 + H) * (1 - smooth(34, 40, r))
                 y = max(y, land + hill if r > 38 else max(land + hill, top))
         pr = math.hypot((x - PG[0]) / 1.25, z - PG[1])                       # Parth Galen, a lawn down to the water
@@ -3537,9 +3548,11 @@ def rauros():
             return ROCKP, mul((0.6, 0.59, 0.57), 0.62 + 0.38 * max(n.y, 0))
         if math.hypot((x - PG[0]) / 1.25, z - PG[1]) < 105 and LAKE - 1 < y < LAKE + 18:
             return GRASSP, mul((1.25, 1.3, 0.72), v)                      # the bright lawn of Parth Galen
-        for (cx, cz), R in ((AH, 300.0), (AL, 270.0)):
+        for (cx, cz), R in ((AH, 330.0), (AL, 300.0)):
             if math.hypot(x - cx, z - cz) < R:
-                return GRASSP, mul((0.68, 0.84, 0.58), v)                 # wooded hill-sides
+                if n.y < 0.6 and y > 70 + 100:                               # crags breaking the woods high up
+                    return ROCKP, mul((0.5, 0.5, 0.48), 0.66 + 0.34 * max(n.y, 0))
+                return GRASSP, mul((0.46, 0.6, 0.38), v)                  # wooded hill-sides, dark under the trees
         if y < LAKE - 2 and z < 0 or y < RIV + 2:
             return ROCKP, mul((0.6, 0.6, 0.58), v)
         return GRASSP, mul((0.92, 0.96, 0.76), v)

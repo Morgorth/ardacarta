@@ -191,12 +191,25 @@ function levelPads(h, T, pads, EXAG = 9, wetAt = () => false, rivers = []) {
           w *= 1 - u * u * (3 - 2 * u);
         }
         const i = r * W + c;
-        // (outside the piece's own plate, the ground in and beside a river's channel is never raised)
-        if (level > h[i] && d > p.R && rdist.has(i)) {
+        // (outside what the piece draws, the ground in and beside a river's channel is never raised)
+        if (level > h[i] && d > p.R * (p.riverCore ?? 1) && rdist.has(i)) {
           const u = Math.min(Math.max((rdist.get(i) - 0.4) / (RIV - 0.4), 0), 1);
           w *= u * u * (3 - 2 * u);
         }
         if (h[i] > 0) h[i] = h[i] * (1 - w) + level * w;
+      }
+    }
+  }
+  // Landforms laid over a levelled pad (p.over): a piece's own hill raised in the terrain on its flat ground, to the
+  // piece's own shape, so its houses stand on the map's land (Bree-hill).
+  for (const p of pads) {
+    const lf = p.over?.(sample);
+    if (!lf) continue;
+    const [bx0, bz0, bx1, bz1] = lf.box;
+    for (let r = Math.max(0, Math.floor((bz0 - z0) / res)); r <= Math.min(H - 1, Math.ceil((bz1 - z0) / res)); r++) {
+      for (let c = Math.max(0, Math.floor((bx0 - x0) / res)); c <= Math.min(W - 1, Math.ceil((bx1 - x0) / res)); c++) {
+        const i = r * W + c;
+        if (h[i] > 0) h[i] = lf.fn(x0 + (c + 0.5) * res, z0 + (r + 0.5) * res, h[i]);
       }
     }
   }
