@@ -1169,8 +1169,9 @@ renderer.setAnimationLoop(() => {
   controls.maxPolarAngle = THREE.MathUtils.degToRad(85 - 7 * S(d0, 40, 350) - 36 * S(d0, 350, 2200) - 26 * S(d0, 2600, 3300));
   steer.update(dt);
   // Keep the view over the map (camera and target move together, so the view doesn't swivel).
-  const tx = THREE.MathUtils.clamp(controls.target.x, -atlas.sizeX * 0.46, atlas.sizeX * 0.46) - controls.target.x;
-  const tz = THREE.MathUtils.clamp(controls.target.z, -atlas.sizeZ * 0.46, atlas.sizeZ * 0.46) - controls.target.z;
+  // (to within 2% of the edge: at 8%, Nevrast at the far west of Beleriand, Vinyamar and Mount Taras, could not be reached)
+  const tx = THREE.MathUtils.clamp(controls.target.x, -atlas.sizeX * 0.49, atlas.sizeX * 0.49) - controls.target.x;
+  const tz = THREE.MathUtils.clamp(controls.target.z, -atlas.sizeZ * 0.49, atlas.sizeZ * 0.49) - controls.target.z;
   if (tx || tz) { controls.target.x += tx; controls.target.z += tz; camera.position.x += tx; camera.position.z += tz; }
   controls.update();
   // Never inside the land: stay a little above the ground under the camera.

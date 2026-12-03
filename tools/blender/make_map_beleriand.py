@@ -158,6 +158,47 @@ for _mid, _mod, _fn, _kind, _hero, _note in [
     ("nargothrond", "beleriand_caves", "nargothrond", "city", "place/nargothrond",
      "Silm ch. 13, ch. 21: Nargothrond, the halls Finrod delved in the steep eastern face of Taur-en-Faroth above "
      "the Narog, its great doors over the river. Original design."),
+    ("himring", "beleriand_realms", "himring", "fortress", "place/himring",
+     "Silm ch. 14: Himring, the Ever-cold, Maedhros's hill-fortress, 'its top wide and flat, and bare'. A walled "
+     "flat-topped hill, square towers on the rim, a keep and tall tower, the gate up a ramp to the south. Original design."),
+    ("barad-eithel", "beleriand_realms", "barad_eithel", "fortress", "place/barad-eithel",
+     "Silm ch. 13, 14, 20: Barad Eithel, the Tower of the Well, Fingolfin's fortress at Eithel Sirion on the eastern "
+     "side of Ered Wethrin: the fortress on a shelf of the mountainside, the tower over the cliff, the spring falling "
+     "from the rock below and the young Sirion running out. Original design."),
+    ("barad-nimras", "beleriand_realms", "barad_nimras", "tower", "place/barad-nimras",
+     "Silm ch. 14: the great tower of Barad Nimras that Finrod raised upon the cape west of Eglarest, to watch the sea. "
+     "A white tower with a lantern room at the end of a rocky cape, a little walled court. Original design."),
+    ("vinyamar", "beleriand_realms", "vinyamar", "city", "place/vinyamar",
+     "UT 'Of Tuor and his Coming to Gondolin'; Silm ch. 13, 15: Vinyamar, Turgon's house under Mount Taras in Nevrast, "
+     "by the sea, standing empty after he went to Gondolin. A terrace on the mountain's slope, a great hall with a "
+     "pillared porch, towers and lesser halls, a stair toward the shore; no banners. Original design."),
+    ("eglarest", "beleriand_realms", "eglarest", "haven", "place/eglarest",
+     "Silm ch. 10, 14: Eglarest, haven of Círdan and the Falathrim, a walled haven on the coast of the Falas. A harbour "
+     "between two curving moles with towers at their heads, a quay, swan ships, the walled town with Círdan's hall. "
+     "Original design."),
+    ("brithombar", "beleriand_realms", "brithombar", "haven", "place/brithombar",
+     "Silm ch. 10, 14: Brithombar, the northern haven of the Falas at the mouth of the Brithon, walled. As Eglarest, "
+     "with the river running out through the town under a bridge. Original design."),
+    ("belegost", "beleriand_realms", "belegost", "delving", "place/belegost",
+     "Silm ch. 10: Belegost (Gabilgathol), mansion of the Dwarves in the eastern side of the Ered Luin. A carved face "
+     "on the mountainside, a great square gate between colossal pillars, a broad stair, stone houses and forges, the "
+     "road east into Beleriand. Original design."),
+    ("nogrod", "beleriand_realms", "nogrod", "delving", "place/nogrod",
+     "Silm ch. 10, 22: Nogrod (Tumunzahar), the other mansion of the Dwarves in the Ered Luin. A carved face with its "
+     "gate high on the mountainside, reached by a ramp along the face and a bridge over a ravine; stone houses and "
+     "forges below. Original design."),
+    ("bar-en-danwedh", "beleriand_realms", "bar_en_danwedh", "delving", "place/bar-en-danwedh",
+     "Silm ch. 21: Amon Rûdh, the Bald Hill, its crown of stones covered in the red seregon; near the top the hidden "
+     "door of Mîm's halls, Bar-en-Danwedh. Original design."),
+    ("house-of-hador", "beleriand_realms", "house_of_hador", "village", "place/house-of-hador",
+     "Silm ch. 17, 18; UT 'Narn i Hîn Húrin': Dor-lómin, the land of Hador's house: a long timber hall with a carved "
+     "gable, lesser halls and barns within a palisade, fields and oaks about. Original design."),
+    ("haladin", "beleriand_realms", "haladin", "village", "place/haladin",
+     "Silm ch. 17: the Haladin, the people of Haleth, in the forest of Brethil: a stockade in an oak-wood clearing, "
+     "round thatched houses and a moot-hall. Original design."),
+    ("ladros", "beleriand_realms", "ladros", "village", "place/ladros",
+     "Silm ch. 17: Ladros in the north-east of Dorthonion, granted to Bëor's house: a hill-village of timber houses on "
+     "a pine-clad slope, the hall above, fields below. Original design."),
     ("gondolin", "beleriand_gondolin", "gondolin", "city", "place/gondolin",
      "Silm ch. 15 'Of the Noldor in Beleriand', ch. 23 'Of Tuor and the Fall of Gondolin'; UT 'Of Tuor and his Coming "
      "to Gondolin': Gondolin, the hidden city on the hill of Amon Gwareth in the plain of Tumladen. Original design."),

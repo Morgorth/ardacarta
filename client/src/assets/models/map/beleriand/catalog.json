@@ -84,6 +84,174 @@
   "notes": "Silm ch. 13, ch. 21: Nargothrond, the halls Finrod delved in the steep eastern face of Taur-en-Faroth above the Narog, its great doors over the river. Original design."
  },
  {
+  "id": "himring",
+  "file": "himring.glb",
+  "culture": "elf",
+  "kind": "fortress",
+  "hero_for": "place/himring",
+  "size_m": [
+   431,
+   428
+  ],
+  "height_m": 229.3,
+  "tris": 15094,
+  "notes": "Silm ch. 14: Himring, the Ever-cold, Maedhros's hill-fortress, 'its top wide and flat, and bare'. A walled flat-topped hill, square towers on the rim, a keep and tall tower, the gate up a ramp to the south. Original design."
+ },
+ {
+  "id": "barad-eithel",
+  "file": "barad-eithel.glb",
+  "culture": "elf",
+  "kind": "fortress",
+  "hero_for": "place/barad-eithel",
+  "size_m": [
+   444,
+   450
+  ],
+  "height_m": 247.9,
+  "tris": 13060,
+  "notes": "Silm ch. 13, 14, 20: Barad Eithel, the Tower of the Well, Fingolfin's fortress at Eithel Sirion on the eastern side of Ered Wethrin: the fortress on a shelf of the mountainside, the tower over the cliff, the spring falling from the rock below and the young Sirion running out. Original design."
+ },
+ {
+  "id": "barad-nimras",
+  "file": "barad-nimras.glb",
+  "culture": "elf",
+  "kind": "tower",
+  "hero_for": "place/barad-nimras",
+  "size_m": [
+   400,
+   400
+  ],
+  "height_m": 205.8,
+  "tris": 9476,
+  "notes": "Silm ch. 14: the great tower of Barad Nimras that Finrod raised upon the cape west of Eglarest, to watch the sea. A white tower with a lantern room at the end of a rocky cape, a little walled court. Original design."
+ },
+ {
+  "id": "vinyamar",
+  "file": "vinyamar.glb",
+  "culture": "elf",
+  "kind": "city",
+  "hero_for": "place/vinyamar",
+  "size_m": [
+   460,
+   452
+  ],
+  "height_m": 152.8,
+  "tris": 9360,
+  "notes": "UT 'Of Tuor and his Coming to Gondolin'; Silm ch. 13, 15: Vinyamar, Turgon's house under Mount Taras in Nevrast, by the sea, standing empty after he went to Gondolin. A terrace on the mountain's slope, a great hall with a pillared porch, towers and lesser halls, a stair toward the shore; no banners. Original design."
+ },
+ {
+  "id": "eglarest",
+  "file": "eglarest.glb",
+  "culture": "elf",
+  "kind": "haven",
+  "hero_for": "place/eglarest",
+  "size_m": [
+   460,
+   451
+  ],
+  "height_m": 125.2,
+  "tris": 19653,
+  "notes": "Silm ch. 10, 14: Eglarest, haven of C\u00edrdan and the Falathrim, a walled haven on the coast of the Falas. A harbour between two curving moles with towers at their heads, a quay, swan ships, the walled town with C\u00edrdan's hall. Original design."
+ },
+ {
+  "id": "brithombar",
+  "file": "brithombar.glb",
+  "culture": "elf",
+  "kind": "haven",
+  "hero_for": "place/brithombar",
+  "size_m": [
+   460,
+   460
+  ],
+  "height_m": 125.2,
+  "tris": 17847,
+  "notes": "Silm ch. 10, 14: Brithombar, the northern haven of the Falas at the mouth of the Brithon, walled. As Eglarest, with the river running out through the town under a bridge. Original design."
+ },
+ {
+  "id": "belegost",
+  "file": "belegost.glb",
+  "culture": "elf",
+  "kind": "delving",
+  "hero_for": "place/belegost",
+  "size_m": [
+   444,
+   444
+  ],
+  "height_m": 138.2,
+  "tris": 4925,
+  "notes": "Silm ch. 10: Belegost (Gabilgathol), mansion of the Dwarves in the eastern side of the Ered Luin. A carved face on the mountainside, a great square gate between colossal pillars, a broad stair, stone houses and forges, the road east into Beleriand. Original design."
+ },
+ {
+  "id": "nogrod",
+  "file": "nogrod.glb",
+  "culture": "elf",
+  "kind": "delving",
+  "hero_for": "place/nogrod",
+  "size_m": [
+   444,
+   444
+  ],
+  "height_m": 154.0,
+  "tris": 5135,
+  "notes": "Silm ch. 10, 22: Nogrod (Tumunzahar), the other mansion of the Dwarves in the Ered Luin. A carved face with its gate high on the mountainside, reached by a ramp along the face and a bridge over a ravine; stone houses and forges below. Original design."
+ },
+ {
+  "id": "bar-en-danwedh",
+  "file": "bar-en-danwedh.glb",
+  "culture": "elf",
+  "kind": "delving",
+  "hero_for": "place/bar-en-danwedh",
+  "size_m": [
+   386,
+   386
+  ],
+  "height_m": 142.4,
+  "tris": 7056,
+  "notes": "Silm ch. 21: Amon R\u00fbdh, the Bald Hill, its crown of stones covered in the red seregon; near the top the hidden door of M\u00eem's halls, Bar-en-Danwedh. Original design."
+ },
+ {
+  "id": "house-of-hador",
+  "file": "house-of-hador.glb",
+  "culture": "elf",
+  "kind": "village",
+  "hero_for": "place/house-of-hador",
+  "size_m": [
+   378,
+   375
+  ],
+  "height_m": 32.9,
+  "tris": 8712,
+  "notes": "Silm ch. 17, 18; UT 'Narn i H\u00een H\u00farin': Dor-l\u00f3min, the land of Hador's house: a long timber hall with a carved gable, lesser halls and barns within a palisade, fields and oaks about. Original design."
+ },
+ {
+  "id": "haladin",
+  "file": "haladin.glb",
+  "culture": "elf",
+  "kind": "village",
+  "hero_for": "place/haladin",
+  "size_m": [
+   378,
+   377
+  ],
+  "height_m": 26.1,
+  "tris": 14870,
+  "notes": "Silm ch. 17: the Haladin, the people of Haleth, in the forest of Brethil: a stockade in an oak-wood clearing, round thatched houses and a moot-hall. Original design."
+ },
+ {
+  "id": "ladros",
+  "file": "ladros.glb",
+  "culture": "elf",
+  "kind": "village",
+  "hero_for": "place/ladros",
+  "size_m": [
+   380,
+   378
+  ],
+  "height_m": 52.8,
+  "tris": 4344,
+  "notes": "Silm ch. 17: Ladros in the north-east of Dorthonion, granted to B\u00ebor's house: a hill-village of timber houses on a pine-clad slope, the hall above, fields below. Original design."
+ },
+ {
   "id": "gondolin",
   "file": "gondolin.glb",
   "culture": "elf",

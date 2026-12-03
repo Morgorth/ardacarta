@@ -35,6 +35,9 @@ export const PADDED = new Set([
   "place/osgiliath-ruins", "place/osgiliath",   // (its two banks at the river's level, the Pelennor falling to it)
   "place/three-farthing-stone",
   "place/iant-iaur", "place/hirilorn", "place/gondolin", "place/menegroth", "place/nargothrond",
+  // the First Age's realms (tools/blender/beleriand_realms.py)
+  "place/himring", "place/barad-eithel", "place/barad-nimras", "place/vinyamar", "place/eglarest", "place/brithombar",
+  "place/belegost", "place/nogrod", "place/bar-en-danwedh", "place/house-of-hador", "place/haladin", "place/ladros",
 ]);
 // Pads levelled after all others, so their ground wins where another piece's pad reaches over it: Osgiliath's
 // banks inside the reach of Minas Tirith's plain.
@@ -122,13 +125,17 @@ const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/i
   // Durthang's crag thrust out from the Ered Lithui's slope, its gate looking down into Udun (RotK VI-2)
   "place/durthang": 225,
   // Nargothrond's doors in the east face of Taur-en-Faroth (Silm ch. 13): the hills behind are left as they rise
-  "place/nargothrond": 90 };
+  "place/nargothrond": 90,
+  // set against their mountains, the ground levelled only before them: the Tower of the Well on Ered Wethrin's
+  // eastern side, the Dwarves' gates on the Ered Luin's, Vinyamar on Mount Taras's slope above the sea
+  "place/barad-eithel": 105, "place/belegost": 120, "place/nogrod": 90, "place/vinyamar": 290 };
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
 const OWN_RIVER = new Set(["place/cair-andros", "place/bywater", "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/dunharrow", "place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
   "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad",
   "place/rauros", "place/carrock", "place/elvenking-halls",
   "place/minas-tirith", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge", "place/ford-of-bruinen",
-  "place/bucklebury-ferry", "place/old-ford", "place/tol-sirion", "place/iant-iaur", "place/menegroth", "place/nargothrond"]);   // (Minas Tirith carries no river: the Anduin runs on past the Harlond)   // their own water gives way to the map's river (settlements.js)
+  "place/bucklebury-ferry", "place/old-ford", "place/tol-sirion", "place/iant-iaur", "place/menegroth", "place/nargothrond",
+  "place/brithombar", "place/barad-eithel"]);   // (Minas Tirith carries no river: the Anduin runs on past the Harlond)   // their own water gives way to the map's river (settlements.js)
 
 /** River ribbons are cut where a hero model covers the ground (its own water shows). */
 export function riverCuts(places, catalog) {
@@ -204,7 +211,10 @@ const ON_ROAD = { "place/three-farthing-stone": "route/east-road" };
 // Pelargir upon Anduin: the walled city in the angle below the Sirith's mouth, its quays on the great river
 // (the data puts the place at the confluence itself).
 // Umbar: the data's point lies out in its firth; the city's quays go on the firth's southern shore.
-const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [218, 3.25], "place/umbar": [205, 8.3] };
+const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [218, 3.25], "place/umbar": [205, 8.3],
+  // the Falas: Brithombar at the Brithon's mouth on the shore (the sketch's point lay 11 km inland); Barad Nimras on
+  // its cape; Vinyamar under Mount Taras "by the sea" (UT), its terrace looking over the shore
+  "place/brithombar": [275, 11.2], "place/eglarest": [355, 0.9], "place/barad-nimras": [205, 4.0], "place/vinyamar": [290, 14.5] };
 
 // Pieces that stand where the text puts them rather than at the data's sketched point: moved this far (km)
 // along this bearing. The Black Gate: the data's point lies on the Ephel Dúath's eastern slope, inside the

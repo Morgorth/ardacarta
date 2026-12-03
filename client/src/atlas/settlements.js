@@ -30,7 +30,9 @@ const LANDFORM = new Set(["relief/barrow-downs", "relief/amon-din", "relief/eile
   // woodland pieces (Treebeard's hill, Mirkwood's spiders, Old Man Willow): grown twelvefold from afar their trees
   // stood as giant crowns among the forest's own tokens
   "place/fangorn", "place/mirkwood", "place/old-forest", "place/hirilorn",
-  "place/menegroth", "place/nargothrond"]);
+  "place/menegroth", "place/nargothrond",
+  // (hills and mountain faces: Himring, Amon Rûdh, the Tower of the Well's cliff, the Dwarves' mountainsides)
+  "place/himring", "place/bar-en-danwedh", "place/barad-eithel", "place/belegost", "place/nogrod"]);
 // Raised (scene units) where the piece's floor would otherwise sit just under the levelled ground
 // (Isengard's paved ring showed the map's forest through it).
 // Fornost's down is raised in the terrain (landforms.js): the piece's own 70 m hill is dropped, and the ruins
@@ -95,6 +97,11 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/hirilorn": 180,
   "place/gondolin": 225,
   "place/menegroth": 330,   // the gates and the bridge north-north-west across the Esgalduin, toward Neldoreth
+  // the First Age's realms: the havens, the cape tower and Vinyamar to the sea; the fortresses' and the Dwarves' gates
+  // toward the low ground; the Edain's gates toward their roads
+  "place/eglarest": 175, "place/brithombar": 275, "place/barad-nimras": 205, "place/vinyamar": 290, "place/himring": 180,
+  "place/barad-eithel": 105, "place/belegost": 120, "place/nogrod": 90, "place/bar-en-danwedh": 120,
+  "place/house-of-hador": 270, "place/haladin": 210, "place/ladros": 60,
   "place/nargothrond": 90 };   // the doors look east over the Narog (Silm ch. 13)   // the stair and gate toward the south-west, where the Orfalch Echor comes in (UT Tuor)
 
 // Every number that differs between pieces or materials is read at draw time from the mesh being drawn (its

@@ -115,3 +115,14 @@ Open `atlas.html?dev`. In the console, these helpers are available:
 
 Review a change on a sheet of the pieces it touches, both close up and from afar. Then check the pieces' distances
 against `data/checks/distances.json` (`python tools/check_distances.py`).
+
+## The First Age's realms
+
+Every walled place, haven, delving and village of Beleriand in FA 450 has a hero piece of its own
+(`tools/blender/beleriand_realms.py`, listed in `make_map_beleriand.py`, catalog `map/beleriand/`):
+Himring, Barad Eithel (with the Well of Sirion), Barad Nimras, Vinyamar, Eglarest and Brithombar (harbours, moles and
+swan ships), Belegost and Nogrod (carved gates in the Ered Luin), Bar-en-Danwedh on Amon Rûdh, and the Edain's
+House of Hador, the Haladin's stockade in Brethil and Ladros. Each is drawn from its chapter (cited in the catalog
+notes). The havens and Vinyamar are moved onto their shores (`TO_SHORE` in `heroes.js`); pieces set against
+mountains level only the ground before them (`FRONT_ONLY`). A piece's own hill or mountain must slope to nothing
+inside its plate (`_hump`): a mountain cut off at the plate's edge stands on the map as a square block.
