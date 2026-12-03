@@ -16,7 +16,9 @@ export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
 const HERO_SIZE = { "place/isengard": 0.55, "place/osgiliath-ruins": 0.65, "place/osgiliath": 0.65, "place/gondolin": 0.7,
   "place/eglarest": 0.6,
   // the fords across the broad Gelion and Sirion: at the common scale the map's river was twice the piece's
-  "place/sarn-athrad": 2.0, "place/brithiach": 1.6 };
+  "place/sarn-athrad": 2.0, "place/brithiach": 1.6,
+  // the Leaguer's camps: the host that held Morgoth in for four centuries, large enough to read before Thangorodrim
+  "area/leaguer-angband": 1.6, "area/leaguer-fingolfin": 1.6, "area/leaguer-dorthonion": 1.6 };
 /** Scene units (km) per model metre for a place's hero piece. */
 export const heroScale = (placeId) => HERO_SCALE * (HERO_SIZE[placeId] ?? 1);
 
@@ -478,9 +480,18 @@ export function extraJourneys(meta) {
 // Named points the text gives that the data lacks, where a piece stands: the Eagles' eyrie, high on the Misty
 // Mountains' eastern side above the Anduin vale (The Hobbit ch. 6, 7).
 const EXTRA_POINTS = [{ id: "relief/eagles-eyrie", label: "The Eagles' Eyrie", kind: "peak", x: 8.0, z: -552.0, size_km: 6,
-  sources: ["Hobbit ch. 6", "Hobbit ch. 7"] }];
+  sources: ["Hobbit ch. 6", "Hobbit ch. 7"] },
+  // the Siege of Angband (FA 60-455): the camps of the Noldor's leaguer on Ard-galen, facing Thangorodrim (Silm ch. 13);
+  // only in the First Age's atlas (the Third Age's map has no Ard-galen)
+  { id: "area/leaguer-angband", label: "The Leaguer of Angband", kind: "camp", x: -600, z: -472, size_km: 8, age: "first-age",
+    sources: ["Silm ch. 13 (Of the Return of the Noldor)"] },
+  { id: "area/leaguer-fingolfin", label: "Fingolfin's horsemen", kind: "camp", x: -700, z: -455, size_km: 8, age: "first-age",
+    sources: ["Silm ch. 13: 'their horsemen rode upon Ard-galen'"] },
+  { id: "area/leaguer-dorthonion", label: "Watch of Dorthonion", kind: "camp", x: -505, z: -440, size_km: 8, age: "first-age",
+    sources: ["Silm ch. 13, 14 (Angrod and Aegnor)"] }];
 export function extraPoints(meta, catalog) {
   for (const a of EXTRA_POINTS) {
+    if (a.age && !(meta.areas || []).some((q) => /ard-galen$/.test(q.id))) continue;     // (the First Age's points)
     if (catalog.heroFor[a.id] && !(meta.areas || []).some((q) => q.id === a.id)) (meta.areas ||= []).push({ ...a });
   }
 }

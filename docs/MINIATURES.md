@@ -133,6 +133,11 @@ fords set on the map's Gelion and Sirion, drawn larger to span them), the Falls 
 vertex colours are linear, and a mid grey (0.56) renders near-white in the afternoon sun; landmarks without buildings
 use the textured ROCK material instead (`_paint(rock_mat=ROCK)`).
 
+The Siege of Angband, the date's own story (Silm ch. 13): three camps of the Noldor's leaguer on Ard-galen facing
+Thangorodrim, one model (`leaguer-angband`, its `hero_for` a list) set at three named points (`EXTRA_POINTS` in
+`heroes.js`, First Age only): the Leaguer of Angband, Fingolfin's horsemen, the Watch of Dorthonion. A catalog entry's
+`hero_for` may list several places: one file, downloaded once.
+
 Life in Beleriand (`creatures.js`, `effects.js`): the Noldor's horse herds on Ard-galen and in Lothlann, the Edain's
 flocks in Dor-lómin and Ladros, Círdan's swan ships off Eglarest and Brithombar. The First Age's snow is reckoned 5 °C
 milder (`weatherUniforms.mild`): at the Third Age's gradients Beleriand's uplands lay under snow by September.

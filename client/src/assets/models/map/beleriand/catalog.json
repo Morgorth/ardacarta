@@ -350,6 +350,24 @@
   "notes": "Silm ch. 21: Amon Ethir, the Hill of Spies Finrod raised a league east of Nargothrond's doors: a terraced built hill, a stair, a walled crown with a watch-post. Original design."
  },
  {
+  "id": "leaguer-angband",
+  "file": "leaguer-angband.glb",
+  "culture": "elf",
+  "kind": "camp",
+  "hero_for": [
+   "area/leaguer-angband",
+   "area/leaguer-fingolfin",
+   "area/leaguer-dorthonion"
+  ],
+  "size_m": [
+   384,
+   384
+  ],
+  "height_m": 60.9,
+  "tris": 28372,
+  "notes": "Silm ch. 13, 14: the leaguer the Noldor set about Angband for four hundred years after the Dagor Aglareb, 'and their horsemen rode upon Ard-galen'. One camp of the host, set three times on the plain facing Thangorodrim: rampart, ditch and palisade, a gate and watch-towers, rows of tents, the captain's pavilion and the banners of Fingolfin's house, horse lines. Original design."
+ },
+ {
   "id": "gondolin",
   "file": "gondolin.glb",
   "culture": "elf",

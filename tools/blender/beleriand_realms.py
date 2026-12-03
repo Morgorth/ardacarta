@@ -747,3 +747,62 @@ def amon_ethir():
         x, z = r * math.cos(a), r * math.sin(a)
         tree(b, x, ground(x, z), z, rng.uniform(14, 20), rng.uniform(5, 8), rng.choice(OAKS))
     return b, (360, 360), 90
+
+
+# ============================================================ the Siege of Angband
+def _siege_camp(seed):
+    """Silm ch. 13 'Of the Return of the Noldor': after the Dagor Aglareb 'the Noldor ... set a leaguer about Angband
+    ... and their horsemen rode upon Ard-galen'; the Siege lasted four hundred years. A camp of the host on the plain,
+    facing north toward Thangorodrim (+Z): a ditch and an earth rampart crowned with a palisade, a gate to the north
+    with a timber watch-tower, rows of pale tents and pavilions, the captain's great pavilion with the banners of the
+    Noldor, horse lines along the south side. Original design."""
+    b = B(seed)
+    rng = b.rng
+    K = Elf(**NOLDOR, trim=PAINT)                                         # (four materials: no gold here)
+    E = 200.0
+    R = 120.0
+
+    def raw(x, z):
+        r = math.hypot(x / 1.25, z)
+        bank = 5 * (1 - smooth(4, 12, abs(r - R))) - 4 * (1 - smooth(3, 8, abs(r - R - 14)))   # rampart and ditch
+        return 1 + bank + 1.2 * fbm(x, z, 40, 2, 1.0)
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.12 * fbm(x, z, 30, 3, 2.0)
+        r = math.hypot(x / 1.25, z)
+        if r < R - 10 and fbm(x, z, 14, 2, 5.0) > 0.15:
+            return PAINT, mul((0.36, 0.33, 0.24), v)                      # trodden earth between the tents
+        return GRASSP, mul((0.66, 0.74, 0.5), v)
+    field(b, -E, E, -E, E, 44, 44, ground, paint, jitter=0.15)
+    # the palisade on the rampart, open at the north gate
+    ring = [(R * 1.25 * math.sin(math.tau * k / 40), R * math.cos(math.tau * k / 40)) for k in range(41)]
+    path_wall(b, ring, lambda x, z: ground(x, z) + LIFT, 6, 1.2, TIMBER, (0.46, 0.36, 0.25), merlon=0.7, skip={0, 39})
+    # the gate's watch-tower, of timber, on the north side
+    for s_ in (-1, 1):
+        x = s_ * 12
+        obox(b, Frame(x, ground(x, R), R, 0), -4, 4, -3, 20, -4, 4, TIMBER, (0.5, 0.38, 0.26))
+        cone(b, x, R, 6, ground(x, R) + 20, ground(x, R) + 28, 6, PAINT, (0.2, 0.25, 0.32))
+    # rows of tents, ridged, pale cloth
+    CLOTH = [(0.86, 0.86, 0.82), (0.8, 0.82, 0.84), (0.84, 0.8, 0.72)]
+    for row in range(-3, 4):
+        z = row * 26
+        for k in range(-5, 6):
+            x = k * 22 + (11 if row % 2 else 0)
+            if math.hypot(x / 1.25, z) > R - 22 or math.hypot(x, z) < 34:
+                continue
+            gable(b, Frame(x + rng.uniform(-2, 2), ground(x, z), z, 0), 10, 14, 0.5, 58, PAINT, PAINT,
+                  rng.choice(CLOTH), rng.choice(CLOTH), over=0.3, base=-1)
+    # the captain's great pavilion in the midst, the banners of the house of Fingolfin before it
+    elf_pavilion(b, 0, 0, ground(0, 0) + 0.5, 16, 14, K)
+    for x in (-22, 0, 22):
+        _banner(b, x, ground(x, 26) + 1, 26, (0.16, 0.24, 0.5))
+    # the horse lines: long low shelters along the south side
+    for x in (-60, 0, 60):
+        gable(b, Frame(x, ground(x, -92), -92, 0), 40, 8, 3, 30, TIMBER, PAINT, (0.5, 0.38, 0.26), (0.36, 0.3, 0.2),
+              over=0.5, base=-1)
+    return b, (400, 400), 40
+
+
+def leaguer_centre():
+    return _siege_camp(9330)

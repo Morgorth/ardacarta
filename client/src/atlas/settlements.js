@@ -108,6 +108,7 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   // (rivers along the pieces' +Z, downstream: set to the map's river's course there)
   "place/sarn-athrad": 189, "place/brithiach": 167, "place/falls-of-sirion": 157, "place/gates-of-sirion": 176,
   "place/eithel-ivrin": 180, "place/amon-ethir": 270, "place/haudh-en-arwen": 180,
+  "area/leaguer-angband": 4, "area/leaguer-fingolfin": 48, "area/leaguer-dorthonion": 320,   // (toward Thangorodrim)
   "place/nargothrond": 90 };   // the doors look east over the Narog (Silm ch. 13)   // the stair and gate toward the south-west, where the Orfalch Echor comes in (UT Tuor)
 
 // Every number that differs between pieces or materials is read at draw time from the mesh being drawn (its

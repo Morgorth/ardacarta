@@ -220,6 +220,12 @@ for _mid, _mod, _fn, _kind, _hero, _note in [
     ("amon-ethir", "beleriand_realms", "amon_ethir", "landmark", "place/amon-ethir",
      "Silm ch. 21: Amon Ethir, the Hill of Spies Finrod raised a league east of Nargothrond's doors: a terraced built "
      "hill, a stair, a walled crown with a watch-post. Original design."),
+    ("leaguer-angband", "beleriand_realms", "leaguer_centre", "camp",
+     ["area/leaguer-angband", "area/leaguer-fingolfin", "area/leaguer-dorthonion"],
+     "Silm ch. 13, 14: the leaguer the Noldor set about Angband for four hundred years after the Dagor Aglareb, 'and "
+     "their horsemen rode upon Ard-galen'. One camp of the host, set three times on the plain facing Thangorodrim: "
+     "rampart, ditch and palisade, a gate and watch-towers, rows of tents, the captain's pavilion and the banners of "
+     "Fingolfin's house, horse lines. Original design."),
     ("gondolin", "beleriand_gondolin", "gondolin", "city", "place/gondolin",
      "Silm ch. 15 'Of the Noldor in Beleriand', ch. 23 'Of Tuor and the Fall of Gondolin'; UT 'Of Tuor and his Coming "
      "to Gondolin': Gondolin, the hidden city on the hill of Amon Gwareth in the plain of Tumladen. Original design."),
