@@ -66,6 +66,7 @@ export async function loadAtlas(atlasId, slug, padsFor = null) {
   normalCurvTex.colorSpace = THREE.NoColorSpace;
   normalCurvTex.minFilter = THREE.LinearMipmapLinearFilter; normalCurvTex.magFilter = THREE.LinearFilter;
   normalCurvTex.generateMipmaps = true;
+  releaseAfterUpload(normalCurvTex);
   const [sizeX, sizeZ] = meta.size_km;
   const tW = T.width * T.res_km, tH = T.height * T.res_km;
   const EX = meta.exaggeration;
@@ -240,4 +241,10 @@ async function pixels(url) {
   const ctx = cv.getContext("2d", { willReadFrequently: true });
   ctx.drawImage(bmp, 0, 0);
   return { width: bmp.width, height: bmp.height, data: ctx.getImageData(0, 0, bmp.width, bmp.height).data };
+}
+
+/** Let go of a data texture's CPU copy once it is on the GPU (only for textures never updated again: three.js would
+ * need the data for another upload). The terrain's normals and the ground's texture sets are ~220 MB of the page. */
+export function releaseAfterUpload(t) {
+  t.onUpdate = () => { t.onUpdate = null; if (t.image) t.image.data = null; };
 }

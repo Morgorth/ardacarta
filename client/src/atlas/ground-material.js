@@ -9,6 +9,7 @@ import {
 } from "three/tsl";
 import { cloudUniforms } from "./clouds.js";
 import { detailHeight } from "./terrain-cdlod.js";
+import { releaseAfterUpload } from "./data.js";
 import { paperColorNode } from "./map-material.js";
 
 const FALLBACK = {
@@ -529,6 +530,7 @@ export async function loadTextureSets(track = null) {
     t.magFilter = THREE.LinearFilter;
     t.anisotropy = 8;
     t.needsUpdate = true;
+    releaseAfterUpload(t);
     return t;
   };
   return { byId, arrays: { albedo: mk(alb, true), normal: mk(nrm, false) } };
