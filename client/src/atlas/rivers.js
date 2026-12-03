@@ -10,6 +10,10 @@ import {
 import { groundUniforms } from "./ground-material.js";
 import { flowWaves, waterColour, shows, grazing, rainRipples } from "./water-look.js";
 
+// The Mouths of Anduin (RotK V-9, Appendix A): the arms of its delta drawn as broad as a great river's arms (km).
+const DELTA_ARMS = { "hydro/ethir-anduin-west": 1.0, "hydro/ethir-anduin-middle": 0.9, "hydro/ethir-anduin-inner": 0.8,
+  "hydro/ethir-anduin-east": 0.9 };
+
 /** The ground as the terrain mesh draws it close up (terrain-cdlod.js): vertices on the height grid's texel corners,
  * each quad two flat triangles split along its anti-diagonal (it stands above the smooth height in places). */
 export function meshHeight(atlas) {
@@ -137,7 +141,9 @@ export function buildRivers(atlas, cuts = [], falls = []) {
     // Width grows downstream to a maximum set by the river's length (the Anduin is broad).
     let lenKm = 0;
     for (let i = 1; i < pts.length; i++) lenKm += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    const wMax = Math.min(2.2, Math.max(0.45, lenKm / 650));
+    // (a great river's delta arms are the river itself, split: broad from their head, not streams from a spring)
+    const arm = DELTA_ARMS[r.id];
+    const wMax = arm ?? Math.min(2.2, Math.max(0.45, lenKm / 650));
     const pos = [], idx = [], acr = [], stp = [], flw = [], hlf = [], rnk = [], sd = [];
     const rk = Math.min(1, Math.max(0, (wMax - 0.45) / 1.75));     // 0 a stream .. 1 the Anduin
     // Where the river runs through a lake (or reaches the sea) the water surface takes over.
@@ -164,7 +170,7 @@ export function buildRivers(atlas, cuts = [], falls = []) {
     for (let i = 0, d = 0; i < inside.length; i++) {
       const [x, z] = inside[i], [tx, tz] = tan[i];
       if (i > 0) d += Math.hypot(x - inside[i - 1][0], z - inside[i - 1][1]);
-      let w = Math.min(wMax, 0.28 + d / 260);
+      let w = arm ? wMax : Math.min(wMax, 0.28 + d / 260);
       const c0 = atlas.heightAt(x, z);
       for (let k = 0; k < 5; k++) {
         const ex = -tz * w / 2, ez = tx * w / 2;

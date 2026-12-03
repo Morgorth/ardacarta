@@ -62,6 +62,8 @@ const FLEETS = [
   // ships"), and the Noldor's ships about Vinyamar's shore
   { near: "place/eglarest", when: () => true, n: 4, span: 0.85, radius: 4, speed: 0.014, kind: "elven", from: 3 },
   { near: "place/brithombar", when: () => true, n: 3, span: 0.85, radius: 3.5, speed: 0.016, kind: "elven", from: 3 },
+  // the fisher-folk of the Ethir (RotK V-1), their boats off the Mouths of Anduin
+  { near: "place/ethir-anduin", when: () => true, n: 5, span: 0.7, radius: 7, speed: 0.022, kind: "boat", from: 3 },
   // the ships of Dol Amroth, Gondor's haven by the sea (RotK V-1, V-9)
   { near: "place/dol-amroth", when: () => true, n: 3, span: 0.8, radius: 3, speed: 0.018, kind: "ship" },
   // the Corsairs of Umbar, black-sailed (RotK V-9), at their haven: Gondor lost Umbar again after TA 1810 and the

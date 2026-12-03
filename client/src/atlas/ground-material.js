@@ -670,10 +670,25 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
   // Mountain tarns (tarns.js, from the pipeline's list of hollows and small lakes): their cells
   // on the height grid, the edge halfway to the dry neighbours.
   const tarnW = atlas.tarnTex ? smoothstep(0.38, 0.62, texture(atlas.tarnTex, uvT).r).mul(unpad) : float(0);
-  const waterW = clamp(lake, 0, 1).max(tarnW);
+  // Fens: standing pools and reed-beds wherever the land is marsh (the Dead Marshes, TT IV-2; the Ethir Anduin; the
+  // Wetwang, the Gladden Fields, Midgewater): still, peat-dark water in pools of every size, rushes round them. Worked
+  // out only on marsh, flat ground; the small pools fade out with distance before they shimmer.
+  const fen = guarded(wetW.greaterThan(0.004).and(camD.lessThan(500)), vec2(0, 0), () => {
+    const n1 = mx_fractal_noise_float(p.mul(0.42).add(vec2(3.7, 1.9)), 2, 2, 0.5);
+    const n2 = mx_noise_float(p.mul(1.7).add(vec2(5.3, 8.1)));
+    const big = smoothstep(0.31, 0.37, n1);
+    const small = smoothstep(0.5, 0.56, n2).mul(float(1).sub(smoothstep(30, 70, camD)));
+    const reed = smoothstep(0.16, 0.3, n1).sub(big).max(smoothstep(0.38, 0.48, n2).sub(small).mul(0.6)).max(0);
+    return vec2(big.max(small), reed);
+  }).mul(wetW).mul(float(1).sub(smoothstep(0.05, 0.12, slope))).mul(unpad).mul(float(1).sub(smoothstep(250, 500, camD)));
+  const fenW = fen.x;
+  const stillW = tarnW.max(fenW);                                                // still water: level, glossy, no snow
+  const waterW = clamp(lake, 0, 1).max(stillW);
   albedo = mix(albedo, albedo.mul(vec3(0.72, 0.82, 0.68)), banks);
+  albedo = mix(albedo, mix(albedo, color(0x6e6a3c), 0.55), fen.y);             // (rushes and sedge, olive and straw)
   albedo = mix(albedo, mix(color(0x173c4a), color(0x22505c), nF), waterW);
   albedo = mix(albedo, mix(color(0x0f2c38), color(0x18414c), nF), tarnW);     // (deeper and colder up in the mountains)
+  albedo = mix(albedo, mix(color(0x1b2b2a), color(0x26393a), nF), fenW);      // (brown with peat, the sky dull in it)
 
   // The waterline: sand darkened and glossy where the waves wet it, and the swash, a sheet of foam sliding up the
   // shore and back as each breaker lands (in time with the sea's surf, ocean.js).
@@ -756,7 +771,7 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
   const canopyN = guarded(forestW.greaterThan(0.004), vec2(0, 0), () => vec2(mx_noise_float(p.mul(0.9)), mx_noise_float(p.mul(0.9).add(17.1))))
     .mul(0.55).mul(forestW).mul(float(1).sub(crownW.mul(0.85)));
   const nW = normalize(n.add(vec3(tn.x, 0, tn.y.negate()).mul(detail)).add(vec3(canopyN.x, 0, canopyN.y)).add(vec3(dune.y.mul(-0.32), 0, 0)).add(vec3(0, 0, ice.w.mul(iceW).negate())));
-  const nWater = normalize(mix(nW, vec3(0, 1, 0), tarnW));   // (still water lies level, whatever the bed beneath)
+  const nWater = normalize(mix(nW, vec3(0, 1, 0), stillW));   // (still water lies level, whatever the bed beneath)
 
   // ---- the parchment map takes over when zoomed far out (and past the map's edges)
   const far = max(groundUniforms.far, mapEdge(atlas, p));
@@ -765,7 +780,7 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
   albedo = albedo.mul(float(1).sub(wetG.mul(0.3)));
   // Fresh snow lies over the land, patchy where it is thin (not on water)
   // (by each point's own height and latitude: weather.js snowAt; the ice and the tundra colder still)
-  const snowG = snowAt(latitudeNode(p.y), hM, iceW.mul(18).add(tundraW.mul(10))).mul(noSnowMordor).mul(float(1).sub(far)).mul(float(1).sub(clamp(tarnW.add(wetSand), 0, 1)));
+  const snowG = snowAt(latitudeNode(p.y), hM, iceW.mul(18).add(tundraW.mul(10))).mul(noSnowMordor).mul(float(1).sub(far)).mul(float(1).sub(clamp(stillW.add(wetSand), 0, 1)));
   const snowPatch = Fn(() => {
     const v = float(0).toVar();
     If(snowG.greaterThan(0.0005), () => {
@@ -789,13 +804,13 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
   m.emissiveNode = paper.mul(far).add(vec3(1.0, 0.22, 0.02).mul(lavaGlow).mul(0.75).mul(float(1).sub(far)));
   // (lakes have a water sheet of their own, lakes.js: where the ground shows at its rim it is a matte wet bed, not a
   // mirror of white sky; the tarns have no sheet, so they keep the glossy paint; ice has a soft sheen)
-  m.roughnessNode = mix(mix(mix(mix(mix(g.rough.mul(0.25).add(0.72), float(0.4), tongueW.mul(0.7)), float(0.32), wetSand.mul(0.8)),
-    float(0.8), clamp(lake, 0, 1)), float(0.12), tarnW), float(1), far);
+  m.roughnessNode = mix(mix(mix(mix(mix(mix(g.rough.mul(0.25).add(0.72), float(0.4), tongueW.mul(0.7)), float(0.32), wetSand.mul(0.8)),
+    float(0.8), clamp(lake, 0, 1)), float(0.12), tarnW), float(0.34), fenW), float(1), far);   // (a fen's water dull, scummed)
   m.metalnessNode = float(0);
   // Turf, rock and soil are matte: at grazing angles toward the sun their Fresnel sheen rose to a white glare that
   // washed the far land out like haze in every low view looking sunward. Capped (it also caps the grazing
   // reflectance); water, wet sand and ice keep their full sheen.
-  const wet = clamp(tarnW.add(wetSand.mul(0.8)).add(tongueW.mul(0.5)), 0, 1);
+  const wet = clamp(tarnW.add(fenW.mul(0.55)).add(wetSand.mul(0.8)).add(tongueW.mul(0.5)), 0, 1);
   m.specularIntensityNode = mix(float(0.18), float(1), wet).add(wetG.mul(0.35)).min(1);
   m.roughnessNode = mix(m.roughnessNode.mul(float(1).sub(wetG.mul(0.35))), float(1), mordorMatte);
   m.specularIntensityNode = m.specularIntensityNode.mul(float(1).sub(mordorMatte.mul(0.8)));

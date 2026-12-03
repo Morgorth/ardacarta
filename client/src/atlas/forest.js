@@ -172,7 +172,9 @@ export async function buildForest(atlas, clear = [], lanes = []) {
     if (b === "broadleaf-forest") return ["broadleaf", 0.9];
     if (b === "woodland") return ["woodland", 0.5];
     if (b === "mediterranean") return ["south", 0.04 + 0.4 * grove(x, z)];
-    if (b === "grassland" || b === "farmland" || b === "heath") return ["open", 0.012];
+    // (farmland's hedgerow trees, oaks in the lanes: the Shire's "well-ordered and well-farmed countryside", Prologue)
+    if (b === "farmland") return ["open", 0.03];
+    if (b === "grassland" || b === "heath") return ["open", 0.012];
     if (b === "tundra") return ["conifer", 0.006];                               // (the odd stunted spruce)
     return null;
   };

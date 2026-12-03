@@ -165,6 +165,10 @@ Use it for any new age, atlas, range or setting change.
 - **Depth drives the sea's look** (`ocean.js`): turquoise shallows, breakers and surf follow the true depth, so
   they hug whatever shore the fitted land makes.
 - **Lakes are flat sheets at their level** (`lakes.js`), found as water above the sea that does not touch it.
+- **Fens are painted, not modelled.** Wherever the land is marsh (`wetland`: the Dead Marshes, the Ethir Anduin, the
+  Wetwang, the Gladden Fields, Midgewater), the ground shader lays standing pools and a fringe of rushes from noise,
+  level and dull like peat water (`ground-material.js`, `fen`). It runs only on marsh pixels and fades the small pools
+  out with distance before they shimmer.
 - **One water look** (`water-look.js`) for rivers, lakes, the sea and the miniatures' water. Seen low across
   the water, ripples flash the sky back as white chips: calm them and dim reflections there (`grazing()`).
 

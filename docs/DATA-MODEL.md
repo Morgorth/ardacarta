@@ -42,7 +42,7 @@ The list form covers places that were abandoned and later re-occupied (Erebor, D
 
 ## 3. Source layers (`data/sources/<layer>/*.geojson`)
 
-One feature per line, sorted by id, so diffs stay readable. A layer may have several files: `v0-sketch.geojson` holds the first sketch of every age, and `beleriand.geojson` holds the First Age's second pass (`tools/seed_beleriand.py`). Common properties:
+One feature per line, sorted by id, so diffs stay readable. A layer may have several files: `v0-sketch.geojson` holds the first sketch of every age, `beleriand.geojson` holds the First Age's second pass (`tools/seed_beleriand.py`), and `third-age.geojson` the Third Age's second pass (the delta of the Ethir Anduin, its land, mouths and fens; the Shire's woods). Common properties:
 
 | Property | Meaning |
 |---|---|
@@ -62,7 +62,7 @@ One feature per line, sorted by id, so diffs stay readable. A layer may have sev
 | | `plateau` | Polygon | `base_m`, `edge_km` |
 | `hydro` | `river` | LineString, drawn **source → mouth** | `valley_km`. A sketch: the pipeline gives it natural bends when the layer is loaded (`pipeline/arda/courses.py`), pinned at its ends, at confluences, in lakes and beside every place within 25 km, so fords, bridges and towns stay where they are drawn. `ARDACARTA_SKETCH_RIVERS=1` turns this off. A delta's arms are rivers of their own, drawn from the head of the delta (a vertex of the main river) to their mouth on the receiving river; arms with no `name` get no label (e.g. `hydro/entwash-mouths-south`). |
 | | `lake` | Polygon | `surface_m` (optional) |
-| `cover` | `cover` | Polygon | `biome` (from `reference/biomes.json`), `character` (e.g. `mallorn`, `dark`). Smaller polygons win over larger ones. |
+| `cover` | `cover` | Polygon | `biome` (from `reference/biomes.json`), `character` (e.g. `mallorn`, `dark`), `edge_km` (optional: how far its edge may wander, default 14; a narrow cover needs less or the wander eats it). Smaller polygons win over larger ones. |
 | `places` | — | Point (or Polygon/Line) | `type` (from `reference/place-types.json`), `names`, `links.tolkien_gateway`, `links.wikidata`, `featured` |
 | `routes` | `road` | LineString, drawn through the places the text names | `name`. Shown as worn tracks close in and dashed red ink on the parchment map. |
 | | `wall` | LineString | `name`. A great wall (the Rammas Echor); recorded, not yet drawn. |

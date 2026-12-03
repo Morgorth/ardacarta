@@ -117,7 +117,8 @@ def apply_cover_overrides(grid: Grid, when: str, biome: np.ndarray, land: np.nda
     """Contributor polygons in data/sources/cover win over derived biomes.
     Larger polygons are painted first so smaller, more specific ones win.
     Edges are warped by up to ~edge_km with noise so sketched outlines read
-    as natural forest edges rather than straight lines."""
+    as natural forest edges rather than straight lines; a polygon's own
+    `edge_km` property overrides it."""
     km = grid.res / 1000.0
     feats = of_kind(at(load_layer("cover"), when), "cover")
     feats.sort(key=lambda f: -_approx_area(f))
@@ -135,7 +136,10 @@ def apply_cover_overrides(grid: Grid, when: str, biome: np.ndarray, land: np.nda
         c0, c1 = max(0, cols.min() - pad), min(w, cols.max() + pad + 1)
         sub = m[r0:r1, c0:c1]
         signed = (ndimage.distance_transform_edt(sub) - ndimage.distance_transform_edt(~sub)) * km
-        soft = (signed + edge_km * wobble[r0:r1, c0:c1]) > 0
+        # (a polygon may set its own edge_km: a delta's fen is bounded by its sea and its channels, and the default
+        # wander, some 14 km times a noise of about unit spread, ate the narrow lobe of the Ethir Anduin whole)
+        ek = f["properties"].get("edge_km", edge_km)
+        soft = (signed + ek * wobble[r0:r1, c0:c1]) > 0
         win = out[r0:r1, c0:c1]
         paint = soft & land[r0:r1, c0:c1] & (win != BIOME_INDEX["lake"])
         win[paint] = BIOME_INDEX[f["properties"]["biome"]]
