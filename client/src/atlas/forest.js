@@ -6,10 +6,13 @@ import { seasonLook } from "./weather.js";
 import { buildTreeKit, familyOf } from "./tree-kit.js";
 import { attribute, uniform, float, vec3, sin, cos, smoothstep, mix, select, positionGeometry, positionLocal, instanceIndex, time, cameraPosition, normalGeometry, hash
 } from "three/tsl";
+import { quality } from "./quality.js";
 
 const SCALE = 0.18;                 // scene units (km) per metre of tree
 const CHUNK = 24;                   // km
-const FAR_LEVELS = [{ range: 110, spacing: 1.2, k: 1 }, { range: 260, spacing: 2.3, k: 1.3 }];
+// (lighter tiers draw the near woods out to a shorter distance, with smaller buffers: quality.js)
+const REACH = Math.sqrt(quality.forest);
+const FAR_LEVELS = [{ range: 110 * REACH, spacing: 1.2, k: 1 }, { range: 260 * REACH, spacing: 2.3, k: 1.3 }];
 // Zoomed in on a town, trees at 180x life size would tower over the 18x models: near the
 // camera they shrink to 40% and stand 2.5x closer, so woods keep the same cover.
 const CLOSE_K = 0.42;
@@ -21,7 +24,7 @@ const RING = [26, 44];                       // km from the eye: close trees gro
 const THIN = (0.5 / 1.2) ** 2;               // the share of close trees the far spacing keeps
 const NEAR_PIECE = 7;                        // km beyond a clearing's edge over which close trees grow back to size
 const STRIDE = 24;                           // per tree: matrix 16, colour 3, base xyz + baked k 4, rank 1
-const CAPACITY = 26000;
+const CAPACITY = Math.round(26000 * quality.forest);
 
 const SETS = {
   // Fangorn: old gnarled trees, a few dark firs, and Treebeard's rowans (TT III-4).

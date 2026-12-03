@@ -27,7 +27,7 @@ Micah Vanderlugt's [Middle-earth 3D](https://www.micahvanderlugt.com/middle-eart
 | 2. Raw relief | `pipeline/arda/terrain.py` `build()` | Coast and base level. Each ridge becomes a cosine profile across its crest line, multiplied by ridged noise. Peaks, hills and plateaus are added, then rivers are cut into valleys. This gives the right heights in the right places, but the ranges are only scattered crags. The spec's `plains` setting scales the small rolls of open country (see below). |
 | 3. Carving | `pipeline/arda/streampower.py`, the atlas's `carve` block | Ranges are carved by their own drainage into crests, spurs and valleys. Details below. |
 | 4. Droplet erosion | `pipeline/arda/erosion.py`, the `erosion` block | Fine rills and sediment on all land. |
-| 5. Normals and curvature | `client/src/atlas/data.js` | Computed on the CPU from the exaggerated heights. Fine curvature (one cell) finds the gullies, and coarse curvature (four cells) finds valleys and ridges. |
+| 5. Normals and curvature | `client/src/atlas/normals.js` | Computed on the CPU from the exaggerated heights, in workers, once the coasts are fitted. Fine curvature (one cell) finds the gullies, and coarse curvature (four cells) finds valleys and ridges. |
 | 6. Shading | `client/src/atlas/ground-material.js` | Materials follow slope, height and curvature. Details below. |
 | 7. Close-up relief | `client/src/atlas/terrain-cdlod.js` `detailHeight()` | Small procedural gullies near the camera, aligned downslope. Keep this subtle (0.075), because the carved gullies now carry the form. |
 

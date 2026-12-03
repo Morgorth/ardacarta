@@ -322,27 +322,37 @@ export const facingOf = (id) => FACING[id] ?? null;
 
 /** Where a catalogue model is served (Vite rewrites this to the built asset's hashed name). */
 const modelUrl = (e) => new URL(`../assets/models/map/${e.dir}/${e.file}`, import.meta.url).href;
-/** Start fetching every catalogue model now, alongside the terrain and textures (they are reused when placed). */
-export function prefetchModels(catalog) {
-  for (const e of catalog.all) if (e.file) fetchBuffer(modelUrl(e)).catch(() => {});
-}
-
-export async function buildSettlements(atlas, catalog) {
-  const group = new THREE.Group();
-  const { all, byId, heroFor } = catalog;
-
+/** The catalogue models a map places: { model id: [places] }. */
+function wantedModels(meta, catalog) {
+  const { byId, heroFor } = catalog;
   const want = {};
-  for (const pl of atlas.meta.places) {
+  for (const pl of meta.places) {
     if (NO_MODEL.has(pl.id)) continue;
     if (["realm", "range", "forest", "water", "peak", "pass", "crossing"].includes(pl.type) && !heroFor[pl.id]) continue;
     const id = heroFor[pl.id] || kitFor(pl, byId);
     if (id) (want[id] ||= []).push(pl);
   }
   // Pieces on named lands with no place of their own: the beacons on the beacon-hills (RotK V-1).
-  for (const a of atlas.meta.areas || []) {
+  for (const a of meta.areas || []) {
     const id = heroFor[a.id];
     if (id) (want[id] ||= []).push({ id: a.id, label: a.label, type: "landmark", x: a.x, z: a.z });
   }
+  return want;
+}
+
+/** Start fetching the models this map places, alongside the terrain and textures (they are reused when placed).
+ * (Only those: every catalogue model was fetched before, the other age's pieces too, ~20 MB never used and kept.) */
+export function prefetchModels(meta, catalog) {
+  for (const id of Object.keys(wantedModels(meta, catalog))) {
+    const e = catalog.byId[id];
+    if (e?.file) fetchBuffer(modelUrl(e)).catch(() => {});
+  }
+}
+
+export async function buildSettlements(atlas, catalog) {
+  const group = new THREE.Group();
+  const { all, byId } = catalog;
+  const want = wantedModels(atlas.meta, catalog);
   const loader = sharedLoader();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
@@ -446,15 +456,44 @@ export async function buildSettlements(atlas, catalog) {
   const byPlace = Object.fromEntries(pieces.map((pc) => [pc.id, pc]));
   /** The place whose miniature is under a view ray (a click on the piece itself), or null. */
   const owner = new Map(scalable.map(({ im, items }) => [im, items]));
+  let pickers = null;          // (after releaseCpu: lean copies of the pieces for picking, positions and triangles only)
   function pickAt(raycaster) {
-    const meshes = scalable.filter(({ im }) => im.visible).map(({ im }) => im);
+    const list = scalable.filter(({ im }) => im.visible);
+    const meshes = pickers ? list.map(({ im }) => { const p = pickers.get(im); p.count = im.count; return p; }) : list.map(({ im }) => im);
     for (const hit of raycaster.intersectObjects(meshes, false)) {
-      const it = owner.get(hit.object)?.[hit.instanceId];
+      const it = owner.get(hit.object.userData.im ?? hit.object)?.[hit.instanceId];
       if (it && it.piece.f > 0.05) return it.piece.id;
     }
     return null;
   }
-  return { group, count: placed, update, pieceFor: (id) => byPlace[id], pickAt,
+  /** Once every piece is on the GPU (main.js calls this after the shaders are compiled, which uploads them), let go
+   * of their CPU copies: the parsed .glb files, ~120 MB, stayed alive through the geometry's views into them. Clicks
+   * on a piece then test lean copies holding only its positions and triangles. */
+  function releaseCpu() {
+    if (pickers) return;
+    pickers = new Map();
+    for (const { im } of scalable) {
+      const g = im.geometry;
+      const lean = new THREE.BufferGeometry();
+      lean.setAttribute("position", new THREE.BufferAttribute(new Float32Array(g.attributes.position.array), 3));
+      if (g.index) lean.setIndex(new THREE.BufferAttribute(g.index.array.slice(), 1));
+      lean.boundingSphere = g.boundingSphere?.clone() ?? null;
+      lean.boundingBox = g.boundingBox?.clone() ?? null;
+      const p = new THREE.InstancedMesh(lean, im.material, im.instanceMatrix.count);
+      p.instanceMatrix = im.instanceMatrix;                         // (shared: the pieces' scaling shows in the picks)
+      p.boundingSphere = null;
+      p.userData.im = im;
+      p.matrixAutoUpdate = false;
+      p.matrixWorld.copy(im.matrixWorld);
+      pickers.set(im, p);
+      // The GPU keeps its buffers; three.js reads an array's data again only for a new upload, and these never change.
+      // (It still reads an array's type, for the vertex and index formats: an empty array of the same type stands in,
+      // and the triangles keep a small copy of their own, no longer a view into the whole file.)
+      for (const a of Object.values(g.attributes)) a.array = new a.array.constructor(0);
+      if (g.index) g.index.array = g.index.array.slice();
+    }
+  }
+  return { group, count: placed, update, pieceFor: (id) => byPlace[id], pickAt, releaseCpu,
     // (for the lights in the windows by night: each model's meshes and where its pieces stand; `version` changes as they grow)
     instances: scalable, get version() { return version; }, get tall() { return tall; } };
 }

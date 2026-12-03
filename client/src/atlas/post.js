@@ -8,7 +8,9 @@ import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 
 export const postUniforms = { tilt: uniform(0.0), glow: uniform(0.22), night: uniform(0), gloom: uniform(0) };   // (night: sky-cycle.js)
 
-export function buildPost(renderer, scene, camera) {
+/** `q`: quality.js's budget; without bloom and tilt-shift (the "low" tier) only the grade, the vignette and the
+ * anti-aliasing remain, one pass over the screen instead of some ten (bloom alone is a chain of blurred mips). */
+export function buildPost(renderer, scene, camera, q = { bloom: true, tilt: true }) {
   const pipeline = new THREE.RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
   const color = scenePass.getTextureNode("output");
@@ -16,13 +18,18 @@ export function buildPost(renderer, scene, camera) {
   // over the whole land as a white veil: washed-out greens, pale mountains, grey forest.
   // (with the logarithmic depth buffer the sky dome sits at depth ~0.98 or is the cleared 1;
   // the farthest land, some 5000 km off, at ~0.83)
-  const land = float(1).sub(step(0.95, scenePass.getTextureNode("depth").r));
-  const glow = bloom(color.mul(land), postUniforms.glow, 0.45, 0.82);
-  const lit = color.add(glow);
-  // Tilt-shift: blur grows toward the top and bottom of the frame.
-  const blurred = gaussianBlur(lit, null, 5, { resolutionScale: 0.5 });   // half resolution: it is a blur
-  const band = smoothstep(0.24, 0.5, abs(screenUV.y.sub(0.55))).mul(postUniforms.tilt);
-  let out = mix(lit, blurred, band);
+  let lit = color;
+  if (q.bloom) {
+    const land = float(1).sub(step(0.95, scenePass.getTextureNode("depth").r));
+    lit = color.add(bloom(color.mul(land), postUniforms.glow, 0.45, 0.82));
+  }
+  let out = lit;
+  if (q.tilt) {
+    // Tilt-shift: blur grows toward the top and bottom of the frame.
+    const blurred = gaussianBlur(lit, null, 5, { resolutionScale: 0.5 });   // half resolution: it is a blur
+    const band = smoothstep(0.24, 0.5, abs(screenUV.y.sub(0.55))).mul(postUniforms.tilt);
+    out = mix(lit, blurred, band);
+  }
   // Grade: a touch more saturation, warm highlights, soft vignette.
   out = saturation(out, postUniforms.gloom.mul(-0.5).add(1.12)).mul(vec3(1.035, 1.0, 0.955));
   // By night the eye sees little colour and the dim world goes blue (as in a film's night), but lit windows and fires

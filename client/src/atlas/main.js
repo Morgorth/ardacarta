@@ -44,6 +44,7 @@ import { buildSounds } from "./sounds.js";
 import { buildFireflies } from "./fireflies.js";
 import { effectUniforms } from "./effects.js";
 import { lap, lapsLine } from "./timing.js";
+import { quality as Q, tier, TIER_NAMES, chooseTier, autoTier, weatherOn, keepWeather } from "./quality.js";
 import { step, breathe, finish, message, download } from "./progress.js";
 import { setDownloadTracker } from "../packed.js";
 
@@ -64,8 +65,7 @@ const slug = params.get("when") || index.dates.find((d) => d.when === index.defa
 const heroCatalog = await loadHeroCatalog();
 lap("hero catalog", true);
 // The miniatures and the ground's texture sets download alongside the terrain, not after it.
-prefetchModels(heroCatalog);
-const setsReady = loadTextureSets(download);
+const setsReady = loadTextureSets(download, Q.setSize);
 let pads = [];
 const atlas = await loadAtlas(ATLAS, slug, (meta) => {
   snapToRivers(meta, heroCatalog);
@@ -74,7 +74,7 @@ const atlas = await loadAtlas(ATLAS, slug, (meta) => {
   extraJourneys(meta);
   return (pads = [...heroPads(meta.places, heroCatalog, meta), ...areaGround(meta.areas), ...rangeGround(meta.places),
     ...placeLandforms(meta.places, meta.areas)]);
-});
+}, { terrainStride: Q.terrainStep, halfMaps: Q.tier === "low", onMeta: (m) => prefetchModels(m, heroCatalog) });
 // The land meets the sea where the map's coastline says (coasts.js), before anything is built on the heights.
 lap("atlas loaded", true);
 console.info(`[Ardacarta] coasts: ${fitCoasts(atlas, pads)} cells fitted`);
@@ -125,11 +125,12 @@ const renderer = new THREE.WebGPURenderer({
   requiredLimits: { maxSampledTexturesPerShaderStage: Math.min(maxTex, 64) },
   trackTimestamp: params.has("gputime"),           // dev: ?gputime measures GPU time per frame
 });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pixelRatio));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.82;
-renderer.shadowMap.enabled = true;
+// (no sun shadows on the "low" tier: three more passes over the land and the pieces every frame; quality.js)
+renderer.shadowMap.enabled = Q.shadows > 0;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 await renderer.init();
 lap("renderer init", true);
@@ -166,13 +167,12 @@ scene.environmentIntensity = 0.45;
 
 const sun = new THREE.DirectionalLight(0xffeed8, 3.6);
 sun.position.copy(SUN).multiplyScalar(2000);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.castShadow = Q.shadows > 0;
+sun.shadow.mapSize.set(Q.shadowSize, Q.shadowSize);
 sun.shadow.bias = -0.0003;
 sun.shadow.normalBias = 0.02;
-const csm = new CSMShadowNode(sun, { cascades: 3, maxFar: 1600, mode: "practical", lightMargin: 120 });
-csm.fade = true;
-sun.shadow.shadowNode = csm;
+const csm = Q.shadows > 0 ? new CSMShadowNode(sun, { cascades: Q.shadows, maxFar: 1600, mode: "practical", lightMargin: 120 }) : null;
+if (csm) { csm.fade = true; sun.shadow.shadowNode = csm; }
 scene.add(sun, sun.target);
 const hemi = new THREE.HemisphereLight(0xc8daf0, 0x6b5e45, 0.35);
 scene.add(hemi);
@@ -202,7 +202,7 @@ const clouds = buildClouds();
 lap("clouds", true);
 atlas.tarnTex = tarnTexture(atlas);
 lap("tarns", true);   // mountain tarns, painted as water by the ground shader
-const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds), sampler);
+const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds, { lite: Q.tier === "low" }), sampler);
 scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler, calmWaters(meta.places)), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog), riverFalls(meta.places)), buildLakes(atlas), buildRoads(atlas, roadCuts(meta.places)));
 lap("terrain+ocean+rivers+lakes+roads", true);
 const seaRocks = buildSeaRocks(atlas);
@@ -246,7 +246,7 @@ scene.add(hills.group);
 const nightLights = buildNightLights(settlements);
 scene.add(nightLights.sprite);
 lap("night lights", true);
-const weather = buildWeather(atlas, params);
+const weather = buildWeather(atlas, params, weatherOn);
 lap("weather", true);
 scene.add(weather.group);
 const sounds = buildSounds();
@@ -843,7 +843,12 @@ const WEATHERS = [
   ["storm", "Thunderstorm", ICON(CLOUD_HI + '<path d="M8.8 9 6.8 12h2.4l-1.6 3" stroke-width="1.5"/>')],
   ["snow", "Snow", ICON('<path d="M8 1.5v13M2.4 4.75l11.2 6.5M2.4 11.25l11.2-6.5M6.5 2.5 8 4l1.5-1.5M6.5 13.5 8 12l1.5 1.5"/>')],
   ["mist", "Mist", ICON('<path d="M2 5c2-1.2 4-1.2 6 0s4 1.2 6 0M2 8.5c2-1.2 4-1.2 6 0s4 1.2 6 0M2 12c2-1.2 4-1.2 6 0s4 1.2 6 0"/>')],
+  // (no weather at all: lighter to run, the default on phones; quality.js)
+  ["off", "No weather (lighter to run)", ICON('<circle cx="8" cy="8" r="6"/><path d="M3.8 12.2 12.2 3.8"/>')],
 ];
+// How much the map draws (quality.js): the page reloads to apply it, since the terrain and textures are sized on load.
+const DETAIL = [["low", "Light", "Lighter to run: for phones and small laptops"], ["medium", "Medium", "Fewer shadows and effects"],
+  ["high", "Fine", "Every shadow and effect"]];
 // the seasons, the day each one picks (1 January = 0: late April, Midsummer, mid-October, Midwinter), and its span
 const SEASONS = [["Spring", 110, 60, 152], ["Summer", 171, 152, 244], ["Autumn", 285, 244, 335], ["Winter", 355, 335, 425]];
 const skyEl = document.createElement("div");
@@ -856,14 +861,24 @@ skyEl.innerHTML = `<svg class="sc-dial" viewBox="-30 -18 60 22" aria-hidden="tru
   <button class="sc-btn sc-sound" title="Sounds of the land" aria-label="Sounds of the land"></button>
   <input class="sc-slider" type="range" min="0" max="24" step="0.05" aria-label="Hour of the day">
   <div class="sc-row sc-seasons" role="group" aria-label="Season">${SEASONS.map(([n], i) => `<button data-i="${i}">${n}</button>`).join("")}<span class="sc-date"></span></div>
-  <div class="sc-row sc-weathers" role="group" aria-label="Weather">${WEATHERS.map(([m, t, ic]) => `<button data-m="${m}" title="${t}" aria-label="${t}">${ic}</button>`).join("")}</div>`;
+  <div class="sc-row sc-weathers" role="group" aria-label="Weather">${WEATHERS.map(([m, t, ic]) => `<button data-m="${m}" title="${t}" aria-label="${t}">${ic}</button>`).join("")}</div>
+  <div class="sc-row sc-detail" role="group" aria-label="Detail"><span class="sc-dl">Detail</span>${DETAIL.map(([t, n, tip]) =>
+    `<button data-t="${t}" title="${tip}${t === autoTier ? " (this device's default)" : ""}" aria-pressed="${t === tier}">${n}</button>`).join("")}</div>`;
 document.body.append(skyEl);
 const $sc = (q) => skyEl.querySelector(q);
 const scHour = $sc(".sc-hour"), scWeather = $sc(".sc-weather"), scPlay = $sc(".sc-play"), scWatch = $sc(".sc-watch");
 const scSlider = $sc(".sc-slider"), scBody = $sc(".sc-body"), scDate = $sc(".sc-date"), scWeathers = $sc(".sc-weathers");
 const scSeasonBtns = [...skyEl.querySelectorAll(".sc-seasons button")], scWeatherBtns = [...scWeathers.querySelectorAll("button")];
 scSeasonBtns.forEach((b) => { b.onclick = () => { cycle.clock.day = SEASONS[+b.dataset.i][1]; }; });
-scWeatherBtns.forEach((b) => { b.onclick = () => { weather.mode = b.dataset.m; }; });
+scWeatherBtns.forEach((b) => {
+  b.onclick = () => {
+    const m = b.dataset.m;
+    weather.enabled = m !== "off";
+    if (m !== "off") weather.mode = m;
+    keepWeather(weather.enabled);
+  };
+});
+skyEl.querySelectorAll(".sc-detail button").forEach((b) => { b.onclick = () => { if (b.dataset.t !== tier) chooseTier(b.dataset.t); }; });
 let scDrag = false;
 scSlider.addEventListener("input", () => { cycle.clock.hour = Number(scSlider.value); scDrag = true; });
 scSlider.addEventListener("change", () => { scDrag = false; });
@@ -905,7 +920,7 @@ function stepWatch(dt, L) {
   watch.k += ((watch.on ? 1 : 0) - watch.k) * (1 - Math.exp(-dt / 0.7));
   if (watch.k < 0.002 && !watch.on) {
     watch.k = 0;
-    if (camera.fov !== watch.fov) { camera.fov = watch.fov; camera.updateProjectionMatrix(); if (csm.camera) csm.updateFrustums(); }
+    if (camera.fov !== watch.fov) { camera.fov = watch.fov; camera.updateProjectionMatrix(); if (csm?.camera) csm.updateFrustums(); }
     return;
   }
   const body = L.sunDir.y > -0.06 ? L.sunDir : L.moonDir;
@@ -932,7 +947,7 @@ function stepWatch(dt, L) {
   }
   // a wider eye, looking up to the body but keeping the horizon at the foot of the frame
   const fov = THREE.MathUtils.lerp(watch.fov, 62, watch.k);
-  if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); if (csm.camera) csm.updateFrustums(); }
+  if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); if (csm?.camera) csm.updateFrustums(); }
   const half = THREE.MathUtils.degToRad(fov / 2);
   const elev = Math.asin(THREE.MathUtils.clamp(body.y, -1, 1));
   const pitch = Math.asin(THREE.MathUtils.clamp(camera.getWorldDirection(watchV).y, -1, 1));
@@ -946,9 +961,9 @@ function updateSkyClock(S) {
   const h = cycle.clock.hour;
   const near = camera.position.distanceTo(controls.target) < 480;
   const auto = weather.mode === "auto";
-  const wName = !near && !auto ? "Come closer to see it" : auto ? weatherName(weather.W) : MODE_WORD[weather.mode];
+  const wName = !weather.enabled ? "No weather" : !near && !auto ? "Come closer to see it" : auto ? weatherName(weather.W) : MODE_WORD[weather.mode];
   const day = cycle.clock.day;
-  const key = `${hourName(h, S.rawSunY)}|${wName}|${near}|${cycle.clock.playing}|${Math.round(h * 20)}|${Math.round(day)}|${weather.mode}|${watch.on}`;
+  const key = `${hourName(h, S.rawSunY)}|${wName}|${near}|${cycle.clock.playing}|${Math.round(h * 20)}|${Math.round(day)}|${weather.mode}|${watch.on}|${weather.enabled}`;
   if (key === scLast) return;
   scLast = key;
   scHour.textContent = hourName(h, S.rawSunY);
@@ -958,7 +973,7 @@ function updateSkyClock(S) {
   scWeather.title = wName;
   scWeather.classList.toggle("far", !near);
   scWeathers.classList.toggle("far", !near);
-  for (const b of scWeatherBtns) b.setAttribute("aria-pressed", b.dataset.m === weather.mode);
+  for (const b of scWeatherBtns) b.setAttribute("aria-pressed", weather.enabled ? b.dataset.m === weather.mode : b.dataset.m === "off");
   const dd = day < 60 ? day + 365 : day;
   scSeasonBtns.forEach((b, i) => b.setAttribute("aria-pressed", dd >= SEASONS[i][2] && dd < SEASONS[i][3]));
   scPlay.innerHTML = cycle.clock.playing ? PAUSE : PLAY;
@@ -975,16 +990,16 @@ function updateSkyClock(S) {
 }
 
 // ------------------------------------------------------------------- loop
-const pipeline = buildPost(renderer, scene, camera);
+const pipeline = buildPost(renderer, scene, camera, Q);
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-  if (csm.camera) csm.updateFrustums();   // the cascades exist only after the first shadow render
+  if (csm?.camera) csm.updateFrustums();   // the cascades exist only after the first shadow render
 });
 // While the view moves (wheel, drag, flight) the frame is drawn a little less sharp, so motion keeps the
 // display's pace on high-density screens; full sharpness returns a quarter-second after it stops.
-const PR_FULL = Math.min(devicePixelRatio, 1.5), PR_MOVE = Math.min(PR_FULL, 1.05);
+const PR_FULL = Math.min(devicePixelRatio, Q.pixelRatio), PR_MOVE = Math.min(PR_FULL, Math.max(0.75, Q.pixelRatio * 0.7));
 const lastPos = new THREE.Vector3(), lastQuat = new THREE.Quaternion();
 let prNow = PR_FULL, stillFor = 0;
 function adaptResolution(dt) {
@@ -1006,8 +1021,18 @@ step("light");
 await normalsReady;
 lap("normals", true);
 await breathe();
-let lastT = performance.now();
+let lastT = performance.now(), lastDraw = 0;
+// Frames drawn: at most quality.fps a second, and quality.idleFps once the view has been still for a while (the water,
+// clouds and smoke still move, at a gentler pace; a phone stays cool). Any touch, click, wheel or key wakes it at once.
+let wokeAt = performance.now();
+for (const ev of ["pointerdown", "pointermove", "wheel", "keydown", "touchstart"]) addEventListener(ev, () => { wokeAt = performance.now(); }, { passive: true, capture: true });
 renderer.setAnimationLoop(() => {
+  {
+    const t = performance.now();
+    const idle = stillFor > 1.5 && !flight && !zoomGoal && !watch.on && t - wokeAt > 1500 && opened;
+    if (t - lastDraw < 1000 / (idle ? Q.idleFps : Q.fps) - 3) return;
+    lastDraw = t;
+  }
   if (window.__prof) window.__prof.frames = (window.__prof.frames || 0) + 1;
   const now = performance.now(), dt = Math.min((now - lastT) / 1000, 0.1);
   lastT = now;
@@ -1054,6 +1079,7 @@ renderer.setAnimationLoop(() => {
   waterUniforms.px.value = kmPerPx;
   roadUniforms.dash.value = Math.max(1.5, kmPerPx * 14);
   cloudUniforms.fade.value = THREE.MathUtils.smoothstep(dist, 260, 700) * (1 - THREE.MathUtils.smoothstep(dist, 1100, 1900));
+  clouds.group.visible = cloudUniforms.fade.value > 0.002;          // (faded out: not drawn at all)
   cloudUniforms.focus.value.set(controls.target.x, controls.target.z);
   cloudUniforms.clearR.value = dist * 0.22;
   terrainUniforms.forestLift.value = 0.45 * THREE.MathUtils.smoothstep(dist, 220, 700);
@@ -1161,6 +1187,9 @@ async function warmUp() {
   for (const [o, k, v] of undo.reverse()) o[k] = v;
   try { await compiling; } catch (e) { console.warn("[Ardacarta] warm-up", e); }
   console.info(`[Ardacarta] pipelines compiled in the background in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
+  // (compiling uploaded every piece's geometry: their CPU copies can go)
+  // (?keepcpu keeps them, to compare)
+  if (!params.has("keepcpu")) try { settlements.releaseCpu(); } catch (e) { console.warn("[Ardacarta] release", e); }
 }
 // (compiling the opening view with compileAsync first was slower on a first visit: three.js works through its queue
 // one pipeline at a time, 26 s against 12 s for simply drawing the first frame)
@@ -1173,5 +1202,5 @@ function onFirstFrame() {
   console.info(`[Ardacarta] map open: ${lapsLine()}`);
   setTimeout(warmUp, 400);
 }
-window.atlas = { sounds, cycle, weather, scene, camera, controls, steer, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks, journeys };
+window.atlas = { pipeline, quality: Q, sounds, cycle, weather, scene, camera, controls, steer, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks, journeys };
 if (params.has("dev")) import("./devsheet.js").then((m) => m.installDevSheet(window.atlas));

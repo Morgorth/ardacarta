@@ -21,23 +21,40 @@ async function fetchMaybeSplit(base, name, meta) {
 }
 
 /** `padsFor(meta)` may return level pads [{x, z, rIn, rOut}] (km) to flatten under hero models. */
-export async function loadAtlas(atlasId, slug, padsFor = null) {
+/** `terrainStride` 2 keeps a quarter of the terrain's samples (each the mean of four): the "low" tier's terrain, 27 MB
+ * of heights instead of 108 (quality.js). */
+// `halfMaps`: the painted colour map and the land masks decoded at half size (the "low" tier: 81 MB less GPU memory;
+// the coast field stays whole, the coasts and lakes are read from it).
+export async function loadAtlas(atlasId, slug, padsFor = null, { terrainStride = 1, onMeta = null, halfMaps = false } = {}) {
   const base = `/atlas/${atlasId}/${slug}`;
   const metaReady = fetch(`${base}/meta.json`).then((r) => r.json());
+  if (onMeta) metaReady.then(onMeta).catch(() => {});          // (e.g. start fetching the models it places)
   const [meta, terrainBuf, treesBuf, paintTex, sdfTex, masksTex, masks2Tex, biomePx] = await Promise.all([
     metaReady,
     // (packed on the site: about 45% of its size; split into parts where a host caps file size)
     metaReady.then((m) => fetchBuffer(`${base}/terrain.u16`, () => fetchMaybeSplit(base, "terrain.u16", m))),
     fetchCounted(`${base}/trees.bin`).then((r) => r.arrayBuffer()),
-    tex(`${base}/paint.png`, true), tex(`${base}/sdf.png`), tex(`${base}/m7-masks.png`), tex(`${base}/m7-masks2.png`),
+    tex(`${base}/paint.png`, true, false, halfMaps), tex(`${base}/sdf.png`), tex(`${base}/m7-masks.png`, false, false, halfMaps),
+    tex(`${base}/m7-masks2.png`, false, false, halfMaps),
     pixels(`${base}/m7-biome.png`),
   ]);
   lap("atlas fetched", true);
   forgetBuffer(`${base}/terrain.u16`);
   step("land");
   await breathe();
-  const T = meta.terrain;
-  const q = new Uint16Array(terrainBuf);
+  let T = meta.terrain;
+  let q = new Uint16Array(terrainBuf);
+  if (terrainStride === 2) {
+    const W = T.width, w2 = W >> 1, h2 = T.height >> 1, half = new Uint16Array(w2 * h2);
+    for (let r = 0; r < h2; r++) for (let c = 0; c < w2; c++) {
+      const a = 2 * r * W + 2 * c;
+      half[r * w2 + c] = (q[a] + q[a + 1] + q[a + W] + q[a + W + 1] + 2) >> 2;
+    }
+    // (the same west and north edges: the cells' centres fall half a coarse cell in, as before half a fine one)
+    const res = T.res_km * 2, x0 = T.offset_km[0] - (W * T.res_km) / 2, z0 = T.offset_km[1] - (T.height * T.res_km) / 2;
+    T = { ...T, width: w2, height: h2, res_km: res, offset_km: [x0 + (w2 * res) / 2, z0 + (h2 * res) / 2] };
+    q = half;
+  }
   const heightsM = new Float32Array(q.length);                    // metres, sea floor negative
   const k = (T.hmax - T.hmin) / 65535;
   for (let i = 0; i < q.length; i++) heightsM[i] = T.hmin + q[i] * k;
@@ -54,6 +71,7 @@ export async function loadAtlas(atlasId, slug, padsFor = null) {
   levelPads(heightsM, T, pads, meta.exaggeration, wetAt, meta.rivers || []);
   lap("level pads", true);
   const padTex = padGroundTexture(meta, pads);
+  releaseAfterUpload(padTex);
   lap("pad texture", true);
   const heightTex = new THREE.DataTexture(heightsM, T.width, T.height, THREE.RedFormat, THREE.FloatType);
   heightTex.minFilter = heightTex.magFilter = THREE.NearestFilter;
@@ -220,9 +238,17 @@ export async function loadJSON(url, fallback = null) {
   } catch { return fallback; }
 }
 
-export async function tex(url, srgb = false, repeat = false) {
-  const bmp = await createImageBitmap(await fetchCounted(url).then((r) => r.blob()),
-    { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+export async function tex(url, srgb = false, repeat = false, half = false) {
+  const blob = await fetchCounted(url).then((r) => r.blob());
+  let bmp = await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  if (half) {
+    // (decoded again from the file at half size: resizing the decoded bitmap could premultiply the alpha, and the
+    // masks keep data in it)
+    const w = bmp.width >> 1, h = bmp.height >> 1;
+    bmp.close();
+    bmp = await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none", resizeWidth: w, resizeHeight: h,
+      resizeQuality: "medium" });
+  }
   const t = new THREE.Texture(bmp);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.flipY = false;

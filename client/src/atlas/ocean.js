@@ -9,6 +9,7 @@ import {
 } from "three/tsl";
 import { groundUniforms, mapEdge } from "./ground-material.js";
 import { paperColorNode } from "./map-material.js";
+import { cloudUniforms } from "./clouds.js";
 import { windWaves, waterColour, shows, grazing, rainRipples } from "./water-look.js";
 
 /** Sea roughness rises with altitude so the sun glint stays a glint, not a white glare. */
@@ -72,7 +73,15 @@ export function buildOcean(atlas, clouds, sampler, calm = []) {
   const amount = clamp(lines.mul(0.8).add(surf).add(caps), 0, 1).mul(float(1).sub(still));
   const foam = smoothstep(float(1).sub(amount), float(1.18).sub(amount), fray).mul(amount.mul(4).min(1));
   col = mix(col, color(0xf2f6f4), foam);
-  if (clouds) col = col.mul(float(1).sub(clouds.shadowAt(positionWorld).mul(0.35)));
+  // (the clouds' shadow only while the clouds show: it is a fractal noise a pixel)
+  if (clouds) {
+    const shade = Fn(() => {
+      const v = float(0).toVar();
+      If(cloudUniforms.fade.greaterThan(0.01), () => { v.assign(clouds.shadowAt(positionWorld)); });
+      return v;
+    })();
+    col = col.mul(float(1).sub(shade.mul(0.35)));
+  }
 
   const far = max(groundUniforms.far, mapEdge(atlas, p));
   // rain on the water: rings spreading from each drop, their crests catching the light

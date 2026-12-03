@@ -233,7 +233,9 @@ function boltGeometry(top, bottom, toEye, width) {
  * The weather. Each frame `update(dt, ctx)` with ctx = { focus, near, dist, camera, kmPerPx, clock, state } eases the
  * weather toward what the field says for the place in view, and changes the sky cycle's `state` (light, haze).
  */
-export function buildWeather(atlas, params) {
+/** `on`: whether the weather runs at all (quality.js: off by default on phones). Off, the sky stays clear: no rain,
+ * snow, storms, mist or rainbows, and the weather over the whole map is no longer worked out. */
+export function buildWeather(atlas, params, on = true) {
   const group = new THREE.Group();
   const rain = rainSprites(9000), snow = snowSprites(12000);
   group.add(rain, snow);
@@ -280,7 +282,8 @@ export function buildWeather(atlas, params) {
 
   const want = MODES.includes(params.get("weather")) ? params.get("weather") : "auto";
   const W = Object.fromEntries(KEYS.map((k) => [k, 0]));       // the weather now, at the place in view
-  let T = { ...W }, mode = want, hours = 0, lastHour = null, first = true;
+  let T = { ...W }, mode = want, hours = 0, lastHour = null, first = true, enabled = on, mapCleared = false;
+  const OFF = Object.fromEntries(KEYS.map((k) => [k, 0]));
   const strikes = [];
   let nextStrike = 4, strikeT = -10, flash = 0, wetness = 0, lying = 0, winterLying = 0, first2 = true;
   const grey = new THREE.Color(), reekCol = new THREE.Color(0x4a3428), tmp = new THREE.Color(), white = new THREE.Color(0xdfe6ff);
@@ -327,10 +330,12 @@ export function buildWeather(atlas, params) {
     lastHour = clock.hour;
     const hoursNow = hours + (Number(params.get("wseed")) || 0);
     const here = weatherAt(atlas, focus.x, focus.z, hoursNow, clock.hour, S.rawSunY, clock.day);
-    mapRows(first ? MH : 6, hoursNow, clock.hour, S.rawSunY, clock.day);
-    T = mode === "auto" ? { ...here } : { ...FORCED[mode], reek: 0 };
-    if (mode === "auto" && story && story.w > 0) for (const key of KEYS) if (key in story) T[key] = THREE.MathUtils.lerp(T[key], story[key], story.w);
-    W.storyName = mode === "auto" && story && story.w > 0.5 ? story.name : "";
+    if (enabled) { mapRows(first ? MH : 6, hoursNow, clock.hour, S.rawSunY, clock.day); mapCleared = false; }
+    else if (!mapCleared) { md.fill(0); weatherMap.needsUpdate = true; mapCleared = true; }
+    T = !enabled ? { ...OFF } : mode === "auto" ? { ...here } : { ...FORCED[mode], reek: 0 };
+    if (!enabled) rainMemory = 0;
+    if (enabled && mode === "auto" && story && story.w > 0) for (const key of KEYS) if (key in story) T[key] = THREE.MathUtils.lerp(T[key], story[key], story.w);
+    W.storyName = enabled && mode === "auto" && story && story.w > 0.5 ? story.name : "";
     W.tempC = here.tempC;
     // A bright spell after rain: once the rain has passed, the sun breaks through and the washed air is clear.
     if (W.rain > 0.35 || W.storm > 0.3) rainMemory = 1;
@@ -451,6 +456,8 @@ export function buildWeather(atlas, params) {
     /** Lightning strokes since last asked: { near 0..1, strength 0..1 } each. */
     takeStrikes() { return strikes.splice(0); },
     get mode() { return mode; },
+    get enabled() { return enabled; },
+    set enabled(v) { enabled = !!v; },
     set mode(m) { mode = m; },
     nextMode() { mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length]; return mode; },
   };
