@@ -134,6 +134,32 @@ loaded fresh, back to back, never against numbers from an hour before.
 ~190 draws at ~25 µs each. Merging them per material (43 materials) needs their per-piece values (`pieceValues`) in
 a per-instance data texture. Close in, the photo layers and the near relief are most of what is left of the ground.
 
+## The phones (3 December 2026, evening)
+
+The owner's word: desktops with a GPU run fine; the work is for phones, the Light tier. There the page's thread is
+the limit from afar (a phone's CPU is several times slower than the laptop's), and the GPU's vertex load close in.
+
+| Light, laptop | Overview | 520 km | Rivendell |
+|---|---|---|---|
+| ms a frame, before the day | 6.6 | 7.3 | 5.0 |
+| ms a frame, now | 2.8 | 2.8 | 2.6 |
+| page's thread, ms a frame (before → now) | 6.3 → 2.1 | 2.3 → 1.8 | 1.2 → 1.1 |
+| draw calls (before → now) | 287 → 145 | | |
+
+- **The hero pieces merged per material** (`mergeHeroes` in `settlements.js`, Light only; `?merge=0|1` to compare):
+  212 meshes, one draw each, became 25. Each hero is laid into its material's mesh rotated about its own pivot; its
+  growth and the numbers its graph reads (`pieceValues`) come from a data texture by the row in its `pid` attribute.
+  Merged, every hero's triangles are drawn wherever it is (~550,000), so they are used only from afar (beyond 800 km);
+  closer, the original instanced meshes come back, frustum-culled. The originals also serve clicks and the night
+  lights.
+- **The far forest's tiles** 1,400 km on Light (700 elsewhere): ~60 draws from afar became ~20.
+- **The far trees barest on Light**: one crown lump and a three-sided stick (the conifers two tiers), a third wider
+  apart and larger; the far forest drew ~35,000 trees at ~500 vertices each at 520 km, ~17 million vertices a frame.
+- **The near woods**: light pieces from 120 km on Light (220 elsewhere), and 45% of the trees (was 55%).
+
+Still to do for phones: the effects (25 draws from afar, plumes, flocks and fleets each their own), and the near woods'
+detailed trees close in (~1.5 million triangles).
+
 ## Where it stood (3 December 2026)
 
 Laptop, Chrome, WebGPU; throughput in ms a frame at the overview / at 520 km / close over Rivendell.

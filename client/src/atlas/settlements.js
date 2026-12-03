@@ -7,7 +7,8 @@ import { SCALE, heroScale } from "./heroes.js";
 import { placePriority, NO_MODEL } from "./heroes.js";
 import { positionGeometry, positionWorld, normalGeometry, texture, attribute, materialColor, materialRoughness, color,
   uniform, reference, vec2, vec3, vec4, abs, pow, smoothstep, step, mix, float, select, materialNormal, transformNormalToView, normalize,
-  mx_noise_float, time } from "three/tsl";
+  mx_noise_float, time, textureLoad, ivec2 } from "three/tsl";
+import { quality } from "./quality.js";
 import { flowWaves, waterColour, grazing } from "./water-look.js";
 import { lampUniforms } from "./night-lights.js";
 import { snowAtWorld } from "./weather.js";
@@ -101,7 +102,7 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
 // three.js builds a material's shader from its nodes, and nodes made apart never match even when alike (each counts
 // its own id in the cache key), so 251 piece materials made with their own nodes were 251 shader builds, several
 // seconds of the map's opening; shared graphs and shared materials (edgeFaded) make it a handful.
-const ref = (() => {
+const refUserData = (() => {
   const made = new Map();
   return (key, type = "float") => {
     if (!made.has(key)) made.set(key, reference(`userData.ac.${key}`, type));
@@ -138,11 +139,14 @@ function pieceValues(src, box, id) {
 
 /** The node graph of one kind of piece material (`kind`: "plain", "vc", "vc-water" or "vc-paint"), made once. */
 const graphs = new Map();
-function edgeGraph(kind, atlas) {
-  if (graphs.has(kind)) return graphs.get(kind);
+/** `M` (the merged pieces, see mergeHeroes): their numbers are read from its data texture, not the mesh's userData. */
+function edgeGraph(kind, atlas, M = null) {
+  const gkey = M ? kind + ":merged" : kind;
+  if (graphs.has(gkey)) return graphs.get(gkey);
+  const ref = M ? M.ref : refUserData;
   const vcol = kind !== "plain", wet = kind === "vc-water" || kind === "vc-paint";
   const G = {};
-  const g = positionGeometry.toVarying();          // instancing rewrites positionLocal: use the raw geometry
+  const g = M ? M.g : positionGeometry.toVarying();          // instancing rewrites positionLocal: use the raw geometry
   // Each side has its own extent: plates need not be centred on the model's origin.
   const hx = select(g.x.greaterThan(0), ref("hxP"), ref("hxN"));
   const hz = select(g.z.greaterThan(0), ref("hzP"), ref("hzN"));
@@ -235,7 +239,8 @@ function edgeGraph(kind, atlas) {
     G.emissiveNode = vec3(1.0, 0.5, 0.16).mul(pane).mul(glow).mul(1.25);
   }
   G.opacityNode = op;
-  graphs.set(kind, G);
+  if (M) G.positionNode = M.position;
+  graphs.set(gkey, G);
   return G;
 }
 
@@ -273,6 +278,8 @@ function edgeFaded(src, box, { atlas, id }) {
     m.color.copy(src.color);
     if (src.emissive) m.emissive.copy(src.emissive);
     Object.assign(m, edgeGraph(kind, atlas));
+    m.userData.edgeKind = kind;
+    edgeAtlas = atlas;                     // (for mergeHeroes; not in userData, which material.clone() copies as JSON)
     m.alphaHash = true;
     m.userData.plainShadow = true;        // (opaque: its shadow needs none of the graph; see main.js)
     sharedMats.set(key, m);
@@ -349,6 +356,158 @@ export function prefetchModels(meta, catalog) {
   }
 }
 
+
+// ---- The merged pieces (the Light tier: phones). Each hero piece was a mesh of its own per material, ~160 draw calls
+// from afar at ~25 µs of the page's thread each (several times that on a phone). Here every hero mesh sharing a
+// material is laid into one mesh, rotated and scaled in place round its own pivot (pivot + offset x its growth), and
+// the numbers that differed per mesh (pieceValues, the growth) are read from a data texture by the row in `pid`.
+// The original meshes stay, off the scene and never uploaded, for clicks and the night lights.
+const COLS = 9;
+let edgeAtlas = null;
+const SLOT = {              // key -> [texel, component] in a row (see writeRow)
+  hxP: [2, 3], hxN: [3, 0], hzP: [3, 1], hzN: [3, 2], noSnow: [3, 3], grassRim: [4, 0], water: [4, 1], paint: [4, 2],
+  falls: [4, 3], D: [5, "xy"], P: [5, "zw"], tint: [6, "xyz"], hideWater: [6, 3], groundMat: [7, 0], groundAll: [7, 1],
+  lawnY: [7, 2], lowCut: [7, 3], coreR: [8, 0], lakeCut: [8, 1],
+};
+function mergeHeroes(scalable, group) {
+  const members = [];                                   // { im, it, values }
+  for (const sc of scalable) {
+    if (sc.items.length !== 1 || !sc.im.userData.ac || !sc.items[0].piece.hero) continue;
+    members.push({ sc, im: sc.im, it: sc.items[0], values: sc.im.userData.ac });
+  }
+  if (members.length < 2) return null;
+  const N = members.length;
+  const data = new Float32Array(COLS * 4 * N);
+  const tex = new THREE.DataTexture(data, COLS, N, THREE.RGBAFormat, THREE.FloatType);
+  tex.minFilter = tex.magFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  const comp = { x: 0, y: 1, z: 2, w: 3 };
+  members.forEach((m, row) => {
+    m.row = row;
+    const o = row * COLS * 4, v = m.values, q = m.it.q, th = 2 * Math.atan2(q.y, q.w);
+    data.set([m.it.p.x, m.it.p.y, m.it.p.z, m.it.piece.f, Math.cos(th), Math.sin(th), 1, 0, m.it.s.x, m.it.s.y, m.it.s.z], o);
+    for (const [k, [t, c]] of Object.entries(SLOT)) {
+      const val = v[k];
+      if (typeof c === "number") data[o + t * 4 + c] = val;
+      else [...c].forEach((ch, i) => { data[o + t * 4 + comp[ch]] = val.getComponent(i); });
+    }
+  });
+  // the graph's reads: in the vertex stage for the placement, in the fragment stage (by the row) for the rest
+  const pid = attribute("pid", "float");
+  const rowV = pid.add(0.5).toInt();
+  const at = (t, row = rowV) => textureLoad(tex, ivec2(t, row));
+  const t0 = at(0), t1 = at(1), t2 = at(2), t3 = at(3);
+  const r = positionGeometry;
+  const f = t0.w, yS = t1.z;
+  const position = t0.xyz.add(vec3(r.x.mul(f), r.y.mul(f).mul(yS), r.z.mul(f)));
+  const sx = t2.x, sy = t2.y, sz = t2.z, c = t1.x, sn = t1.y;
+  const g = vec3(r.x.mul(c).sub(r.z.mul(sn)).div(sx), r.y.div(sy), r.x.mul(sn).add(r.z.mul(c)).div(sz)).toVarying();
+  const rowF = pid.toVarying().add(0.5).toInt();
+  const made = new Map();
+  const ref = (key, type = "float") => {
+    const k = key + type;
+    if (!made.has(k)) {
+      const [t, c2] = SLOT[key];
+      const texel = at(t, rowF);
+      made.set(k, typeof c2 === "number" ? texel["xyzw"[c2]] : c2 === "xy" ? texel.xy : c2 === "zw" ? texel.zw : texel.xyz);
+    }
+    return made.get(k);
+  };
+  const M = { ref, g, position };
+  // one mesh per material
+  const byMat = new Map();
+  for (const m of members) {
+    const key = m.im.material;
+    if (!byMat.has(key)) byMat.set(key, []);
+    byMat.get(key).push(m);
+  }
+  const meshes = [];
+  const v3 = new THREE.Vector3();
+  for (const [mat, list] of byMat) {
+    if (list.length < 2) continue;                       // (one alone gains nothing)
+    const names = Object.keys(list[0].im.geometry.attributes).filter((n) => n !== "position" && n !== "normal");
+    const ok = list.filter((m) => {
+      const a = m.im.geometry.attributes;
+      return a.position && a.normal && names.every((n) => a[n]) && Object.keys(a).length === names.length + 2;
+    });
+    if (ok.length < 2) continue;
+    let nv = 0, ni = 0;
+    for (const m of ok) { const gg = m.im.geometry; nv += gg.attributes.position.count; ni += gg.index ? gg.index.count : gg.attributes.position.count; }
+    const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), pidA = new Float32Array(nv), idx = new Uint32Array(ni);
+    const extra = Object.fromEntries(names.map((n) => {
+      const a = list[0].im.geometry.attributes[n];
+      return [n, { size: a.itemSize, arr: new Float32Array(nv * a.itemSize), norm: a.normalized }];
+    }));
+    let vo = 0, io = 0;
+    for (const m of ok) {
+      const gg = m.im.geometry, P = gg.attributes.position, Nn = gg.attributes.normal;
+      const q = m.it.q, s3 = m.it.s;
+      for (let i = 0; i < P.count; i++) {
+        v3.fromBufferAttribute(P, i).multiply(s3).applyQuaternion(q);
+        pos.set([v3.x, v3.y, v3.z], (vo + i) * 3);
+        v3.fromBufferAttribute(Nn, i).applyQuaternion(q);
+        nrm.set([v3.x, v3.y, v3.z], (vo + i) * 3);
+        pidA[vo + i] = m.row;
+        for (const n of names) {
+          const a = gg.attributes[n], e = extra[n];
+          for (let k = 0; k < e.size; k++) e.arr[(vo + i) * e.size + k] = a.getComponent(i, k);
+        }
+      }
+      if (gg.index) for (let i = 0; i < gg.index.count; i++) idx[io + i] = gg.index.getX(i) + vo;
+      else for (let i = 0; i < P.count; i++) idx[io + i] = vo + i;
+      vo += P.count;
+      io += gg.index ? gg.index.count : P.count;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
+    geo.setAttribute("pid", new THREE.BufferAttribute(pidA, 1));
+    for (const n of names) geo.setAttribute(n, new THREE.BufferAttribute(extra[n].arr, extra[n].size));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    const mm = mat.clone();
+    Object.assign(mm, edgeGraph(mat.userData.edgeKind, edgeAtlas, M));
+    mm.userData.plainShadow = true;
+    const mesh = new THREE.Mesh(geo, mm);
+    mesh.frustumCulled = false;                        // (its pieces are all over the map; positions come from the texture)
+    mesh.receiveShadow = true;
+    for (const m of ok) { m.merged = true; m.im.userData.merged = true; }
+    meshes.push(mesh);
+    group.add(mesh);
+  }
+  const live = members.filter((m) => m.merged);
+  console.info(`[Ardacarta] merged ${live.length} hero meshes into ${meshes.length} draws`);
+  let active = null;
+  return {
+    meshes,
+    /** From afar (all the map's pieces in view) the merged meshes are drawn; close in, the originals, which the
+     * frustum culls: merged, every hero's triangles are drawn wherever it is (~550,000 against ~30,000 close in). */
+    use(dist, scalable) {
+      const on = dist > 800;
+      if (on === active) return;
+      active = on;
+      for (const mesh of meshes) mesh.visible = on;
+      for (const { im } of scalable) if (im.userData.merged) im.visible = !on && im.userData.shown !== false;
+    },
+    get active() { return active; },
+    /** The growth of each merged piece, after update() moved them. */
+    write(tall) {
+      for (const m of live) {
+        const pc = m.it.piece, o = m.row * COLS * 4;
+        data[o + 3] = pc.f;
+        data[o + 6] = pc.f > 1.01 && !pc.land ? 1 + (tall - 1) * Math.min(1, (pc.f - 1) / 0.5) : 1;
+      }
+      tex.needsUpdate = true;
+    },
+    /** Once uploaded, let go of the merged geometry's CPU copies (as releaseCpu does for the rest). */
+    release() {
+      for (const mesh of meshes) {
+        const g = mesh.geometry;
+        for (const a of Object.values(g.attributes)) a.array = new a.array.constructor(0);
+      }
+    },
+  };
+}
+
 export async function buildSettlements(atlas, catalog) {
   const group = new THREE.Group();
   const { all, byId } = catalog;
@@ -404,6 +563,9 @@ export async function buildSettlements(atlas, catalog) {
     placed += list.length;
   }));
   console.info(`[Ardacarta] settlements: ${placed} placed from ${all.length} catalogue models`);
+  // (?merge=0 keeps them apart, to compare; ?merge=1 merges on any tier)
+  const mq = new URLSearchParams(location.search).get("merge");
+  const merged = (mq ? mq === "1" : quality.tier === "low") ? mergeHeroes(scalable, group) : null;
   // Zoomed out, the models grow into landmarks: board-game pieces that keep a readable size on
   // screen (great places largest), so the map from afar shows its towns and fortresses, not
   // only its mountains. Where pieces would pile up (Dale under the Lonely Mountain), the lesser
@@ -414,6 +576,7 @@ export async function buildSettlements(atlas, catalog) {
   let lastKey = "", tall = 1, version = 0;
   for (const pc of pieces) pc.fT = pc.f;
   function update(dist, kmPerPx = dist * 0.0011) {
+    merged?.use(dist, scalable);
     const t = THREE.MathUtils.smoothstep(dist, 150, 700);
     const key = `${t.toFixed(3)}|${kmPerPx.toPrecision(3)}|${pieces.filter((pc) => pc.off).length}`;
     if (key !== lastKey) {
@@ -443,6 +606,7 @@ export async function buildSettlements(atlas, catalog) {
     }
     if (!moved) return;
     version++;
+    merged?.write(tall);
     const sc = new THREE.Vector3(), sc2 = new THREE.Vector3();
     for (const { im, items } of scalable) {
       items.forEach(({ p: pp, q: qq, s: ss, piece }, k) => {
@@ -453,7 +617,8 @@ export async function buildSettlements(atlas, catalog) {
       im.computeBoundingSphere();
       // (a mesh whose pieces have all stepped aside is not drawn at all: from afar some 65 of 256 were, shrunk to
       // nothing, each a draw call with its own setup on the page's thread)
-      im.visible = items.some(({ piece }) => piece.f > 0.01);
+      im.userData.shown = items.some(({ piece }) => piece.f > 0.01);
+      im.visible = im.userData.shown && !(im.userData.merged && merged?.active);
     }
   }
   const byPlace = Object.fromEntries(pieces.map((pc) => [pc.id, pc]));
@@ -461,7 +626,7 @@ export async function buildSettlements(atlas, catalog) {
   const owner = new Map(scalable.map(({ im, items }) => [im, items]));
   let pickers = null;          // (after releaseCpu: lean copies of the pieces for picking, positions and triangles only)
   function pickAt(raycaster) {
-    const list = scalable.filter(({ im }) => im.visible);
+    const list = scalable.filter(({ im }) => im.userData.shown ?? im.visible);
     const meshes = pickers ? list.map(({ im }) => { const p = pickers.get(im); p.count = im.count; return p; }) : list.map(({ im }) => im);
     for (const hit of raycaster.intersectObjects(meshes, false)) {
       const it = owner.get(hit.object.userData.im ?? hit.object)?.[hit.instanceId];
@@ -474,6 +639,7 @@ export async function buildSettlements(atlas, catalog) {
    * on a piece then test lean copies holding only its positions and triangles. */
   function releaseCpu() {
     if (pickers) return;
+    merged?.release();
     pickers = new Map();
     for (const { im } of scalable) {
       const g = im.geometry;

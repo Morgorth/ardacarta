@@ -19,7 +19,7 @@ const TIERS = {
   // weather: rain, snow, storms and mist on by default; forest: share of the near woods' trees.
   high: { pixelRatio: 1.5, shadows: 3, shadowSize: 2048, bloom: true, tilt: true, fps: 60, idleFps: 30, terrainStep: 1, setSize: 1024, weather: true, forest: 1 },
   medium: { pixelRatio: 1.25, shadows: 2, shadowSize: 1024, bloom: true, tilt: false, fps: 60, idleFps: 30, terrainStep: 1, setSize: 1024, weather: true, forest: 0.8 },
-  low: { pixelRatio: 1, shadows: 0, shadowSize: 1024, bloom: false, tilt: false, fps: 30, idleFps: 15, terrainStep: 2, setSize: 512, weather: false, forest: 0.55 },
+  low: { pixelRatio: 1, shadows: 0, shadowSize: 1024, bloom: false, tilt: false, fps: 30, idleFps: 15, terrainStep: 2, setSize: 512, weather: false, forest: 0.45 },
 };
 export const TIER_NAMES = Object.keys(TIERS);
 

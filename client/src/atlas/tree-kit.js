@@ -10,6 +10,10 @@
 //  - The Old Forest: old grey trees by the Withywindle, willows by its banks (FR I-6).
 //  - Lothlórien: mallorns, the greatest of trees, silver-grey bark, gold leaves (FR II-6).
 import * as THREE from "three/webgpu";
+import { quality } from "./quality.js";
+// The Light tier (phones): the far pieces barest, one crown and a stick. From afar the woods drew ~35,000 of them at
+// ~500 vertices each, some 17 million vertices a frame, more than a phone's GPU can carry.
+const LITE = quality.tier === "low";
 
 function rng(seed) {
   let s = (seed * 2654435761) >>> 0 || 1;
@@ -177,15 +181,15 @@ function conifer(seed, near, o) {
   const H = o.H * (0.92 + r() * 0.16);
   const lean = new V((r() - 0.5) * 0.4, 0, (r() - 0.5) * 0.4);
   const trunkPts = [new V(0, 0, 0), new V(lean.x * 0.5, H * 0.5, lean.z * 0.5), new V(lean.x, H * 0.92, lean.z)];
-  k.add(tube(trunkPts, [o.trunk, o.trunk * 0.6, o.trunk * 0.15], near ? 6 : 4), grad(o.bark, o.bark, 0, H, 0.12));
-  const tiers = near ? o.tiers : Math.max(3, Math.round(o.tiers / 2));
+  k.add(tube(trunkPts, [o.trunk, o.trunk * 0.6, o.trunk * 0.15], near ? 6 : LITE ? 3 : 4), grad(o.bark, o.bark, 0, H, 0.12));
+  const tiers = near ? o.tiers : LITE ? 2 : Math.max(3, Math.round(o.tiers / 2));
   const shade = grad(o.lo, o.hi, H * o.base, H, 0.1, 0.62);
   for (let i = 0; i < tiers; i++) {
     const t = i / (tiers - 1);
     const y = H * (o.base + (1 - o.base - 0.16) * t ** 0.92);
     const R = o.R * ((1 - t) ** 0.85 * 0.88 + 0.12) * (0.92 + r() * 0.16);
     const h = H * o.tierH * (near ? 1 : 1.5) * (1 - t * 0.35);
-    k.add(tier(lean.x * (y / H), y, lean.z * (y / H), R, h, near ? o.points : 5, R * o.droop, seed * 31 + i), shade);
+    k.add(tier(lean.x * (y / H), y, lean.z * (y / H), R, h, near ? o.points : LITE ? 4 : 5, R * o.droop, seed * 31 + i), shade);
   }
   return k.build();
 }
@@ -207,7 +211,7 @@ function broadleaf(seed, near, o) {
   const barkShade = o.barkShade || grad(o.bark[0], o.bark[1], 0, fork.y, 0.14);
   const T = o.trunk * (near ? 1 : 1.5);                              // afar the trunk is thickened to read
   const flare = (a, t) => 1 + (o.roots ?? 0.2) * 0.6 * Math.max(0, 1 - t * 4);
-  k.add(tube(trunkPts, taper(trunkN, T, T * 0.7), near ? (o.sides ?? 7) : 5, flare, gn * 0.25), barkShade);
+  k.add(tube(trunkPts, taper(trunkN, T, T * 0.7), near ? (o.sides ?? 7) : LITE ? 3 : 5, flare, gn * 0.25), barkShade);
   // Root buttresses: short spurs running out and down from the foot.
   if (near && (o.roots ?? 0) > 0.3) {
     const nR = 4 + Math.floor(r() * 3), rot = r() * 6.283;
@@ -222,7 +226,7 @@ function broadleaf(seed, near, o) {
   const crownY = fork.y + (H - fork.y) * 0.5, Vc = (H - fork.y) * 0.55;
   const C = new V(lean.x * H * 0.6, crownY, lean.z * H * 0.6);
   const ends = [];
-  const nb = near ? o.boughs : Math.min(o.boughs, 3);
+  const nb = near ? o.boughs : LITE ? 0 : Math.min(o.boughs, 3);
   const clusters = o.crown === "clusters";
   for (let i = 0; i < nb; i++) {
     const a = (i / nb) * 6.283 + r() * 0.8;
@@ -238,7 +242,9 @@ function broadleaf(seed, near, o) {
   const shade = grad(o.lo, o.hi, fork.y + (H - fork.y) * 0.1, H + 1, 0.1, 0.62);
   const lumps = [];
   const det = near ? 1 : 0;
-  if (!near) {
+  if (!near && LITE) {
+    lumps.push([C.x, C.y, C.z, Rc * 0.95]);                        // (the Light tier: one crown)
+  } else if (!near) {
     // Afar: three or four big lumps in a tight clump.
     lumps.push([C.x, C.y + Vc * 0.15, C.z, Rc * 0.78]);
     for (let i = 0; i < 3; i++) {

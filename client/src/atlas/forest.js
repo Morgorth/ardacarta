@@ -229,7 +229,9 @@ export async function buildForest(atlas, clear = [], lanes = []) {
   // From afar the trees are drawn with a light board-game piece (~100 triangles instead of
   // ~10,000): layered cones for conifers, a lumpy crown on a short trunk for broadleaves.
   const FAR_CAP = 40000;
-  const LIGHT_FROM = 220;               // km from the eye: beyond this a tree is under ~10 px tall
+  // km from the eye: beyond this a tree is under ~10 px tall (on the Light tier ~20 px: a phone's GPU draws the near
+  // woods' detailed trees, ~1,000 triangles each, with the least to spare)
+  const LIGHT_FROM = quality.tier === "low" ? 120 : 220;
   const camPos = new THREE.Vector3();
   const tmp = new THREE.Matrix4();
   /** Draw one tree (instance matrix of the detailed model) with the light piece instead. */
@@ -356,7 +358,9 @@ export async function buildForest(atlas, clear = [], lanes = []) {
     }
     return m;
   }
-  const TILE = 700;                     // km: few, large tiles (each is a draw call; vertices are cheaper than draws)
+  // km: few, large tiles (each is a draw call; vertices are cheaper than draws). On the Light tier (phones, whose
+  // page thread is the bottleneck) larger still: ~60 draws from afar became ~20.
+  const TILE = quality.tier === "low" ? 1400 : 700;
   const giantGroup = new THREE.Group();
   group.add(giantGroup);
   const farGeo = kit.far;
@@ -397,7 +401,8 @@ export async function buildForest(atlas, clear = [], lanes = []) {
   }
   function updateGiant(viewDist) {
     // km between trees on screen: from afar a wood is a crowd of small trees (a few giant crowns read as lollipops)
-    const S = Math.max(2.1, viewDist / 110);
+    // (the Light tier: a third wider apart, each tree larger: about half the trees for the same wood)
+    const S = Math.max(2.1, viewDist / 110) * (quality.tier === "low" ? 1.3 : 1);
     FU.k.value = S / 1.15;
     FU.keep.value = 1 / (S * S);
     for (const t of tiles) {
