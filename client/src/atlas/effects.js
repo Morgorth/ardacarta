@@ -58,8 +58,13 @@ const FLEETS = [
   { near: "place/grey-havens", when: () => true, n: 5, span: 0.9, radius: 7, speed: 0.012, kind: "elven" },
   { near: "place/pelargir", when: () => true, n: 4, span: 0.8, radius: 3, speed: 0.02, kind: "ship" },
   { near: "place/lake-town", when: () => true, n: 4, span: 0.3, radius: 2.2, speed: 0.03, kind: "boat" },
+  // the ships of Dol Amroth, Gondor's haven by the sea (RotK V-1, V-9)
+  { near: "place/dol-amroth", when: () => true, n: 3, span: 0.8, radius: 3, speed: 0.018, kind: "ship" },
+  // the Corsairs of Umbar, black-sailed (RotK V-9), at their haven: Gondor lost Umbar again after TA 1810 and the
+  // Corsairs raid its coasts from TA 2758 (Appendix A); shown from TA 2000
+  { near: "place/umbar", when: (y) => y >= 6031, n: 5, span: 0.85, radius: 4, speed: 0.016, kind: "corsair", from: 10 },   // (clear of the piece's mole)
 ];
-const HULL = { elven: [0xe8e6dc, 0xf6f4ee], ship: [0x4a3424, 0xe9e2cf], boat: [0x6b4a2c, 0xd8c8a0] };
+const HULL = { elven: [0xe8e6dc, 0xf6f4ee], ship: [0x4a3424, 0xe9e2cf], boat: [0x6b4a2c, 0xd8c8a0], corsair: [0x2a1e18, 0x121010] };
 
 /** A ship: a long hull (along +z), a mast and a square sail; vertex colours for hull and sail. */
 function shipGeometry(kind) {
@@ -93,11 +98,11 @@ function shipGeometry(kind) {
 }
 
 /** Open water near a haven: the closest circle of the given radius lying wholly on water. */
-function waterRing(atlas, pl, radius) {
+function waterRing(atlas, pl, radius, from = 0) {
   const names = atlas.biomeNames;
   const wet = (x, z) => { const b = names[atlas.biomeAt(x, z)]; return b === "ocean" || b === "lake"; };
   let best = null;
-  for (let r = 0; r <= 40; r += 1.5) {
+  for (let r = from; r <= 40 + from; r += 1.5) {
     for (let a = 0; a < 24; a++) {
       const cx = pl.x + Math.cos(a / 24 * 6.283) * r, cz = pl.z + Math.sin(a / 24 * 6.283) * r;
       let ok = true;
@@ -110,8 +115,10 @@ function waterRing(atlas, pl, radius) {
 }
 
 function fleet(f, centre, waterY) {
-  const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
+  const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, flatShading: true });
   const im = new THREE.InstancedMesh(shipGeometry(f.kind), m, f.n);
+  // the Blender ship (tools/blender/make_creatures.py --only ships) when it has loaded; the code-built one till then
+  loadModel(`ship-${f.kind}`).then((g) => { if (g) { im.geometry.dispose(); im.geometry = g; } });
   im.frustumCulled = false;
   const obj = new THREE.Object3D();
   function update(t, landmark = 1) {
@@ -305,7 +312,7 @@ export function buildEffects(atlas, ys) {
   for (const f of FLEETS) {
     const pl = byId[f.near];
     if (!pl || !f.when(ys)) continue;
-    const c = waterRing(atlas, pl, f.radius);
+    const c = waterRing(atlas, pl, f.radius, f.from ?? 0);
     if (!c) continue;
     const fl = fleet(f, c, Math.max(0, atlas.heightAt(c.x, c.z)));
     flocks.push(fl);

@@ -611,12 +611,129 @@ def make_eagle(out, preview):
     finish(parts, "eagle", out, preview, (((0.9, 0.7, 0.9), (0, 0, -0.05)), ((0.0, -0.9, 0.35), (0, 0, -0.05))))
 
 
+# ---------------------------------------------------------------- the ships (effects.js FLEETS): keel along z, bow +Z
+# A loft of U-shaped sections (gunwale, bilge, keel); a deck; a mast with a yard and a billowing square sail. About
+# 1.1 long (effects.js sizes each fleet by its `span`). No part ids: the whole ship rolls together.
+def hull(name, stations, ribs=7):
+    """stations: (z, half-width, depth below the waterline, gunwale height). A closed, faceted hull with a deck."""
+    bm = bmesh.new()
+    rings = []
+    for z, w, d, h in stations:
+        ring = []
+        for k in range(ribs):                                # port gunwale -> keel -> starboard gunwale
+            a = math.pi * k / (ribs - 1)
+            x = -w * math.cos(a)
+            y = h - (h + d) * math.sin(a) ** 0.8
+            ring.append(bm.verts.new(B(x, y, z)))
+        rings.append(ring)
+    for r0, r1 in zip(rings[:-1], rings[1:]):
+        for k in range(ribs - 1):
+            bm.faces.new((r0[k], r0[k + 1], r1[k + 1], r1[k]))
+    for r0, r1 in zip(rings[:-1], rings[1:]):                # the deck
+        bm.faces.new((r0[-1], r1[-1], r1[0], r0[0]))
+    bm.faces.new(rings[0])                                   # stern transom
+    bm.faces.new(list(reversed(rings[-1])))                  # (the bow: closed small)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    return link(bpy.data.objects.new(name, me))
+
+
+def sail(name, x0, x1, y0, y1, z, belly, nu=5, nv=4):
+    """A square sail, billowing forward (+z) in the middle."""
+    pts, faces = [], []
+    for j in range(nv + 1):
+        v = j / nv
+        for i in range(nu + 1):
+            u = i / nu
+            bz = belly * math.sin(u * math.pi) * math.sin(v * math.pi * 0.9 + 0.1)
+            pts.append((x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, z + bz))
+    for j in range(nv):
+        for i in range(nu):
+            k = j * (nu + 1) + i
+            faces.append((k, k + 1, k + nu + 2, k + nu + 1))
+    return poly_mesh(name, pts, faces)
+
+
+SHIPS = {
+    # hull colour, deck colour, sail colour, trim; length scale; sheer (bow, stern rise); a swan prow?
+    "elven": dict(hull=(0.93, 0.92, 0.88), deck=(0.78, 0.74, 0.66), sail=(0.97, 0.96, 0.92), trim=(0.62, 0.7, 0.78),
+                  bow=0.34, stern=0.22, swan=True, mast=0.95),
+    "ship": dict(hull=(0.33, 0.22, 0.14), deck=(0.5, 0.38, 0.25), sail=(0.9, 0.86, 0.76), trim=(0.2, 0.22, 0.3),
+                 bow=0.2, stern=0.26, swan=False, mast=0.82),
+    "corsair": dict(hull=(0.16, 0.12, 0.1), deck=(0.3, 0.22, 0.15), sail=(0.07, 0.065, 0.065), trim=(0.45, 0.12, 0.08),
+                    bow=0.24, stern=0.2, swan=False, mast=0.86, oars=True),
+    "boat": dict(hull=(0.42, 0.29, 0.17), deck=(0.55, 0.42, 0.27), sail=(0.85, 0.78, 0.62), trim=(0.3, 0.2, 0.12),
+                 bow=0.1, stern=0.08, swan=False, mast=0.36, small=True),
+}
+
+
+def make_ship(kind, out, preview):
+    """The ships of the text: the Elves' white ships at the Grey Havens (FR I-2, RotK VI-9), swan-prowed as the Teleri's
+    were (Silm ch. 5); Gondor's ships at Pelargir and Dol Amroth (RotK V-9); the Corsairs of Umbar with their black
+    sails (RotK V-9: "the black fleet"), oared; the Lake-men's boats on the Long Lake (Hobbit ch. 10)."""
+    S = SHIPS[kind]
+    L = 0.36 if S.get("small") else 0.55
+    W = 0.12 if S.get("small") else 0.13
+    st = []
+    n = 9
+    for i in range(n):
+        t = i / (n - 1)                                       # 0 stern .. 1 bow
+        z = -L + 2 * L * t
+        w = W * (math.sin(math.pi * (0.06 + 0.88 * t)) ** 0.75) * (0.75 if t > 0.5 else 1.0) ** (t > 0.5) + 0.004
+        d = 0.08 * (0.4 + 0.6 * math.sin(math.pi * t))
+        h = 0.07 + S["bow"] * max(0.0, t - 0.75) ** 2 * 16 + S["stern"] * max(0.0, 0.25 - t) ** 2 * 16
+        st.append((z, w, d, h))
+    parts = []
+    hl = hull(f"hull_{kind}", st)
+    deck_c, hull_c, trim_c = S["deck"], S["hull"], S["trim"]
+    paint(hl, lambda p, nn: deck_c if nn.y > 0.85 else (trim_c if p.y > 0.04 and abs(nn.y) < 0.7 and p.y < 0.075 else hull_c))
+    parts.append(hl)
+    mh = S["mast"]
+    mz = 0.02 if not S.get("small") else 0.04
+    m = tube(f"mast_{kind}", [(0, 0.06, mz), (0, 0.06 + mh, mz)], [0.014, 0.008], sides=5)
+    paint(m, lambda p, nn: (0.25, 0.18, 0.12))
+    parts.append(m)
+    sw = 0.3 if not S.get("small") else 0.17
+    yard = tube(f"yard_{kind}", [(-sw * 1.05, 0.06 + mh * 0.93, mz + 0.01), (sw * 1.05, 0.06 + mh * 0.93, mz + 0.01)], [0.008, 0.008], sides=4)
+    paint(yard, lambda p, nn: (0.25, 0.18, 0.12))
+    parts.append(yard)
+    sl = sail(f"sail_{kind}", -sw, sw, 0.06 + mh * 0.3, 0.06 + mh * 0.92, mz + 0.02, 0.07 if not S.get("small") else 0.04)
+    sail_c = S["sail"]
+    paint(sl, lambda p, nn: sail_c)
+    parts.append(sl)
+    if S["swan"]:
+        # the swan prow: a long white neck curving up from the stem, the head and a golden bill (the Teleri's ships)
+        neck = tube("swan", [(0, st[-1][3] - 0.02, L - 0.02), (0, st[-1][3] + 0.08, L + 0.06), (0, st[-1][3] + 0.2, L + 0.06),
+                             (0, st[-1][3] + 0.27, L + 0.0), (0, st[-1][3] + 0.28, L + 0.07)], [0.035, 0.03, 0.024, 0.026, 0.012], sides=6)
+        paint(neck, lambda p, nn: (0.97, 0.97, 0.95) if p.z < L + 0.055 or p.y < st[-1][3] + 0.26 else (0.86, 0.66, 0.2))
+        parts.append(neck)
+        # and a raised curving stern
+        tail = tube("swantail", [(0, st[0][3] - 0.02, -L + 0.02), (0, st[0][3] + 0.08, -L - 0.03), (0, st[0][3] + 0.13, -L + 0.02)],
+                    [0.03, 0.022, 0.01], sides=5)
+        paint(tail, lambda p, nn: (0.95, 0.95, 0.93))
+        parts.append(tail)
+    if S.get("oars"):
+        for side in (-1, 1):                                  # a bank of oars along each side
+            for k in range(6):
+                z = -L * 0.55 + k * L * 0.2
+                o = tube(f"oar{side}{k}", [(side * W * 0.9, 0.06, z), (side * (W + 0.17), -0.02, z - 0.02)], [0.006, 0.006], sides=3)
+                paint(o, lambda p, nn: (0.35, 0.26, 0.16))
+                parts.append(o)
+    if not S.get("small"):
+        # a banner at the masthead (the trim colour)
+        fl = poly_mesh(f"flag_{kind}", [(0, 0.06 + mh, mz), (0, 0.06 + mh + 0.05, mz - 0.12), (0, 0.06 + mh - 0.04, mz - 0.1)], [(0, 1, 2)])
+        paint(fl, lambda p, nn: trim_c)
+        parts.append(fl)
+    finish(parts, f"ship-{kind}", out, preview, (((1.3, 0.9, 1.4), (0, 0.3, 0)), ((-1.6, 0.6, -0.4), (0, 0.3, 0))))
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--preview", default=None)
-    ap.add_argument("--only", default=None, help="comma-separated: mumak, horses, smaug, eagle, fellbeast")
+    ap.add_argument("--only", default=None, help="comma-separated: mumak, horses, smaug, eagle, fellbeast, ships")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     clear()
@@ -633,6 +750,9 @@ def main():
         make_eagle(a.out, a.preview)
     if on("fellbeast"):
         make_fellbeast(a.out, a.preview)
+    if on("ships"):
+        for kind in SHIPS:
+            make_ship(kind, a.out, a.preview)
 
 
 main()

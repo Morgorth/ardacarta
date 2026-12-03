@@ -65,6 +65,11 @@ Each flyer's circle, height and phase are set once; the flight is worked out in 
   (RotK V-6), a black-mantled rider on each; over Minas Morgul and the Dark Tower in the War of the Ring.
 - Ravens and crebain stay simple code-built birds: they are a few pixels across.
 
+Ships (`--only ships`: `ship-elven`, `ship-ship`, `ship-corsair`, `ship-boat.glb`) sail slow circles on open water by
+their havens (`effects.js` `FLEETS`): the Elves' white ships at the Grey Havens, swan-prowed as the Teleri's were
+(Silm ch. 5); Gondor's at Pelargir and Dol Amroth; the Corsairs' black-sailed, oared ships off Umbar (RotK V-9); the
+Lake-men's boats on the Long Lake. A hull is a loft of U-shaped sections with a deck, a mast, a yard and a billowing sail.
+
 ## Setting a piece into the land
 
 Every setting below is keyed by place id. Each one carries a comment that cites the text it follows.
