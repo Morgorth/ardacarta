@@ -725,10 +725,14 @@ addEventListener("pointermove", (e) => {
   if (!gesture.mode) {
     // Which gesture, decided once the fingers have moved a little: both sliding the same way up or down, their
     // spacing kept, is a tilt; anything else a pinch and twist.
+    // (forgiving: fingers never move alike. A tilt is the pair's shared rise or fall clearly outweighing both the change
+    // in their spacing and any twist; the old rule wanted both to move the same, spacing kept, and seldom saw one)
     const dy1 = g.p.y - gesture.s1.y, dy2 = g.q.y - gesture.s2.y, dd = Math.abs(g.d - gesture.d0);
-    if (Math.max(Math.abs(dy1), Math.abs(dy2), dd) < 10) return;
-    gesture.mode = Math.sign(dy1) === Math.sign(dy2) && Math.min(Math.abs(dy1), Math.abs(dy2)) > 7 && dd < 0.6 * Math.min(Math.abs(dy1), Math.abs(dy2))
-      ? "tilt" : "pinch";
+    let twist = g.a - gesture.a;
+    twist = Math.abs(Math.atan2(Math.sin(twist), Math.cos(twist))) * g.d / 2;
+    const my = (dy1 + dy2) / 2;
+    if (Math.max(Math.abs(dy1), Math.abs(dy2), dd, twist) < 10) return;
+    gesture.mode = Math.abs(my) > 8 && Math.abs(my) > 1.4 * dd && Math.abs(my) > 1.4 * twist ? "tilt" : "pinch";
     gesture.d = g.d; gesture.a = g.a; gesture.my = g.my;
     return;
   }
@@ -748,6 +752,44 @@ addEventListener("pointermove", (e) => {
   }
   gesture.d = g.d; gesture.a = g.a; gesture.my = g.my;
 });
+// A tilt slider for fingers (shown on touch screens, atlas.css): up toward the horizon, down to the map seen from
+// straight above. Two fingers sliding up or down do the same, but few find that.
+const tiltCtl = document.createElement("div");
+tiltCtl.className = "tilt-ctl";
+tiltCtl.setAttribute("role", "slider");
+tiltCtl.setAttribute("aria-label", "Tilt the view");
+tiltCtl.innerHTML = '<span class="tilt-ico tilt-up" aria-hidden="true"></span><div class="tilt-track"><div class="tilt-thumb"></div></div>'
+  + '<span class="tilt-ico tilt-down" aria-hidden="true"></span>';
+document.body.append(tiltCtl);
+const tiltTrack = tiltCtl.querySelector(".tilt-track"), tiltThumb = tiltCtl.querySelector(".tilt-thumb");
+let tiltDrag = false;
+const TILT_MIN = 0.05;
+function tiltTo(clientY) {
+  const r = tiltTrack.getBoundingClientRect();
+  const u = THREE.MathUtils.clamp((r.bottom - clientY) / r.height, 0, 1);      // 0 at the foot: straight down
+  const off = camera.position.clone().sub(controls.target), sph = new THREE.Spherical().setFromVector3(off);
+  sph.phi = TILT_MIN + u * (controls.maxPolarAngle - TILT_MIN);
+  camera.position.copy(controls.target).add(off.setFromSpherical(sph));
+  zoomGoal = null;
+}
+tiltCtl.addEventListener("pointerdown", (e) => {
+  if (flight) return;
+  tiltDrag = true;
+  tiltCtl.setPointerCapture(e.pointerId);
+  tiltTo(e.clientY);
+  e.preventDefault();
+});
+tiltCtl.addEventListener("pointermove", (e) => { if (tiltDrag) tiltTo(e.clientY); });
+const tiltUp = () => { tiltDrag = false; };
+tiltCtl.addEventListener("pointerup", tiltUp);
+tiltCtl.addEventListener("pointercancel", tiltUp);
+/** Each frame: the thumb where the view's tilt is. */
+function updateTiltCtl() {
+  const phi = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)).phi;
+  const u = THREE.MathUtils.clamp((phi - TILT_MIN) / Math.max(controls.maxPolarAngle - TILT_MIN, 1e-3), 0, 1);
+  const y = `${((1 - u) * 100).toFixed(1)}%`;
+  if (tiltThumb.style.top !== y) tiltThumb.style.top = y;
+}
 const touchEnd = (e) => {
   if (!touches.has(e.pointerId)) return;
   touches.delete(e.pointerId);
@@ -1235,6 +1277,7 @@ renderer.setAnimationLoop(() => {
   prof("labels", () => updateLabels(dist, kmPerPx));
   updateHover();
   updateHud(dist);
+  updateTiltCtl();
   adaptResolution(dt);
   updateViewOffset(dt);
   prof("render", () => pipeline.render());

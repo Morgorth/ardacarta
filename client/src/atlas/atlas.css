@@ -272,3 +272,19 @@ body.night .al { text-shadow: 0 0 3px rgba(239, 226, 196, .75), 0 0 7px rgba(239
   .skyclock .sc-row { gap: 5px; }
   .panel-close { width: 40px; height: 40px; }
 }
+
+/* The tilt slider (main.js), for fingers only: a slim track on the right, the thumb where the view's tilt is. */
+.tilt-ctl { display: none; }
+@media (pointer: coarse) {
+  .tilt-ctl { display: flex; flex-direction: column; align-items: center; gap: 6px; position: fixed; right: 6px; top: 24%;
+    height: 30%; width: 40px; padding: 8px 0; box-sizing: border-box; z-index: 6; touch-action: none;
+    background: rgba(244, 233, 210, .72); border: 1.5px solid var(--ink-soft); border-radius: 20px; }
+  .tilt-track { position: relative; flex: 1; width: 4px; border-radius: 2px; background: rgba(59, 42, 26, .35); }
+  .tilt-thumb { position: absolute; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+    background: var(--red); border: 2px solid #fbeedd; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+  /* the ends: a horizon above, the map from straight above below */
+  .tilt-ico { width: 18px; height: 12px; flex: none; opacity: .75; }
+  .tilt-up { border-bottom: 2px solid var(--ink); background: linear-gradient(180deg, transparent 55%, rgba(59, 42, 26, .25) 55%); }
+  .tilt-down { border: 2px solid var(--ink); border-radius: 2px; }
+  body:has(#panel:not([hidden])) .tilt-ctl, body:has(.journey-bar:not([hidden])) .tilt-ctl { height: 22%; }
+}
