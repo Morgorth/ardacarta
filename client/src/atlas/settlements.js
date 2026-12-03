@@ -265,14 +265,14 @@ function edgeFaded(src, box, { atlas, id }) {
   const kind = !src.vertexColors ? "plain" : /paint/.test(name) ? "vc-paint" : /water/.test(name) ? "vc-water" : "vc";
   const key = [kind, name, src.map?.uuid, src.normalMap?.uuid, src.roughnessMap?.uuid, src.metalnessMap?.uuid, src.emissiveMap?.uuid,
     src.aoMap?.uuid, src.color?.getHex(), src.emissive?.getHex(), src.roughness, src.metalness, src.emissiveIntensity,
-    src.normalScale?.x, src.normalScale?.y, src.side, src.alphaTest].join("|");
+    src.normalScale?.x, src.normalScale?.y, src.side, src.alphaTest, src.envMapIntensity].join("|");
   let m = sharedMats.get(key);
   if (!m) {
     // (paint and water, which carry the pieces' water, are physical so their water's reflections can be tempered as the
     // map's are; with the defaults they shade exactly as the standard material)
     m = kind === "vc-paint" || kind === "vc-water" ? new THREE.MeshPhysicalNodeMaterial() : new THREE.MeshStandardNodeMaterial();
     for (const k of ["name", "map", "vertexColors", "roughness", "metalness", "roughnessMap", "metalnessMap", "normalMap",
-      "normalScale", "emissiveMap", "emissiveIntensity", "aoMap", "side", "alphaTest"]) {
+      "normalScale", "emissiveMap", "emissiveIntensity", "aoMap", "side", "alphaTest", "envMapIntensity"]) {
       if (src[k] !== undefined && src[k] !== null) m[k] = src[k];
     }
     m.color.copy(src.color);
@@ -540,6 +540,13 @@ export async function buildSettlements(atlas, catalog) {
     });
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
+      // The Shadow's pieces stand on black cinder: their rock and stone, pale enough on the old ash, read as a plaster
+      // cast in the afternoon sun (Mount Doom most). Darker and a little warmer.
+      if (e.culture === "dark") {
+        // (and the blue sky's sheen, which on rock this dark is most of what shows on the shaded side, cut to a third)
+        const k = /rock/.test(o.material.name) ? [0.36, 0.27, 0.22] : /basalt|iron/.test(o.material.name) ? [0.55, 0.47, 0.42] : null;   // (linear)
+        if (k) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(...k)); o.material.envMapIntensity = 0.35; }
+      }
       const ef = fade ? edgeFaded(o.material, bb, { atlas, id: hero ? list[0].id : "" }) : null;
       const im = new THREE.InstancedMesh(o.geometry, ef ? ef.material : o.material, list.length);
       if (ef) im.userData.ac = ef.values;

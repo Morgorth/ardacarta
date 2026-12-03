@@ -704,17 +704,35 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
   albedo = albedo.mul(float(1).add(dune.x.mul(0.13)));
   // The ice waste up close: not a blank sheet but drifts and blue hollows a few km across, ridges cut by the wind
   // (streaked along the west wind), a little less glare than fresh snow.
-  const iceLook = Fn(() => {
-    const v = vec3(1).toVar();
+  const ice = Fn(() => {
+    const v = vec4(1, 1, 1, 0).toVar();
     If(iceW.greaterThan(0.02), () => {
       const drift = mx_fractal_noise_float(p.mul(0.16), 3, 2, 0.5).mul(0.5).add(0.5);
       const ridge = mx_noise_float(vec2(p.x.mul(0.5), p.y.mul(2.6))).mul(0.5).add(0.5);
       // (strong: near white, the tone mapping flattens small differences)
-      const blue = mix(vec3(0.55, 0.67, 0.82), vec3(0.97, 0.98, 1.0), smoothstep(0.25, 0.75, drift));
-      v.assign(blue.mul(mix(float(0.72), float(1.0), smoothstep(0.2, 0.8, ridge))).mul(0.88));
+      const col = mix(vec3(0.5, 0.63, 0.8), vec3(0.97, 0.98, 1.0), smoothstep(0.3, 0.75, drift))
+        .mul(mix(float(0.68), float(1.0), smoothstep(0.2, 0.8, ridge))).toVar();
+      const tilt = float(0).toVar();
+      // Close in: sastrugi, the wind-cut ridges, some 400 m apart across the west wind (they shade as relief); and
+      // crevasses, thin blue-black rifts, where the ice slopes enough to crack as it moves.
+      If(camD.lessThan(160), () => {
+        const near = float(1).sub(smoothstep(80, 160, camD));
+        const wob = mx_noise_float(p.mul(0.09)).mul(2.2);
+        const ph = p.y.add(wob).add(p.x.mul(0.08)).mul(Math.PI * 2 / 0.42);
+        col.mulAssign(mix(float(1), sin(ph).mul(0.07).add(0.95), near));
+        tilt.assign(cos(ph).mul(0.3).mul(near));
+        const cells = mx_worley_noise_vec2(p.mul(0.7).add(vec2(wob, wob.mul(0.5))));
+        const crev = smoothstep(0.06, 0.0, cells.y.sub(cells.x)).mul(smoothstep(0.03, 0.09, slope)).mul(near);
+        col.assign(mix(col, vec3(0.16, 0.3, 0.45), crev.mul(0.85)));
+      });
+      // Rock through the ice where it is too steep to hold it: nunataks, dark against the white.
+      const rock = smoothstep(0.17, 0.28, slope.add(mx_noise_float(p.mul(0.5)).mul(0.05)));
+      col.assign(mix(col, vec3(0.25, 0.24, 0.24), rock));
+      v.assign(vec4(col.mul(0.9), tilt));
     });
     return v;
   })();
+  const iceLook = ice.rgb;
 
   // Cloud shadows drifting over the land.
   if (clouds) {
@@ -732,7 +750,7 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
   // Canopy relief: lumpy crowns and dark gaps over forests, strongest when the trees themselves aren't drawn.
   const canopyN = guarded(forestW.greaterThan(0.004), vec2(0, 0), () => vec2(mx_noise_float(p.mul(0.9)), mx_noise_float(p.mul(0.9).add(17.1))))
     .mul(0.55).mul(forestW).mul(float(1).sub(crownW.mul(0.85)));
-  const nW = normalize(n.add(vec3(tn.x, 0, tn.y.negate()).mul(detail)).add(vec3(canopyN.x, 0, canopyN.y)).add(vec3(dune.y.mul(-0.32), 0, 0)));
+  const nW = normalize(n.add(vec3(tn.x, 0, tn.y.negate()).mul(detail)).add(vec3(canopyN.x, 0, canopyN.y)).add(vec3(dune.y.mul(-0.32), 0, 0)).add(vec3(0, 0, ice.w.mul(iceW).negate())));
   const nWater = normalize(mix(nW, vec3(0, 1, 0), tarnW));   // (still water lies level, whatever the bed beneath)
 
   // ---- the parchment map takes over when zoomed far out (and past the map's edges)
