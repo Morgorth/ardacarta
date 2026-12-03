@@ -66,7 +66,6 @@ export async function buildVegetation(region) {
       im.frustumCulled = false;
       im.castShadow = true;
       im.receiveShadow = true;
-      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       parts.push(im);
       group.add(im);
     });

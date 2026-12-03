@@ -75,8 +75,6 @@ export function buildTerrain(atlas, material, sampler) {
   geo.setAttribute("uv", base.getAttribute("uv"));
   const nodeAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_NODES * 4), 4);
   const morphAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_NODES * 2), 2);
-  nodeAttr.setUsage(THREE.DynamicDrawUsage);
-  morphAttr.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute("cdNode", nodeAttr);
   geo.setAttribute("cdMorph", morphAttr);
   geo.instanceCount = 0;

@@ -230,27 +230,31 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
 
   // ---- albedo, normal, roughness: layered from grass up, each layer sampled only where
   // its weight is above zero (most pixels need two or three of the thirteen sets).
-  const canopy = (k) => mix(lay("canopy-broadleaf")[k], lay("canopy-conifer")[k], coniferW);
+  // (Albedo and roughness are one stack: the roughness is the albedo texture's alpha, so stacked apart every albedo
+  // fetch of every layer was made twice. Mixed together with the same weights, the result is the same.)
+  const AR = (l) => vec4(l.albedo, l.rough), NRM = (l) => l.normal;
+  const canopy = (get) => mix(get(lay("canopy-broadleaf")), get(lay("canopy-conifer")), coniferW);
   const STACK = [
     ["steppe", steppeW], ["sand", smoothstep(0.85, 0.98, dryW)], ["barren", barrenW.mul(0.8)],
     ["farmland", farmW.mul(0.9)], ["marsh", wetW.mul(0.7)], [canopy, forestW], ["ash", burntW],
     ["farmland", builtW.mul(0.6)], ["sand", beachW], ["scree", shingleW], ["scree", screeW], ["rock-crag", rockW], ["cliff", cliffW],
     ["snow", snowW],
   ];
-  /** Run the stack for one property ("albedo", "rough" or "normal"). */
-  const stacked = (k, type) => Fn(() => {
+  /** Run the stack for one reading of the layers (`get`: AR, albedo and roughness; NRM, the normal). */
+  const stacked = (get, type) => Fn(() => {
     const ws = STACK.map(([, w]) => w.toVar());          // weights first, outside the branches
-    const acc = (type === "float" ? float(0) : vec3(0)).toVar();
-    acc.assign(lay("grassland")[k]);
+    const acc = (type === "vec4" ? vec4(0) : vec3(0)).toVar();
+    acc.assign(get(lay("grassland")));
     STACK.forEach(([what], i) => {
       If(ws[i].greaterThan(0.003), () => {
-        const v = typeof what === "function" ? what(k) : lay(what)[k];
+        const v = typeof what === "function" ? what(get) : get(lay(what));
         acc.assign(mix(acc, v, ws[i]));
       });
     });
     return acc;
   })();
-  const g = { albedo: stacked("albedo", "vec3"), rough: stacked("rough", "float"), normal: stacked("normal", "vec3") };
+  const ar = stacked(AR, "vec4");
+  const g = { albedo: ar.rgb, rough: ar.a, normal: stacked(NRM, "vec3") };
 
   // Barren land (the Brown Lands, the Dagorlad, the wastes of Mordor) uses the dry steppe photo,
   // dulled to dead brown ground (the heath photo is purple heather).

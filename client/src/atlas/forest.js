@@ -129,10 +129,10 @@ export async function buildForest(atlas, clear = [], lanes = []) {
   }
   for (const id of want) {
     if (!kit.near[id]) continue;
-    const matA = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 16), 16).setUsage(THREE.DynamicDrawUsage);
-    const colA = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 3), 3).setUsage(THREE.DynamicDrawUsage);
-    const baseA = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 4), 4).setUsage(THREE.DynamicDrawUsage);
-    const rankA = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY), 1).setUsage(THREE.DynamicDrawUsage);
+    const matA = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 16), 16);
+    const colA = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 3), 3);
+    const baseA = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 4), 4);
+    const rankA = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY), 1);
     kit.near[id].setAttribute("iBase", baseA);
     kit.near[id].setAttribute("iRank", rankA);
     const im = new THREE.InstancedMesh(kit.near[id], treeMat, CAPACITY);
@@ -242,8 +242,8 @@ export async function buildForest(atlas, clear = [], lanes = []) {
     im.visible = false;
     im.frustumCulled = false;
     im.receiveShadow = true;
-    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FAR_CAP * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    im.instanceMatrix;
+    im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FAR_CAP * 3), 3);
     group.add(im);
     far[kind] = { im, n: 0, prevN: 0 };
   }
@@ -286,7 +286,10 @@ export async function buildForest(atlas, clear = [], lanes = []) {
     }
   }
   scatter.sort((a, b) => a.r - b.r);
-  /** Upload only the first n instances of an attribute (and nothing when it stays empty). */
+  /** Upload only the first n instances of an attribute (and nothing when it stays empty).
+   * (The buffers are not marked DynamicDrawUsage: three.js's WebGPU renderer uploads such a buffer whole at every draw
+   * of every pass, shadows included, ~2 s of every 3 with the near woods' 26,000-tree buffers. A version bump with an
+   * update range uploads just the trees placed, once, when they change.) */
   function push(attr, n, prevN) {
     if (n === 0 && prevN === 0) return;
     attr.clearUpdateRanges();
