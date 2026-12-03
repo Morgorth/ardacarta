@@ -861,20 +861,21 @@ def minas_tirith():
             ex, ez = o0[i2][0] - o0[i][0], o0[i2][1] - o0[i][1]
             q = [(o0[i][0], y0, o0[i][1]), (o0[i2][0], y0, o0[i2][1]), (o1[i2][0], y1, o1[i2][1]), (o1[i][0], y1, o1[i][1])]
             out = (-ez, 0.3, ex)                              # outward: left of the run along the outline
-            shade = 0.9 + 0.1 * math.sin(i * 2.1 + y0 * 0.05)
+            shade = 0.84 + 0.1 * math.sin(i * 2.1 + y0 * 0.05) + 0.08 * math.sin(i * 5.3 + y0 * 0.13)
             b.face(q, ROCKP, mul(col, shade), d=out)
 
     ys = [K_BOT + (K_TOP - K_BOT) * j / bands for j in range(bands + 1)]
     for j in range(bands):
-        col = (0.98, 0.97, 0.94) if j % 2 else (0.76, 0.75, 0.72)
+        # (the mountain's own grey stone, not the city's white: near-white strata read as a masonry wall)
+        col = (0.66, 0.64, 0.6) if j % 2 else (0.55, 0.53, 0.5)
         lo = outline(ys[j], j, inset=4.0 if j else 0.0)
         hi = outline(ys[j + 1] - 3.5, j, inset=1.5)
         keel_band(lo, hi, ys[j], ys[j + 1] - 3.5, col)
         cap = outline(ys[j + 1] - 3.5, j, inset=1.5)
         nxt = outline(ys[j + 1], j + 1, inset=4.0) if j < bands - 1 else outline(ys[j + 1], j, inset=3.0)
-        keel_band(cap, nxt, ys[j + 1] - 3.5, ys[j + 1], (1.0, 1.0, 0.98))  # the pale step back to the next layer
+        keel_band(cap, nxt, ys[j + 1] - 3.5, ys[j + 1], (0.74, 0.72, 0.68))  # the paler step back to the next layer
     crest = outline(K_TOP, bands - 1, inset=3.0)
-    b.face([(x, K_TOP, z) for x, z in crest], ROCKP, (0.92, 0.91, 0.88), d=(0, 1, 0))
+    b.face([(x, K_TOP, z) for x, z in crest], ROCKP, (0.7, 0.68, 0.64), d=(0, 1, 0))
     path_wall(b, [(-kw(z) * kscale(K_TOP) + 5, z) for z in (30, R[3], R[2], 392)] + [(0, KZ[-1] - 2)] +
               [(kw(z) * kscale(K_TOP) - 5, z) for z in (392, R[2], R[3], 30)],
               lambda x, z: K_TOP, 4, 2.6, WHITE, WHITE_S, merlon=8)
