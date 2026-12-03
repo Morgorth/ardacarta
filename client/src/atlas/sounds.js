@@ -1,5 +1,5 @@
 // The sounds of the land, made in the browser (no recordings): rain, wind, thunder after the lightning, crickets on
-// warm nights, an owl now and then, birds by day, and near a herd a mûmak's trumpet or a horse's whinny. Heard close
+// warm nights, an owl now and then, birds by day, and near a herd a mûmak's trumpet, a horse's whinny or a sheep's bleat. Heard close
 // in; from high above only the wind.
 //
 // Browsers let a page make sound only after a click or a key: the sounds start then. The choice to hear them or not
@@ -150,6 +150,28 @@ export function buildSounds() {
     o.connect(g).connect(bp);
     o.start(t); lfo.start(t); o.stop(t + 1.3); lfo.stop(t + 1.3);
   }
+  /** A sheep bleating: a short nasal "baa", wavering, in two or three pulses. */
+  function bleat(vol) {
+    const { gain, filter } = parts, t = ctx.currentTime + 0.05, pan = ctx.createStereoPanner();
+    pan.pan.value = Math.random() * 1.2 - 0.6;
+    const bp = filter("bandpass", 1100);
+    bp.Q.value = 3;
+    bp.connect(pan).connect(master);
+    const o = ctx.createOscillator(), g = gain(0), lfo = ctx.createOscillator(), lg = gain(0);
+    o.type = "sawtooth";
+    const f = 340 + Math.random() * 90, len = 0.55 + Math.random() * 0.3;
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.linearRampToValueAtTime(f * 0.92, t + len);
+    lfo.frequency.value = 7 + Math.random() * 2;              // the waver: the "baa-a-a"
+    lfo.connect(lg).connect(g.gain);
+    lg.gain.value = vol * 0.45;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.05);
+    g.gain.setValueAtTime(vol, t + len * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(bp);
+    o.start(t); lfo.start(t); o.stop(t + len + 0.05); lfo.stop(t + len + 0.05);
+  }
   /** Thunder: a crack close by, a long low rumble from far off; it comes after the flash. */
   function thunder(near, strength) {
     const { gain, filter, brown, white } = parts;
@@ -219,7 +241,7 @@ export function buildSounds() {
     if (beastT < 0) {
       beastT = 7 + Math.random() * 14;
       const v = beast ? 0.07 * beast.k * near * Math.max(0, 1 - rain * 2) : 0;
-      if (v > 0.006) (beast.id === "mumakil" ? trumpet : whinny)(v);
+      if (v > 0.006) ({ mumakil: trumpet, sheep: bleat }[beast.id] || whinny)(v);
     }
   }
 

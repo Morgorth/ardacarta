@@ -728,6 +728,48 @@ def make_ship(kind, out, preview):
     finish(parts, f"ship-{kind}", out, preview, (((1.3, 0.9, 1.4), (0, 0.3, 0)), ((-1.6, 0.6, -0.4), (0, 0.3, 0))))
 
 
+# ---------------------------------------------------------------- sheep (the Shire's farms)
+def make_sheep(out, preview):
+    """A sheep of the Shire's farms ("a well-ordered and well-farmed countryside", LotR Prologue): a round fleece of
+    lumps, a dark face and dark legs. Metres, head +Z, feet at 0. Parts as the horse's: legs 1-4, 5 the head."""
+    mb = bpy.data.metaballs.new("sheep")
+    mb.resolution = 0.04
+    mb.render_resolution = 0.04
+    mb.threshold = 0.6
+    obj = link(bpy.data.objects.new("sheep", mb))
+
+    def ball(x, y, z, r, sx=1.0, sy=1.0, sz=1.0, stiff=2.0):
+        e = mb.elements.new()
+        e.type = "ELLIPSOID" if (sx, sy, sz) != (1.0, 1.0, 1.0) else "BALL"
+        e.co = B(x, y, z)
+        e.radius = r
+        e.size_x, e.size_y, e.size_z = sx, sz, sy
+        e.stiffness = stiff
+    ball(0, 0.6, 0.0, 0.4, 0.95, 0.85, 1.4)                   # the fleece
+    import random as _r
+    rr = _r.Random(7)
+    for _ in range(22):                                       # its lumps
+        a = rr.random() * math.tau
+        h = rr.uniform(-0.5, 1.0)
+        ball(0.24 * math.cos(a) * (1 - 0.3 * h * h), 0.6 + 0.17 * h, 0.36 * math.sin(a), rr.uniform(0.11, 0.15), stiff=2.0)
+    body_ = decimate(to_mesh(obj), 0.2)
+    WOOL, FACE = (0.86, 0.83, 0.74), (0.12, 0.1, 0.09)
+    paint(body_, lambda p, n: [v * (0.92 + 0.08 * noise.noise(p * 12.0)) * (0.85 if n.y < -0.4 else 1.0) for v in WOOL])
+    parts = [body_]
+    head = tube("head", [(0, 0.7, 0.44), (0, 0.7, 0.55), (0, 0.63, 0.65)], [0.085, 0.075, 0.045], sides=6)
+    paint(head, lambda p, n: FACE, lambda p: 5)
+    parts.append(head)
+    for s_ in (-1, 1):
+        e = tube(f"ear{s_}", [(s_ * 0.06, 0.74, 0.52), (s_ * 0.14, 0.72, 0.5)], [0.026, 0.01], sides=4)
+        paint(e, lambda p, n: FACE, lambda p: 5)
+        parts.append(e)
+    for k, (x, z) in enumerate(((-0.14, 0.3), (0.14, 0.3), (-0.14, -0.3), (0.14, -0.3))):
+        lg = tube(f"leg{k}", [(x, 0.5, z), (x, 0.2, z), (x, 0.02, z)], [0.045, 0.035, 0.035], sides=5)
+        paint(lg, lambda p, n: FACE, lambda p, k=k: k + 1)
+        parts.append(lg)
+    finish(parts, "sheep", out, preview, (((1.6, 1.0, 1.6), (0, 0.5, 0)), ((-1.8, 0.8, 0.4), (0, 0.5, 0))))
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
@@ -750,6 +792,8 @@ def main():
         make_eagle(a.out, a.preview)
     if on("fellbeast"):
         make_fellbeast(a.out, a.preview)
+    if on("sheep"):
+        make_sheep(a.out, a.preview)
     if on("ships"):
         for kind in SHIPS:
             make_ship(kind, a.out, a.preview)

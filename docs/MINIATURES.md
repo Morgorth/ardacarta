@@ -53,6 +53,9 @@ The kinds, their grounds, sizes and walks are in `client/src/atlas/creatures.js`
 - Drawn at ~0.06 km per metre close in (as the near trees are: a mûmak "greater than a house", TT IV-4), growing from
   afar to some fourteen pixels long. A click, or the kind's name in the place finder, opens its Tolkien Gateway card.
 
+- **Sheep** (`sheep.glb`) and **ponies** (the horse models, in twos to fours) at grass on the Shire's farmland within
+  some 100 km of Hobbiton ("a well-ordered and well-farmed countryside", Prologue; Merry's ponies, FR I-5).
+
 Flyers come from the same script (`--only smaug,eagle,fellbeast`) and circle their places in `client/src/atlas/effects.js`
 (`FLOCKS`, `FLYERS`): the wings are parts 1 and 2 and beat about a hinge along the body, the tail is part 3 and sways.
 Each flyer's circle, height and phase are set once; the flight is worked out in the vertex shader, nothing per frame.

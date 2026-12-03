@@ -71,7 +71,43 @@ const KINDS = [
     card: { id: "creature/horses", label: "Horses of the Mark", names: ["Horses of the Mark", "Horses of Rohan"], type: "landmark",
       links: { tolkien_gateway: "Horses" }, sources: ["LotR: TT III-2 (the Riders of Rohan)", "RotK Appendix A II (the House of Eorl)"] },
   },
+  {
+    // the Shire's flocks: "a well-ordered and well-farmed countryside" (Prologue, Concerning Hobbits)
+    id: "sheep", models: [["sheep", 1]], lenM: 1.1, hip: 0.5, walkRate: 2.2, swingM: 0.07, liftM: 0.035, bobM: 0.01,
+    herds: 10, members: [5, 10], radius: [2.5, 5], gap: 1.3, scaleMin: 0.13, scaleMax: 0.45, showTo: 450, placeGap: 7,
+    biomes: new Set(["farmland", "grassland"]),
+    region: (atlas, x, z) => shireAt(atlas, x, z),
+    calf: 0.3,
+    // the head down to the grass now and then (part 5)
+    extra: (g, part, pr) => {
+      const graze = max(float(0), sin(time.mul(0.45).add(pr.y.mul(2.3)))).mul(0.22).mul(max(float(0), g.z.sub(0.35)).mul(3));
+      return vec3(float(0), select(part.greaterThan(4.5).and(part.lessThan(5.5)), graze.negate(), float(0)), float(0));
+    },
+    card: { id: "creature/sheep", label: "Flocks of the Shire", names: ["Sheep", "Flocks of the Shire"], type: "landmark",
+      links: { tolkien_gateway: "The Shire" }, sources: ["LotR: Prologue (Concerning Hobbits)"] },
+  },
+  {
+    // hobbits' ponies: Merry's five ponies for the journey (FR I-5), Bill the pony from Bree (FR I-11)
+    id: "ponies", models: [["horse-bay", 3], ["horse-chestnut", 2], ["horse-grey", 1]],
+    lenM: 1.9, hip: 1.05, walkRate: 3.0, swingM: 0.17, liftM: 0.07, bobM: 0.025,
+    herds: 6, members: [2, 4], radius: [2.5, 5], gap: 1.6, scaleMin: 0.12, scaleMax: 0.45, showTo: 450, placeGap: 7,
+    biomes: new Set(["farmland", "grassland"]),
+    region: (atlas, x, z) => shireAt(atlas, x, z),
+    calf: 0.2,
+    extra: (g, part, pr, walk, stride) => {
+      const nod = sin(walk.mul(2).add(0.6)).mul(0.07).mul(max(float(0), g.z.sub(0.8))).mul(stride);
+      return vec3(float(0), select(part.greaterThan(4.5).and(part.lessThan(5.5)), nod, float(0)), float(0));
+    },
+    card: { id: "creature/ponies", label: "Ponies of the Shire", names: ["Ponies", "Ponies of the Shire"], type: "landmark",
+      links: { tolkien_gateway: "Pony" }, sources: ["LotR: FR I-5 (A Conspiracy Unmasked)", "FR I-11 (Bill the pony)"] },
+  },
 ];
+
+/** The Shire's farmland: within some 100 km of Hobbiton (none in Beleriand: no Hobbiton there). */
+function shireAt(atlas, x, z) {
+  const h = atlas.meta.places.find((p) => p.id === "place/hobbiton");
+  return !!h && (x - h.x) ** 2 + (z - h.z) ** 2 < 100 * 100;
+}
 
 /** Where a herd is at time t (s): wandering a slow loop about its grazing ground. */
 function at(g, t, out) {
@@ -96,7 +132,8 @@ function findGrounds(atlas, K, seed) {
   for (let tries = 0; tries < 40000 && out.length < K.herds; tries++) {
     const x = (r() - 0.5) * atlas.sizeX * 0.92, z = (r() - 0.5) * (atlas.sizeZ - 80);
     if (!open(x, z)) continue;
-    if (atlas.meta.places.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 25 * 25)) continue;
+    const pg = K.placeGap ?? 25;
+    if (atlas.meta.places.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < pg * pg)) continue;
     if (out.some((g) => (g.x - x) ** 2 + (g.z - z) ** 2 < spacing * spacing)) continue;
     const g = { x, z, n: K.members[0] + Math.floor(r() * (K.members[1] - K.members[0] + 1)), seed: r() * 1000,
       radius: K.radius[0] + r() * (K.radius[1] - K.radius[0]) };
