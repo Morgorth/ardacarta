@@ -2639,11 +2639,13 @@ def pelargir():
     b = B(711)
     rng = b.rng
 
+    # The city stands at the land's own level: its ground gives way to the map's (settlements.js GROUND_ALL), only
+    # the bank down to the quays kept. (Raised 6 m, its green plate stood out as a square round the walls.)
     def ground(x, z):
-        return (6 + 3 * fbm(x, z, 70)) * smooth(80, 30, z) - 8 * smooth(40, 90, z) - 1
+        return (0.6 + 0.6 * fbm(x, z, 70)) * smooth(80, 30, z) - 8 * smooth(40, 90, z) - 1
 
     def paint(x, z, y, nrm):
-        return PAINT, mul((0.52, 0.62, 0.36), 0.88 + 0.12 * fbm(x, z, 40))
+        return PAINT, mul((0.4, 0.46, 0.2), 0.88 + 0.12 * fbm(x, z, 40))
     field(b, -280, 280, -280, 60, 28, 18, ground, paint)
     w = (0.92, 0.91, 0.88)
     poly = [P(math.tau * k / 8 + math.pi / 8, 210, 0, -90) for k in range(8)]
@@ -2661,7 +2663,7 @@ def pelargir():
     obox(b, Frame(0, -10, 72, 0), -250, 250, 0, 12, -10, 10, TIMBER, (0.7, 0.6, 0.5))           # the quay
     for x in (-160, -40, 80, 190):
         obox(b, Frame(x, -10, 110, 0), -6, 6, 0, 11.5, -30, 30, TIMBER, (0.7, 0.6, 0.5))
-        ship(b, x + 18, 0, 118, 0.0, 34, dark=rng.random() < 0.5)
+        ship(b, x + 18, 0, 118, 0.0, 34, dark=rng.random() < 0.5, mat=TIMBER)   # (hard: the soft ground gives way)
     return b, (560, 400), 70
 
 

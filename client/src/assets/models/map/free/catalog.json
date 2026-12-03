@@ -146,10 +146,10 @@
   "kind": "haven",
   "hero_for": "place/pelargir",
   "size_m": [
-   560,
+   500,
    434
   ],
-  "height_m": 72.8,
+  "height_m": 67.6,
   "tris": 8892,
   "notes": "RotK V-9: the walled haven of Gondor on the Anduin with quays and ships. Original design."
  },

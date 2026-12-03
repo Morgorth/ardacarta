@@ -225,7 +225,8 @@ const ON_ROAD = { "place/three-farthing-stone": "route/east-road" };
 // Pelargir upon Anduin: the walled city in the angle below the Sirith's mouth, its quays on the great river
 // (the data puts the place at the confluence itself).
 // Umbar: the data's point lies out in its firth; the city's quays go on the firth's southern shore.
-const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [218, 3.25], "place/umbar": [205, 8.3],
+// (Pelargir a little further south: the Sirith ran over the walls' north-east corner instead of meeting the Anduin above them)
+const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [206, 4.53], "place/umbar": [205, 8.3],
   // the Falas: Brithombar at the Brithon's mouth on the shore (the sketch's point lay 11 km inland); Barad Nimras on
   // its cape; Vinyamar under Mount Taras "by the sea" (UT), its terrace looking over the shore
   "place/brithombar": [275, 11.2], "place/eglarest": [355, 0.55],
