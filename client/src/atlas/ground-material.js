@@ -47,7 +47,7 @@ export function mapEdge(atlas, p) {
  * screen derivatives of `p`: sampling with explicit gradients lets a layer be skipped
  * (sampled inside a branch) wherever its weight is zero. Nodes are built lazily, so a
  * caller that reads only .albedo never samples the normal array, and vice versa. */
-function layer(arrays, set, id, p, gx, gy, maxRung = 9) {
+function layer(arrays, set, id, p, gx, gy, maxRung = 9, lite = false) {
   if (!set) {
     return { albedo: color(FALLBACK[id] ?? 0x808080), normal: vec3(0, 0, 1), rough: float(0.9) };
   }
@@ -75,10 +75,19 @@ function layer(arrays, set, id, p, gx, gy, maxRung = 9) {
     const cb = texture(arrays.albedo, q.add(ob)).depth(li).grad(qx, qy);
     return mix(ca, cb, smoothstep(0.25, 0.75, fb));
   };
-  const A = rung(sA, k), B = rung(sB, k.add(1));
-  // Close in, the next rung up still shows through a little: large-scale variety under the detail.
-  const wB = max(smoothstep(0.15, 0.85, f), float(0.3).mul(float(1).sub(smoothstep(0.0, 1.0, lv))));
-  let c = mix(A, B, wB);
+  // (the "low" tier: one rung, one copy; a quarter of the texture reads, repeats a little more visible)
+  const liteRung = () => {
+    const ang = k.mul(1.13).add(0.3), sc = mix(sA, sB, smoothstep(0.5, 0.9, f));
+    return texture(arrays.albedo, turn(p, ang).div(sc)).depth(li).grad(turn(gx, ang).div(sc), turn(gy, ang).div(sc));
+  };
+  let c;
+  if (lite) c = liteRung();
+  else {
+    const A = rung(sA, k), B = rung(sB, k.add(1));
+    // Close in, the next rung up still shows through a little: large-scale variety under the detail.
+    const wB = max(smoothstep(0.15, 0.85, f), float(0.3).mul(float(1).sub(smoothstep(0.0, 1.0, lv))));
+    c = mix(A, B, wB);
+  }
   // Seen from afar a texture is averaged down and its lights and darks fade: lift its contrast
   // about its own average there, so the detail still reads.
   const avg = texture(arrays.albedo, vec2(0.5, 0.5)).depth(li).level(12);
@@ -91,23 +100,26 @@ function layer(arrays, set, id, p, gx, gy, maxRung = 9) {
 
 /** Triplanar version for steep ground (crags, cliffs): with ~9x vertical exaggeration a
  * top-down projection smears rock into streaks on every mountainside. */
-function triLayer(arrays, set, id, pw, n, dx, dy) {
+function triLayer(arrays, set, id, pw, n, dx, dy, lite = false) {
   if (!set) return layer(arrays, set, id, pw.xz, dx.xz, dy.xz);
   const w = pow(abs(n), vec3(4));
   const ws = w.div(w.x.add(w.y).add(w.z));
-  const X = layer(arrays, set, id, pw.zy, dx.zy, dy.zy), Y = layer(arrays, set, id, pw.xz, dx.xz, dy.xz);
-  const Z = layer(arrays, set, id, pw.xy.add(17.3), dx.xy, dy.xy);
+  // (the "low" tier: each projection read once, not four times)
+  const X = layer(arrays, set, id, pw.zy, dx.zy, dy.zy, 9, lite), Y = layer(arrays, set, id, pw.xz, dx.xz, dy.xz, 9, lite);
+  const Z = layer(arrays, set, id, pw.xy.add(17.3), dx.xy, dy.xy, 9, lite);
   const mixK = (k) => X[k].mul(ws.x).add(Y[k].mul(ws.y)).add(Z[k].mul(ws.z));
   // Side projections' tangent frames differ from the top one: keep their relief softer.
   const nrm = Y.normal.mul(ws.y).add(X.normal.add(Z.normal).mul(0.5).mul(ws.x.add(ws.z)).mul(0.6));
   return { albedo: mixK("albedo"), rough: mixK("rough"), normal: vec3(nrm.x, nrm.y, 1) };
 }
 
-export function groundMaterial(atlas, sampler, sets, clouds) {
+/** `lite` (quality.js's "low" tier): fewer texture reads and noise octaves; the same land, a little plainer close in. */
+export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = {}) {
   const m = new THREE.MeshPhysicalNodeMaterial();       // (physical only to cap the sheen: see specularIntensityNode)
   const p = positionWorld.xz;
   // Domain warp (a few km) so land-type borders from the 1.2 km rasters read as organic edges.
-  const warp = vec2(mx_fractal_noise_float(p.mul(0.07), 2, 2, 0.5), mx_fractal_noise_float(p.mul(0.07).add(31.7), 2, 2, 0.5)).mul(3.5);
+  const warp = lite ? vec2(mx_noise_float(p.mul(0.07)), mx_noise_float(p.mul(0.07).add(31.7))).mul(3.5)
+    : vec2(mx_fractal_noise_float(p.mul(0.07), 2, 2, 0.5), mx_fractal_noise_float(p.mul(0.07).add(31.7), 2, 2, 0.5)).mul(3.5);
   const uvA = p.add(warp).div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
   const T = atlas.terrain;
   const uvT = p.sub(vec2(T.offset_km[0], T.offset_km[1])).div(vec2(T.sizeX, T.sizeZ)).add(0.5);
@@ -162,8 +174,8 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
     const src = id === "barren" ? "steppe" : id;
     const set = sets.byId?.[src];
     const l = id === "rock-crag" || id === "cliff"
-      ? triLayer(sets.arrays, set, id, positionWorld, n, dPx, dPy)
-      : layer(sets.arrays, set, src, p, dPx.xz, dPy.xz, MAX_RUNG[id] ?? 9);
+      ? triLayer(sets.arrays, set, id, positionWorld, n, dPx, dPy, lite)
+      : layer(sets.arrays, set, src, p, dPx.xz, dPy.xz, MAX_RUNG[id] ?? 9, lite);
     return DIM[id] ? { ...l, albedo: l.albedo.mul(DIM[id]) } : l;
   };
 
@@ -173,7 +185,12 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   const farmW = clamp(masks.g.mul(1.1), 0, 1);
   const wetW = smoothstep(0.45, 0.85, masks.a);
   // (a pad's ash: Mordor's plains the data paints like steppe; its edge ragged, creeping out over the land)
-  const ashPad = smoothstep(0.25, 0.75, padS.b.add(mx_fractal_noise_float(p.mul(0.06), 3, 2, 0.5).mul(0.55))).mul(step(0.002, padS.b));
+  // (noise like this is worked out only where it shows: a fractal noise is costly, and most of the land has no ash)
+  const ashPad = Fn(() => {
+    const v = float(0).toVar();
+    If(padS.b.greaterThan(0.002), () => { v.assign(smoothstep(0.25, 0.75, padS.b.add(mx_fractal_noise_float(p.mul(0.06), 3, 2, 0.5).mul(0.55)))); });
+    return v;
+  })();
   const builtW = masks2.r, burntW = max(masks2.g, ashPad), barrenW = masks2.b.mul(float(1).sub(ashPad)), dryW = masks2.a.mul(float(1).sub(ashPad));
   const steppeW = clamp(smoothstep(0.1, 0.22, paint.r.sub(paint.g.mul(0.9))).mul(0.8).add(dryW.mul(0.5)), 0, 1);
   // Slopes look ~9x steeper than they are (vertical exaggeration): low hills keep their
@@ -231,9 +248,10 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
 
   // ---- albedo, normal, roughness: layered from grass up, each layer sampled only where
   // its weight is above zero (most pixels need two or three of the thirteen sets).
-  // (Albedo and roughness are one stack: the roughness is the albedo texture's alpha, so stacked apart every albedo
-  // fetch of every layer was made twice. Mixed together with the same weights, the result is the same.)
-  const AR = (l) => vec4(l.albedo, l.rough), NRM = (l) => l.normal;
+  // (Albedo and roughness stay separate stacks: merged into one vec4 stack, which would save the second read of the
+  // albedo texture, the ground came out lighter, Mordor's ash plains most of all. Not understood yet: check any such
+  // change against the ash plains before keeping it.)
+  const NRM = (l) => l.normal;
   const canopy = (get) => mix(get(lay("canopy-broadleaf")), get(lay("canopy-conifer")), coniferW);
   const STACK = [
     ["steppe", steppeW], ["sand", smoothstep(0.85, 0.98, dryW)], ["barren", barrenW.mul(0.8)],
@@ -241,10 +259,10 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
     ["farmland", builtW.mul(0.6)], ["sand", beachW], ["scree", shingleW], ["scree", screeW], ["rock-crag", rockW], ["cliff", cliffW],
     ["snow", snowW],
   ];
-  /** Run the stack for one reading of the layers (`get`: AR, albedo and roughness; NRM, the normal). */
+  /** Run the stack for one reading of the layers (`get`: the albedo, the roughness or the normal of a layer). */
   const stacked = (get, type) => Fn(() => {
     const ws = STACK.map(([, w]) => w.toVar());          // weights first, outside the branches
-    const acc = (type === "vec4" ? vec4(0) : vec3(0)).toVar();
+    const acc = (type === "float" ? float(0) : vec3(0)).toVar();
     acc.assign(get(lay("grassland")));
     STACK.forEach(([what], i) => {
       If(ws[i].greaterThan(0.003), () => {
@@ -254,8 +272,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
     });
     return acc;
   })();
-  const ar = stacked(AR, "vec4");
-  const g = { albedo: ar.rgb, rough: ar.a, normal: stacked(NRM, "vec3") };
+  const g = { albedo: stacked((l) => l.albedo, "vec3"), rough: stacked((l) => l.rough, "float"), normal: stacked(NRM, "vec3") };
 
   // Barren land (the Brown Lands, the Dagorlad, the wastes of Mordor) uses the dry steppe photo,
   // dulled to dead brown ground (the heath photo is purple heather).
@@ -270,7 +287,11 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // Valleys darker and lusher, ridges lighter and barer: reads the erosion at any zoom.
   albedo = mix(albedo, albedo.mul(vec3(0.78, 0.86, 0.74)), valley.mul(0.8));
   // The ash plains: drifts of darker cinder and rust-brown slag, a few km across, so the even cinder tone is not flat.
-  const cinder = mx_fractal_noise_float(p.mul(0.11), 3, 2, 0.55).mul(0.5).add(0.5);
+  const cinder = Fn(() => {
+    const v = float(0.5).toVar();
+    If(burntW.greaterThan(0.001), () => { v.assign(mx_fractal_noise_float(p.mul(0.11), 3, 2, 0.55).mul(0.5).add(0.5)); });
+    return v;
+  })();
   albedo = mix(albedo, mix(albedo.mul(vec3(0.62, 0.6, 0.6)), albedo.mul(vec3(1.18, 0.98, 0.84)), smoothstep(0.3, 0.75, cinder)),
     burntW.mul(0.85));
   albedo = mix(albedo, albedo.mul(1.18).add(0.02), ridge.mul(0.7).mul(float(1).sub(snowW)).mul(float(1).sub(rockW.mul(0.7))));
@@ -314,7 +335,7 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // distance), gathered in drifts where the land is wooded-ish, sparse elsewhere.
   const copse = Fn(() => {
     const v = float(0).toVar();
-    If(grassMid.greaterThan(0.02), () => {
+    If(grassMid.greaterThan(lite ? 2 : 0.02), () => {       // (none on the "low" tier)
       const lv = log2(camD.mul(0.009).div(1.8)).max(0);
       const l0 = floor(lv), t = fract(lv);
       const clump = (sz) => {
@@ -409,7 +430,11 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   // A touch less saturated from afar: greens that read as land, not lime.
   // Blighted ground under a pad: drained of colour, grey-green and darker; its edge ragged and
   // mottled, so the blight creeps out over the land instead of lying on it as a disc.
-  const blightE = smoothstep(0.2, 0.8, blight.add(mx_fractal_noise_float(p.mul(0.45), 2, 2, 0.5).mul(0.6))).mul(step(0.002, blight));
+  const blightE = Fn(() => {
+    const v = float(0).toVar();
+    If(blight.greaterThan(0.002), () => { v.assign(smoothstep(0.2, 0.8, blight.add(mx_fractal_noise_float(p.mul(0.45), 2, 2, 0.5).mul(0.6)))); });
+    return v;
+  })();
   albedo = mix(albedo, vec3(dot(albedo, vec3(0.3, 0.55, 0.15))).mul(vec3(0.6, 0.64, 0.58)), blightE.mul(0.85));
   const luma = dot(albedo, vec3(0.3, 0.55, 0.15));
   albedo = mix(albedo, mix(vec3(luma), albedo, 0.88), reliefW.mul(float(1).sub(waterMask)));
@@ -473,7 +498,13 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
   albedo = albedo.mul(float(1).sub(wetG.mul(0.3)));
   // Fresh snow lies over the land, patchy where it is thin (not on water)
   const snowG = groundUniforms.snowy.mul(float(1).sub(far)).mul(float(1).sub(clamp(tarnW.add(wetSand), 0, 1)));
-  const snowPatch = smoothstep(0.42, 0.58, snowG.mul(1.25).add(mx_fractal_noise_float(p.mul(7.0), 3, 2, 0.5).mul(0.3)).add(mx_noise_float(p.mul(0.7)).mul(0.12)).sub(0.12));
+  const snowPatch = Fn(() => {
+    const v = float(0).toVar();
+    If(snowG.greaterThan(0.0005), () => {
+      v.assign(smoothstep(0.42, 0.58, snowG.mul(1.25).add(mx_fractal_noise_float(p.mul(7.0), 3, 2, 0.5).mul(0.3)).add(mx_noise_float(p.mul(0.7)).mul(0.12)).sub(0.12)));
+    });
+    return v;
+  })();
   albedo = mix(albedo, vec3(0.86, 0.89, 0.94), snowPatch.mul(smoothstep(0.0, 0.06, snowG)).mul(0.85));   // (none at all without snow)
   m.colorNode = albedo.mul(float(1).sub(far));
   const paper = Fn(() => {
@@ -500,12 +531,12 @@ export function groundMaterial(atlas, sampler, sets, clouds) {
 /** Load the terrain texture sets and pack them into two texture arrays. The files are fetched, decoded and packed by
  * a worker (texture-sets.worker.js), alongside the terrain's download and build rather than after it on the page's
  * thread (one at a time there, they took some 1.5 s). `track` counts their bytes on the opening screen. */
-export async function loadTextureSets(track = null) {
+export async function loadTextureSets(track = null, size = 1024) {
   const url = new URL("../assets/textures/terrain/catalog.json", import.meta.url).href;
   let catalog = [];
   try { const r = await fetch(url); if (r.ok) catalog = await r.json(); } catch { /* not built yet */ }
   if (!catalog.length) return { byId: {}, arrays: null };
-  const S = 1024, n = catalog.length;
+  const S = size, n = catalog.length;
   const at = (name) => new URL(`../assets/textures/terrain/${name}`, import.meta.url).href;
   const { alb, nrm } = await new Promise((resolve, reject) => {
     const w = new Worker(new URL("./texture-sets.worker.js", import.meta.url), { type: "module" });
