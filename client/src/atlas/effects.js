@@ -58,6 +58,10 @@ const FLEETS = [
   { near: "place/grey-havens", when: () => true, n: 5, span: 0.9, radius: 7, speed: 0.012, kind: "elven" },
   { near: "place/pelargir", when: () => true, n: 4, span: 0.8, radius: 3, speed: 0.02, kind: "ship" },
   { near: "place/lake-town", when: () => true, n: 4, span: 0.3, radius: 2.2, speed: 0.03, kind: "boat" },
+  // Círdan's ships off the havens of the Falas (Silm ch. 10, 14: "the Falathrim ... the first of all peoples to build
+  // ships"), and the Noldor's ships about Vinyamar's shore
+  { near: "place/eglarest", when: () => true, n: 4, span: 0.85, radius: 4, speed: 0.014, kind: "elven", from: 3 },
+  { near: "place/brithombar", when: () => true, n: 3, span: 0.85, radius: 3.5, speed: 0.016, kind: "elven", from: 3 },
   // the ships of Dol Amroth, Gondor's haven by the sea (RotK V-1, V-9)
   { near: "place/dol-amroth", when: () => true, n: 3, span: 0.8, radius: 3, speed: 0.018, kind: "ship" },
   // the Corsairs of Umbar, black-sailed (RotK V-9), at their haven: Gondor lost Umbar again after TA 1810 and the

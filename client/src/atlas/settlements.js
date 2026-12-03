@@ -32,7 +32,8 @@ const LANDFORM = new Set(["relief/barrow-downs", "relief/amon-din", "relief/eile
   "place/fangorn", "place/mirkwood", "place/old-forest", "place/hirilorn",
   "place/menegroth", "place/nargothrond",
   // (hills and mountain faces: Himring, Amon Rûdh, the Tower of the Well's cliff, the Dwarves' mountainsides)
-  "place/himring", "place/bar-en-danwedh", "place/barad-eithel", "place/belegost", "place/nogrod"]);
+  "place/himring", "place/bar-en-danwedh", "place/barad-eithel", "place/belegost", "place/nogrod",
+  "place/eithel-ivrin", "place/falls-of-sirion", "place/gates-of-sirion", "place/haudh-en-arwen", "place/amon-ethir"]);
 // Raised (scene units) where the piece's floor would otherwise sit just under the levelled ground
 // (Isengard's paved ring showed the map's forest through it).
 // Fornost's down is raised in the terrain (landforms.js): the piece's own 70 m hill is dropped, and the ruins
@@ -52,6 +53,8 @@ const TINT = { "place/fornost": [0.92, 0.98, 0.62], "place/east-gate": [0.86, 0.
 const GROUND_ALL = new Set(["place/isenmouthe", "place/fornost"]);   // (Fornost: its grass down, the terrain carries it)
 // Pieces whose own water always gives way: the map's river runs through them instead.
 const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-halls",
+  "place/eglarest", "place/brithombar", "place/barad-nimras", "place/vinyamar",   // (the Falas: the map's own sea)
+  "place/eithel-ivrin", "place/sarn-athrad", "place/brithiach",   // (Ivrin's pool: the map's lake; the fords: its rivers)
   "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry", "place/iant-iaur"]);   // bridges and fords: the map's river
 // Pieces whose pale blue-white sheets are falling water (and near-white flats below them churning foam):
 // Rauros's broad cascade (FR II-9), the curtain before Henneth Annun (TT IV-5), Rivendell's falls (FR II-1).
@@ -102,6 +105,9 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/eglarest": 175, "place/brithombar": 275, "place/barad-nimras": 205, "place/vinyamar": 290, "place/himring": 180,
   "place/barad-eithel": 105, "place/belegost": 120, "place/nogrod": 90, "place/bar-en-danwedh": 120,
   "place/house-of-hador": 270, "place/haladin": 210, "place/ladros": 60,
+  // (rivers along the pieces' +Z, downstream: set to the map's river's course there)
+  "place/sarn-athrad": 189, "place/brithiach": 167, "place/falls-of-sirion": 157, "place/gates-of-sirion": 176,
+  "place/eithel-ivrin": 180, "place/amon-ethir": 270, "place/haudh-en-arwen": 180,
   "place/nargothrond": 90 };   // the doors look east over the Narog (Silm ch. 13)   // the stair and gate toward the south-west, where the Orfalch Echor comes in (UT Tuor)
 
 // Every number that differs between pieces or materials is read at draw time from the mesh being drawn (its

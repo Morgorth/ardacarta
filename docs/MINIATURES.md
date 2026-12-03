@@ -126,3 +126,13 @@ House of Hador, the Haladin's stockade in Brethil and Ladros. Each is drawn from
 notes). The havens and Vinyamar are moved onto their shores (`TO_SHORE` in `heroes.js`); pieces set against
 mountains level only the ground before them (`FRONT_ONLY`). A piece's own hill or mountain must slope to nothing
 inside its plate (`_hump`): a mountain cut off at the plate's edge stands on the map as a square block.
+
+Landmarks too: Eithel Ivrin (falls into the map's own pool, on its north shore), Sarn Athrad and the Brithiach (stony
+fords set on the map's Gelion and Sirion, drawn larger to span them), the Falls and the Gates of Sirion, Haudh-en-Arwen
+(Haleth's mound ringed with stones), Amon Ethir (Finrod's terraced Hill of Spies). **Rock in paint must be dark**:
+vertex colours are linear, and a mid grey (0.56) renders near-white in the afternoon sun; landmarks without buildings
+use the textured ROCK material instead (`_paint(rock_mat=ROCK)`).
+
+Life in Beleriand (`creatures.js`, `effects.js`): the Noldor's horse herds on Ard-galen and in Lothlann, the Edain's
+flocks in Dor-lómin and Ladros, Círdan's swan ships off Eglarest and Brithombar. The First Age's snow is reckoned 5 °C
+milder (`weatherUniforms.mild`): at the Third Age's gradients Beleriand's uplands lay under snow by September.

@@ -252,6 +252,104 @@
   "notes": "Silm ch. 17: Ladros in the north-east of Dorthonion, granted to B\u00ebor's house: a hill-village of timber houses on a pine-clad slope, the hall above, fields below. Original design."
  },
  {
+  "id": "eithel-ivrin",
+  "file": "eithel-ivrin.glb",
+  "culture": "elf",
+  "kind": "landmark",
+  "hero_for": "place/eithel-ivrin",
+  "size_m": [
+   382,
+   392
+  ],
+  "height_m": 111.8,
+  "tris": 5878,
+  "notes": "Silm ch. 14, 21: the Eithel Ivrin, where the Narog fell from Ered Wethrin into the pool of Ivrin. A cliff and the falls into the map's lake, boulders and birches on the shore. Original design."
+ },
+ {
+  "id": "sarn-athrad",
+  "file": "sarn-athrad.glb",
+  "culture": "elf",
+  "kind": "crossing",
+  "hero_for": "place/sarn-athrad",
+  "size_m": [
+   346,
+   360
+  ],
+  "height_m": 28.5,
+  "tris": 4972,
+  "notes": "Silm ch. 14, 22: Sarn Athrad, the Ford of Stones, where the Dwarf-road crossed the Gelion: great flat stones across the river, the road on both banks, standing stones. Original design."
+ },
+ {
+  "id": "brithiach",
+  "file": "brithiach.glb",
+  "culture": "elf",
+  "kind": "crossing",
+  "hero_for": "place/brithiach",
+  "size_m": [
+   345,
+   360
+  ],
+  "height_m": 28.2,
+  "tris": 5072,
+  "notes": "Silm ch. 16, 23; UT: the Brithiach, the ford of Sirion north of Brethil: a stony ford across the river. Original design."
+ },
+ {
+  "id": "falls-of-sirion",
+  "file": "falls-of-sirion.glb",
+  "culture": "elf",
+  "kind": "landmark",
+  "hero_for": "place/falls-of-sirion",
+  "size_m": [
+   366,
+   373
+  ],
+  "height_m": 56.6,
+  "tris": 5472,
+  "notes": "Silm ch. 14: the Falls of Sirion, where the river fell over a rock step and went under the earth for three leagues. Original design."
+ },
+ {
+  "id": "gates-of-sirion",
+  "file": "gates-of-sirion.glb",
+  "culture": "elf",
+  "kind": "landmark",
+  "hero_for": "place/gates-of-sirion",
+  "size_m": [
+   366,
+   373
+  ],
+  "height_m": 102.0,
+  "tris": 5781,
+  "notes": "Silm ch. 14: the Gates of Sirion, where the river came forth again from the hills: a dark arch at a hill's foot, the river issuing from it. Original design."
+ },
+ {
+  "id": "haudh-en-arwen",
+  "file": "haudh-en-arwen.glb",
+  "culture": "elf",
+  "kind": "landmark",
+  "hero_for": "place/haudh-en-arwen",
+  "size_m": [
+   331,
+   334
+  ],
+  "height_m": 35.3,
+  "tris": 9160,
+  "notes": "Silm ch. 17: Haudh-en-Arwen, the Ladybarrow, Haleth's green mound in Brethil, ringed with standing stones. Original design."
+ },
+ {
+  "id": "amon-ethir",
+  "file": "amon-ethir.glb",
+  "culture": "elf",
+  "kind": "landmark",
+  "hero_for": "place/amon-ethir",
+  "size_m": [
+   330,
+   330
+  ],
+  "height_m": 95.5,
+  "tris": 9122,
+  "notes": "Silm ch. 21: Amon Ethir, the Hill of Spies Finrod raised a league east of Nargothrond's doors: a terraced built hill, a stair, a walled crown with a watch-post. Original design."
+ },
+ {
   "id": "gondolin",
   "file": "gondolin.glb",
   "culture": "elf",

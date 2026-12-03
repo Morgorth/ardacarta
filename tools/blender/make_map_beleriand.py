@@ -199,6 +199,27 @@ for _mid, _mod, _fn, _kind, _hero, _note in [
     ("ladros", "beleriand_realms", "ladros", "village", "place/ladros",
      "Silm ch. 17: Ladros in the north-east of Dorthonion, granted to Bëor's house: a hill-village of timber houses on "
      "a pine-clad slope, the hall above, fields below. Original design."),
+    ("eithel-ivrin", "beleriand_realms", "eithel_ivrin", "landmark", "place/eithel-ivrin",
+     "Silm ch. 14, 21: the Eithel Ivrin, where the Narog fell from Ered Wethrin into the pool of Ivrin. A cliff and "
+     "the falls into the map's lake, boulders and birches on the shore. Original design."),
+    ("sarn-athrad", "beleriand_realms", "sarn_athrad", "crossing", "place/sarn-athrad",
+     "Silm ch. 14, 22: Sarn Athrad, the Ford of Stones, where the Dwarf-road crossed the Gelion: great flat stones "
+     "across the river, the road on both banks, standing stones. Original design."),
+    ("brithiach", "beleriand_realms", "brithiach", "crossing", "place/brithiach",
+     "Silm ch. 16, 23; UT: the Brithiach, the ford of Sirion north of Brethil: a stony ford across the river. "
+     "Original design."),
+    ("falls-of-sirion", "beleriand_realms", "falls_of_sirion", "landmark", "place/falls-of-sirion",
+     "Silm ch. 14: the Falls of Sirion, where the river fell over a rock step and went under the earth for three "
+     "leagues. Original design."),
+    ("gates-of-sirion", "beleriand_realms", "gates_of_sirion", "landmark", "place/gates-of-sirion",
+     "Silm ch. 14: the Gates of Sirion, where the river came forth again from the hills: a dark arch at a hill's "
+     "foot, the river issuing from it. Original design."),
+    ("haudh-en-arwen", "beleriand_realms", "haudh_en_arwen", "landmark", "place/haudh-en-arwen",
+     "Silm ch. 17: Haudh-en-Arwen, the Ladybarrow, Haleth's green mound in Brethil, ringed with standing stones. "
+     "Original design."),
+    ("amon-ethir", "beleriand_realms", "amon_ethir", "landmark", "place/amon-ethir",
+     "Silm ch. 21: Amon Ethir, the Hill of Spies Finrod raised a league east of Nargothrond's doors: a terraced built "
+     "hill, a stair, a walled crown with a watch-post. Original design."),
     ("gondolin", "beleriand_gondolin", "gondolin", "city", "place/gondolin",
      "Silm ch. 15 'Of the Noldor in Beleriand', ch. 23 'Of Tuor and the Fall of Gondolin'; UT 'Of Tuor and his Coming "
      "to Gondolin': Gondolin, the hidden city on the hill of Amon Gwareth in the plain of Tumladen. Original design."),

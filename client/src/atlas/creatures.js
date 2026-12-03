@@ -168,11 +168,39 @@ const KINDS = [
     card: { id: "creature/riders", label: "Black Riders", names: ["Black Riders", "Nazgûl", "Ringwraiths"], type: "landmark",
       links: { tolkien_gateway: "Nazgûl" }, sources: ["LotR: FR I-3 (Three is Company)", "FR I-4"] },
   },
+  {
+    // the horses of the Noldor on Ard-galen in the days of the Siege: "the horsemen of Fingolfin" kept watch over
+    // the green plain before Angband (Silm ch. 13, 18); and the herds of the sons of Fëanor in Lothlann (Silm ch. 14)
+    id: "noldor-horses", models: [["horse-grey", 3], ["horse-bay", 2], ["horse-black", 1], ["horse-chestnut", 1]],
+    lenM: 2.4, hip: 1.3, walkRate: 2.8, swingM: 0.2, liftM: 0.08, bobM: 0.03,
+    herds: 8, members: [6, 11], radius: [7, 16], gap: 1.7, scaleMin: 0.12, scaleMax: 0.5, showTo: 700,
+    biomes: new Set(["grassland", "heath"]),
+    region: (atlas, x, z) => near(atlas, "region/ard-galen", x, z, 110) || near(atlas, "region/lothlann", x, z, 90),
+    calf: 0.15,
+    extra: (g, part, pr, walk, stride) => {
+      const nod = sin(walk.mul(2).add(0.6)).mul(0.07).mul(max(float(0), g.z.sub(0.8))).mul(stride);
+      return vec3(float(0), select(part.greaterThan(4.5).and(part.lessThan(5.5)), nod, float(0)), float(0));
+    },
+    card: { id: "creature/noldor-horses", label: "Horses of the Noldor", names: ["Horses of the Noldor"], type: "landmark",
+      links: { tolkien_gateway: "Ard-galen" }, sources: ["Silm ch. 13 (Of the Return of the Noldor)", "ch. 14, 18"] },
+  },
+  {
+    // the Edain of Dor-lómin, the house of Hador, at their farms: horses and flocks (Silm ch. 17, 18; UT Narn)
+    id: "edain-flocks", models: [["sheep", 3], ["horse-bay", 1]],
+    lenM: 1.1, hip: 0.5, walkRate: 2.2, swingM: 0.07, liftM: 0.035, bobM: 0.01,
+    herds: 6, members: [5, 9], radius: [2.5, 5], gap: 1.3, scaleMin: 0.13, scaleMax: 0.45, showTo: 450, placeGap: 7,
+    biomes: new Set(["grassland", "woodland", "heath", "farmland"]),
+    region: (atlas, x, z) => near(atlas, "place/house-of-hador", x, z, 70) || near(atlas, "place/ladros", x, z, 40),
+    calf: 0.3,
+    extra: () => vec3(0, 0, 0),
+    card: { id: "creature/edain-flocks", label: "Flocks of the Edain", names: ["Flocks of the Edain"], type: "landmark",
+      links: { tolkien_gateway: "Dor-lómin" }, sources: ["Silm ch. 17 (Of the Coming of Men into the West)"] },
+  },
 ];
 
 /** Whether (x, z) lies within `r` km of a named place or point (and passes `side`, given dx = x - its x). */
 function near(atlas, id, x, z, r, side = null) {
-  const p = atlas.meta.places.find((q) => q.id === id) || (atlas.meta.areas || []).find((q) => q.id === id);
+  const p = atlas.meta.places.find((q) => q.id === id) || (atlas.meta.areas || []).find((q) => q.id === id || q.id.endsWith("/" + id.split("/")[1]));
   if (!p) return false;
   const dx = x - p.x, dz = z - p.z;
   return dx * dx + dz * dz < r * r && (!side || side(dx, dz));

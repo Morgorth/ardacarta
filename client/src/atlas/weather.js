@@ -40,6 +40,7 @@ export const weatherUniforms = {
   seasonC: uniform(25),            // the season's mean temperature at sea level at 38° (°C): winter's snow lies by it
   near: uniform(0),                // how close in the view is (winter's snow is the season's: it reads from afar too)
   altK: uniform(1000 / 30),        // metres per scene unit of height (1000 / the vertical exaggeration)
+  mild: uniform(0),                // °C added to the season's cold: the First Age's Beleriand (main.js)
   light: uniform(new THREE.Color(1, 1, 1)),   // the light falling on clouds and smoke
   autumn: uniform(0),              // the woods' autumn colours (0..1), from the season
   winter: uniform(0),              // the broadleaf woods dull and bare-looking in midwinter (0..1)
@@ -52,7 +53,7 @@ export const weatherUniforms = {
  */
 export function snowAt(latDeg, altM, cold = float(0)) {
   const U = weatherUniforms;
-  const t = U.seasonC.sub(latDeg.sub(38).mul(0.75)).sub(altM.mul(0.0065)).sub(cold);
+  const t = U.seasonC.add(U.mild).sub(latDeg.sub(38).mul(0.75)).sub(altM.mul(0.0065)).sub(cold);
   const winter = float(1).sub(smoothstep(-4, 2.5, t)).mul(U.near);   // (a midwinter in the Shire, ~-1 °C: snow lies)
   return max(winter, U.fresh.mul(float(1).sub(smoothstep(0.5, 4.5, t))));
 }

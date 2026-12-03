@@ -204,6 +204,10 @@ step("water");
 await breathe();
 const sampler = terrainSampler(atlas);
 setSnowGround(sampler.heightMNearest);   // (one read a vertex: the trees are many)
+// Beleriand in the days of the Siege lies at 53-57° on this map's latitudes, and the Third Age's gradients (with "the
+// cold of Morgoth" in the north) buried its uplands in snow by September. Its airs were milder: the Edain tilled
+// Dorthonion's slopes and the Dwarves' roads ran over the Blue Mountains (Silm ch. 10, 14, 17).
+weatherUniforms.mild.value = ATLAS === "first-age" ? 5 : 0;
 lap("sampler", true);
 const clouds = buildClouds();
 lap("clouds", true);

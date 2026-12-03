@@ -12,7 +12,11 @@ export const HERO_SCALE = 0.018;   // hero pieces read as landmarks
 // each over 24 km wide, met across the Pelennor and the western half of the ruins lay buried under the City's plain.
 // Gondolin on Amon Gwareth, in the midst of Tumladen (Silm ch. 15): at the full scale its hill filled the vale inside
 // the Echoriath, about 26 by 24 miles across; drawn smaller, the green plain shows round it.
-const HERO_SIZE = { "place/isengard": 0.55, "place/osgiliath-ruins": 0.65, "place/osgiliath": 0.65, "place/gondolin": 0.7 };
+// Eglarest's haven in the narrow bay at the Nenning's mouth: at full size its moles lay on the land either side.
+const HERO_SIZE = { "place/isengard": 0.55, "place/osgiliath-ruins": 0.65, "place/osgiliath": 0.65, "place/gondolin": 0.7,
+  "place/eglarest": 0.6,
+  // the fords across the broad Gelion and Sirion: at the common scale the map's river was twice the piece's
+  "place/sarn-athrad": 2.0, "place/brithiach": 1.6 };
 /** Scene units (km) per model metre for a place's hero piece. */
 export const heroScale = (placeId) => HERO_SCALE * (HERO_SIZE[placeId] ?? 1);
 
@@ -38,6 +42,7 @@ export const PADDED = new Set([
   // the First Age's realms (tools/blender/beleriand_realms.py)
   "place/himring", "place/barad-eithel", "place/barad-nimras", "place/vinyamar", "place/eglarest", "place/brithombar",
   "place/belegost", "place/nogrod", "place/bar-en-danwedh", "place/house-of-hador", "place/haladin", "place/ladros",
+  "place/sarn-athrad", "place/brithiach", "place/haudh-en-arwen", "place/amon-ethir",
 ]);
 // Pads levelled after all others, so their ground wins where another piece's pad reaches over it: Osgiliath's
 // banks inside the reach of Minas Tirith's plain.
@@ -135,7 +140,8 @@ const OWN_RIVER = new Set(["place/cair-andros", "place/bywater", "place/hobbiton
   "place/rauros", "place/carrock", "place/elvenking-halls",
   "place/minas-tirith", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge", "place/ford-of-bruinen",
   "place/bucklebury-ferry", "place/old-ford", "place/tol-sirion", "place/iant-iaur", "place/menegroth", "place/nargothrond",
-  "place/brithombar", "place/barad-eithel"]);   // (Minas Tirith carries no river: the Anduin runs on past the Harlond)   // their own water gives way to the map's river (settlements.js)
+  "place/brithombar", "place/barad-eithel", "place/sarn-athrad", "place/brithiach", "place/falls-of-sirion",
+  "place/gates-of-sirion"]);   // (Minas Tirith carries no river: the Anduin runs on past the Harlond)   // their own water gives way to the map's river (settlements.js)
 
 /** River ribbons are cut where a hero model covers the ground (its own water shows). */
 export function riverCuts(places, catalog) {
@@ -201,7 +207,9 @@ export function clearings(places, catalog) {
 // by the river; the river's natural course may pass a little off it.
 const ON_RIVER = { "place/last-bridge": "hydro/mitheithel-gwathlo", "place/brandywine-bridge": "hydro/baranduin",
   "place/fords-of-isen": "hydro/isen", "place/ford-of-bruinen": "hydro/bruinen", "place/bucklebury-ferry": "hydro/baranduin", "place/old-ford": "hydro/anduin",
-  "place/iant-iaur": "hydro/esgalduin", "place/tol-sirion": "hydro/sirion" };
+  "place/iant-iaur": "hydro/esgalduin", "place/tol-sirion": "hydro/sirion",
+  "place/sarn-athrad": "hydro/gelion", "place/brithiach": "hydro/sirion", "place/falls-of-sirion": "hydro/sirion",
+  "place/gates-of-sirion": "hydro/sirion" };
 
 // Landmarks that stand by a road: set on the road itself (the piece leaves its own road out and stands beside the
 // map's). The data's sketched point may lie a few km off: the Three-Farthing Stone was "by the East Road" (RotK VI-8).
@@ -214,7 +222,9 @@ const ON_ROAD = { "place/three-farthing-stone": "route/east-road" };
 const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [218, 3.25], "place/umbar": [205, 8.3],
   // the Falas: Brithombar at the Brithon's mouth on the shore (the sketch's point lay 11 km inland); Barad Nimras on
   // its cape; Vinyamar under Mount Taras "by the sea" (UT), its terrace looking over the shore
-  "place/brithombar": [275, 11.2], "place/eglarest": [355, 0.9], "place/barad-nimras": [205, 4.0], "place/vinyamar": [290, 14.5] };
+  "place/brithombar": [275, 11.2], "place/eglarest": [355, 0.55],
+  // Eithel Ivrin on the northern shore of the pool, under Ered Wethrin (the falls drop south into the map's lake)
+  "place/eithel-ivrin": [0, 5.3], "place/barad-nimras": [205, 4.0], "place/vinyamar": [290, 14.5] };
 
 // Pieces that stand where the text puts them rather than at the data's sketched point: moved this far (km)
 // along this bearing. The Black Gate: the data's point lies on the Ephel Dúath's eastern slope, inside the

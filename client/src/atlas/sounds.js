@@ -277,7 +277,7 @@ export function buildSounds() {
     if (beastT < 0) {
       beastT = 7 + Math.random() * 14;
       const v = beast ? 0.07 * beast.k * near * Math.max(0, 1 - rain * 2) : 0;
-      const call = { mumakil: trumpet, sheep: bleat, wargs: howl, "wargs-hollin": howl, ents: hoom, horses: whinny, ponies: whinny, riders: whinny }[beast.id];
+      const call = { mumakil: trumpet, sheep: bleat, wargs: howl, "wargs-hollin": howl, ents: hoom, horses: whinny, ponies: whinny, riders: whinny, "noldor-horses": whinny, "edain-flocks": bleat }[beast.id];
       if (v > 0.006 && call) call(v);
     }
   }
