@@ -203,8 +203,17 @@ export function buildRivers(atlas, cuts = [], falls = []) {
       // ...nor under the gullies the terrain shader adds on steep, rocky ground (up to ~0.17: terrain-cdlod.js)
       const e = 0.6, gx = (atlas.heightAt(x + e, z) - atlas.heightAt(x - e, z)) / (2 * e), gz = (atlas.heightAt(x, z + e) - atlas.heightAt(x, z - e)) / (2 * e);
       const sn = Math.hypot(gx, gz) / Math.sqrt(1 + gx * gx + gz * gz), rocky = Math.min(Math.max((sn - 0.12) / 0.33, 0), 1);
+      // (a great river spans several cells; its data line wanders up to ~0.6 km off the carved channel, and lifted to
+      // the ground at its centre the water humped over every bank the line crossed, the Anduin climbing below the
+      // Harlond: the second-lowest of five samples across it stands for its bed)
+      let centre;
+      if (w < 1.0) centre = Math.max(atlas.heightAt(x, z), meshAt(x, z));
+      else {
+        const hs = [-1, -0.5, 0, 0.5, 1].map((k) => atlas.heightAt(x + ox * k, z + oz * k)).sort((a, b) => a - b);
+        centre = hs[1];
+      }
       const y = Math.max(floor + 0.12 + Math.min(0.6, 0.45 * Math.max(0, Math.min(bankL, bankR) - floor)),
-        (w < 1.0 ? Math.max(atlas.heightAt(x, z), meshAt(x, z)) : atlas.heightAt(x, z)) + 0.06 + 0.18 * rocky * rocky * (3 - 2 * rocky));   // (a great river spans several cells: lifted, its waterline sawed along the bank's facets)
+        centre + 0.06 + 0.18 * rocky * rocky * (3 - 2 * rocky));   // (lifted, or its waterline sawed along the bank's facets)
       // Drop per km of river (exaggerated scene units): high where it runs through mountains.
       const ip = Math.max(i - 1, 0), inx = Math.min(i + 1, inside.length - 1);
       const drop = Math.abs(prof[ip] - prof[inx]) / Math.max(L, 0.01)
@@ -217,6 +226,19 @@ export function buildRivers(atlas, cuts = [], falls = []) {
       acr.push(-1, 1); stp.push(white, white); flw.push(ft, ft); hlf.push(w / 2, w / 2); rnk.push(rk, s / lenKm, rk, s / lenKm);
       sd.push(-tz, tx, -tz, tx);
       if (i > 0 && !wet[i] && !wet[i - 1]) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    }
+    // A great river's water never climbs downstream (beyond a whisker for the terrain's facets): where its bed rose
+    // over a bank, the water held at the level upstream, the bank showing through rather than the river going up.
+    if (wMax >= 1.0) {
+      // (not in a gorge, where it runs narrowed between walls: there it keeps to its own bed)
+      let lvl = Infinity;
+      for (let i = 0; i < inside.length; i++) {
+        const y = pos[i * 6 + 1];
+        if (wet[i] || wideS[i] < 1.0) { lvl = wet[i] ? Infinity : y; continue; }
+        const ds = i > 0 ? Math.hypot(inside[i][0] - inside[i - 1][0], inside[i][1] - inside[i - 1][1]) : 0;
+        lvl = Math.min(y, lvl + 0.02 * ds);
+        pos[i * 6 + 1] = pos[i * 6 + 4] = lvl;
+      }
     }
     if (!idx.length) continue;
     const geo = new THREE.BufferGeometry();

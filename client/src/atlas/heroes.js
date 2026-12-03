@@ -619,7 +619,7 @@ export function heroPads(places, catalog, meta = { places, rivers: [] }) {
     if (!pl.kitPad) continue;
     const R = pl.kitPad;
     pads.push({ id: pl.id, x: pl.x, z: pl.z, R, rIn: R * 1.3, rOut: R * 2.4, last: false, sink: 0, front: null, behind: 0.62,
-      back: null, riverCore: 1, ground: null, level: true, shape: null, over: null });
+      back: null, riverCore: 0, ground: null, level: true, shape: null, over: null });   // (a kit never raises a river: the Harlond's quays stand on the Anduin)
   }
   return pads.sort((a, b) => a.last - b.last);   // (stable: the rest keep their order)
 }
