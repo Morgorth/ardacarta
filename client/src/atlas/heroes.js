@@ -380,8 +380,12 @@ const KIT_R = { village: 1.6, town: 1.9 };
 // ground disc hung out pale over the falling land (Forannest on the mountains' foot). Radii (km) of the kits' discs.
 const KIT_PAD = { town: 1.9, fortress: 1.1, haven: 2.2 };
 function offRivers(meta, catalog) {
+  const heroes = meta.places.filter((q) => catalog.heroFor[q.id]);
   for (const pl of meta.places) {
-    if (KIT_PAD[pl.type] && !catalog.heroFor[pl.id]) pl.kitPad = KIT_PAD[pl.type];
+    // (not on a hero's own ground: Angband's gates are Thangorodrim's piece, and its pad and landform shape them)
+    if (KIT_PAD[pl.type] && !catalog.heroFor[pl.id] && !heroes.some((q) => Math.hypot(q.x - pl.x, q.z - pl.z) < 10)) {
+      pl.kitPad = KIT_PAD[pl.type];
+    }
     const R = KIT_R[pl.type];
     if (!R || catalog.heroFor[pl.id] || TO_SHORE[pl.id]) continue;
     let best = null;
