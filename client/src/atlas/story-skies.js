@@ -30,6 +30,8 @@ const AT_STOP = {
   "place/erech": { hour: 0 },
   // the candles of the dead flicker over the Marshes in the dark (TT IV-2)
   "place/dead-marshes": { hour: 21.5, journeys: ["journey/road-to-mount-doom"] },
+  // they come before the Black Gate as the day comes, and lie hidden watching it (TT IV-3)
+  "place/morannon": { hour: 7.5, journeys: ["journey/road-to-mount-doom"] },
   // the setting sun breaks through and lights the fallen king's head at the Cross-roads (TT IV-7)
   "place/cross-roads": { hour: "sunset", journeys: ["journey/road-to-mount-doom"] },
 };
@@ -57,7 +59,17 @@ export function stopSky(journey, i) {
   const h = HOBBIT[st.place], at = AT_STOP[st.place];
   if (journey.id === "journey/there-and-back-again" && h) { if (h.hour !== undefined) out.hour = h.hour; if (h.weather) out.weather = h.weather; }
   if (at && (!at.journeys || at.journeys.includes(journey.id))) { if (at.hour !== undefined) out.hour = at.hour; if (at.weather) out.weather = at.weather; }
+  // A stop the books give no hour, after one they do: back to the afternoon, or the hour held for the rest of the
+  // journey (Frodo and Sam came to Cormallen in April at the Cross-roads' sunset, and the Isenmouthe was black).
+  if (out.hour === undefined && i > 0 && journey.stops.slice(0, i).some((_, k) => givenHour(journey, k))) out.hour = 14.5;
   return out;
+}
+
+/** Whether the books give the hour at a journey's k-th stop. */
+function givenHour(journey, k) {
+  const st = journey.stops[k], at = AT_STOP[st.place], h = HOBBIT[st.place];
+  if (at && at.hour !== undefined && (!at.journeys || at.journeys.includes(journey.id))) return true;
+  return journey.id === "journey/there-and-back-again" && !!h && h.hour !== undefined;
 }
 
 const STORY_WEATHER = {
