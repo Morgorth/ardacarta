@@ -582,14 +582,16 @@ function updateLabels(dist, kmPerPx) {
 // Names never take the pointer (atlas.css), so the wheel, drags and pinches always reach the map,
 // wherever the pointer is. A click or tap that didn't move is matched against the names on screen;
 // hovering one lights it.
-function labelAt(x, y) {
-  let best = null, bestA = Infinity;
+function labelAt(x, y, slop = 3) {
+  // (a fingertip is wide: on touch the names catch taps a little way off, the nearest first, then the smallest box)
+  let best = null, bestD = Infinity, bestA = Infinity;
   for (const L of labels) {
     if (!L.shown || !L.box) continue;
     const [x0, y0, x1, y1] = L.box;
-    if (x < x0 - 3 || x > x1 + 3 || y < y0 - 3 || y > y1 + 3) continue;
+    if (x < x0 - slop || x > x1 + slop || y < y0 - slop || y > y1 + slop) continue;
+    const d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
     const a = (x1 - x0) * (y1 - y0);               // the smallest box under the pointer: a town's name over its realm's
-    if (a < bestA) { best = L; bestA = a; }
+    if (d < bestD - 0.5 || (Math.abs(d - bestD) <= 0.5 && a < bestA)) { best = L; bestD = d; bestA = a; }
   }
   return best;
 }
@@ -606,8 +608,9 @@ canvas.addEventListener("pointerup", (e) => {
   const p = press;
   press = null;
   if (pointer) pointer.down = false;
-  if (!p || p.id !== e.pointerId || e.button > 0 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) return;
-  const L = labelAt(e.clientX, e.clientY);
+  const touch = e.pointerType === "touch";
+  if (!p || p.id !== e.pointerId || e.button > 0 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > (touch ? 12 : 6)) return;
+  const L = labelAt(e.clientX, e.clientY, touch ? 12 : 3);
   if (L) { L.el.onclick(); return; }
   // ...or on a beast (a mûmak, a horse): fly to the herd and tell of them
   {
@@ -765,6 +768,7 @@ addEventListener("pointerup", (e) => {
 addEventListener("pointercancel", touchEnd);
 
 // ------------------------------------------------------------------ the menu (small screens)
+const panelEl = document.getElementById("panel");      // (the place's card: see updateViewOffset)
 // On a phone the cartouche is a small bar; its button opens the dates, journeys, search and credits. Choosing
 // something, or touching the map, folds it away again.
 {
@@ -781,7 +785,14 @@ addEventListener("pointercancel", touchEnd);
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Close the menu" : "Open the menu");
   };
-  toggle.addEventListener("click", () => setOpen(!cart.classList.contains("open")));
+  toggle.addEventListener("click", () => {
+    const open = !cart.classList.contains("open");
+    setOpen(open);
+    // (on a phone the menu and a place's card would cover each other: opening one closes the other)
+    if (open && innerWidth <= 760 && !panelEl.hidden) document.getElementById("panel-close").click();
+  });
+  new MutationObserver(() => { if (!panelEl.hidden && innerWidth <= 760) setOpen(false); })
+    .observe(panelEl, { attributes: true, attributeFilter: ["hidden"] });
   cart.addEventListener("click", (e) => { if (e.target.closest(".seal")) setOpen(false); });
   cart.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.closest(".finder")) setOpen(false); });
   cart.addEventListener("pointerdown", (e) => { if (e.target.closest(".finder li")) setTimeout(() => setOpen(false), 0); });
@@ -1047,6 +1058,33 @@ function adaptResolution(dt) {
   const want = stillFor > 0.25 ? PR_FULL : PR_MOVE;
   if (want !== prNow) { prNow = want; renderer.setPixelRatio(want); }
 }
+// The place's card covers part of the screen: the bottom half on a phone, the right side on a computer. The view's
+// centre (where a flight puts the place) moves to the middle of what is left uncovered, by shifting the camera's
+// projection (setViewOffset): the place stands clear of the card, and names, clicks and the rest follow on their own,
+// since they go through the same camera.
+const viewShift = { x: 0, y: 0 };
+function updateViewOffset(dt) {
+  let gx = 0, gy = 0;
+  if (!panelEl.hidden) {
+    const r = panelEl.getBoundingClientRect();
+    if (r.width > innerWidth * 0.85 && r.top > innerHeight * 0.25) gy = (innerHeight - r.top) / 2;      // a bottom sheet
+    else if (r.left > innerWidth * 0.4) gx = (innerWidth - r.left) / 2;                                  // a side panel
+  }
+  const k = 1 - Math.exp(-dt * 6);
+  viewShift.x += (gx - viewShift.x) * k;
+  viewShift.y += (gy - viewShift.y) * k;
+  if (Math.abs(viewShift.x - gx) < 0.5) viewShift.x = gx;
+  if (Math.abs(viewShift.y - gy) < 0.5) viewShift.y = gy;
+  const W = innerWidth, H = innerHeight;
+  if (viewShift.x === 0 && viewShift.y === 0) {
+    if (camera.view?.enabled) { camera.clearViewOffset(); }
+    return;
+  }
+  const v = camera.view;
+  if (!v?.enabled || v.offsetX !== viewShift.x || v.offsetY !== viewShift.y || v.fullWidth !== W || v.fullHeight !== H) {
+    camera.setViewOffset(W, H, viewShift.x, viewShift.y, W, H);
+  }
+}
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const skyCol = new THREE.Color(0xbfcbd6);
 // Dev profiling: set window.__prof = {} in the console; per-section milliseconds accumulate there.
@@ -1198,6 +1236,7 @@ renderer.setAnimationLoop(() => {
   updateHover();
   updateHud(dist);
   adaptResolution(dt);
+  updateViewOffset(dt);
   prof("render", () => pipeline.render());
   if (!opened) requestAnimationFrame(onFirstFrame);
   const gpuT = window.__gpuT;

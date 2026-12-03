@@ -238,9 +238,11 @@ body.night .al { text-shadow: 0 0 3px rgba(239, 226, 196, .75), 0 0 7px rgba(239
   body:has(.journey-bar:not([hidden])) .scale, body:has(.journey-bar:not([hidden])) .compass,
   body:has(#panel:not([hidden])) .scale, body:has(#panel:not([hidden])) .compass { display: none; }
   /* the place card as a sheet from the bottom */
-  .panel { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 55dvh; padding: 14px 16px 18px;
+  /* (under half the screen: the map keeps the top, and the view centres the place there, main.js updateViewOffset) */
+  .panel { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 46dvh; padding: 12px 16px 16px;
     border-radius: 14px 14px 0 0; outline: none; box-sizing: border-box; }
   .panel h2 { font-size: 22px; }
+  .panel .wiki { font-size: 16px; line-height: 1.45; }
   .al.place { font-size: 13px; }
   .al.place.featured { font-size: 14.5px; }
 }
@@ -254,10 +256,19 @@ body.night .al { text-shadow: 0 0 3px rgba(239, 226, 196, .75), 0 0 7px rgba(239
 }
 /* The hour and the weather on small screens: smaller, above the compass; out of the way of the story bar and place card */
 @media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
-  .skyclock { right: 8px; bottom: 66px; transform: scale(.82); transform-origin: right bottom; }
+  .skyclock { right: 8px; bottom: 70px; transform: scale(.82); transform-origin: right bottom; }
   body:has(.journey-bar:not([hidden])) .skyclock, body:has(#panel:not([hidden])) .skyclock { display: none; }
   /* folded: the hour, the weather and the buttons; a tap on the dial or the words unfolds the rest */
   .skyclock .sc-dial, .skyclock .sc-text { cursor: pointer; }
   .skyclock.folded .sc-slider, .skyclock.folded .sc-row { display: none; }
   .skyclock.folded .sc-hour::after { content: " ▾"; font-size: 10px; color: var(--ink-soft); }
+}
+/* Fingers, not a mouse: the clock unfolds at full size, its buttons tall enough to tap (the clock is still narrower
+   than a phone held upright) */
+@media (pointer: coarse) and (max-width: 760px) {
+  .skyclock:not(.folded) { transform: none; }
+  .skyclock .sc-btn { width: 36px; height: 36px; padding: 8px; }
+  .skyclock .sc-row button { height: 34px; }
+  .skyclock .sc-row { gap: 5px; }
+  .panel-close { width: 40px; height: 40px; }
 }
