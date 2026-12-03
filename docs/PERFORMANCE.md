@@ -97,10 +97,44 @@ windows), Rauros (lake cut), **Mordor's ash plains** (`?view=600,70,440,650,0,38
 8. **Fetch only what the map uses**, and drop the cached download once parsed (`forgetBuffer`).
 9. **Draw only when it shows.** The frame loop draws at most `quality.fps`, and `quality.idleFps` once the view has been
    still for 1.5 s; any input wakes it at once.
-10. **Check every "same result" optimisation against the ash plains.** Merging the ground's albedo and roughness stacks
+10. **Bake what changes slowly.** The ground's noise fields that vary over kilometres (the border warp, the broad
+    light and shade, the hue drift, the fields' warp, the open country's patches) are rendered once at load into one
+    texture (`bakeMacro` in `ground-material.js`), with a tile of cells for the copses and forest crowns and a copy of
+    Mordor's mask beside them. Some twenty gradient noises a pixel became three texture reads. A fragment stage has
+    only **16 samplers**: add panels to that texture rather than new textures.
+11. **Branches that skip work must skip a lot.** Skipping a photo layer's faded rung paid (a third of pixels need one);
+    skipping a triplanar projection under 2% weight measured *slower* (13.0 → 14.4 ms). Measure each one.
+12. **Keep the photo layers' offset noise a gradient noise.** Value noises there, hashed or baked, banded and softened
+    the photo across slopes (Rivendell's falls are a good place to look).
+13. **Check every "same result" optimisation against the ash plains.** Merging the ground's albedo and roughness stacks
     into one vec4 stack should have given the same image; it made the ground lighter (2 December, reverted 3 December).
 
-## Where it stands (3 December 2026)
+## The second round (3 December 2026, later)
+
+Throughput, Fine, against the pushed version (ff8abe9) in the same tab, fresh loads, back to back. The views:
+overview `-16,1400,1009,-16,0,-241`, 520 km `-96,350,-80,-96,0,-480`, Rivendell `-96,40,-470,-96,3,-506`.
+
+| | Overview | 520 km | Rivendell |
+|---|---|---|---|
+| Fine, before | 20.5 | 23.7 | 15.2 |
+| Fine, after | 9.4 | 11.3 | 8.7 |
+| Light, before | 6.6 | 7.3 | 5.0 |
+| Light, after | 6.0 | 3.7 | 3.0 |
+
+What did it: the baked slow noise (above); Mordor's noise only in a box about Mordor (it ran over the whole map);
+the shore, meadow and canopy noise only where they show; the copses' and crowns' Worley noise from the baked tile;
+the near relief's full sum only on rocky ground; the snow's fine breakup only within 80 km; a photo layer's faded
+rung not read; the clouds' sun-side density at three octaves and only where there is cloud (fair weather still has
+a few, so the layers cannot be hidden); piece meshes whose pieces have all stepped aside not drawn.
+
+**Note:** a laptop GPU's clock drifts over a session, by up to 30%. Compare against a baseline in the same tab,
+loaded fresh, back to back, never against numbers from an hour before.
+
+**Still open:** the overview is bound by the page's thread (~9 ms Fine, ~6 ms Light): the miniature pieces are
+~190 draws at ~25 µs each. Merging them per material (43 materials) needs their per-piece values (`pieceValues`) in
+a per-instance data texture. Close in, the photo layers and the near relief are most of what is left of the ground.
+
+## Where it stood (3 December 2026)
 
 Laptop, Chrome, WebGPU; throughput in ms a frame at the overview / at 520 km / close over Rivendell.
 

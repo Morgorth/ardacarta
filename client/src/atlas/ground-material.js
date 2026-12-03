@@ -3,7 +3,7 @@
 // when zoomed far out.
 import * as THREE from "three/webgpu";
 import {
-  texture, vec2, vec3, vec4, float, color, uniform, positionWorld, mix, smoothstep, clamp, abs, normalize, max,
+  texture, textureLoad, ivec2, mod, vec2, vec3, vec4, float, color, uniform, positionWorld, uv, mix, smoothstep, clamp, abs, normalize, max,
   mx_noise_float, mx_fractal_noise_float, transformNormalToView, dot, pow, fwidth, If, Fn, cameraPosition, dFdx, dFdy,
   mx_cell_noise_float, select, fract, min, mx_worley_noise_float, mx_worley_noise_vec2, log2, floor, exp2, sin, cos, step, time,
 } from "three/tsl";
@@ -71,6 +71,8 @@ function layer(arrays, set, id, p, gx, gy, maxRung = 9, lite = false) {
     const q = turn(p, ang).div(sc), qx = turn(gx, ang).div(sc), qy = turn(gy, ang).div(sc);
     // No visible repeats: two copies at different offsets, chosen by a slow noise and blended
     // (after I. Quilez, "texture repetition").
+    // (keep this a gradient noise: value noises here, hashed or baked, however spread, banded and softened the
+    // photo across the slopes, for ~0.2 ms)
     const nn = mx_noise_float(q.mul(0.37).add(kk.mul(3.1))).mul(0.5).add(0.5).mul(5);
     const ia = floor(nn), fb = fract(nn);
     const oa = sin(vec2(3, 7).mul(ia)), ob = sin(vec2(3, 7).mul(ia.add(1)));
@@ -86,9 +88,11 @@ function layer(arrays, set, id, p, gx, gy, maxRung = 9, lite = false) {
   let c;
   if (lite) c = liteRung();
   else {
-    const A = rung(sA, k), B = rung(sB, k.add(1));
     // Close in, the next rung up still shows through a little: large-scale variety under the detail.
     const wB = max(smoothstep(0.15, 0.85, f), float(0.3).mul(float(1).sub(smoothstep(0.0, 1.0, lv))));
+    // (a rung wholly faded out is not read: a third of the land's pixels need only one)
+    const A = guarded(wB.lessThan(0.999), vec4(0), () => rung(sA, k));
+    const B = guarded(wB.greaterThan(0.001), vec4(0), () => rung(sB, k.add(1)));
     c = mix(A, B, wB);
   }
   // Seen from afar a texture is averaged down and its lights and darks fade: lift its contrast
@@ -97,7 +101,8 @@ function layer(arrays, set, id, p, gx, gy, maxRung = 9, lite = false) {
   const lift = mix(float(1), float(1.45), smoothstep(1.5, 40, tpp));
   c = vec4(avg.rgb.add(c.rgb.sub(avg.rgb).mul(lift)).max(0), c.a);
   const fineW = float(1).sub(smoothstep(0.7, 2.6, tpp));
-  const nrm = texture(arrays.normal, p.div(t)).depth(li).grad(gx.div(t), gy.div(t));
+  // (the photo's normal map only where it shows: it fades out by ~2.6 texels a pixel)
+  const nrm = guarded(fineW.greaterThan(0.001), vec4(0.5, 0.5, 1, 1), () => texture(arrays.normal, p.div(t)).depth(li).grad(gx.div(t), gy.div(t)));
   return { albedo: c.rgb, normal: vec3(nrm.r.mul(2).sub(1).mul(fineW), nrm.g.mul(2).sub(1).mul(fineW), 1), rough: c.a };
 }
 
@@ -108,6 +113,7 @@ function triLayer(arrays, set, id, pw, n, dx, dy, lite = false) {
   const w = pow(abs(n), vec3(4));
   const ws = w.div(w.x.add(w.y).add(w.z));
   // (the "low" tier: each projection read once, not four times)
+  // (no branch per projection: skipping the faint ones measured slower, 13.0 -> 14.4 ms at 520 km)
   const X = layer(arrays, set, id, pw.zy, dx.zy, dy.zy, 9, lite), Y = layer(arrays, set, id, pw.xz, dx.xz, dy.xz, 9, lite);
   const Z = layer(arrays, set, id, pw.xy.add(17.3), dx.xy, dy.xy, 9, lite);
   const mixK = (k) => X[k].mul(ws.x).add(Y[k].mul(ws.y)).add(Z[k].mul(ws.z));
@@ -116,12 +122,102 @@ function triLayer(arrays, set, id, pw, n, dx, dy, lite = false) {
   return { albedo: mixK("albedo"), rough: mixK("rough"), normal: vec3(nrm.x, nrm.y, 1) };
 }
 
+/**
+ * The ground's slow noise, baked once into two map-sized textures (docs/PERFORMANCE.md): fields that change over
+ * kilometres were worked out for every pixel of every frame, some 20 gradient-noise evaluations a pixel, the largest
+ * share of the frame. Same functions, read back with a texture fetch. Values are stored as v * 0.25 + 0.5.
+ * A: the border warp (x, y), the broad light-and-shade nL, the continent's hue drift nH. B: nM, the fields' warp, and
+ * the open country's two patch fields from afar.
+ */
+function bakeMacro(renderer, atlas, size) {
+  // (one texture of three panels: A, B, and C a copy of Mordor's mask (atlas.realmTex), its own sampler gone: a
+  // fragment stage may use only 16 samplers)
+  const S = vec2(atlas.sizeX, atlas.sizeZ);
+  const W = size * 3 + CELL_TEX;
+  const rt = new THREE.RenderTarget(W, size, { depthBuffer: false, generateMipmaps: false });
+  rt.texture.minFilter = rt.texture.magFilter = THREE.LinearFilter;
+  // (transparent with no blending: an opaque material writes its alpha as 1, and the alpha holds a field)
+  const mat = new THREE.MeshBasicNodeMaterial({ toneMapped: false, fog: false, transparent: true, blending: THREE.NoBlending,
+    depthTest: false, depthWrite: false });
+  const u = uv(), px = u.mul(vec2(W, size)), k = floor(px.x.div(size));
+  const pu = vec2(fract(px.x.div(size)), u.y);
+  const q = pu.sub(0.5).mul(S);
+  const A = vec4(mx_fractal_noise_float(q.mul(0.07), 2, 2, 0.5), mx_fractal_noise_float(q.mul(0.07).add(31.7), 2, 2, 0.5),
+    mx_fractal_noise_float(q.mul(0.012), 3, 2, 0.5), mx_fractal_noise_float(q.mul(0.0035), 3, 2, 0.5));
+  const wq = q.add(vec2(mx_fractal_noise_float(q.mul(0.006), 2, 2, 0.5), mx_fractal_noise_float(q.mul(0.006).add(9.1), 2, 2, 0.5)).mul(32));
+  const B = vec4(mx_noise_float(q.mul(0.09)), mx_fractal_noise_float(q.mul(0.03), 2, 2, 0.5), mx_fractal_noise_float(wq.mul(0.011), 3, 2, 0.5), mx_fractal_noise_float(wq.mul(0.04), 2, 2, 0.5));
+  const C = atlas.realmTex ? texture(atlas.realmTex, pu) : vec4(0);
+  const D = cellTile(vec2(px.x.sub(size * 3), mod(px.y, CELL_TEX)).div(CELL_TEX).mul(CELLS));
+  mat.colorNode = select(k.greaterThan(2.5), D, select(k.greaterThan(1.5), C, select(k.greaterThan(0.5), B, A).mul(0.25).add(0.5)));
+  const quad = new THREE.QuadMesh(mat);
+  const prev = renderer.getRenderTarget();
+  renderer.setRenderTarget(rt);
+  quad.render(renderer);
+  renderer.setRenderTarget(prev);
+  mat.dispose();
+  // (Mordor's mask lives on in the third panel: its own texture goes once the GPU has read it)
+  const q0 = renderer.backend?.device?.queue;
+  if (atlas.realmTex && q0) q0.onSubmittedWorkDone().then(() => atlas.realmTex.dispose());
+  return { tex: rt.texture, size };
+}
+
+/**
+ * A tile of cells, baked once (docs/PERFORMANCE.md): the copses and the forest crowns from afar each worked out two
+ * Worley noises a pixel (nine cells searched each), ~4 ms of a frame. 16 x 16 cells, wrapping, on 256 x 256 texels:
+ * R the distance to the nearest cell's point (jitter 0.9, the copses), G the same with jitter 0.8 (the crowns),
+ * B and A a wrapping value noise over 4 and 6 cells (the copses' drift, the crowns' tint). Baked as the fourth
+ * panel of bakeMacro's texture (a strip CELL_TEX wide, the tile repeating down it) and read with textureLoad.
+ */
+/** `fn()` only where `cond` holds, else `fallback`: costly noise worked out only where it shows (docs/PERFORMANCE.md). */
+const guarded = (cond, fallback, fn) => Fn(() => {
+  const v = fallback.toVar();
+  If(cond, () => { v.assign(fn()); });
+  return v;
+})();
+
+const CELLS = 16, CELL_TEX = 256;
+/** The cell tile's colour at the bake's q (in cells, 0..CELLS): see bakeMacro. */
+function cellTile(q) {
+  const wrap = (c, n) => mod(c.add(n * 64), n);                 // (cells wrap round the tile)
+  const f1 = (jit) => {
+    const c0 = floor(q);
+    let d = float(9);
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const c = c0.add(vec2(i, j)), w = wrap(c, CELLS);
+      const pt = c.add(0.5).add(vec2(mx_cell_noise_float(w), mx_cell_noise_float(w.add(vec2(37.1, 11.3)))).sub(0.5).mul(jit));
+      d = min(d, q.sub(pt).length());
+    }
+    return d;
+  };
+  const vnoise = (per) => {                                    // value noise wrapping over `per` lattice cells
+    const x = q.mul(per / CELLS), i0 = floor(x), f = fract(x), u2 = f.mul(f).mul(float(3).sub(f.mul(2)));
+    const h = (o) => mx_cell_noise_float(wrap(i0.add(o), per).add(vec2(91.7, 3.3)));
+    return mix(mix(h(vec2(0, 0)), h(vec2(1, 0)), u2.x), mix(h(vec2(0, 1)), h(vec2(1, 1)), u2.x), u2.y);
+  };
+  return vec4(f1(0.9).div(1.5), f1(0.8).div(1.5), vnoise(4), vnoise(6));
+}
+/** The baked cells at q (in cells; any range): bilinear from four texel loads, wrapping. Returns vec4 as baked. */
+function cellsAt(macro, q) {
+  const t = fract(q.div(CELLS)).mul(CELL_TEX).sub(0.5), i0 = floor(t), f = fract(t);
+  const ld = (o) => { const c = mod(i0.add(o).add(CELL_TEX), CELL_TEX); return textureLoad(macro.tex, ivec2(c.x.toInt().add(macro.size * 3), c.y.toInt())); };
+  return mix(mix(ld(vec2(0, 0)), ld(vec2(1, 0)), f.x), mix(ld(vec2(0, 1)), ld(vec2(1, 1)), f.x), f.y);
+}
+
 /** `lite` (quality.js's "low" tier): fewer texture reads and noise octaves; the same land, a little plainer close in. */
-export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = {}) {
+export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, renderer = null } = {}) {
   const m = new THREE.MeshPhysicalNodeMaterial();       // (physical only to cap the sheen: see specularIntensityNode)
   const p = positionWorld.xz;
+  // The slow noise, baked (bakeMacro); without a renderer (tests) it is worked out here as before.
+  const macro = renderer ? bakeMacro(renderer, atlas, lite ? 1024 : 2048) : null;
+  const cellTex = macro;
+  const uvM = p.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
+  // (each panel read a texel clear of its seams)
+  const edge = macro ? 1 / macro.size : 0;
+  const panel = (uvq, i) => texture(macro.tex, vec2(uvq.x.clamp(edge, 1 - edge).add(i).mul(macro.size / (macro.size * 3 + CELL_TEX)), uvq.y));
+  const mA = macro ? panel(uvM, 0).sub(0.5).mul(4) : null;
+  const mB = macro ? panel(uvM, 1).sub(0.5).mul(4) : null;
   // Domain warp (a few km) so land-type borders from the 1.2 km rasters read as organic edges.
-  const warp = lite ? vec2(mx_noise_float(p.mul(0.07)), mx_noise_float(p.mul(0.07).add(31.7))).mul(3.5)
+  const warp = mA ? mA.xy.mul(3.5) : lite ? vec2(mx_noise_float(p.mul(0.07)), mx_noise_float(p.mul(0.07).add(31.7))).mul(3.5)
     : vec2(mx_fractal_noise_float(p.mul(0.07), 2, 2, 0.5), mx_fractal_noise_float(p.mul(0.07).add(31.7), 2, 2, 0.5)).mul(3.5);
   const uvA = p.add(warp).div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
   const T = atlas.terrain;
@@ -137,8 +233,16 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   const dd = Fn(() => {
     const v = vec2(0).toVar();
     If(camD.lessThan(310), () => {
-      const d0 = detailHeight(p, rocky, nxz);
-      v.assign(vec2(detailHeight(p.add(vec2(de, 0)), rocky, nxz).sub(d0), detailHeight(p.add(vec2(0, de)), rocky, nxz).sub(d0)));
+      // (the gullies and the fine grain are scaled by how rocky the ground is: on gentle land only the last, faint
+      // grain is left, a third of the work; the same sum as detailHeight's either way)
+      If(rocky.greaterThan(0.005), () => {
+        const d0 = detailHeight(p, rocky, nxz);
+        v.assign(vec2(detailHeight(p.add(vec2(de, 0)), rocky, nxz).sub(d0), detailHeight(p.add(vec2(0, de)), rocky, nxz).sub(d0)));
+      }).Else(() => {
+        const g = (w) => mx_noise_float(w.mul(2.0)).mul(0.01);
+        const d0 = g(p);
+        v.assign(vec2(g(p.add(vec2(de, 0))).sub(d0), g(p.add(vec2(0, de))).sub(d0)));
+      });
     });
     return v;
   })().mul(float(1).sub(smoothstep(120, 300, camD)));
@@ -161,8 +265,8 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   const riverD = sdf.b.mul(255).div(16);
 
   const waterMask = float(1).sub(smoothstep(-0.6, 0.2, coast));
-  const nL = mx_fractal_noise_float(p.mul(0.012), 3, 2, 0.5).mul(0.5).add(0.5);
-  const nM = mx_noise_float(p.mul(0.09)).mul(0.5).add(0.5);
+  const nL = (mA ? mA.z : mx_fractal_noise_float(p.mul(0.012), 3, 2, 0.5)).mul(0.5).add(0.5);
+  const nM = (mB ? mB.x : mx_noise_float(p.mul(0.09))).mul(0.5).add(0.5);
   const nF = mx_noise_float(p.mul(0.8)).mul(0.5).add(0.5);
 
   // Screen derivatives of the world position, taken once in uniform control flow.
@@ -250,7 +354,10 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   // and stones where the shore steepens and along rocky stretches. By true height (the waterline is where the land
   // crosses sea level) and the unwarped coast, so they meet the sea exactly.
   const coastU = texture(atlas.sdfTex, p.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5)).r.mul(255).sub(128).div(4);
-  const shoreN = mx_noise_float(p.mul(0.22)).mul(0.5).add(0.5), shoreN2 = mx_noise_float(p.mul(0.8).add(7.3)).mul(0.5).add(0.5);
+  // (only by the sea: these were worked out over the whole land, for nothing inland)
+  const shoreNN = guarded(coastU.lessThan(3.6), vec2(0.5, 0.5),
+    () => vec2(mx_noise_float(p.mul(0.22)), mx_noise_float(p.mul(0.8).add(7.3))).mul(0.5).add(0.5));
+  const shoreN = shoreNN.x, shoreN2 = shoreNN.y;
   // (wider from afar, so a coast keeps its rim of sand a few pixels across, as a campaign map's do)
   const beachTop = mix(float(1.5), float(9), shoreN.mul(shoreN)).mul(float(1).add(smoothstep(90, 700, camD).mul(1.6)));
   const shoreW = float(1).sub(smoothstep(2.0, 3.5, coastU))                        // by the sea (not inland basins)
@@ -296,7 +403,7 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   let albedo = mix(g.albedo, g.albedo.mul(paint).mul(1.65), tintAmt);
   albedo = albedo.mul(mix(float(0.82), float(1.14), nL));
   // Continent-scale hue drift: no two regions share exactly the same green.
-  const nH = mx_fractal_noise_float(p.mul(0.0035), 3, 2, 0.5).mul(0.5).add(0.5);
+  const nH = (mA ? mA.w : mx_fractal_noise_float(p.mul(0.0035), 3, 2, 0.5)).mul(0.5).add(0.5);
   albedo = albedo.mul(mix(vec3(0.93, 1.02, 0.9), vec3(1.07, 0.98, 0.9), nH));
   // Valleys darker and lusher, ridges lighter and barer: reads the erosion at any zoom.
   albedo = mix(albedo, albedo.mul(vec3(0.78, 0.86, 0.74)), valley.mul(0.8));
@@ -327,7 +434,7 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   const mid = smoothstep(60, 240, camD).mul(float(1).sub(groundUniforms.far));
   const open = float(1).sub(forestW).mul(float(1).sub(rockW)).mul(float(1).sub(snowW)).mul(float(1).sub(waterMask)).mul(float(1).sub(shoreW));
   // Fields: warped, rotated cells (~5 x 3.5 km, larger than life so they read) framed by hedgerows.
-  const fwarp = mx_fractal_noise_float(p.mul(0.03), 2, 2, 0.5).mul(1.3);
+  const fwarp = (mB ? mB.y : mx_fractal_noise_float(p.mul(0.03), 2, 2, 0.5)).mul(1.3);
   const rp2 = vec2(p.x.mul(0.86).sub(p.y.mul(0.5)), p.x.mul(0.5).add(p.y.mul(0.86)));
   const fq = rp2.div(vec2(5.5, 3.6)).add(vec2(fwarp, fwarp.mul(0.7)));
   const cid = mx_cell_noise_float(fq);
@@ -343,7 +450,7 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   albedo = mix(albedo, color(0x34482a), hedge.mul(farmMid).mul(0.55));
   // Meadows and copses on open grassland; a speckled canopy over the woods.
   const grassMid = float(1).sub(farmW).mul(open).mul(mid);
-  const meadow = mx_fractal_noise_float(p.mul(0.13), 3, 2, 0.5).mul(0.5).add(0.5);
+  const meadow = guarded(grassMid.greaterThan(0.004), float(0.5), () => mx_fractal_noise_float(p.mul(0.13), 3, 2, 0.5).mul(0.5).add(0.5));
   albedo = albedo.mul(mix(float(1), mix(float(0.86), float(1.12), meadow), grassMid));
   // Copses: round clumps a few pixels across at any zoom (two sizes cross-fade per doubling of
   // distance), gathered in drifts where the land is wooded-ish, sparse elsewhere.
@@ -354,8 +461,9 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
       const l0 = floor(lv), t = fract(lv);
       const clump = (sz) => {
         const q = p.div(sz).add(fwarp.mul(0.4));
-        const d = mx_worley_noise_float(q, 0.9);
-        const drift = smoothstep(-0.15, 0.45, mx_noise_float(q.mul(0.21).add(5.3)));
+        const ce = cellTex ? cellsAt(cellTex, q) : null;
+        const d = ce ? ce.r.mul(1.5) : mx_worley_noise_float(q, 0.9);
+        const drift = smoothstep(-0.15, 0.45, ce ? ce.b.mul(2).sub(1) : mx_noise_float(q.mul(0.21).add(5.3)));
         return float(1).sub(smoothstep(0.2, 0.3, d)).mul(drift);
       };
       const s0 = exp2(l0).mul(1.8);
@@ -373,9 +481,9 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   const patch = Fn(() => {
     const v = vec3(1).toVar();
     If(openFar.greaterThan(0.01), () => {
-      const wq = p.add(vec2(mx_fractal_noise_float(p.mul(0.006), 2, 2, 0.5), mx_fractal_noise_float(p.mul(0.006).add(9.1), 2, 2, 0.5)).mul(32));
-      const n1 = mx_fractal_noise_float(wq.mul(0.011), 3, 2, 0.5).mul(0.5).add(0.5);     // ~90 km
-      const n2 = mx_fractal_noise_float(wq.mul(0.04), 2, 2, 0.5).mul(0.5).add(0.5);      // ~25 km
+      const wq = mB ? null : p.add(vec2(mx_fractal_noise_float(p.mul(0.006), 2, 2, 0.5), mx_fractal_noise_float(p.mul(0.006).add(9.1), 2, 2, 0.5)).mul(32));
+      const n1 = (mB ? mB.z : mx_fractal_noise_float(wq.mul(0.011), 3, 2, 0.5)).mul(0.5).add(0.5);     // ~90 km
+      const n2 = (mB ? mB.w : mx_fractal_noise_float(wq.mul(0.04), 2, 2, 0.5)).mul(0.5).add(0.5);      // ~25 km
       let pal = mix(color(0x5a8a30), color(0x86904a), smoothstep(0.3, 0.7, n1));          // lush .. olive
       pal = mix(pal, color(0xb0a457), smoothstep(0.56, 0.86, n2).mul(smoothstep(0.35, 0.65, n1).mul(0.6).add(0.4)));   // dry gold
       pal = mix(pal, color(0x6c8c62), smoothstep(0.62, 0.82, float(1).sub(n2)).mul(0.55));                              // sage
@@ -402,16 +510,37 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   // tilled but joyless (RotK VI-2). The ash and blight textures alone read as a dark carpet and a green patchwork.
   let lavaGlow = float(0), mordorMatte = float(0);
   if (atlas.realmTex) {
-    // (the outlines are sketches with straight sides: read through a wide wander of their own, so the edge runs ragged)
-    const rw = vec2(mx_noise_float(p.mul(0.012)), mx_noise_float(p.mul(0.012).add(17.7))).mul(28)
-      .add(vec2(mx_noise_float(p.mul(0.05).add(3.3)), mx_noise_float(p.mul(0.05).add(9.1))).mul(7));
-    // (the east is open, no mountains bound it: there the edge wanders wide and the ash creeps out in patches over
+    // (only within a box about Mordor: this noise ran over the whole map, for nothing outside it)
+    const ob = (() => {
+      const pts = (atlas.meta.outlines?.mordor || []).flatMap((poly) => (poly[0]?.length > 2 ? poly[0] : poly));
+      if (!pts.length) return [1e5, 1e5, -1e5, -1e5];
+      const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]), M = 150;
+      return [Math.min(...xs) - M, Math.min(...zs) - M, Math.max(...xs) + M, Math.max(...zs) + M];
+    })();
+    const inBox = p.x.greaterThan(ob[0]).and(p.y.greaterThan(ob[1])).and(p.x.lessThan(ob[2])).and(p.y.lessThan(ob[3]));
+    // (the outlines are sketches with straight sides: read through a wide wander of their own, so the edge runs ragged;
+    // the east is open, no mountains bound it: there the edge wanders wide and the ash creeps out in patches over
     // the land beyond, so no straight line shows; west, north and south the mountains are the edge)
     const openE = smoothstep(930, 1010, p.x);
-    const rwE = vec2(mx_noise_float(p.mul(0.0055).add(5.5)), mx_noise_float(p.mul(0.0055).add(31.3))).mul(openE.mul(95));
-    const realm = texture(atlas.realmTex, p.add(rw).add(rwE).div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5));
-    const creep = smoothstep(0.05, 0.45, mx_fractal_noise_float(p.mul(0.016).add(8.8), 3, 2, 0.5).mul(0.5).add(0.5).sub(0.25))
-      .mul(realm.a).mul(openE).mul(0.75);
+    const realm = Fn(() => {
+      const v = vec4(0).toVar();
+      If(inBox, () => {
+        const rw = vec2(mx_noise_float(p.mul(0.012)), mx_noise_float(p.mul(0.012).add(17.7))).mul(28)
+          .add(vec2(mx_noise_float(p.mul(0.05).add(3.3)), mx_noise_float(p.mul(0.05).add(9.1))).mul(7));
+        const rwE = vec2(mx_noise_float(p.mul(0.0055).add(5.5)), mx_noise_float(p.mul(0.0055).add(31.3))).mul(openE.mul(95));
+        const ru = p.add(rw).add(rwE).div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
+        v.assign(macro ? panel(ru, 2) : texture(atlas.realmTex, ru));
+      });
+      return v;
+    })();
+    const creep = Fn(() => {
+      const v = float(0).toVar();
+      If(realm.a.mul(openE).greaterThan(0.002), () => {
+        v.assign(smoothstep(0.05, 0.45, mx_fractal_noise_float(p.mul(0.016).add(8.8), 3, 2, 0.5).mul(0.5).add(0.5).sub(0.25))
+          .mul(realm.a).mul(openE).mul(0.75));
+      });
+      return v;
+    })();
     const doomAt = (() => { const d = atlas.meta.places.find((q) => q.id === "place/mount-doom"); return d ? vec2(d.x, d.z) : vec2(1e5, 1e5); })();
     // (and the mountains about it, high up: the Ash Mountains and the Mountains of Shadow, grey, not green)
     const mordorK = max(max(realm.r, creep), realm.a.mul(smoothstep(500, 1100, hM)).mul(0.85)).mul(float(1).sub(waterMask));
@@ -463,7 +592,7 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   // The golden wood: mallorn canopy over Lothlórien (the forest draws its trees gold there too).
   const lorienW = float(1).sub(smoothstep(42, 58, p.sub(groundUniforms.lorien).length())).mul(forestW);
   albedo = mix(albedo, mix(color(0x8a6a14), color(0xb88a24), nM), lorienW.mul(0.75));
-  const canopyMid = mx_fractal_noise_float(p.mul(0.7), 2, 2, 0.5).mul(0.5).add(0.5);
+  const canopyMid = guarded(forestW.mul(mid).greaterThan(0.004), float(0.5), () => mx_fractal_noise_float(p.mul(0.7), 2, 2, 0.5).mul(0.5).add(0.5));
   // Woods from afar: the trees themselves are drawn only within ~260 km of the eye, so beyond
   // that paint tree crowns a few pixels across (they grow with distance: two sizes cross-fade
   // per doubling), each lit from the north-west with a dark gap around it, as on a painted map.
@@ -475,9 +604,10 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
       const l0 = floor(lv), t = fract(lv);
       const crown = (s) => {
         const q = p.div(s);
-        const d = mx_worley_noise_float(q, 0.8);
+        const ce = cellTex ? cellsAt(cellTex, q.add(5.5)) : null;
+        const d = ce ? ce.g.mul(1.5) : mx_worley_noise_float(q, 0.8);
         const dome = float(1).sub(smoothstep(0.3, 0.62, d));
-        const tint = mx_noise_float(q.mul(0.37)).mul(0.12);                // crown to crown, a little lighter or darker
+        const tint = (ce ? ce.a.mul(2).sub(1) : mx_noise_float(q.mul(0.37))).mul(0.12);   // crown to crown, a little lighter or darker
         return mix(float(0.42), float(1.12), dome).add(tint.mul(dome));
       };
       const s0 = exp2(l0).mul(0.5);
@@ -600,7 +730,8 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   const tn = g.normal;
   const detail = float(0.55).mul(float(1).sub(waterW));
   // Canopy relief: lumpy crowns and dark gaps over forests, strongest when the trees themselves aren't drawn.
-  const canopyN = vec2(mx_noise_float(p.mul(0.9)), mx_noise_float(p.mul(0.9).add(17.1))).mul(0.55).mul(forestW).mul(float(1).sub(crownW.mul(0.85)));
+  const canopyN = guarded(forestW.greaterThan(0.004), vec2(0, 0), () => vec2(mx_noise_float(p.mul(0.9)), mx_noise_float(p.mul(0.9).add(17.1))))
+    .mul(0.55).mul(forestW).mul(float(1).sub(crownW.mul(0.85)));
   const nW = normalize(n.add(vec3(tn.x, 0, tn.y.negate()).mul(detail)).add(vec3(canopyN.x, 0, canopyN.y)).add(vec3(dune.y.mul(-0.32), 0, 0)));
   const nWater = normalize(mix(nW, vec3(0, 1, 0), tarnW));   // (still water lies level, whatever the bed beneath)
 
@@ -615,7 +746,10 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   const snowPatch = Fn(() => {
     const v = float(0).toVar();
     If(snowG.greaterThan(0.0005), () => {
-      v.assign(smoothstep(0.42, 0.58, snowG.mul(1.25).add(mx_fractal_noise_float(p.mul(7.0), 3, 2, 0.5).mul(0.3)).add(mx_noise_float(p.mul(0.7)).mul(0.12)).sub(0.12)));
+      // (the fine breakup, 140 m across, only within ~80 km: further out it is under a pixel, and only aliased)
+      const fine = float(0).toVar();
+      If(camD.lessThan(80), () => { fine.assign(mx_fractal_noise_float(p.mul(7.0), 3, 2, 0.5).mul(0.3).mul(float(1).sub(smoothstep(40, 80, camD)))); });
+      v.assign(smoothstep(0.42, 0.58, snowG.mul(1.25).add(fine).add(mx_noise_float(p.mul(0.7)).mul(0.12)).sub(0.12)));
     });
     return v;
   })();

@@ -451,6 +451,9 @@ export async function buildSettlements(atlas, catalog) {
       });
       im.instanceMatrix.needsUpdate = true;
       im.computeBoundingSphere();
+      // (a mesh whose pieces have all stepped aside is not drawn at all: from afar some 65 of 256 were, shrunk to
+      // nothing, each a draw call with its own setup on the page's thread)
+      im.visible = items.some(({ piece }) => piece.f > 0.01);
     }
   }
   const byPlace = Object.fromEntries(pieces.map((pc) => [pc.id, pc]));

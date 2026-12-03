@@ -203,13 +203,13 @@ lap("textures");
 step("water");
 await breathe();
 const sampler = terrainSampler(atlas);
-setSnowGround(sampler.heightM);
+setSnowGround(sampler.heightMNearest);   // (one read a vertex: the trees are many)
 lap("sampler", true);
 const clouds = buildClouds();
 lap("clouds", true);
 atlas.tarnTex = tarnTexture(atlas);
 lap("tarns", true);   // mountain tarns, painted as water by the ground shader
-const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds, { lite: Q.tier === "low" }), sampler);
+const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds, { lite: Q.tier === "low", renderer }), sampler);
 scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler, calmWaters(meta.places)), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog), riverFalls(meta.places)), buildLakes(atlas), buildRoads(atlas, roadCuts(meta.places)));
 lap("terrain+ocean+rivers+lakes+roads", true);
 const seaRocks = buildSeaRocks(atlas);

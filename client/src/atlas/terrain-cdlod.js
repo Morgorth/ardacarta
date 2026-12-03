@@ -5,7 +5,7 @@
 import * as THREE from "three/webgpu";
 import {
   Fn, textureLoad, ivec2, vec2, vec3, float, floor, clamp, mix, uniform, attribute, positionLocal, fract,
-  length, cameraPosition, normalize, texture, smoothstep, mx_noise_float, mx_fractal_noise_float,
+  length, cameraPosition, normalize, texture, smoothstep, mx_noise_float, mx_fractal_noise_float, If,
 } from "three/tsl";
 
 /** How much dense forest is raised as a canopy mass (0 near, where real trees take over). */
@@ -19,15 +19,17 @@ export const terrainUniforms = { forestLift: uniform(0) };
 const BEARINGS = [[1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071]];
 export const detailHeight = Fn(([w, rocky, nxz]) => {
   const dir = normalize(nxz.add(vec2(0.0001, 0.0001)));
-  let gully = float(0), wsum = float(0.0001);
+  const gullyV = float(0).toVar(), wsum = float(0.0001).toVar();
   BEARINGS.forEach(([ox, oz], k) => {
-    const q = vec2(w.x.mul(-oz).add(w.y.mul(ox)).mul(2.4), w.x.mul(ox).add(w.y.mul(oz)).mul(0.55)).add(k * 13.7);
-    const g = float(1).sub(mx_noise_float(q).abs()).pow(2.2);
     const wk = dir.dot(vec2(ox, oz)).abs().pow(6);
-    gully = gully.add(g.mul(wk));
-    wsum = wsum.add(wk);
+    // (a bearing under 1% of the weight is skipped: two of the four, about, and a noise each saved)
+    If(wk.greaterThan(0.01), () => {
+      const q = vec2(w.x.mul(-oz).add(w.y.mul(ox)).mul(2.4), w.x.mul(ox).add(w.y.mul(oz)).mul(0.55)).add(k * 13.7);
+      gullyV.addAssign(float(1).sub(mx_noise_float(q).abs()).pow(2.2).mul(wk));
+      wsum.addAssign(wk);
+    });
   });
-  gully = gully.div(wsum);
+  const gully = gullyV.div(wsum);
   const fine = mx_fractal_noise_float(w.mul(1.6), 2, 2.0, 0.5);
   return gully.mul(0.075).add(fine.mul(0.035)).mul(rocky).add(mx_noise_float(w.mul(2.0)).mul(0.01));
 });
@@ -56,13 +58,18 @@ export function terrainSampler(atlas) {
     return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y);
   });
   const height = Fn(([xz]) => heightM(xz).mul(exag));
+  /** The height at the nearest grid point (one read, not four): enough where a 1.2 km step does not show. */
+  const heightMNearest = Fn(([xz]) => {
+    const c = clamp(xz.sub(off).mul(inv), vec2(0, 0), vec2(T.width - 1, T.height - 1));
+    return textureLoad(tex, ivec2(c.x.toInt(), c.y.toInt())).r;
+  });
   const e = T.res_km;
   const normalAt = Fn(([xz]) => {
     const hl = height(xz.sub(vec2(e, 0))), hr = height(xz.add(vec2(e, 0)));
     const hd = height(xz.sub(vec2(0, e))), hu = height(xz.add(vec2(0, e)));
     return normalize(vec3(hl.sub(hr), float(2 * e), hd.sub(hu)));
   });
-  return { heightM, height, normalAt, exag };
+  return { heightM, heightMNearest, height, normalAt, exag };
 }
 
 export function buildTerrain(atlas, material, sampler) {

@@ -32,13 +32,16 @@ const weatherHere = (xz) => texture(weatherMap, xz.div(cloudUniforms.mapSize).ad
 const LAYERS = quality.tier === "low" ? [82] : [74, 82, 90];
 const OCTAVES = quality.tier === "low" ? 3 : 5;
 
-const density = Fn(([xz, h]) => {
+const densityN = (octaves) => Fn(([xz, h]) => {
   const q = xz.add(cloudUniforms.wind.mul(time)).add(vec2(h.mul(3.1), h.mul(-2.3)));
-  const n = mx_fractal_noise_float(q.mul(0.0042), OCTAVES, 2.0, 0.55).mul(0.5).add(0.5);
+  const n = mx_fractal_noise_float(q.mul(0.0042), octaves, 2.0, 0.55).mul(0.5).add(0.5);
   // (fair weather: a few clouds; under a front: a thick deck)
   const c = cloudUniforms.coverage.mul(0.45).add(weatherHere(xz).r.mul(0.62)).min(0.9);
   return smoothstep(float(1).sub(c).sub(0.06), float(1).sub(c).add(0.22), n);
 });
+const density = densityN(OCTAVES);
+// (the density toward the sun only shades the cloud's brightness: three octaves are enough for that)
+const densityLit = densityN(Math.min(OCTAVES, 3));
 
 export function buildClouds() {
   const group = new THREE.Group();
@@ -55,14 +58,19 @@ export function buildClouds() {
     // the view's focus, which fills much of the screen. (It was ~6 ms a frame of a laptop's GPU at the overview.)
     const cloud = Fn(() => {
       const out = vec4(0).toVar();
-      If(reach.greaterThan(0.002), () => {
+      // (nor where the sky is clear: with the cover under ~0.04 the density's threshold is above the noise's reach,
+      // and a clear day computed thirty noise octaves a pixel for nothing, ~4 ms at 500 km)
+      const cover = cloudUniforms.coverage.mul(0.45).add(w.r.mul(0.62));
+      If(reach.greaterThan(0.002).and(cover.greaterThan(0.04)), () => {
         const d = density(xz, float(i));
-        const lit = density(xz.add(cloudUniforms.sun.xz.mul(14)), float(i));
-        const bright = clamp(float(1.05).sub(lit.sub(d).mul(2.2)), 0.55, 1.08);
-        let col = mix(vec3(0.62, 0.66, 0.74), vec3(1.0, 0.98, 0.95), bright);
-        col = mix(col, col.mul(vec3(0.6, 0.63, 0.68)), w.g.mul(0.8)).mul(float(1).sub(w.b.mul(0.35)));
-        col = mix(col, vec3(0.3, 0.24, 0.2).mul(bright), w.a.mul(0.85));
-        out.assign(vec4(col, d.mul(w.g.mul(0.35).add(w.a.mul(0.3)).add(0.36 - i * 0.08)).min(0.9).mul(reach)));
+        If(d.greaterThan(0.002), () => {                    // (the clear sky between the clouds needs no shading)
+          const lit = densityLit(xz.add(cloudUniforms.sun.xz.mul(14)), float(i));
+          const bright = clamp(float(1.05).sub(lit.sub(d).mul(2.2)), 0.55, 1.08);
+          let col = mix(vec3(0.62, 0.66, 0.74), vec3(1.0, 0.98, 0.95), bright);
+          col = mix(col, col.mul(vec3(0.6, 0.63, 0.68)), w.g.mul(0.8)).mul(float(1).sub(w.b.mul(0.35)));
+          col = mix(col, vec3(0.3, 0.24, 0.2).mul(bright), w.a.mul(0.85));
+          out.assign(vec4(col, d.mul(w.g.mul(0.35).add(w.a.mul(0.3)).add(0.36 - i * 0.08)).min(0.9).mul(reach)));
+        });
       });
       return out;
     })();
@@ -79,7 +87,14 @@ export function buildClouds() {
     const s = cloudUniforms.sun;
     const L = Math.min(1, LAYERS.length - 1);              // (the Light tier has only the one layer)
     const xz = pw.xz.add(s.xz.mul(float(LAYERS[L]).sub(pw.y).div(s.y)));
-    return density(xz, float(L)).mul(cloudUniforms.fade).mul(0.9);
+    // (no noise under a clear sky: see the layers' cover)
+    return Fn(() => {
+      const v = float(0).toVar();
+      If(cloudUniforms.coverage.mul(0.45).add(weatherHere(xz).r.mul(0.62)).greaterThan(0.04), () => {
+        v.assign(density(xz, float(L)).mul(cloudUniforms.fade).mul(0.9));
+      });
+      return v;
+    })();
   };
   return { group, shadowAt };
 }
