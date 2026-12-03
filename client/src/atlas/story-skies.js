@@ -28,6 +28,10 @@ const AT_STOP = {
   "place/helms-deep": { hour: 23, weather: "storm", journeys: ["journey/war-and-the-ring"] },
   // out of the mountain at the Stone of Erech at midnight (RotK V-2)
   "place/erech": { hour: 0 },
+  // the candles of the dead flicker over the Marshes in the dark (TT IV-2)
+  "place/dead-marshes": { hour: 21.5, journeys: ["journey/road-to-mount-doom"] },
+  // the setting sun breaks through and lights the fallen king's head at the Cross-roads (TT IV-7)
+  "place/cross-roads": { hour: "sunset", journeys: ["journey/road-to-mount-doom"] },
 };
 
 /** Everything the story says about this stop: { day?, year?, hour? ("sunset" or a number), weather? }. */

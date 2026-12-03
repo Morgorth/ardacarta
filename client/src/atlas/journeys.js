@@ -185,7 +185,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
     bar.hidden = true;
     menu.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
   }
-  const BY_WORD = { walk: "on foot", ride: "riding", boat: "by boat", barrels: "in barrels", eagles: "borne by the Eagles" };
+  const BY_WORD = { walk: "on foot", wild: "on foot, off the road", ride: "riding", boat: "by boat", barrels: "in barrels", eagles: "borne by the Eagles" };
   function show() {
     const { j, i } = active;
     const s = j.stops[i];

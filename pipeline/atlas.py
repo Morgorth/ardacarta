@@ -307,7 +307,7 @@ def build_atlas(aid: str, only: str | None = None) -> None:
                                   "points": [local(*c[:2]) for c in coords]})
         # Journeys through the stories (data/journeys): stops that exist on this date's map.
         journeys_out = []
-        ids = {p["id"] for p in places}
+        ids = {p["id"] for p in places} | {a["id"] for a in areas}      # (a stop may be a named land: the Emyn Muil)
         for jf in sorted((SOURCES.parent / "journeys").glob("*.json")):
             for j in json.loads(jf.read_text(encoding="utf-8")).get("journeys", []):
                 if when not in j.get("when", []):

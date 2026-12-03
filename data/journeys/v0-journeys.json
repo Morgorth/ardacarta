@@ -185,8 +185,8 @@
     },
     {
       "id": "journey/war-and-the-ring",
-      "title": "War, and the End of the Ring",
-      "subtitle": "Rohan, Gondor, and Frodo and Sam to Mount Doom",
+      "title": "The War of the Ring",
+      "subtitle": "Aragorn, Rohan and Gondor",
       "when": [
         "TA 3018"
       ],
@@ -243,7 +243,53 @@
         },
         {
           "place": "place/morannon",
-          "caption": "Meanwhile Frodo and Sam, led by Gollum, find the Black Gate of Mordor shut against them.",
+          "caption": "To draw the Eye away from Frodo, the Captains of the West lead a small host to the Black Gate and challenge Sauron. As the battle turns against them, the Ring is unmade and his towers fall.",
+          "sources": [
+            "RotK V-10",
+            "RotK VI-4",
+            "RotK Appendix B"
+          ],
+          "date": "TA 3019, 25 March"
+        }
+      ]
+    },
+    {
+      "id": "journey/road-to-mount-doom",
+      "title": "The Road to Mount Doom",
+      "subtitle": "Frodo and Sam, led by Gollum",
+      "when": [
+        "TA 3018"
+      ],
+      "colour": "#2f5f8a",
+      "stops": [
+        {
+          "place": "place/amon-hen",
+          "caption": "On the seat of Amon Hen Frodo sees the Eye seeking him. He resolves to go on alone, but Sam will not be left behind, and the two cross the river together.",
+          "sources": [
+            "FR II-10",
+            "RotK Appendix B"
+          ],
+          "date": "TA 3019, 26 February"
+        },
+        {
+          "place": "relief/emyn-muil",
+          "caption": "Lost in the sharp, tangled hills of the Emyn Muil, they catch Gollum creeping after them and make him swear to guide them.",
+          "sources": [
+            "TT IV-1"
+          ]
+        },
+        {
+          "place": "place/dead-marshes",
+          "caption": "Gollum leads them through the Dead Marshes, where pale faces of the long-dead seem to lie under the water.",
+          "sources": [
+            "TT IV-2",
+            "RotK Appendix B"
+          ],
+          "date": "TA 3019, 1 March"
+        },
+        {
+          "place": "place/morannon",
+          "caption": "The Black Gate of Mordor is shut and guarded. Gollum tells of another way in, far to the south.",
           "sources": [
             "TT IV-3",
             "RotK Appendix B"
@@ -251,23 +297,76 @@
           "date": "TA 3019, 5 March"
         },
         {
+          "place": "place/henneth-annun",
+          "caption": "In Ithilien Faramir's rangers take them to their hidden refuge behind a waterfall. Faramir learns of the Ring, and lets them go.",
+          "sources": [
+            "TT IV-4",
+            "TT IV-5",
+            "TT IV-6",
+            "RotK Appendix B"
+          ],
+          "date": "TA 3019, 7 March"
+        },
+        {
+          "place": "place/cross-roads",
+          "caption": "At the Cross-roads the setting sun lights the broken statue of an old king, its fallen head crowned with flowers.",
+          "sources": [
+            "TT IV-7"
+          ]
+        },
+        {
           "place": "place/minas-morgul",
-          "caption": "They climb the secret stairs past Minas Morgul and the lair of Shelob into Mordor.",
+          "caption": "Below Minas Morgul they watch its army march out to war, then begin the long climb of the stairs.",
           "sources": [
             "TT IV-8",
-            "TT IV-9",
             "RotK Appendix B"
           ],
           "date": "TA 3019, 10 March"
         },
         {
+          "place": "place/shelobs-lair",
+          "caption": "Gollum betrays them to Shelob in her dark tunnel. Sam drives her off with Sting and the light of Galadriel's phial.",
+          "sources": [
+            "TT IV-9",
+            "TT IV-10",
+            "RotK Appendix B"
+          ],
+          "date": "TA 3019, 12 March"
+        },
+        {
+          "place": "place/cirith-ungol",
+          "caption": "Orcs carry Frodo to the tower of Cirith Ungol. Sam, bearing the Ring, climbs after him and finds him.",
+          "sources": [
+            "TT IV-10",
+            "RotK VI-1",
+            "RotK Appendix B"
+          ],
+          "date": "TA 3019, 14 March"
+        },
+        {
+          "place": "place/isenmouthe",
+          "caption": "Dressed as orcs, they are swept into a marching company bound for the Isenmouthe, and slip away in the crush at its gates.",
+          "sources": [
+            "RotK VI-2"
+          ]
+        },
+        {
           "place": "place/mount-doom",
-          "caption": "At last, at the Cracks of Doom, the Ring is destroyed and the Dark Lord falls.",
+          "caption": "At the Cracks of Doom Frodo cannot let the Ring go. Gollum seizes it and falls with it into the fire.",
           "sources": [
             "RotK VI-3",
             "RotK Appendix B"
           ],
           "date": "TA 3019, 25 March"
+        },
+        {
+          "place": "place/field-of-cormallen",
+          "caption": "The Eagles carry them from the burning mountain. On the Field of Cormallen the whole host honours the two hobbits.",
+          "sources": [
+            "RotK VI-4",
+            "RotK Appendix B"
+          ],
+          "date": "TA 3019, 8 April"
         }
       ]
     }

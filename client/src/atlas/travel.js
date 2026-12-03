@@ -9,6 +9,7 @@ import { meshHeight } from "./rivers.js";
 // Keyed by journey, then by the stop a leg arrives at. `by`: walk (default), ride, boat, barrels, eagles. `via`: places
 // the leg passes through on the way, where the text names them. `dark`: the leg goes under the earth from its start
 // to the place `to` (followed alone, the view darkens there, with `words` to say where you are).
+// `by: "wild"`: on foot across country, keeping off the roads (Frodo and Sam through Ithilien's woods, TT IV-7).
 // `who`: the company for that leg and those after it (until another `who`). Each from the text cited.
 const LEGS = {
   "journey/there-and-back-again": { who: "thorin", legs: {
@@ -37,7 +38,17 @@ const LEGS = {
     "place/helms-deep": { who: "rohirrim", by: "ride" },        // TT III-7: the king's riders
     "place/isengard": { who: "rohirrim", by: "ride" },          // TT III-8
     "place/minas-tirith": { who: "rohirrim", by: "ride" },      // RotK V-5: the ride of the Rohirrim
-    "place/morannon": { who: "frodo-sam" },                     // TT IV-3: Frodo and Sam, led by Gollum
+    "place/morannon": { who: "captains", by: "ride" },          // RotK V-10: the Captains of the West ride to the Black Gate
+  } },
+  // Frodo and Sam alone from Amon Hen; Gollum with them from the Emyn Muil to Shelob's Lair, where he betrays them; Sam
+  // alone after Frodo to the tower; the two of them across Mordor; the Eagles bear them out of the fire
+  "journey/road-to-mount-doom": { who: "frodo-sam-two", legs: {
+    "place/dead-marshes": { who: "frodo-sam" },                 // TT IV-1, IV-2: Gollum leads them
+    // TT IV-4 to IV-7: through Ithilien's woods and thickets beside the road, never on it, to the Cross-roads
+    "place/henneth-annun": { by: "wild" }, "place/cross-roads": { by: "wild" },
+    "place/cirith-ungol": { who: "sam" },                       // TT IV-10: Sam follows the orcs who carry Frodo off
+    "place/isenmouthe": { who: "frodo-sam-two" },               // RotK VI-2
+    "place/field-of-cormallen": { by: "eagles" },               // RotK VI-4: Gwaihir and his kin
   } },
   "journey/merry-and-pippin": { who: "merry-pippin", legs: {
     "place/isengard": { who: "ents" },                          // TT III-4: the march of the Ents
@@ -68,6 +79,12 @@ const COMPANIES = {
   "hunters-gandalf": [M("wizard", 0xf2f0ea, 0xe8e6e0), M("ranger", 0x6e7d6a, 0x5e6d5a), M("elf", 0x6e7d6a, 0xd8c070), M("dwarf", 0x6e7d6a, 0x5a3a22)],
   rohirrim: Array.from({ length: 9 }, (_, k) => M("man", k === 0 ? 0xe8d8a0 : 0x3f6a32, k === 0 ? 0xd8c070 : 0x8a6a3a)),
   "frodo-sam": [M("hobbit", 0x6e7d6a, 0x6a4a2c), M("hobbit", 0x6e7d6a, 0x7a5a32), M("gollum", 0x7f8a6a, 0x7f8a6a)],
+  "frodo-sam-two": [M("hobbit", 0x6e7d6a, 0x6a4a2c), M("hobbit", 0x6e7d6a, 0x7a5a32)],
+  sam: [M("hobbit", 0x6e7d6a, 0x7a5a32)],
+  // the Captains of the West (RotK V-10): Gandalf, Aragorn, Legolas, Gimli, Pippin in the Tower's black and silver,
+  // Éomer in the Mark's green, Imrahil in the blue and silver of Dol Amroth
+  captains: [M("wizard", 0xf2f0ea, 0xe8e6e0), M("ranger", 0x2a2a2e, 0x2e3a28), M("elf", 0x6e7d6a, 0xd8c070), M("dwarf", 0x6e7d6a, 0x5a3a22),
+    M("hobbit", 0x26262a, 0x6a4a2c), M("man", 0x3f6a32, 0xd8c070), M("man", 0x3a5a8a, 0xc8ccd4)],
   "merry-pippin": [M("hobbit", 0x6e7d6a, 0x8a6a3a), M("hobbit", 0x6e7d6a, 0x6a4a2c)],
   ents: [M("ent", 0x5a4630, 0x4a7a3a), M("ent", 0x4e3e2a, 0x3f6a32), M("ent", 0x5e4a34, 0x5a8a42), M("hobbit", 0x6e7d6a, 0x8a6a3a), M("hobbit", 0x6e7d6a, 0x6a4a2c)],
   "gandalf-pippin": [M("wizard", 0xf2f0ea, 0xe8e6e0), M("hobbit", 0x6e7d6a, 0x6a4a2c)],
@@ -230,7 +247,7 @@ export function makeRouter(meta) {
   const leg = (A, B, by) => {
     const straight = Math.hypot(B[0] - A[0], B[1] - A[1]);
     let pts = null;
-    if (by === "eagles") pts = [A, B];
+    if (by === "eagles" || by === "wild") pts = [A, B];        // (wild: on foot across country, off the roads)
     else if (by === "boat" || by === "barrels") {
       const r = viaGraph(rivers, A, B, 30, 2.5);
       pts = r && r.cost < straight * 2.6 + 30 ? r.pts : null;
