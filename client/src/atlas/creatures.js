@@ -108,7 +108,7 @@ function findGrounds(atlas, K, seed) {
 }
 
 /** A Blender beast: position, normal, colour (RGB) and its part (from the colour's alpha), or null. */
-async function loadModel(name) {
+export async function loadModel(name) {
   try {
     const gltf = await sharedLoader().loadAsync(new URL(`../assets/models/creatures/${name}.glb`, import.meta.url).href);
     let mesh = null;

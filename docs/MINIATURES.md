@@ -53,6 +53,18 @@ The kinds, their grounds, sizes and walks are in `client/src/atlas/creatures.js`
 - Drawn at ~0.06 km per metre close in (as the near trees are: a mûmak "greater than a house", TT IV-4), growing from
   afar to some fourteen pixels long. A click, or the kind's name in the place finder, opens its Tolkien Gateway card.
 
+Flyers come from the same script (`--only smaug,eagle,fellbeast`) and circle their places in `client/src/atlas/effects.js`
+(`FLOCKS`, `FLYERS`): the wings are parts 1 and 2 and beat about a hinge along the body, the tail is part 3 and sways.
+Each flyer's circle, height and phase are set once; the flight is worked out in the vertex shader, nothing per frame.
+
+- **Smaug** (`smaug.glb`): "a vast red-golden dragon" (Hobbit ch. 12), his belly crusted with gems but for the bare
+  patch on his left breast; round the Mountain, TA 2770 to 2941.
+- **Great Eagles** (`eagle.glb`): over their eyrie in the Misty Mountains (Hobbit ch. 6) and Thorondor's over the
+  Crissaegrim.
+- **Fell beasts** (`fellbeast.glb`): "naked, and neither quill nor feather", webs of hide "between horned fingers"
+  (RotK V-6), a black-mantled rider on each; over Minas Morgul and the Dark Tower in the War of the Ring.
+- Ravens and crebain stay simple code-built birds: they are a few pixels across.
+
 ## Setting a piece into the land
 
 Every setting below is keyed by place id. Each one carries a comment that cites the text it follows.

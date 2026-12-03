@@ -4,8 +4,9 @@
 import * as THREE from "three/webgpu";
 import {
   instanceIndex, hash, time, fract, vec3, float, mix, smoothstep, uniform, sin, cos, color, uv, length,
-  positionLocal, positionGeometry, abs, mx_noise_float, vec2,
+  positionLocal, positionGeometry, abs, mx_noise_float, vec2, attribute, max, select, sign,
 } from "three/tsl";
+import { loadModel } from "./creatures.js";
 
 const PLUMES = [
   // place, from YS-date text, colour, height (scene units), width, rate, count
@@ -35,18 +36,18 @@ const PLUMES = [
 // Flocks circling a point: Great Eagles near their eyrie east of the Misty Mountains
 // (Hobbit ch. 6), the ravens of Ravenhill (ch. 15), the crebain over Dunland (FR II-3), the Nazgul.
 const FLOCKS = [
-  { near: "relief/eagles-eyrie", offset: [3, 0], when: () => true, n: 5, span: 2.4, radius: 7, height: 9, speed: 0.11, col: 0x5a4632, flap: 0.35 },
+  { near: "relief/eagles-eyrie", offset: [3, 0], when: () => true, n: 5, span: 2.4, radius: 7, height: 9, speed: 0.11, col: 0x5a4632, flap: 0.35, model: "eagle" },
   // Thorondor's eagles over the Crissaegrim, watching the Encircling Mountains (Silm ch. 14, 15)
-  { near: "place/crissaegrim", offset: [0, 0], when: () => true, n: 4, span: 3.0, radius: 9, height: 12, speed: 0.09, col: 0x5a4632, flap: 0.3 },
+  { near: "place/crissaegrim", offset: [0, 0], when: () => true, n: 4, span: 3.0, radius: 9, height: 12, speed: 0.09, col: 0x5a4632, flap: 0.3, model: "eagle" },
   { near: "place/ravenhill", offset: [0, 0], when: () => true, n: 9, span: 0.9, radius: 3.6, height: 9, speed: 0.22, col: 0x141414, flap: 1.4 },
   { near: "place/dunland", offset: [8, -6], when: (y) => y >= 7040, n: 22, span: 0.6, radius: 5, height: 7, speed: 0.3, col: 0x111111, flap: 2.2 },
   // The Nazgul on their winged steeds in the War of the Ring, slow and dark over Minas Morgul and the Dark Tower
   // (TT IV-8, RotK V-4, VI-3): great naked wings, high in the air.
-  { near: "place/minas-morgul", offset: [0, 0], when: (y) => y >= 7040, n: 3, span: 2.2, radius: 9, height: 15, speed: 0.07, col: 0x0b0a0a, flap: 0.45 },
-  { near: "place/barad-dur", offset: [0, 0], when: (y) => y >= 7040, n: 4, span: 2.6, radius: 15, height: 34, speed: 0.06, col: 0x0b0a0a, flap: 0.4 },
+  { near: "place/minas-morgul", offset: [0, 0], when: (y) => y >= 7040, n: 3, span: 2.2, radius: 9, height: 15, speed: 0.07, col: 0x0b0a0a, flap: 0.45, model: "fellbeast" },
+  { near: "place/barad-dur", offset: [0, 0], when: (y) => y >= 7040, n: 4, span: 2.6, radius: 15, height: 34, speed: 0.06, col: 0x0b0a0a, flap: 0.4, model: "fellbeast" },
   // Smaug, flying round the Mountain in the year of the Quest (Hobbit ch. 12): TA 2770-2941.
-  { near: "place/erebor", offset: [0, 9], when: (y) => y >= 6801 && y < 6973, n: 1, span: 4.2, radius: 11, height: 4, speed: 0.07, amp: 0.1,
-    col: 0x9a2c16, flap: 0.22, geom: "dragon" },
+  { near: "place/erebor", offset: [0, 9], when: (y) => y >= 6801 && y < 6973, n: 1, span: 2.3, radius: 9, height: 4, speed: 0.07,
+    col: 0x9a2c16, flap: 0.22, model: "smaug" },
 ];
 
 // Ships on the water: the Elves' white ships at the Grey Havens (FR I-2, RotK VI-9), Gondor's
@@ -185,8 +186,8 @@ function wisps(p, base) {
   return s;
 }
 
-/** A simple bird: body and two wings that flap in the vertex shader. */
-function birdGeometry() {
+/** A simple bird (the ravens, the crebain): a body and two wings, their part in `part` (1 left, 2 right). */
+function birdGeometry(col) {
   const g = new THREE.BufferGeometry();
   const v = [
     // body (a thin diamond along +z)
@@ -196,64 +197,83 @@ function birdGeometry() {
     // right wing
     0.05, 0, 0.12, 0.5, 0, -0.05, 0.05, 0, -0.12,
   ];
+  const c = new THREE.Color(col), rgb = [];
+  for (let i = 0; i < 10; i++) rgb.push(c.r, c.g, c.b);
   g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(rgb, 3));
+  g.setAttribute("part", new THREE.Float32BufferAttribute([0, 0, 0, 0, 1, 1, 1, 2, 2, 2], 1));
   g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 7, 9, 8]);
   g.computeVertexNormals();
-  return g;
+  return g.toNonIndexed();
 }
 
-/** A dragon: long body and tail, horned head, great membrane wings (they flap; the body barely moves). */
-function dragonGeometry() {
-  const v = [], idx = [];
-  const tri = (a, b, c) => { const k = v.length / 3; v.push(...a, ...b, ...c); idx.push(k, k + 1, k + 2); };
-  const N = [0, 0.02, 1.15], H = [0, 0.1, 0.85], S = [0, 0.14, 0.25], T = [0, 0.04, -1.9];
-  for (const s of [-1, 1]) {
-    tri(N, [s * 0.09, 0.02, 0.75], H);                      // head
-    tri(H, [s * 0.09, 0.02, 0.75], [s * 0.14, 0.04, 0.2]);   // neck
-    tri(H, [s * 0.14, 0.04, 0.2], S);
-    tri(S, [s * 0.14, 0.04, 0.2], [s * 0.1, 0.03, -0.4]);   // body
-    tri(S, [s * 0.1, 0.03, -0.4], T);                         // tail
-    tri([s * 0.05, 0.11, 0.86], [s * 0.12, 0.24, 0.98], [s * 0.03, 0.12, 0.8]);   // horns
-    // the wing: a great membrane from shoulder to tip and back to the flank
-    tri([s * 0.12, 0.06, 0.32], [s * 1.75, 0.18, -0.05], [s * 0.95, 0.05, -0.55]);
-    tri([s * 0.12, 0.06, 0.32], [s * 0.95, 0.05, -0.55], [s * 0.12, 0.04, -0.35]);
-    tri([s * 0.12, 0.06, 0.32], [s * 0.9, 0.16, 0.25], [s * 1.75, 0.18, -0.05]);   // leading edge
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
+// The flyers' models (tools/blender/make_creatures.py): where the wing hinges (|x| of the shoulder), its half span,
+// how far it beats (radians), how far the tail sways. The bird stands in while a model loads.
+const FLYERS = {
+  bird: { hinge: 0.05, half: 0.5, amp: 0.6, sway: 0 },
+  eagle: { hinge: 0.029, half: 0.5, amp: 0.3, sway: 0 },
+  fellbeast: { hinge: 0.026, half: 0.5, amp: 0.42, sway: 0.08 },
+  smaug: { hinge: 0.11, half: 1.75, amp: 0.36, sway: 0.1, metal: 0, rough: 0.85, tint: [0.9, 0.75, 0.7] },   // red-gold scales (any sheen read salmon-pink from above)
+};
 
+/** Flyers circling a point, worked out on the GPU: each one's circle, height and phase set once; the wings beat about
+ * their hinge, the tail sways, the body banks into the turn. Nothing is uploaded per frame. */
 function flock(f, centre, groundAt) {
-  const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, color: f.col, roughness: 0.9 });
-  if (f.geom === "dragon") { m.metalness = 0.3; m.roughness = 0.42; m.emissive = new THREE.Color(0x2c0a04); }   // red-gold scales
-  const phase = hash(instanceIndex).mul(6.283);
-  // Instancing is applied before positionNode: measure the wing on the raw geometry and
-  // scale the beat by the bird's size (positionLocal here is already in world units).
-  const tip = abs(positionGeometry.x).mul(2);                               // 0 at the body, 1 at the wing tips
-  const beat = sin(time.mul(f.flap * 6).add(phase)).mul(0.5).add(sin(time.mul(0.4).add(phase)).mul(0.3));
-  m.positionNode = positionLocal.add(vec3(0, tip.mul(beat).mul((f.amp ?? 0.35) * f.span), 0));
-  const im = new THREE.InstancedMesh(f.geom === "dragon" ? dragonGeometry() : birdGeometry(), m, f.n);
-  im.frustumCulled = false;
-  const obj = new THREE.Object3D(), seeds = Array.from({ length: f.n }, (_, k) => [Math.sin(k * 12.9898) * 0.5 + 0.5, Math.sin(k * 78.233) * 0.5 + 0.5]);
-  function update(t, landmark = 1) {
-    for (let k = 0; k < f.n; k++) {
-      const [a, b] = seeds[k];
-      const r = f.radius * (0.55 + 0.6 * a), w = f.speed * (0.8 + 0.4 * b) * (k % 3 === 0 ? -1 : 1);
-      const ang = t * w + a * 6.283, y = centre.y + f.height * (0.75 + 0.4 * b) + Math.sin(t * 0.3 + k) * 0.6;
-      const px = centre.x + Math.cos(ang) * r, pz = centre.z + Math.sin(ang) * r;
-      obj.position.set(px, Math.max(y, groundAt(px, pz) + f.span * 0.9 + 1), pz);   // never through a mountain
-      // Face along the circle, banking into the turn.
-      obj.rotation.set(0, -ang + (w > 0 ? Math.PI : 0), (w > 0 ? 1 : -1) * 0.35);
-      obj.scale.setScalar(f.span * (0.85 + 0.3 * b) * landmark);
-      obj.updateMatrix();
-      im.setMatrixAt(k, obj.matrix);
+  const F = FLYERS[f.model] || FLYERS.bird;
+  const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: F.rough ?? 0.9, metalness: F.metal ?? 0,
+    side: THREE.DoubleSide, flatShading: true });
+  if (F.tint) m.color.setRGB(...F.tint);                   // (multiplies the vertex colours)
+  const land = uniform(1);
+  const iA = new Float32Array(f.n * 4), iB = new Float32Array(f.n * 4);
+  for (let k = 0; k < f.n; k++) {
+    const a = Math.sin(k * 12.9898) * 0.5 + 0.5, b = Math.sin(k * 78.233) * 0.5 + 0.5;
+    const r = f.radius * (0.55 + 0.6 * a), w = f.speed * (0.8 + 0.4 * b) * (k % 3 === 0 ? -1 : 1);
+    let floor = -Infinity;                                   // never through a mountain: the circle's highest ground
+    for (let j = 0; j < 48; j++) {
+      const q = j / 48 * 6.283;
+      floor = Math.max(floor, groundAt(centre.x + Math.cos(q) * r, centre.z + Math.sin(q) * r));
     }
-    im.instanceMatrix.needsUpdate = true;
+    const y = Math.max(centre.y + f.height * (0.75 + 0.4 * b), floor + f.span * 0.9 + 1.6);
+    iA.set([r, w, a * 6.283, y], k * 4);
+    iB.set([f.span * (0.85 + 0.3 * b), b * 6.283 + k, 0, 0], k * 4);
   }
-  return { mesh: im, update };
+  const ia = attribute("iA", "vec4"), ib = attribute("iB", "vec4"), part = attribute("part", "float");
+  const g = positionGeometry, phase = ib.y;
+  const beat = sin(time.mul(f.flap * 6).add(phase)).mul(0.5).add(sin(time.mul(0.4).add(phase)).mul(0.3));
+  // the wing about its hinge: the tip beating a little further than the arm
+  const isWing = part.greaterThan(0.5).and(part.lessThan(2.5));
+  const d = max(abs(g.x).sub(F.hinge), 0);
+  const ang = beat.mul(F.amp).mul(d.div(F.half).mul(0.5).add(0.75));
+  const wx = sign(g.x).mul(d.mul(cos(ang)).add(F.hinge)), wy = g.y.add(d.mul(sin(ang)));
+  // the tail streaming, swaying side to side behind
+  const isTail = part.greaterThan(2.5);
+  const sway = sin(time.mul(1.3).add(phase).add(g.z.mul(2.5))).mul(F.sway).mul(max(g.z.negate().sub(0.1), 0));
+  const lx = select(isWing, wx, g.x.add(select(isTail, sway, float(0))));
+  const ly = select(isWing, wy, g.y);
+  const sc = ib.x.mul(land);
+  const L = vec3(lx, ly, g.z).mul(sc);
+  // banked into the turn (about its length), then turned along the circle (about the vertical)
+  const dir = sign(ia.y), bank = dir.mul(0.35), cb = cos(bank), sb = sin(bank);
+  const B = vec3(L.x.mul(cb).sub(L.y.mul(sb)), L.x.mul(sb).add(L.y.mul(cb)), L.z);
+  const around = time.mul(ia.y).add(ia.z);
+  const yaw = around.negate().add(select(dir.greaterThan(0), float(Math.PI), float(0)));
+  const cy = cos(yaw), sy = sin(yaw);
+  const R = vec3(B.x.mul(cy).add(B.z.mul(sy)), B.y, B.z.mul(cy).sub(B.x.mul(sy)));
+  const bob = sin(time.mul(0.3).add(phase)).mul(0.6);
+  m.positionNode = R.add(vec3(cos(around).mul(ia.x).add(centre.x), ia.w.add(bob), sin(around).mul(ia.x).add(centre.z)));
+  const attrA = new THREE.InstancedBufferAttribute(iA, 4), attrB = new THREE.InstancedBufferAttribute(iB, 4);
+  const geoFrom = (base) => {
+    const geo = new THREE.InstancedBufferGeometry();
+    for (const k of ["position", "normal", "color", "part"]) if (base.attributes[k]) geo.setAttribute(k, base.attributes[k]);
+    geo.setAttribute("iA", attrA);
+    geo.setAttribute("iB", attrB);
+    geo.instanceCount = f.n;
+    return geo;
+  };
+  const mesh = new THREE.Mesh(geoFrom(birdGeometry(f.col)), m);
+  mesh.frustumCulled = false;
+  if (f.model) loadModel(f.model).then((base) => { if (base) { mesh.geometry.dispose(); mesh.geometry = geoFrom(base); } });
+  return { mesh, update: (t, landmark = 1) => { land.value = landmark; } };
 }
 
 /** `ys`: the date shown, in years since the First Age began (see timeline.json). */

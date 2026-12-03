@@ -10,7 +10,7 @@ import { positionGeometry, positionWorld, normalGeometry, texture, attribute, ma
   mx_noise_float, time } from "three/tsl";
 import { flowWaves, waterColour, grazing } from "./water-look.js";
 import { lampUniforms } from "./night-lights.js";
-import { weatherUniforms } from "./weather.js";
+import { snowAtWorld } from "./weather.js";
 
 // Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
 // Mount Doom at the text's height: some 4,500 ft above the plain (RotK VI-3), at the land's 9x relief; its base broad.
@@ -220,7 +220,7 @@ function edgeGraph(kind, atlas) {
   // Snow lying on roofs, ledges and the tops of the rocks (weather.js), never on water.
   {
     const vc = vcol ? attribute("color", "vec3") : null;
-    const cover = smoothstep(0.35, 0.75, normalGeometry.toVarying().y).mul(weatherUniforms.snowy).mul(0.9).mul(float(1).sub(noSnow));
+    const cover = smoothstep(0.35, 0.75, normalGeometry.toVarying().y).mul(snowAtWorld()).mul(0.9).mul(float(1).sub(noSnow));
     const white = vec3(0.88, 0.91, 0.96);
     G.colorNode = mix(G.colorNode ?? materialColor, vec4(vc ? white.div(vc.max(0.02)) : white, 1), cover);
   }

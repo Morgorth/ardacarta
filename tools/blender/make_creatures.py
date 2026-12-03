@@ -394,17 +394,245 @@ def make_horse(coat, out, preview):
     finish(parts, f"horse-{coat}", out, preview, (((4.6, 2.3, 4.2), (0, 1.15, 0.3)), ((-5.2, 1.6, 0.8), (0, 1.15, 0.3))))
 
 
+# ---------------------------------------------------------------- the flyers (effects.js): wings along x, head +Z
+# Built at a working scale (the dragon's wingspan 3.5) and scaled at the end: the dragon keeps it, the eagle and the
+# fell beast go to a wingspan of about 1 (effects.js sizes each flock by its `span`). Parts in the colour's alpha:
+# 0 the body, 1 the left wing, 2 the right wing (they beat about a hinge along z at |x| = the shoulder), 3 the tail
+# (it sways).
+def poly_mesh(name, pts, faces):
+    bm = bmesh.new()
+    vs = [bm.verts.new(B(*p)) for p in pts]
+    for f in faces:
+        bm.faces.new([vs[i] for i in f])
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    return link(bpy.data.objects.new(name, me))
+
+
+def lerp3(a, b, t):
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+
+
+def scale_obj(o, k):
+    for v in o.data.vertices:
+        v.co = v.co * k
+
+
+def wing_part(p):
+    return 1 if p.x < 0 else 2
+
+
+def bat_wing(side, S, E, W, tips, attach, name):
+    """A membrane wing: the arm (shoulder S, elbow E, wrist W), fingers out to `tips`, the web between them scalloped
+    in toward the wrist, its inner edge back to the flank at `attach`. Returns (membrane, bones)."""
+    f = lambda q: (side * q[0], q[1], q[2])
+    S, E, W, A = f(S), f(E), f(W), f(attach)
+    T = [f(t) for t in tips]
+    pts = [S, E, W] + T
+    faces = []
+    for i in range(len(T) - 1):                          # the web between fingers, its trailing edge scalloped
+        m = lerp3(lerp3(T[i], T[i + 1], 0.5), W, 0.2)
+        pts.append(m)
+        mi = len(pts) - 1
+        faces += [(2, 3 + i, mi), (2, mi, 3 + i + 1)]
+    m = lerp3(lerp3(T[-1], A, 0.5), E, 0.22)              # the inner web, from the last finger back to the flank
+    pts += [m, A]
+    mi, ai = len(pts) - 2, len(pts) - 1
+    faces += [(2, 3 + len(T) - 1, mi), (2, mi, 1), (1, mi, ai), (1, ai, 0)]
+    web = poly_mesh(name, pts, faces)
+    bones = [tube(name + "arm", [S, E, W], [0.035, 0.03, 0.022], sides=5)]
+    for k, t in enumerate(T):                            # the fingers, a horned claw just past the web
+        bones.append(tube(f"{name}f{k}", [W, lerp3(W, t, 0.55), lerp3(W, t, 1.05)], [0.018, 0.011, 0.004], sides=4))
+    return web, bones
+
+
+def spine_at(spine, radii, z):
+    for i in range(len(spine) - 1):
+        a, b = spine[i], spine[i + 1]
+        if b[2] <= z <= a[2]:
+            t = (a[2] - z) / max(a[2] - b[2], 1e-6)
+            return a[1] + (b[1] - a[1]) * t, radii[i] + (radii[i + 1] - radii[i]) * t
+    return spine[-1][1], radii[-1]
+
+
+def make_smaug(out, preview):
+    """Smaug (The Hobbit): "a vast red-golden dragon" (ch. 12), his belly crusted with gems and gold from long lying on
+    his bed of treasure, but for a bare patch in the hollow of his left breast (ch. 12); his wings "like an immeasurable
+    bat" (ch. 12, as he lay); horns, a long tail, spines down the back. Flying: legs tucked, the tail streaming."""
+    RED, RED_LO, GOLD, HORN, WEB = (0.56, 0.15, 0.06), (0.36, 0.08, 0.04), (0.86, 0.66, 0.26), (0.78, 0.7, 0.55), (0.42, 0.1, 0.05)
+    spine = [(0, 0.10, 1.13), (0, 0.12, 1.02), (0, 0.15, 0.9), (0, 0.13, 0.77), (0, 0.1, 0.6), (0, 0.08, 0.42), (0, 0.07, 0.2),
+             (0, 0.07, -0.05), (0, 0.06, -0.3), (0, 0.05, -0.55), (0, 0.04, -0.85), (0, 0.03, -1.15), (0, 0.015, -1.45),
+             (0, 0.0, -1.7), (0, -0.01, -1.9)]
+    radii = [0.03, 0.06, 0.075, 0.06, 0.075, 0.12, 0.15, 0.15, 0.13, 0.1, 0.075, 0.055, 0.04, 0.025, 0.01]
+
+    def body_col(p, n):
+        k = 1 + 0.12 * noise.noise(p * 9.0)
+        if n.y < -0.25 and abs(p.x) < 0.16 and -0.6 < p.z < 0.75:         # the jewelled belly
+            if p.x > 0.03 and 0.22 < p.z < 0.36:
+                return RED_LO                                              # (the bare patch: his left breast)
+            g = 1 + 0.35 * max(0.0, noise.noise(p * 40.0))
+            return [min(1.0, v * g) for v in GOLD]
+        c = RED if n.y > -0.1 else RED_LO
+        return [min(1.0, v * k) for v in c]
+    tail = lambda p: 3 if p.z < -0.55 else 0
+    parts = []
+    b = tube("smaug", spine, radii, sides=8)
+    paint(b, body_col, tail)
+    parts.append(b)
+    jaw = tube("jaw", [(0, 0.07, 0.86), (0, 0.065, 0.98), (0, 0.075, 1.1)], [0.05, 0.04, 0.025], sides=6)
+    paint(jaw, body_col)
+    parts.append(jaw)
+    for s in (-1, 1):
+        h = tube(f"horn{s}", [(s * 0.04, 0.18, 0.88), (s * 0.07, 0.22, 0.78), (s * 0.09, 0.25, 0.66)], [0.024, 0.015, 0.004], sides=5)
+        paint(h, lambda p, n: HORN)
+        parts.append(h)
+        e = sphere(f"eye{s}", (s * 0.055, 0.155, 0.97), 0.016, seg=5)
+        paint(e, lambda p, n: (1.0, 0.62, 0.12))
+        parts.append(e)
+        for leg, (pts_, rr) in enumerate((([(s * 0.1, 0.03, 0.32), (s * 0.14, -0.07, 0.28), (s * 0.12, -0.12, 0.4)], [0.045, 0.032, 0.018]),
+                                          ([(s * 0.1, 0.02, -0.3), (s * 0.15, -0.08, -0.38), (s * 0.12, -0.11, -0.56)], [0.06, 0.042, 0.02]))):
+            lg = tube(f"leg{s}{leg}", pts_, rr, sides=5)
+            paint(lg, lambda p, n: RED_LO)
+            parts.append(lg)
+        web, bones = bat_wing(s, (0.11, 0.13, 0.3), (0.55, 0.26, 0.2), (0.98, 0.28, 0.12),
+                              [(1.75, 0.2, -0.02), (1.58, 0.13, -0.42), (1.25, 0.08, -0.68), (0.82, 0.05, -0.66)], (0.12, 0.06, -0.5), f"w{s}")
+        paint(web, lambda p, n: [v * (1 + 0.1 * noise.noise(p * 5.0)) for v in WEB], wing_part)
+        parts.append(web)
+        for bo in bones:
+            paint(bo, lambda p, n: RED, wing_part)
+            parts.append(bo)
+    z = 0.78                                                   # the spines down the back, smaller toward the tail
+    while z > -1.65:
+        y, r = spine_at(spine, radii, z)
+        hgt = 0.02 + 0.5 * r
+        sp = tube(f"spine{z:.2f}", [(0, y + r * 0.85, z), (0, y + r + hgt, z - 0.06)], [0.25 * r + 0.008, 0.002], sides=4)
+        paint(sp, lambda p, n: RED_LO, tail)
+        parts.append(sp)
+        z -= 0.14
+    finish(parts, "smaug", out, preview, (((3.2, 2.6, 3.0), (0, 0, -0.2)), ((0.0, -3.2, 1.2), (0, 0, -0.2))))
+
+
+def make_fellbeast(out, preview):
+    """A fell beast of the Nazgûl (RotK V-6): "if bird, then greater than all other birds, and it was naked, and
+    neither quill nor feather did it bear, and its vast pinions were as webs of hide between horned fingers"; with
+    beak and claw. Its rider black-mantled (TT IV-8, RotK V-4). Long-necked, the claws hanging."""
+    HIDE_, UNDER, WEB_, BLACK = (0.17, 0.16, 0.15), (0.25, 0.23, 0.21), (0.1, 0.095, 0.09), (0.04, 0.04, 0.05)
+    spine = [(0, 0.12, 1.25), (0, 0.13, 1.12), (0, 0.14, 1.02), (0, 0.12, 0.9), (0, 0.1, 0.7), (0, 0.08, 0.5), (0, 0.06, 0.3),
+             (0, 0.05, 0.05), (0, 0.04, -0.2), (0, 0.03, -0.45), (0, 0.02, -0.75), (0, 0.01, -1.0), (0, 0.0, -1.2)]
+    radii = [0.008, 0.035, 0.06, 0.035, 0.04, 0.055, 0.1, 0.11, 0.08, 0.05, 0.03, 0.015, 0.006]
+    col = lambda p, n: [v * (1 + 0.1 * noise.noise(p * 8.0)) for v in (UNDER if n.y < -0.3 else HIDE_)]
+    tail = lambda p: 3 if p.z < -0.35 else 0
+    parts = []
+    b = tube("fell", spine, radii, sides=7)
+    paint(b, col, tail)
+    parts.append(b)
+    beak = tube("beak", [(0, 0.1, 1.02), (0, 0.085, 1.14), (0, 0.07, 1.24)], [0.03, 0.018, 0.004], sides=5)
+    paint(beak, lambda p, n: (0.3, 0.27, 0.22))
+    parts.append(beak)
+    crest = tube("crest", [(0, 0.17, 1.0), (0, 0.22, 0.9), (0, 0.25, 0.8)], [0.02, 0.012, 0.003], sides=4)
+    paint(crest, lambda p, n: (0.3, 0.27, 0.22))
+    parts.append(crest)
+    for s in (-1, 1):
+        web, bones = bat_wing(s, (0.09, 0.1, 0.28), (0.6, 0.24, 0.22), (1.05, 0.27, 0.1),
+                              [(1.75, 0.15, -0.1), (1.45, 0.08, -0.55), (1.0, 0.04, -0.72)], (0.09, 0.04, -0.3), f"w{s}")
+        paint(web, lambda p, n: WEB_, wing_part)
+        parts.append(web)
+        for bo in bones:
+            paint(bo, lambda p, n: (0.3, 0.27, 0.22) if bo.name.endswith(("f0", "f1", "f2")) else HIDE_, wing_part)
+            parts.append(bo)
+        claw = tube(f"claw{s}", [(s * 0.07, 0.0, 0.0), (s * 0.09, -0.12, -0.05), (s * 0.08, -0.21, 0.03)], [0.04, 0.025, 0.008], sides=5)
+        paint(claw, col)
+        parts.append(claw)
+    # the rider, black-mantled and hooded, low on the beast's back at the root of the neck
+    cloak = tube("rider", [(0, 0.12, 0.24), (0, 0.24, 0.22), (0, 0.33, 0.2)], [0.075, 0.05, 0.03], sides=6)
+    paint(cloak, lambda p, n: BLACK)
+    parts.append(cloak)
+    hood = sphere("hood", (0, 0.36, 0.21), 0.04, seg=6)
+    paint(hood, lambda p, n: BLACK)
+    parts.append(hood)
+    for o in parts:
+        scale_obj(o, 1 / 3.5)
+    finish(parts, "fellbeast", out, preview, (((0.9, 0.7, 0.9), (0, 0, -0.05)), ((0.0, -0.9, 0.35), (0, 0, -0.05))))
+
+
+def make_eagle(out, preview):
+    """A Great Eagle of the Misty Mountains (The Hobbit ch. 6-7; Gwaihir the Windlord, LotR): a vast bird, brown, the
+    head and nape gold-brown, the great primaries spread like fingers as it soars; a hooked yellow beak."""
+    BROWN, DARK_, GOLDEN, BEAK = (0.34, 0.22, 0.11), (0.13, 0.1, 0.08), (0.66, 0.48, 0.22), (0.86, 0.68, 0.18)
+    parts = []
+    body_ = tube("eagle", [(0, 0.04, 0.5), (0, 0.03, 0.3), (0, 0.02, 0.05), (0, 0.0, -0.2), (0, -0.01, -0.38)],
+                 [0.09, 0.15, 0.16, 0.12, 0.06], sides=8)
+    paint(body_, lambda p, n: GOLDEN if p.z > 0.38 else [v * (1.12 if n.y < -0.3 else 1.0) for v in BROWN])
+    parts.append(body_)
+    head = sphere("head", (0, 0.06, 0.58), 0.105, seg=7)
+    paint(head, lambda p, n: GOLDEN)
+    parts.append(head)
+    beak = tube("beak", [(0, 0.05, 0.66), (0, 0.03, 0.75), (0, -0.03, 0.78)], [0.045, 0.028, 0.006], sides=5)
+    paint(beak, lambda p, n: BEAK)
+    parts.append(beak)
+    th = 0.012                                                    # the tail: a spread fan, a thin slab
+    fan = [(-0.08, -0.35), (-0.24, -0.86), (0.0, -0.92), (0.24, -0.86), (0.08, -0.35)]
+    pts = [(x, -0.01 + th, z) for x, z in fan] + [(x, -0.01 - th, z) for x, z in fan]
+    nf = len(fan)
+    faces = [tuple(range(nf)), tuple(reversed(range(nf, 2 * nf)))] + [(i, (i + 1) % nf, nf + (i + 1) % nf, nf + i) for i in range(nf)]
+    tl = poly_mesh("tail", pts, faces)
+    paint(tl, lambda p, n: DARK_ if p.z < -0.74 else BROWN, lambda p: 3)
+    parts.append(tl)
+    for s in (-1, 1):
+        # the arm of the wing: a cambered slab, broad, out to where the primaries spread
+        st = [(0.10, 0.28, -0.25), (0.45, 0.33, -0.4), (0.8, 0.29, -0.42), (1.1, 0.19, -0.35), (1.3, 0.08, -0.27)]
+        pts, faces = [], []
+        for i, (x, zl, zt) in enumerate(st):
+            u = i / (len(st) - 1)
+            y, t = 0.03 + 0.05 * u, 0.05 - 0.035 * u
+            zm = zl * 0.6 + zt * 0.4
+            pts += [(s * x, y, zl), (s * x, y + t, zm), (s * x, y, zt), (s * x, y - t * 0.4, zm)]
+        for i in range(len(st) - 1):
+            a0, a1 = 4 * i, 4 * (i + 1)
+            for k in range(4):
+                faces.append((a0 + k, a1 + k, a1 + (k + 1) % 4, a0 + (k + 1) % 4))
+        faces += [(0, 1, 2, 3), (4 * len(st) - 1, 4 * len(st) - 2, 4 * len(st) - 3, 4 * len(st) - 4)]
+        w = poly_mesh(f"wing{s}", pts, faces)
+        paint(w, lambda p, n: DARK_ if (p.z < -0.3 and abs(p.x) > 0.3) else [v * (1.1 if n.y < -0.3 else 1.0) for v in BROWN], wing_part)
+        parts.append(w)
+        # the primaries: five long feathers fanned from the wing's end like fingers
+        bases = [0.06, 0.0, -0.08, -0.16, -0.23]
+        tips = [(1.74, 0.03), (1.77, -0.07), (1.73, -0.16), (1.64, -0.24), (1.52, -0.3)]
+        for k, (zb, (tx, tz)) in enumerate(zip(bases, tips)):
+            wb, wt = 0.035, 0.016
+            y0, y1 = 0.08, 0.12 - 0.01 * k
+            fq = poly_mesh(f"prim{s}{k}", [(s * 1.27, y0, zb + wb), (s * tx, y1, tz + wt), (s * tx, y1, tz - wt), (s * 1.27, y0, zb - wb)],
+                           [(0, 1, 2, 3)])
+            paint(fq, lambda p, n: DARK_, wing_part)
+            parts.append(fq)
+    for o in parts:
+        scale_obj(o, 1 / 3.5)
+    finish(parts, "eagle", out, preview, (((0.9, 0.7, 0.9), (0, 0, -0.05)), ((0.0, -0.9, 0.35), (0, 0, -0.05))))
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--preview", default=None)
+    ap.add_argument("--only", default=None, help="comma-separated: mumak, horses, smaug, eagle, fellbeast")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     clear()
-    make_mumak(a.out, a.preview)
-    for coat in COATS:
-        make_horse(coat, a.out, a.preview)
+    want = set(a.only.split(",")) if a.only else None
+    on = lambda k: want is None or k in want
+    if on("mumak"):
+        make_mumak(a.out, a.preview)
+    if on("horses"):
+        for coat in COATS:
+            make_horse(coat, a.out, a.preview)
+    if on("smaug"):
+        make_smaug(a.out, a.preview)
+    if on("eagle"):
+        make_eagle(a.out, a.preview)
+    if on("fellbeast"):
+        make_fellbeast(a.out, a.preview)
 
 
 main()

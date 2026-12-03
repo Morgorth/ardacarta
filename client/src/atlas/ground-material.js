@@ -12,6 +12,7 @@ import { detailHeight } from "./terrain-cdlod.js";
 import { releaseAfterUpload } from "./data.js";
 import { latitudeNode } from "./sky-cycle.js";
 import { paperColorNode } from "./map-material.js";
+import { snowAt } from "./weather.js";
 
 const FALLBACK = {
   grassland: 0x7c8c44, steppe: 0xa39d5c, farmland: 0x9a9655, "canopy-broadleaf": 0x3f5d2b, "canopy-conifer": 0x2d462b,
@@ -609,7 +610,8 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   const wetG = groundUniforms.wet.mul(float(1).sub(far));
   albedo = albedo.mul(float(1).sub(wetG.mul(0.3)));
   // Fresh snow lies over the land, patchy where it is thin (not on water)
-  const snowG = groundUniforms.snowy.mul(float(1).sub(far)).mul(float(1).sub(clamp(tarnW.add(wetSand), 0, 1)));
+  // (by each point's own height and latitude: weather.js snowAt; the ice and the tundra colder still)
+  const snowG = snowAt(latitudeNode(p.y), hM, iceW.mul(18).add(tundraW.mul(10))).mul(float(1).sub(far)).mul(float(1).sub(clamp(tarnW.add(wetSand), 0, 1)));
   const snowPatch = Fn(() => {
     const v = float(0).toVar();
     If(snowG.greaterThan(0.0005), () => {

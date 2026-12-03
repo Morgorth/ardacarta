@@ -7,9 +7,10 @@
 // sky (RotK VI-2).
 import * as THREE from "three/webgpu";
 import {
-  instanceIndex, hash, time, fract, vec2, vec3, float, mix, smoothstep, uniform, sin, cos, uv, length, color,
+  instanceIndex, hash, time, fract, vec2, vec3, float, mix, smoothstep, uniform, sin, cos, uv, length, color, max,
+  positionWorld, varying,
 } from "three/tsl";
-import { latitudeAt } from "./sky-cycle.js";
+import { latitudeAt, latitudeNode } from "./sky-cycle.js";
 import { weatherMap, cloudUniforms } from "./clouds.js";
 
 // ------------------------------------------------------------------ the field
@@ -34,11 +35,35 @@ const KEYS = ["cloud", "rain", "snow", "storm", "mist", "reek", "bright"];
 
 export const weatherUniforms = {
   wet: uniform(0),                 // the ground's wetness after rain (0..1)
-  snowy: uniform(0),               // snow lying on the ground (0..1)
+  snowy: uniform(0),               // snow lying on the ground (0..1) where the view is looking
+  fresh: uniform(0),               // snow fallen there of late (0..1, faded with the distance like the weather)
+  seasonC: uniform(25),            // the season's mean temperature at sea level at 38° (°C): winter's snow lies by it
+  near: uniform(0),                // how close in the view is (winter's snow is the season's: it reads from afar too)
+  altK: uniform(1000 / 30),        // metres per scene unit of height (1000 / the vertical exaggeration)
   light: uniform(new THREE.Color(1, 1, 1)),   // the light falling on clouds and smoke
   autumn: uniform(0),              // the woods' autumn colours (0..1), from the season
   winter: uniform(0),              // the broadleaf woods dull and bare-looking in midwinter (0..1)
 };
+
+/**
+ * How much snow lies at a point (0..1), by its own height and latitude: the season's cold there (the same reckoning
+ * as weatherAt's), and the snow fallen of late where it is cold enough to stay. Not one value for the whole view: from
+ * a peak of the Misty Mountains in midsummer, the vales below stay green. `cold`: °C colder still (the ice, the tundra).
+ */
+export function snowAt(latDeg, altM, cold = float(0)) {
+  const U = weatherUniforms;
+  const t = U.seasonC.sub(latDeg.sub(38).mul(0.75)).sub(altM.mul(0.0065)).sub(cold);
+  const winter = float(1).sub(smoothstep(-4, 2.5, t)).mul(U.near);   // (a midwinter in the Shire, ~-1 °C: snow lies)
+  return max(winter, U.fresh.mul(float(1).sub(smoothstep(0.5, 4.5, t))));
+}
+let groundHeightM = null;
+/** The terrain's height (metres) at a point, a TSL function of xz (terrain-cdlod.js terrainSampler): set before the
+ * trees and pieces are built, so their snow goes by the ground they stand on, not their tops (the pieces grow with
+ * the zoom, and their crowns would count as mountain tops). */
+export function setSnowGround(heightM) { groundHeightM = heightM; }
+/** snowAt for a point in the scene (km; y the exaggerated height), worked out per vertex. */
+export const snowAtWorld = (pw = positionWorld) => varying(snowAt(latitudeNode(pw.z),
+  groundHeightM ? max(groundHeightM(pw.xz), 0) : max(pw.y, 0).mul(weatherUniforms.altK)));
 
 /**
  * Snow lying on the tops of things, and autumn in the broadleaf woods, as a factor for a material's colour (it is
@@ -60,7 +85,8 @@ export function seasonLook(vc, up, { leaf = false, seed = null, divide = true } 
     k = mix(k, divide ? tgt(dull) : dull, weatherUniforms.winter.mul(isLeaf).mul(0.75));
   }
   // (the trees' crowns hold less of it, on their upper faces only: they stay trees, not snowballs)
-  const cover = leaf ? smoothstep(0.6, 0.92, up).mul(weatherUniforms.snowy).mul(0.7) : smoothstep(0.35, 0.75, up).mul(weatherUniforms.snowy).mul(0.9);
+  const here = snowAtWorld();
+  const cover = leaf ? smoothstep(0.6, 0.92, up).mul(here).mul(0.7) : smoothstep(0.35, 0.75, up).mul(here).mul(0.9);
   return mix(k, tgt(vec3(0.88, 0.91, 0.96)), cover);
 }
 
@@ -236,6 +262,7 @@ function boltGeometry(top, bottom, toEye, width) {
 /** `on`: whether the weather runs at all (quality.js: off by default on phones). Off, the sky stays clear: no rain,
  * snow, storms, mist or rainbows, and the weather over the whole map is no longer worked out. */
 export function buildWeather(atlas, params, on = true) {
+  weatherUniforms.altK.value = 1000 / atlas.EX;
   const group = new THREE.Group();
   const rain = rainSprites(9000), snow = snowSprites(12000);
   group.add(rain, snow);
@@ -417,6 +444,10 @@ export function buildWeather(atlas, params, on = true) {
     first2 = false;
     lying += (snowNow - lying) * (1 - Math.exp(-dt / tauK(snowNow > lying ? 45 : W.rain > 0.2 ? 30 : 120)));
     weatherUniforms.snowy.value = Math.max(lying, winterLying) * near;
+    weatherUniforms.fresh.value = lying * near;
+    weatherUniforms.near.value = 1 - THREE.MathUtils.smoothstep(dist, 1600, 3200);
+    const seasonNow = 17 - 8 * Math.cos((clock.day - 20) / 365 * Math.PI * 2);
+    weatherUniforms.seasonC.value += (seasonNow - weatherUniforms.seasonC.value) * Math.min(1, dt / 1.2);
     // The light on clouds, smoke and spray: the sun's share and the sky's.
     weatherUniforms.light.value.copy(S.lightCol).multiplyScalar(Math.min(1, S.lightI / 3.5) * 0.7)
       .add(tmp.copy(S.hemiSky).multiplyScalar(Math.min(1.4, S.hemiI * 2.0) * 0.45));

@@ -38,7 +38,7 @@ import { mapUniforms } from "./map-material.js";
 import { showPlace } from "../labels.js";
 import { buildSkyCycle, hourName, dateName, sunsetHour, latitudeAt, setFrameShift } from "./sky-cycle.js";
 import { stopSky, storyWeather } from "./story-skies.js";
-import { buildWeather, weatherName, weatherUniforms } from "./weather.js";
+import { buildWeather, weatherName, weatherUniforms, setSnowGround } from "./weather.js";
 import { buildNightLights } from "./night-lights.js";
 import { buildSounds } from "./sounds.js";
 import { buildFireflies } from "./fireflies.js";
@@ -203,6 +203,7 @@ lap("textures");
 step("water");
 await breathe();
 const sampler = terrainSampler(atlas);
+setSnowGround(sampler.heightM);
 lap("sampler", true);
 const clouds = buildClouds();
 lap("clouds", true);
@@ -1238,5 +1239,5 @@ function onFirstFrame() {
   console.info(`[Ardacarta] map open: ${lapsLine()}`);
   setTimeout(warmUp, 400);
 }
-window.atlas = { pipeline, quality: Q, creatures, sounds, cycle, weather, scene, camera, controls, steer, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks, journeys };
+window.atlas = { pipeline, quality: Q, creatures, sounds, cycle, weather, scene, camera, controls, steer, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, weatherUniforms, seaRocks, journeys };
 if (params.has("dev")) import("./devsheet.js").then((m) => m.installDevSheet(window.atlas));
