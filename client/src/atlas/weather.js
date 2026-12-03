@@ -58,7 +58,9 @@ export function snowAt(latDeg, altM, cold = float(0)) {
   const t = U.seasonC.add(U.mild).sub(latDeg.sub(38).mul(0.75)).add(max(float(46).sub(latDeg), 0).mul(1.5))
     .sub(altM.mul(0.0052)).sub(cold);
   const winter = float(1).sub(smoothstep(-4, 2.5, t)).mul(U.near);   // (a midwinter in the Shire, ~-1 °C: snow lies)
-  return max(winter, U.fresh.mul(float(1).sub(smoothstep(0.5, 4.5, t))));
+  // (fresh snow from the falling snow lies only where it is near freezing, as winter's does: it reached ~4 °C further
+  // south, and the land whitened well past the season's snow line on zooming in, where the weather is felt)
+  return max(winter, U.fresh.mul(float(1).sub(smoothstep(-2.5, 1.5, t))));
 }
 let groundHeightM = null;
 /** The terrain's height (metres) at a point, a TSL function of xz (terrain-cdlod.js terrainSampler): set before the
