@@ -7,6 +7,7 @@ import { buildTreeKit, familyOf } from "./tree-kit.js";
 import { attribute, uniform, float, vec3, sin, cos, smoothstep, mix, select, positionGeometry, positionLocal, instanceIndex, time, cameraPosition, normalGeometry, hash
 } from "three/tsl";
 import { quality } from "./quality.js";
+import { latitudeAt } from "./sky-cycle.js";
 
 const SCALE = 0.18;                 // scene units (km) per metre of tree
 const CHUNK = 24;                   // km
@@ -170,6 +171,7 @@ export async function buildForest(atlas, clear = [], lanes = []) {
     if (b === "woodland") return ["woodland", 0.5];
     if (b === "mediterranean") return ["south", 0.04 + 0.4 * grove(x, z)];
     if (b === "grassland" || b === "farmland" || b === "heath") return ["open", 0.012];
+    if (b === "tundra") return ["conifer", 0.006];                               // (the odd stunted spruce)
     return null;
   };
 
@@ -275,17 +277,27 @@ export async function buildForest(atlas, clear = [], lanes = []) {
   // up the green), gathered in loose clusters; none on dry, barren or wet land.
   const SCATTER = 5;                                                // km grid
   const scatter = [];
-  const OPEN = new Set(["grassland", "farmland", "heath", "mediterranean", "woodland"]);
+  const OPEN = new Set(["grassland", "farmland", "heath", "mediterranean", "woodland", "tundra"]);
+  // The kinds follow the climate: conifers and birch toward the cold north (and alone on the tundra's edge, sparse),
+  // broadleaves in the middle lands, pines and dark round oaks (for the holm-oaks) in the warm south.
+  const kindAt = (z, b, u) => {
+    const lat = latitudeAt(z);
+    if (b === "tundra") return u < 0.8 ? "conifer" : "birch";
+    const cold = THREE.MathUtils.smoothstep(lat, 51.5, 55.5), warm = 1 - THREE.MathUtils.smoothstep(lat, 38, 42);
+    const conifer = 0.22 + 0.45 * cold + 0.18 * warm, birch = 0.14 + 0.16 * cold - 0.12 * warm;
+    return u < conifer ? "conifer" : u < conifer + birch ? "birch" : "broad";
+  };
   for (let x = -atlas.sizeX / 2 + SCATTER / 2; x < atlas.sizeX / 2; x += SCATTER) {
     for (let z = -atlas.sizeZ / 2 + SCATTER / 2; z < atlas.sizeZ / 2; z += SCATTER) {
       const gx = Math.round(x / SCATTER), gz = Math.round(z / SCATTER);
       const px = x + (hash2(gx, gz, 51) - 0.5) * SCATTER * 0.9, pz = z + (hash2(gx, gz, 52) - 0.5) * SCATTER * 0.9;
-      if (!OPEN.has(names[atlas.biomeAt(px, pz)])) continue;
+      const bName = names[atlas.biomeAt(px, pz)];
+      if (!OPEN.has(bName)) continue;
       const clump = 0.5 + 0.5 * Math.sin(px * 0.021 + Math.sin(pz * 0.017) * 2.1) * Math.sin(pz * 0.019 + Math.cos(px * 0.013) * 1.7);
-      if (hash2(gx, gz, 53) > 0.008 + 0.34 * clump ** 5) continue;            // groves here and there, open grass between
+      if (hash2(gx, gz, 53) > (0.008 + 0.34 * clump ** 5) * (bName === "tundra" ? 0.35 : 1)) continue;   // groves here and there
       const v = 0.8 + hash2(gx, gz, 54) * 0.35;
       scatter.push({ x: px, y: atlas.heightAt(px, pz), z: pz, rot: hash2(gx, gz, 55) * 6.283, sc: 0.55 + hash2(gx, gz, 56) * 0.35,
-        kind: (u => u < 0.22 ? "conifer" : u < 0.36 ? "birch" : "broad")(hash2(gx, gz, 58)), col: [v, v * 1.02, v * 0.9], r: hash2(gx, gz, 57) });
+        kind: kindAt(pz, bName, hash2(gx, gz, 58)), col: [v, v * 1.02, v * 0.9], r: hash2(gx, gz, 57) });
     }
   }
   scatter.sort((a, b) => a.r - b.r);

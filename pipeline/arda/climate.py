@@ -4,10 +4,14 @@ Climate model (v0, intentionally simple and documented):
 * Temperature: in-world latitude from Tolkien's Letter 294 anchoring (Hobbiton
   at the latitude of Oxford, Minas Tirith at that of Florence), fitted to
   present-day Oxford (~10.5 °C) and Florence (~15.2 °C), with a 6.5 °C/km lapse
-  rate and extra cold in the far north.
+  rate. The north is colder than its latitude: "the cold of Morgoth" lingers there
+  (LotR Appendix A I, of the Lossoth of Forochel), so north Eriador is cool, Angmar
+  and the feet of the Grey Mountains are taiga and tundra, and beyond them is ice.
 * Precipitation: moist westerlies off the Great Sea, swept west to east row by
   row. Air loses moisture as it travels inland and rains out on windward
-  slopes, which leaves rain shadows in the lee of mountains.
+  slopes, which leaves rain shadows in the lee of mountains. South of the Mouths of
+  Anduin (the latitude of Troy, Letter 294) the air dries: Harondor and Umbar are
+  dry, Harad a desert.
 """
 from __future__ import annotations
 
@@ -40,6 +44,13 @@ def temperature(grid: Grid, elev: np.ndarray, land: np.ndarray) -> np.ndarray:
     lat = latitude(grid)
     t = 10.5 + 0.589 * (51.75 - lat)
     t -= np.clip(lat - 60.0, 0, None) * 0.9          # polar cold beyond ~60°
+    # The cold of Morgoth (Appendix A I): growing north of the Shire, steeper past the Grey Mountains (~56°), so that
+    # Forodwaith beyond them is an ice waste (sea level: ~8 °C at Fornost, ~4 at Erebor, -2 at Gundabad, -10 at 58°).
+    # (its reach wanders by a degree or so, a few hundred km at a time, so the ice's margin runs in lobes and bays
+    # instead of along a parallel)
+    lw = lat + 1.2 * noise.fbm(grid, 260.0, 3, 0.5, seed=103)
+    t -= (1.4 * np.clip(lw - 52.0, 0, None) + 3.5 * np.clip(lw - 55.5, 0, None)
+          + 2.0 * np.clip(lw - 58.0, 0, None))
     t -= np.clip(elev, 0, None) * 0.0065            # lapse rate
     # Regional variation (±~1.5 °C) so biome limits don't follow parallels exactly.
     t += 1.5 * noise.fbm(grid, 300.0, 4, 0.5, seed=101)
@@ -65,9 +76,13 @@ def precipitation(grid: Grid, elev: np.ndarray, land: np.ndarray) -> np.ndarray:
                             moisture * dry_step * np.exp(-oro * km / L_ORO))
         moisture = np.clip(moisture, 0.03, 1.0)
         prev = zc
-    # Latitude: the far south (Harad) is a desert belt; north gets a little less.
+    # Latitude: from the Mouths of Anduin (~40°) the air dries, the west wind's moisture too: Harondor half dry, Umbar
+    # semi-desert, Harad south of ~36° a desert.
     lat = latitude(grid)
-    precip *= np.clip(1.0 - (36.0 - lat) / 14.0, 0.15, 1.0)
+    # (its reach wanders too, so the dry lands' edge runs in tongues and bays, not along a parallel)
+    lw = lat + 1.0 * noise.fbm(grid, 240.0, 3, 0.5, seed=104)
+    dry = np.clip((40.3 - lw) / 4.5, 0.0, 1.0)
+    precip *= 1.0 - 0.97 * dry ** 0.7
     precip *= np.where(lat > 62, 0.7, 1.0)
     precip *= 1.0 + 0.18 * noise.fbm(grid, 250.0, 4, 0.5, seed=102)
     return ndimage.gaussian_filter(precip, sigma=2).astype(np.float32)
@@ -81,6 +96,7 @@ def derive_biome(temp, precip, elev, land, water, slope_deg) -> np.ndarray:
 
     put((temp >= 3) & (precip >= 500), "woodland")
     put((temp >= 3) & (temp < 18) & (precip >= 750), "broadleaf-forest")
+    put((temp >= 3) & (temp < 7) & (precip >= 550), "conifer-forest")      # the cool north: pine, spruce and fir
     put((temp >= 14) & (precip >= 300) & (precip < 900), "mediterranean")
     put((temp >= 12) & (precip < 300), "semi-desert")
     put((temp >= 18) & (precip < 150), "desert")

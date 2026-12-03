@@ -10,6 +10,7 @@ import {
 import { groundUniforms, mapEdge } from "./ground-material.js";
 import { paperColorNode } from "./map-material.js";
 import { cloudUniforms } from "./clouds.js";
+import { latitudeNode } from "./sky-cycle.js";
 import { windWaves, waterColour, shows, grazing, rainRipples } from "./water-look.js";
 
 /** Sea roughness rises with altitude so the sun glint stays a glint, not a white glare. */
@@ -70,9 +71,24 @@ export function buildOcean(atlas, clouds, sampler, calm = []) {
   // Foam dissolves through a fine lace: thin foam frays into threads, only the thickest is solid white.
   const fine = mx_noise_float(vec3(p.mul(22.0), time.mul(0.4))).mul(0.5).add(0.5);
   const fray = mix(float(0.5), fine, shows(0.06));
-  const amount = clamp(lines.mul(0.8).add(surf).add(caps), 0, 1).mul(float(1).sub(still));
+  // Pack ice in the far north: the Icebay of Forochel, where Arvedui's ship was held fast in the ice (RotK Appendix
+  // A I), and the sea along Forodwaith. Floes cracked apart by leads of dark water, from ~58° (just south of Forochel)
+  // and closing northward; drifting very slowly.
+  const iceN = smoothstep(57.8, 59.3, latitudeNode(p.y)).mul(float(1).sub(still));
+  const pack = Fn(() => {
+    const v = float(0).toVar();
+    If(iceN.greaterThan(0.01), () => {
+      const c = mx_worley_noise_vec2(p.mul(0.75).add(vec2(time.mul(0.002), 0)));
+      const plate = smoothstep(0.015, 0.06, c.y.sub(c.x));
+      const cover = smoothstep(0.2, 0.6, iceN.add(mx_noise_float(p.mul(0.05)).mul(0.35)));
+      v.assign(plate.mul(cover));
+    });
+    return v;
+  })();
+  const amount = clamp(lines.mul(0.8).add(surf).add(caps), 0, 1).mul(float(1).sub(still)).mul(float(1).sub(pack));
   const foam = smoothstep(float(1).sub(amount), float(1.18).sub(amount), fray).mul(amount.mul(4).min(1));
   col = mix(col, color(0xf2f6f4), foam);
+  col = mix(col, mix(color(0xb9ccd8), color(0xeef4f7), lace), pack);
   // (the clouds' shadow only while the clouds show: it is a fractal noise a pixel)
   if (clouds) {
     const shade = Fn(() => {
@@ -94,7 +110,7 @@ export function buildOcean(atlas, clouds, sampler, calm = []) {
     return v;
   })();
   m.emissiveNode = paper.mul(far);
-  m.roughnessNode = mix(mix(oceanUniforms.roughness.mul(0.5).max(0.12), float(0.6), foam), float(1), far);
+  m.roughnessNode = mix(mix(mix(oceanUniforms.roughness.mul(0.5).max(0.12), float(0.6), foam), float(0.55), pack), float(1), far);
   m.metalnessNode = float(0);
   // (reflections a little tinted and dimmed, so the sea seen low across stays blue rather than sky-white)
   const gz = grazing();
@@ -103,7 +119,7 @@ export function buildOcean(atlas, clouds, sampler, calm = []) {
   // Only near the map's sea: never through a river valley eroded below sea level far inland.
   m.opacityNode = float(1).sub(smoothstep(1.0, 2.0, coast)).mul(sampler ? float(1).sub(smoothstep(2.0, 8.0, bedM)) : float(1));
   m.alphaTest = 0.5;
-  m.normalNode = transformNormalToView(normalize(mix(w.n.add(vec3(drops.x, 0, drops.y).mul(0.55)), vec3(0, 1, 0), far.add(foam.mul(0.6)).add(gz.mul(0.45)).clamp(0, 1))));
+  m.normalNode = transformNormalToView(normalize(mix(w.n.add(vec3(drops.x, 0, drops.y).mul(0.55)), vec3(0, 1, 0), far.add(foam.mul(0.6)).add(gz.mul(0.45)).add(pack).clamp(0, 1))));
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000, 1, 1).rotateX(-Math.PI / 2), m);
   mesh.position.set(atlas.terrain.offset_km[0], 0, atlas.terrain.offset_km[1]);
   mesh.receiveShadow = true;

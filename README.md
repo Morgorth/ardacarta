@@ -77,7 +77,7 @@ The dev server serves `build/` directly; a production build needs a proper data 
 | **Timeline** | Ages converted to one absolute year count, so features from any age share one slider (`data/reference/timeline.json`). |
 | **Coordinate system** | One planar grid for all ages, stored as GeoJSON that opens directly in QGIS, geojson.io and GitHub's map preview (`docs/DATA-MODEL.md`). |
 | **Sources** | A first **sketch** of all three ages: 6 land outlines, 52 relief features, 25 rivers/lakes, 43 land-cover areas, 71 places. Positions come from distances and directions in the texts, *not* from tracing published maps. |
-| **Pipeline** | Terrain compiler (ridges → mountains, rivers carved so water runs downhill, coasts roughened), climate model (Tolkien's own latitude anchoring + westerly rain + rain shadows), biome derivation with contributor overrides, web tiles. |
+| **Pipeline** | Terrain compiler (ridges → mountains, rivers carved so water runs downhill, coasts roughened), climate model (Tolkien's own latitude anchoring + westerly rain + rain shadows; the lingering cold of Morgoth in the north, a dry belt from the Mouths of Anduin to the deserts of Harad), biome derivation with contributor overrides, web tiles. |
 | **Data inspector** | A functional (not pretty) web viewer for checking the data: 3D terrain, age switcher, landscape/land-type views, place cards with text live from Tolkien Gateway (CC BY-SA 4.0) and links back to it. The premium 3D experience is a separate client to come, built on the same layers. |
 
 ## Where this is going

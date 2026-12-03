@@ -36,12 +36,13 @@ import { buildPost, postUniforms } from "./post.js";
 import { buildSteer } from "./steer.js";
 import { mapUniforms } from "./map-material.js";
 import { showPlace } from "../labels.js";
-import { buildSkyCycle, hourName, dateName, sunsetHour, latitudeAt } from "./sky-cycle.js";
+import { buildSkyCycle, hourName, dateName, sunsetHour, latitudeAt, setFrameShift } from "./sky-cycle.js";
 import { stopSky, storyWeather } from "./story-skies.js";
 import { buildWeather, weatherName, weatherUniforms } from "./weather.js";
 import { buildNightLights } from "./night-lights.js";
 import { buildSounds } from "./sounds.js";
 import { buildFireflies } from "./fireflies.js";
+import { buildCreatures } from "./creatures.js";
 import { effectUniforms } from "./effects.js";
 import { lap, lapsLine } from "./timing.js";
 import { quality as Q, tier, TIER_NAMES, chooseTier, autoTier, weatherOn, keepWeather } from "./quality.js";
@@ -60,6 +61,11 @@ const ATLASES = ["first-age", "third-age"];
 const indexes = (await Promise.all(ATLASES.map((id) => fetch(`/atlas/${id}/index.json`)
   .then((r) => (r.ok ? r.json() : null)).catch(() => null)))).filter(Boolean);
 const index = indexes.find((ix) => ix.id === ATLAS) ?? await fetch(`/atlas/${ATLAS}/index.json`).then((r) => r.json());
+// (latitudes, and so the climate's seasons, the sea ice and the trees' kinds, are anchored in the Third Age's frame)
+{
+  const third = indexes.find((ix) => ix.id === "third-age");
+  if (index.id !== "third-age" && third?.origin_km && index.origin_km) setFrameShift(third.origin_km[1] - index.origin_km[1]);
+}
 const slug = params.get("when") || index.dates.find((d) => d.when === index.default)?.slug || index.dates[0].slug;
 
 const heroCatalog = await loadHeroCatalog();
@@ -252,6 +258,9 @@ scene.add(weather.group);
 const sounds = buildSounds();
 const fireflies = buildFireflies(atlas);
 scene.add(fireflies.sprite);
+// Herds wandering the land: wild mûmakil in Harad, the horses of the Mark in Rohan (creatures.js).
+const creatures = await buildCreatures(atlas);
+scene.add(creatures.group);
 lap("sounds+fireflies", true);
 step("names");
 // where birds sing and crickets chirp: not over the sea, the ice, bare rock or the blasted lands
@@ -380,6 +389,16 @@ lap("label elements", true);
     seen.add(name);
     const kind = L.pl.type === "water" ? "water" : L.pl.type === "land" ? "land" : L.pl.type;
     entries.push({ L, name, key: fold(name), kind });
+  }
+  // The herds (creatures.js): found by their names, they fly to the nearest herd and tell of them.
+  for (const f of creatures.finder) {
+    const goHerd = () => {
+      showPlace(f.card);
+      // (to where the herd is now: it walks on slowly while the view flies)
+      const h0 = f.nearest(controls.target.x, controls.target.z);
+      flyTo(h0.x, h0.z, 18, 2600, null, 30, 300);
+    };
+    for (const name of f.names) entries.push({ L: { el: { onclick: goHerd }, rank: 4 }, name, key: fold(name), kind: "landmark" });
   }
   const box = document.createElement("div");
   box.className = "finder";
@@ -587,6 +606,12 @@ canvas.addEventListener("pointerup", (e) => {
   if (!p || p.id !== e.pointerId || e.button > 0 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) return;
   const L = labelAt(e.clientX, e.clientY);
   if (L) { L.el.onclick(); return; }
+  // ...or on a beast (a mûmak, a horse): fly to the herd and tell of them
+  {
+    const dist = camera.position.distanceTo(controls.target);
+    const m = creatures.pickNear(e.clientX, e.clientY, camera, 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight);
+    if (m) { showPlace(m.card); flyTo(m.x, m.z, Math.min(dist, 14), 2200, null, 30); return; }
+  }
   // ...or on a miniature itself: fly to it and open its place (a named land's piece just flies there)
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
@@ -610,7 +635,8 @@ function updateHover() {
   lastPick = key;
   ndc.set((pointer.x / innerWidth) * 2 - 1, -(pointer.y / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  canvas.style.cursor = settlements.pickAt(ray) ? "pointer" : "";
+  const kmPx = 2 * camera.position.distanceTo(controls.target) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight;
+  canvas.style.cursor = settlements.pickAt(ray) || creatures.pickNear(pointer.x, pointer.y, camera, kmPx) ? "pointer" : "";
 }
 
 // The wheel zooms smoothly toward the point under the cursor, about 30% a notch. (The controls' own
@@ -865,6 +891,12 @@ skyEl.innerHTML = `<svg class="sc-dial" viewBox="-30 -18 60 22" aria-hidden="tru
   <div class="sc-row sc-detail" role="group" aria-label="Detail"><span class="sc-dl">Detail</span>${DETAIL.map(([t, n, tip]) =>
     `<button data-t="${t}" title="${tip}${t === autoTier ? " (this device's default)" : ""}" aria-pressed="${t === tier}">${n}</button>`).join("")}</div>`;
 document.body.append(skyEl);
+// On a phone the card is folded to its first row (the map is small): a tap on the dial or the words unfolds it.
+{
+  const small = matchMedia("(max-width: 760px), (max-height: 520px) and (pointer: coarse)");
+  if (small.matches) skyEl.classList.add("folded");
+  for (const q of [".sc-dial", ".sc-text"]) skyEl.querySelector(q).addEventListener("click", () => { if (small.matches) skyEl.classList.toggle("folded"); });
+}
 const $sc = (q) => skyEl.querySelector(q);
 const scHour = $sc(".sc-hour"), scWeather = $sc(".sc-weather"), scPlay = $sc(".sc-play"), scWatch = $sc(".sc-watch");
 const scSlider = $sc(".sc-slider"), scBody = $sc(".sc-body"), scDate = $sc(".sc-date"), scWeathers = $sc(".sc-weathers");
@@ -1117,7 +1149,8 @@ renderer.setAnimationLoop(() => {
   {
     const bio = atlas.biomeNames[atlas.biomeAt(controls.target.x, controls.target.z)];
     sounds.update({ dt, near: 1 - THREE.MathUtils.smoothstep(dist, 60, 420), W: weather.W, night: L.night * L.live, strikes: weather.takeStrikes(),
-      tempC: weather.W.tempC ?? 15, open: QUIET[bio] ?? 1, height: THREE.MathUtils.smoothstep(dist, 300, 2500) });
+      tempC: weather.W.tempC ?? 15, open: QUIET[bio] ?? 1, height: THREE.MathUtils.smoothstep(dist, 300, 2500),
+      beast: (() => { const c = creatures.closest(controls.target.x, controls.target.z); return c && { id: c.id, k: 1 - THREE.MathUtils.smoothstep(c.d, 4, 30) }; })() });
   }
   cloudUniforms.sun.value.copy(L.lightDir);   // (the clouds' shading and shadows follow the sun, or the moon)
   cycle.veil(wx.cloudCover, wx.flash);
@@ -1148,6 +1181,7 @@ renderer.setAnimationLoop(() => {
   prof("forest", () => forest.update(camera, far < 0.5, dist));
   prof("hills", () => hills.update(dist));
   seaRocks.update(dist);
+  creatures.update(dist, kmPerPx, far);
   for (const f of portalFrames) f.visible = dist < 160;
   if (far > 0.5) hills.group.visible = false;
   effects.group.visible = far < 0.3;
@@ -1202,5 +1236,5 @@ function onFirstFrame() {
   console.info(`[Ardacarta] map open: ${lapsLine()}`);
   setTimeout(warmUp, 400);
 }
-window.atlas = { pipeline, quality: Q, sounds, cycle, weather, scene, camera, controls, steer, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks, journeys };
+window.atlas = { pipeline, quality: Q, creatures, sounds, cycle, weather, scene, camera, controls, steer, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, seaRocks, journeys };
 if (params.has("dev")) import("./devsheet.js").then((m) => m.installDevSheet(window.atlas));

@@ -39,7 +39,7 @@ PALETTE = {
     "ocean": "#6fa6b6", "lake": "#6fa6b6", "ice": "#f2f2ec", "tundra": "#cfcbb0", "taiga": "#5a8a5c",
     "conifer-forest": "#55875a", "broadleaf-forest": "#79a44f", "ancient-forest": "#3e6e4c",
     "woodland": "#97b85c", "grassland": "#c2c96f", "heath": "#b39a8c", "farmland": "#dccb7c",
-    "wetland": "#93b39a", "mediterranean": "#a9b85e", "semi-desert": "#e3c88e", "desert": "#efd8a0",
+    "wetland": "#93b39a", "mediterranean": "#b5b06a", "semi-desert": "#e3c88e", "desert": "#efd8a0",
     "alpine": "#b2a993", "bare-rock": "#a39886", "barren": "#c9ac80", "blasted": "#7a6358",
 }
 FORESTS = {"conifer-forest", "broadleaf-forest", "ancient-forest", "woodland", "taiga"}
@@ -163,6 +163,13 @@ def build_atlas(aid: str, only: str | None = None) -> None:
         # High ground reads as rock, not ice: only the far north is an ice sheet.
         biome = np.where((biome == BIOME_INDEX["ice"]) & (h > 600), BIOME_INDEX["alpine"], biome)
         paint = pal[biome]
+        # The climate on the open land, not only at the land types' borders: grass duller and greyer toward the cold
+        # north (the cold of Morgoth, Appendix A I: north Eriador, Angmar), yellower in the hot dry south.
+        open_land = np.isin(biome, [BIOME_INDEX[b] for b in ("grassland", "heath", "woodland", "farmland", "wetland")])[..., None]
+        cool = np.clip((10.6 - temp) / 6.0, 0, 1)[..., None] * open_land
+        warm = np.clip((temp - 15.0) / 6.0, 0, 1)[..., None] * open_land
+        paint = paint * (1 - 0.62 * cool) + np.array(_hex("#a3a888"), np.float32) * 0.62 * cool
+        paint = paint * (1 - 0.35 * warm) + np.array(_hex("#cdbf72"), np.float32) * 0.35 * warm
         paint = np.stack([ndimage.gaussian_filter(paint[..., i], 1.3) for i in range(3)], -1)
         Image.fromarray(np.clip(paint, 0, 255).astype(np.uint8)).save(out / "paint.png", optimize=True)
 

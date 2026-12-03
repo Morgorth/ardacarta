@@ -256,4 +256,8 @@ body.night .al { text-shadow: 0 0 3px rgba(239, 226, 196, .75), 0 0 7px rgba(239
 @media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
   .skyclock { right: 8px; bottom: 66px; transform: scale(.82); transform-origin: right bottom; }
   body:has(.journey-bar:not([hidden])) .skyclock, body:has(#panel:not([hidden])) .skyclock { display: none; }
+  /* folded: the hour, the weather and the buttons; a tap on the dial or the words unfolds the rest */
+  .skyclock .sc-dial, .skyclock .sc-text { cursor: pointer; }
+  .skyclock.folded .sc-slider, .skyclock.folded .sc-row { display: none; }
+  .skyclock.folded .sc-hour::after { content: " ▾"; font-size: 10px; color: var(--ink-soft); }
 }

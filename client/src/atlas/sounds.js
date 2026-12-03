@@ -1,5 +1,6 @@
 // The sounds of the land, made in the browser (no recordings): rain, wind, thunder after the lightning, crickets on
-// warm nights, an owl now and then, and birds by day. Heard close in; from high above only the wind.
+// warm nights, an owl now and then, birds by day, and near a herd a mûmak's trumpet or a horse's whinny. Heard close
+// in; from high above only the wind.
 //
 // Browsers let a page make sound only after a click or a key: the sounds start then. The choice to hear them or not
 // is remembered.
@@ -106,6 +107,49 @@ export function buildSounds() {
       o.start(t); o.stop(t + d + 0.05);
     }
   }
+  /** A mûmak trumpeting: a rough, brassy blast that rises and falls, with a flutter in it. */
+  function trumpet(vol) {
+    const { gain, filter } = parts, t = ctx.currentTime + 0.05, pan = ctx.createStereoPanner();
+    pan.pan.value = Math.random() * 1.2 - 0.6;
+    const bp = filter("bandpass", 1100);
+    bp.Q.value = 1.4;
+    bp.connect(pan).connect(master);
+    const o = ctx.createOscillator(), g = gain(0), lfo = ctx.createOscillator(), lg = gain(28);
+    o.type = "sawtooth";
+    lfo.frequency.value = 9 + Math.random() * 4;
+    lfo.connect(lg).connect(o.frequency);
+    const f = 300 + Math.random() * 120;
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f * 2.1, t + 0.35);
+    o.frequency.exponentialRampToValueAtTime(f * 1.5, t + 1.1);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.12);
+    g.gain.setValueAtTime(vol, t + 0.8);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.25);
+    o.connect(g).connect(bp);
+    o.start(t); lfo.start(t); o.stop(t + 1.3); lfo.stop(t + 1.3);
+  }
+  /** A horse whinnying: a high fluttering neigh that falls away. */
+  function whinny(vol) {
+    const { gain, filter } = parts, t = ctx.currentTime + 0.05, pan = ctx.createStereoPanner();
+    pan.pan.value = Math.random() * 1.2 - 0.6;
+    const bp = filter("bandpass", 1600);
+    bp.Q.value = 2;
+    bp.connect(pan).connect(master);
+    const o = ctx.createOscillator(), g = gain(0), lfo = ctx.createOscillator(), lg = gain(90);
+    o.type = "sawtooth";
+    lfo.frequency.value = 16 + Math.random() * 6;
+    lfo.connect(lg).connect(o.frequency);
+    const f = 1200 + Math.random() * 300;
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.linearRampToValueAtTime(f * 1.15, t + 0.25);
+    o.frequency.exponentialRampToValueAtTime(f * 0.45, t + 1.2);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.25);
+    o.connect(g).connect(bp);
+    o.start(t); lfo.start(t); o.stop(t + 1.3); lfo.stop(t + 1.3);
+  }
   /** Thunder: a crack close by, a long low rumble from far off; it comes after the flash. */
   function thunder(near, strength) {
     const { gain, filter, brown, white } = parts;
@@ -134,7 +178,8 @@ export function buildSounds() {
    * Each frame. ctx: { dt, near (1 close in), dist, W (the weather here), night (0..1), live, strikes, tempC, open (0..1:
    * open land where birds sing) }.
    */
-  function update({ dt, near, W, night, strikes, tempC, open, height }) {
+  let beastT = 6;
+  function update({ dt, near, W, night, strikes, tempC, open, height, beast = null }) {
     if (!ctx || !parts) return;
     const p = parts;
     ease(master.gain, on ? 0.55 : 0, 0.3);
@@ -169,6 +214,13 @@ export function buildSounds() {
       if (v > 0.006) owl(v);
     }
     for (const s of strikes) thunder(s.near, s.strength * near);
+    // a herd close by: now and then one of them calls (`beast`: { id, k: 0..1, how near })
+    beastT -= dt;
+    if (beastT < 0) {
+      beastT = 7 + Math.random() * 14;
+      const v = beast ? 0.07 * beast.k * near * Math.max(0, 1 - rain * 2) : 0;
+      if (v > 0.006) (beast.id === "mumakil" ? trumpet : whinny)(v);
+    }
   }
 
   return {

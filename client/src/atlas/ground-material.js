@@ -10,6 +10,7 @@ import {
 import { cloudUniforms } from "./clouds.js";
 import { detailHeight } from "./terrain-cdlod.js";
 import { releaseAfterUpload } from "./data.js";
+import { latitudeNode } from "./sky-cycle.js";
 import { paperColorNode } from "./map-material.js";
 
 const FALLBACK = {
@@ -231,6 +232,17 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   // Above the snowline a glacier is buried in snow; below it, its tongue is bare blue-grey ice.
   const tongueW = glacierW.mul(float(1).sub(snowW));
   snowW = snowW.max(glacierW);
+  // The ice waste of the far north (Forodwaith, where the cold of Morgoth lingers: Appendix A I): the land-type map
+  // paints ice near-white, a colour no other land has (its darkest channel ~0.84; tundra ~0.43, desert ~0.35). Snow and
+  // ice lie over it, thinner in places where the wind scours the ground, never on steep rock.
+  const iceW = smoothstep(0.62, 0.8, min(paintRaw.r, min(paintRaw.g, paintRaw.b))).mul(unpad)
+    .mul(mix(float(0.72), float(1), smoothstep(0.25, 0.7, nM))).mul(float(1).sub(smoothstep(0.32, 0.6, slope)));
+  snowW = snowW.max(iceW);
+  // The tundra between the ice and the woods (the paint's darkest channel ~0.43: tundra alone): snow lying on in the
+  // hollows and the lee of the hills in patches, bare brown-grey ground between.
+  const tundraW = smoothstep(0.37, 0.43, min(paintRaw.r, min(paintRaw.g, paintRaw.b))).mul(float(1).sub(smoothstep(0.55, 0.7, min(paintRaw.r, min(paintRaw.g, paintRaw.b)))))
+    .mul(unpad).mul(float(1).sub(smoothstep(0.3, 0.55, slope)));
+  snowW = snowW.max(tundraW.mul(smoothstep(0.5, 0.75, nM.mul(0.65).add(valley.mul(0.7)).add(nF.mul(0.15)))).mul(0.85));
 
   // ---- Coasts: sand on the low, gentle ground along the sea, climbing further up some shores than others; shingle
   // and stones where the shore steepens and along rocky stretches. By true height (the waterline is where the land
@@ -370,6 +382,18 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
     return v;
   })();
   albedo = albedo.mul(mix(vec3(1), patch, openFar.mul(0.4)));     // light: the photo texture carries the detail now
+  // The climate in the land's colour, from afar as close in (the painted map's tint alone was lost under the photo
+  // textures): open land cooler, greyer and more olive toward the cold north (north Eriador, Angmar, the feet of the
+  // Grey Mountains: the cold of Morgoth, Appendix A I), warmer and drier toward the hot south of Harondor and Harad.
+  {
+    const lat = latitudeNode(p.y);
+    const openLand = float(1).sub(forestW.mul(0.7)).mul(float(1).sub(snowW)).mul(float(1).sub(waterMask)).mul(float(1).sub(rockW));
+    const coldK = smoothstep(52.3, 56.5, lat).mul(openLand);
+    const lumA = dot(albedo, vec3(0.3, 0.55, 0.15));
+    albedo = mix(albedo, mix(albedo, vec3(lumA), 0.5).mul(vec3(0.95, 1.0, 0.96)), coldK.mul(0.6));
+    const warmK = float(1).sub(smoothstep(37.5, 41.5, lat)).mul(openLand);
+    albedo = mix(albedo, albedo.mul(vec3(1.1, 1.0, 0.78)), warmK.mul(0.4));
+  }
   // Caradhras's rock, scree and earth reddened (its snow stays white).
   const redRock = redhornW.mul(rockW.add(cliffW).add(screeW).add(0.35).min(1)).mul(float(1).sub(snowW));
   albedo = mix(albedo, dot(albedo, vec3(0.3, 0.55, 0.15)).mul(vec3(1.45, 0.6, 0.47)).add(vec3(0.025, 0.0, 0.0)),
@@ -473,6 +497,20 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   })().mul(float(1).sub(smoothstep(160, 260, camD))).mul(float(1).sub(smoothstep(0.04, 0.12, slope)));   // (on beaches, not up a steep shore)
   albedo = mix(albedo, color(0xe6ecea), swash.mul(0.8));
 
+  // Dunes in the deserts of Harad: long ridges across the west wind, ~4 km apart (larger than life, so they read
+  // from high up), wandering a little; their windward faces in the sun, the lee in shade. Only on true desert.
+  const duneW = smoothstep(0.86, 0.98, dryW).mul(unpad).mul(float(1).sub(rockW)).mul(float(1).sub(waterMask));
+  const dune = Fn(() => {
+    const v = vec2(0).toVar();
+    If(duneW.greaterThan(0.01), () => {
+      const wob = mx_noise_float(p.mul(0.04)).mul(6).add(mx_noise_float(p.mul(0.13)).mul(1.4));
+      const ph = p.x.add(wob).mul(Math.PI * 2 / 4.2);
+      v.assign(vec2(sin(ph), cos(ph)).mul(duneW));
+    });
+    return v;
+  })();
+  albedo = albedo.mul(float(1).add(dune.x.mul(0.13)));
+
   // Cloud shadows drifting over the land.
   if (clouds) {
     const cs = Fn(() => {
@@ -488,7 +526,7 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   const detail = float(0.55).mul(float(1).sub(waterW));
   // Canopy relief: lumpy crowns and dark gaps over forests, strongest when the trees themselves aren't drawn.
   const canopyN = vec2(mx_noise_float(p.mul(0.9)), mx_noise_float(p.mul(0.9).add(17.1))).mul(0.55).mul(forestW).mul(float(1).sub(crownW.mul(0.85)));
-  const nW = normalize(n.add(vec3(tn.x, 0, tn.y.negate()).mul(detail)).add(vec3(canopyN.x, 0, canopyN.y)));
+  const nW = normalize(n.add(vec3(tn.x, 0, tn.y.negate()).mul(detail)).add(vec3(canopyN.x, 0, canopyN.y)).add(vec3(dune.y.mul(-0.32), 0, 0)));
   const nWater = normalize(mix(nW, vec3(0, 1, 0), tarnW));   // (still water lies level, whatever the bed beneath)
 
   // ---- the parchment map takes over when zoomed far out (and past the map's edges)

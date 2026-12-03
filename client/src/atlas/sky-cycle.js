@@ -12,8 +12,16 @@ import {
 } from "three/tsl";
 
 const LAT_HOBBITON = 51.75, Z_HOBBITON = -506, DEG_PER_KM = (51.75 - 43.8) / (456 + 506);
+// The latitudes are anchored in the Third Age atlas's frame (Hobbiton at Oxford's, Minas Tirith at Florence's: Letter
+// 294). Another atlas (Beleriand) has its own centre: main.js sets how far its z lies from the Third Age's.
+let zShift = 0;
+export const frameShift = uniform(0);
+/** `dz`: km to add to this atlas's z for the Third Age atlas's z (from the atlases' origin_km). */
+export function setFrameShift(dz) { zShift = dz; frameShift.value = dz; }
 /** Latitude (degrees north) of a point of the map. */
-export const latitudeAt = (z) => LAT_HOBBITON - (z - Z_HOBBITON) * DEG_PER_KM;
+export const latitudeAt = (z) => LAT_HOBBITON - (z + zShift - Z_HOBBITON) * DEG_PER_KM;
+/** The same in a shader, for a z node. */
+export const latitudeNode = (z) => float(LAT_HOBBITON).sub(z.add(frameShift).sub(Z_HOBBITON).mul(DEG_PER_KM));
 
 /** Direction toward a body (unit vector, scene axes) for an hour angle (hours from its noon), declination and latitude. */
 function bodyDir(hourAngleH, declDeg, latDeg, out) {

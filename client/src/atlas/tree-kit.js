@@ -95,7 +95,7 @@ export function lump(cx, cy, cz, rx, ry, rz, detail, seed, flatBelow = 0.35) {
 }
 
 /** A tube along `pts` (Vector3[]) with radii `rad`; `sides` facets; flare(angle, t) widens the foot. */
-function tube(pts, rad, sides, flare = null, twist = 0) {
+export function tube(pts, rad, sides, flare = null, twist = 0) {
   const pos = [], idx = [];
   const up = new V(0, 1, 0), t = new V(), nx = new V(), nz = new V();
   for (let i = 0; i < pts.length; i++) {

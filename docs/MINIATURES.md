@@ -36,6 +36,23 @@ edge fading, growth from afar).
 - Measure before you change a size: the dev contact sheet (below) and `atlas.settlements.pieceFor(id).R0` (the
   piece's radius in km) show what the map really draws.
 
+## Creatures
+
+Beasts that wander the map are made in Blender by `tools/blender/make_creatures.py` (models in
+`client/src/assets/models/creatures/`): sculpted from metaballs, decimated to the miniatures' faceted look, coloured
+in their vertex colours, with each face's part (legs, trunk, ears) in the colour's alpha. Each kind is drawn as one
+instanced mesh, its walk done in the vertex shader from those parts.
+
+The kinds, their grounds, sizes and walks are in `client/src/atlas/creatures.js` (`KINDS`).
+
+- **Mûmakil** (`mumak.glb`): herds of 3–7, cows and calves, on Harad's open grasslands south of Umbar's latitude
+  (37.5°; none in Beleriand).
+- **Horses of the Mark** (`horse-bay`, `-chestnut`, `-grey`, `-black.glb`): herds of 6–12 at grass on the plains of
+  Rohan within reach of Edoras (the Rohirrim are the Horse-lords, TT III-2); drawn at twice the mûmakil's scale so they
+  read beside them. A grazing ground is kept only if its whole wandering loop stays on open, gentle, inland ground.
+- Drawn at ~0.06 km per metre close in (as the near trees are: a mûmak "greater than a house", TT IV-4), growing from
+  afar to some fourteen pixels long. A click, or the kind's name in the place finder, opens its Tolkien Gateway card.
+
 ## Setting a piece into the land
 
 Every setting below is keyed by place id. Each one carries a comment that cites the text it follows.
