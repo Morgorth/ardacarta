@@ -101,7 +101,82 @@ const KINDS = [
     card: { id: "creature/ponies", label: "Ponies of the Shire", names: ["Ponies", "Ponies of the Shire"], type: "landmark",
       links: { tolkien_gateway: "Pony" }, sources: ["LotR: FR I-5 (A Conspiracy Unmasked)", "FR I-11 (Bill the pony)"] },
   },
+  {
+    // the wargs: "the wolves that live beyond the Edge of the Wild", their glade below the Eagles' eyrie (Hobbit ch. 6)
+    id: "wargs", models: [["warg", 1]], lenM: 2.0, hip: 0.75, walkRate: 3.4, swingM: 0.15, liftM: 0.07, bobM: 0.02,
+    herds: 3, members: [5, 8], radius: [3, 6], gap: 1.2, scaleMin: 0.13, scaleMax: 0.45, showTo: 500, placeGap: 6,
+    biomes: new Set(["grassland", "heath", "woodland", "broadleaf-forest", "conifer-forest", "taiga"]),
+    region: (atlas, x, z) => near(atlas, "relief/eagles-eyrie", x, z, 95, (dx) => dx > 0),
+    calf: 0.15,
+    extra: () => vec3(0, 0, 0),
+    card: { id: "creature/wargs", label: "Wargs", names: ["Wargs", "Wolves"], type: "landmark",
+      links: { tolkien_gateway: "Wargs" }, sources: ["The Hobbit: ch. 6 (Out of the Frying-Pan)"] },
+  },
+  {
+    // the wolves of Hollin that beset the Fellowship by night (FR II-4), in the year of the War of the Ring
+    id: "wargs-hollin", models: [["warg", 1]], lenM: 2.0, hip: 0.75, walkRate: 3.4, swingM: 0.15, liftM: 0.07, bobM: 0.02,
+    herds: 2, members: [5, 8], radius: [3, 6], gap: 1.2, scaleMin: 0.13, scaleMax: 0.45, showTo: 500, placeGap: 6,
+    when: (ys) => ys >= 7040 && ys < 7060,
+    biomes: new Set(["grassland", "heath", "woodland", "broadleaf-forest", "conifer-forest", "taiga"]),
+    region: (atlas, x, z) => near(atlas, "place/hollin", x, z, 60),
+    calf: 0.15,
+    extra: () => vec3(0, 0, 0),
+    card: { id: "creature/wargs-hollin", label: "Wolves of Hollin", names: ["Wolves of Hollin"], type: "landmark",
+      links: { tolkien_gateway: "Wargs" }, sources: ["LotR: FR II-4 (A Journey in the Dark)"] },
+  },
+  {
+    // Beorn in bear's shape, about his house and his fields in the year of the Quest (Hobbit ch. 7, 18)
+    id: "beorn", models: [["bear", 1]], lenM: 2.8, hip: 0.9, walkRate: 2.0, swingM: 0.22, liftM: 0.08, bobM: 0.04,
+    herds: 1, members: [1, 1], radius: [3, 5], gap: 1, scaleMin: 0.13, scaleMax: 0.45, showTo: 500, placeGap: 4,
+    when: (ys) => ys >= 6900 && ys < 7000,
+    biomes: new Set(["grassland", "woodland", "heath"]),
+    region: (atlas, x, z) => near(atlas, "place/beorns-hall", x, z, 22),
+    calf: 0,
+    extra: () => vec3(0, 0, 0),
+    card: { id: "creature/beorn", label: "Beorn", names: ["Beorn", "The great bear"], type: "landmark",
+      links: { tolkien_gateway: "Beorn" }, sources: ["The Hobbit: ch. 7 (Queer Lodgings), ch. 18"] },
+  },
+  {
+    // the Ents, the shepherds of the trees, striding at the eaves of Fangorn (TT III-4): slow, "hoom, hom". (Out on
+    // the open ground at the forest's edge: under Fangorn's own canopy they could not be seen at all.)
+    id: "ents", models: [["ent", 1]], lenM: 4.5, hip: 2.0, walkRate: 1.1, swingM: 0.5, liftM: 0.18, bobM: 0.05,
+    herds: 3, members: [1, 3], radius: [2.5, 5], gap: 1.6, scaleMin: 0.13, scaleMax: 0.4, showTo: 500, placeGap: 6,
+    biomes: new Set(["grassland", "woodland", "heath"]),
+    region: (atlas, x, z) => near(atlas, "place/fangorn", x, z, 80),
+    calf: 0,
+    // the arms (part 6) swing with the stride, more toward the hands
+    extra: (g, part, pr, walk, stride) => {
+      const isArm = part.greaterThan(5.5).and(part.lessThan(6.5));
+      const sw = sin(walk.add(select(g.x.lessThan(0), float(Math.PI), float(0)))).mul(0.12).mul(max(float(0), float(3.8).sub(g.y))).mul(stride);
+      return vec3(float(0), float(0), select(isArm, sw, float(0)));
+    },
+    card: { id: "creature/ents", label: "Ents", names: ["Ents", "Onodrim", "Shepherds of the Trees"], type: "landmark",
+      links: { tolkien_gateway: "Ents" }, sources: ["LotR: TT III-4 (Treebeard)"] },
+  },
+  {
+    // the Black Riders in the Shire on the night Frodo left Bag End, 23 September 3018 (FR I-3, I-4)
+    id: "riders", models: [["black-rider", 1]], lenM: 2.4, hip: 1.3, walkRate: 2.6, swingM: 0.2, liftM: 0.08, bobM: 0.03,
+    herds: 3, members: [1, 3], radius: [3, 7], gap: 1.8, scaleMin: 0.12, scaleMax: 0.45, showTo: 500, placeGap: 6,
+    when: (ys) => ys >= 7040 && ys < 7060,
+    biomes: new Set(["farmland", "grassland", "woodland", "heath"]),
+    region: (atlas, x, z) => near(atlas, "place/hobbiton", x, z, 70),
+    calf: 0,
+    extra: (g, part, pr, walk, stride) => {
+      const nod = sin(walk.mul(2).add(0.6)).mul(0.07).mul(max(float(0), g.z.sub(0.8))).mul(stride);
+      return vec3(float(0), select(part.greaterThan(4.5).and(part.lessThan(5.5)), nod, float(0)), float(0));
+    },
+    card: { id: "creature/riders", label: "Black Riders", names: ["Black Riders", "Nazgûl", "Ringwraiths"], type: "landmark",
+      links: { tolkien_gateway: "Nazgûl" }, sources: ["LotR: FR I-3 (Three is Company)", "FR I-4"] },
+  },
 ];
+
+/** Whether (x, z) lies within `r` km of a named place or point (and passes `side`, given dx = x - its x). */
+function near(atlas, id, x, z, r, side = null) {
+  const p = atlas.meta.places.find((q) => q.id === id) || (atlas.meta.areas || []).find((q) => q.id === id);
+  if (!p) return false;
+  const dx = x - p.x, dz = z - p.z;
+  return dx * dx + dz * dz < r * r && (!side || side(dx, dz));
+}
 
 /** The Shire's farmland: within some 100 km of Hobbiton (none in Beleriand: no Hobbiton there). */
 function shireAt(atlas, x, z) {
@@ -224,8 +299,10 @@ async function buildKind(atlas, K, seed) {
   return { K, U, grounds, models, group, count };
 }
 
-export async function buildCreatures(atlas) {
-  const kinds = (await Promise.all(KINDS.map((K, i) => buildKind(atlas, K, 4021 + i * 977)))).filter(Boolean);
+/** `ys`: the date shown (years since the First Age began); a kind with `when` lives only at some dates. */
+export async function buildCreatures(atlas, ys = 0) {
+  const kinds = (await Promise.all(KINDS.map((K, i) => (!K.when || K.when(ys) ? buildKind(atlas, K, 4021 + i * 977) : null))))
+    .filter(Boolean);
   const group = new THREE.Group();
   for (const k of kinds) group.add(k.group);
   const p0 = { x: 0, z: 0 }, p1 = { x: 0, z: 0 }, v = new THREE.Vector3();

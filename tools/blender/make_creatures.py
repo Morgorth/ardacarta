@@ -770,6 +770,147 @@ def make_sheep(out, preview):
     finish(parts, "sheep", out, preview, (((1.6, 1.0, 1.6), (0, 0.5, 0)), ((-1.8, 0.8, 0.4), (0, 0.5, 0))))
 
 
+# ---------------------------------------------------------------- more beasts: wargs, Beorn, the Ents, the Black Riders
+def mb_body(name, balls, res):
+    """A metaball body from (x, y, z, r, sx, sy, sz, stiffness) in glTF axes; returned as a mesh."""
+    mb = bpy.data.metaballs.new(name)
+    mb.resolution = res
+    mb.render_resolution = res
+    mb.threshold = 0.6
+    obj = link(bpy.data.objects.new(name, mb))
+    for (x, y, z, r, sx, sy, sz, st) in balls:
+        e = mb.elements.new()
+        e.type = "ELLIPSOID" if (sx, sy, sz) != (1, 1, 1) else "BALL"
+        e.co = B(x, y, z)
+        e.radius = r
+        e.size_x, e.size_y, e.size_z = sx, sz, sy
+        e.stiffness = st
+    return to_mesh(obj)
+
+
+def legs4(name, spots, top, knee, r, col, part_base=1, sides=5):
+    """Four legs, tubes from `top` down to the ground at each (x, z), a knee forward in front, back behind."""
+    out = []
+    for k, (x, z) in enumerate(spots):
+        bend = 0.04 if z > 0 else -0.06
+        leg = tube(f"{name}leg{k}", [(x, top, z), (x, knee, z + bend), (x, knee * 0.45, z - bend * 0.3), (x, 0.03, z + 0.03)],
+                   [r, r * 0.75, r * 0.6, r * 0.7], sides=sides)
+        paint(leg, col, lambda p, k=k: k + part_base)
+        out.append(leg)
+    return out
+
+
+def make_warg(out, preview):
+    """A warg (The Hobbit ch. 6): a great grey wolf, "the wolves that live beyond the Edge of the Wild", gathered in a
+    pack in a glade. Lean, long-legged, the head low, ears up, a bushy tail. ~2 m long. Head +Z."""
+    GREY, DARK_ = (0.46, 0.43, 0.4), (0.22, 0.2, 0.18)
+    col = lambda p, n: [v * (0.85 if n.y < -0.3 else 1.0) * (0.92 + 0.08 * noise.noise(p * 6.0)) for v in (DARK_ if p.y > 0.95 else GREY)]
+    b = mb_body("warg", [(0, 0.82, 0.05, 0.3, 0.8, 0.85, 1.9, 2), (0, 0.88, 0.45, 0.3, 0.9, 1, 1, 2), (0, 0.85, -0.42, 0.27, 0.85, 0.9, 1, 2),
+                         (0, 0.98, 0.78, 0.2, 0.8, 1, 1, 2.5), (0, 0.98, 0.98, 0.17, 0.85, 0.9, 1.1, 3), (0, 0.93, 1.18, 0.11, 0.8, 0.8, 1.2, 3)], 0.05)
+    b = decimate(b, 0.15)
+    paint(b, col, lambda p: 5 if p.z > 0.7 else 0)
+    parts = [b] + legs4("w", ((-0.14, 0.5), (0.14, 0.5), (-0.14, -0.45), (0.14, -0.45)), 0.75, 0.42, 0.07, lambda p, n: GREY)
+    for s_ in (-1, 1):
+        e = tube(f"ear{s_}", [(s_ * 0.07, 1.08, 0.92), (s_ * 0.09, 1.24, 0.9)], [0.05, 0.01], sides=4)
+        paint(e, lambda p, n: DARK_, lambda p: 5)
+        parts.append(e)
+        ey = sphere(f"eye{s_}", (s_ * 0.075, 1.03, 1.08), 0.02, seg=4)
+        paint(ey, lambda p, n: (0.9, 0.62, 0.1), lambda p: 5)   # (yellow eyes)
+        parts.append(ey)
+    tail = tube("tail", [(0, 0.88, -0.62), (0, 0.72, -0.85), (0, 0.5, -0.98)], [0.08, 0.1, 0.05], sides=5)
+    paint(tail, lambda p, n: GREY)
+    parts.append(tail)
+    finish(parts, "warg", out, preview, (((3.2, 1.6, 3.0), (0, 0.7, 0.2)), ((-3.4, 1.2, 0.6), (0, 0.7, 0.2))))
+
+
+def make_bear(out, preview):
+    """Beorn in bear's shape (The Hobbit ch. 7, 18): a huge black bear. Heavy, humped at the shoulders, the head broad,
+    small round ears. ~2.8 m long. Head +Z."""
+    FUR, LO = (0.13, 0.1, 0.08), (0.08, 0.06, 0.05)
+    col = lambda p, n: [v * (0.8 if n.y < -0.3 else 1.0) * (0.9 + 0.12 * noise.noise(p * 5.0)) for v in FUR]
+    b = mb_body("bear", [(0, 1.0, 0.0, 0.55, 0.95, 0.9, 1.6, 2), (0, 1.22, 0.45, 0.5, 1, 1, 1, 2), (0, 1.05, -0.55, 0.48, 1, 0.95, 1, 2),
+                         (0, 1.2, 0.98, 0.3, 1, 0.95, 1, 2.5), (0, 1.12, 1.22, 0.18, 0.8, 0.8, 1.1, 3)], 0.07)
+    b = decimate(b, 0.14)
+    paint(b, col, lambda p: 5 if p.z > 0.85 else 0)
+    parts = [b] + legs4("b", ((-0.3, 0.55), (0.3, 0.55), (-0.3, -0.6), (0.3, -0.6)), 0.85, 0.48, 0.17, lambda p, n: LO, sides=6)
+    for s_ in (-1, 1):
+        e = sphere(f"ear{s_}", (s_ * 0.19, 1.38, 0.9), 0.08, seg=5)
+        paint(e, lambda p, n: FUR, lambda p: 5)
+        parts.append(e)
+    nose = sphere("nose", (0, 1.12, 1.3), 0.06, seg=5)
+    paint(nose, lambda p, n: (0.03, 0.03, 0.03), lambda p: 5)
+    parts.append(nose)
+    finish(parts, "bear", out, preview, (((4.4, 2.2, 4.0), (0, 0.9, 0.2)), ((-4.6, 1.6, 0.8), (0, 0.9, 0.2))))
+
+
+def make_ent(out, preview):
+    """An Ent (TT III-4): "a large Man-like, almost Troll-like, figure, at least fourteen foot high", the body like grey
+    bark, the arms ending in many-fingered hands, a long beard "bushy, almost twiggy at the roots, thin and mossy at the
+    ends", deep eyes. ~4.5 m. Two legs (parts 1 and 2, they stride in turn), arms (6, they sway). Head +Z."""
+    BARK, BARK2, MOSS, LEAF = (0.33, 0.3, 0.25), (0.24, 0.21, 0.17), (0.32, 0.38, 0.2), (0.2, 0.34, 0.14)
+    col = lambda p, n: [v * (0.9 + 0.12 * noise.noise(p * 3.0)) for v in (BARK if (int(p.y * 6) % 2) else BARK2)]
+    parts = []
+    body = tube("ent", [(0, 1.9, 0), (0, 2.6, 0.02), (0, 3.3, 0.05), (0, 3.8, 0.08), (0, 4.15, 0.1)], [0.42, 0.46, 0.44, 0.36, 0.3], sides=7)
+    paint(body, col)
+    parts.append(body)
+    head = tube("head", [(0, 4.1, 0.12), (0, 4.45, 0.15), (0, 4.7, 0.12)], [0.3, 0.28, 0.16], sides=6)
+    paint(head, col)
+    parts.append(head)
+    for s_ in (-1, 1):
+        lg = tube(f"leg{s_}", [(s_ * 0.2, 2.0, 0), (s_ * 0.24, 1.1, 0.04), (s_ * 0.26, 0.15, 0.0), (s_ * 0.27, 0.02, 0.14)],
+                  [0.2, 0.17, 0.15, 0.12], sides=6)
+        paint(lg, col, lambda p, s_=s_: 1 if s_ < 0 else 2)
+        parts.append(lg)
+        arm = tube(f"arm{s_}", [(s_ * 0.4, 3.75, 0.05), (s_ * 0.62, 3.1, 0.12), (s_ * 0.66, 2.4, 0.22), (s_ * 0.62, 1.95, 0.28)],
+                   [0.14, 0.12, 0.1, 0.08], sides=5)
+        paint(arm, col, lambda p: 6)
+        parts.append(arm)
+        for f_ in range(3):                                 # the many-fingered hands: twigs
+            a_ = (f_ - 1) * 0.5
+            tw = tube(f"twig{s_}{f_}", [(s_ * 0.62, 1.95, 0.28), (s_ * (0.62 + 0.12 * math.sin(a_)), 1.72, 0.28 + 0.12 * math.cos(a_))],
+                      [0.04, 0.01], sides=3)
+            paint(tw, col, lambda p: 6)
+            parts.append(tw)
+        eye = sphere(f"eye{s_}", (s_ * 0.11, 4.42, 0.4), 0.05, seg=5)
+        paint(eye, lambda p, n: (0.55, 0.5, 0.2))
+        parts.append(eye)
+    beard = tube("beard", [(0, 4.25, 0.36), (0, 3.85, 0.42), (0, 3.4, 0.38), (0, 3.05, 0.3)], [0.2, 0.22, 0.16, 0.05], sides=6)
+    paint(beard, lambda p, n: [v * (0.9 + 0.15 * noise.noise(p * 8.0)) for v in MOSS])
+    parts.append(beard)
+    for k, (x, y, z, r) in enumerate([(0, 4.85, 0.05, 0.34), (-0.25, 4.7, -0.1, 0.26), (0.26, 4.72, -0.05, 0.25), (0, 4.62, -0.28, 0.24)]):
+        lf = sphere(f"leaf{k}", (x, y, z), r, seg=6)            # a crown of leaves, like twigs, on the head
+        paint(lf, lambda p, n: [v * (0.85 + 0.2 * max(0.0, n.y)) for v in LEAF])
+        parts.append(lf)
+    finish(parts, "ent", out, preview, (((6.5, 4.0, 6.5), (0, 2.6, 0)), ((-7, 3, 2), (0, 2.6, 0))))
+
+
+def make_rider(out, preview):
+    """A Black Rider (FR I-3, I-4): "a black horse... on it sat a large man... wrapped in a great black cloak and hood";
+    the horse black too. On the roads of the Shire on the night Frodo left Bag End (23 September 3018). The horse's
+    parts as the horses' (legs 1-4, 5 the neck and head)."""
+    parts = []
+    hb = decimate(horse_body(), 0.12)
+    paint(hb, coat_col("black"), horse_part)
+    parts.append(hb)
+    parts.extend(horse_legs("black"))
+    _, mane_c = COATS["black"]
+    tail = tube("tail", [(0, 1.62, -0.8), (0, 1.45, -1.02), (0, 1.1, -1.15), (0, 0.7, -1.14)], [0.08, 0.1, 0.11, 0.07], sides=5)
+    paint(tail, lambda p, n: mane_c)
+    parts.append(tail)
+    CLOAK = (0.05, 0.05, 0.055)
+    # the rider: a cloak falling from the shoulders over the horse's flanks, the hood high; no face to be seen
+    cloak = tube("cloak", [(0, 1.62, 0.05), (0, 1.95, 0.1), (0, 2.22, 0.15), (0, 2.38, 0.17)], [0.4, 0.32, 0.24, 0.16], sides=7)
+    paint(cloak, lambda p, n: CLOAK)
+    parts.append(cloak)
+    hood = tube("hood", [(0, 2.34, 0.16), (0, 2.56, 0.22), (0, 2.66, 0.16)], [0.16, 0.14, 0.04], sides=6)
+    paint(hood, lambda p, n: CLOAK)
+    parts.append(hood)
+    skirt = tube("skirt", [(0, 1.75, 0.0), (0, 1.45, -0.05), (0, 1.15, -0.1)], [0.34, 0.47, 0.52], sides=8)
+    paint(skirt, lambda p, n: CLOAK)
+    parts.append(skirt)
+    finish(parts, "black-rider", out, preview, (((4.6, 2.8, 4.2), (0, 1.5, 0.3)), ((-5.2, 2.0, 0.8), (0, 1.5, 0.3))))
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
@@ -794,6 +935,14 @@ def main():
         make_fellbeast(a.out, a.preview)
     if on("sheep"):
         make_sheep(a.out, a.preview)
+    if on("warg"):
+        make_warg(a.out, a.preview)
+    if on("bear"):
+        make_bear(a.out, a.preview)
+    if on("ent"):
+        make_ent(a.out, a.preview)
+    if on("rider"):
+        make_rider(a.out, a.preview)
     if on("ships"):
         for kind in SHIPS:
             make_ship(kind, a.out, a.preview)

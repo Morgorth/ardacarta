@@ -56,6 +56,16 @@ The kinds, their grounds, sizes and walks are in `client/src/atlas/creatures.js`
 - **Sheep** (`sheep.glb`) and **ponies** (the horse models, in twos to fours) at grass on the Shire's farmland within
   some 100 km of Hobbiton ("a well-ordered and well-farmed countryside", Prologue; Merry's ponies, FR I-5).
 
+- **Wargs** (`warg.glb`): packs in the Wilderland east of the Eagles' eyrie (Hobbit ch. 6), and the wolves of Hollin
+  in TA 3018 (FR II-4).
+- **Beorn** (`bear.glb`): a great black bear about his hall in TA 2941 (Hobbit ch. 7, 18).
+- **Ents** (`ent.glb`): small groups striding on the open ground at Fangorn's eaves (under its canopy they could not be
+  seen); two legs (parts 1 and 2) and swinging arms (part 6) (TT III-4).
+- **Black Riders** (`black-rider.glb`): a hooded rider in a black cloak on a black horse, in ones to threes about Hobbiton
+  in TA 3018, whose date is 23 September, the night Frodo left Bag End (FR I-3).
+- A kind may live only at some dates (`when` in `KINDS`); each has its own call near the herd (`sounds.js`): the wargs
+  howl, the Ents hoom, Beorn is silent.
+
 Flyers come from the same script (`--only smaug,eagle,fellbeast`) and circle their places in `client/src/atlas/effects.js`
 (`FLOCKS`, `FLYERS`): the wings are parts 1 and 2 and beat about a hinge along the body, the tail is part 3 and sways.
 Each flyer's circle, height and phase are set once; the flight is worked out in the vertex shader, nothing per frame.

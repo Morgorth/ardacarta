@@ -172,6 +172,42 @@ export function buildSounds() {
     o.connect(g).connect(bp);
     o.start(t); lfo.start(t); o.stop(t + len + 0.05); lfo.stop(t + len + 0.05);
   }
+  /** A wolf's howl: a long rising, falling wail, a little breathy. */
+  function howl(vol) {
+    const { gain, filter } = parts, t = ctx.currentTime + 0.05, pan = ctx.createStereoPanner();
+    pan.pan.value = Math.random() * 1.4 - 0.7;
+    const bp = filter("bandpass", 700);
+    bp.Q.value = 4;
+    bp.connect(pan).connect(master);
+    const o = ctx.createOscillator(), g = gain(0);
+    o.type = "triangle";
+    const f = 380 + Math.random() * 80, len = 1.8 + Math.random() * 0.8;
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.linearRampToValueAtTime(f * 1.45, t + len * 0.35);
+    o.frequency.linearRampToValueAtTime(f * 1.3, t + len * 0.7);
+    o.frequency.exponentialRampToValueAtTime(f * 0.8, t + len);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.3);
+    g.gain.setValueAtTime(vol, t + len * 0.75);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(bp);
+    o.start(t); o.stop(t + len + 0.05);
+  }
+  /** An Ent's "hoom": a low hum, deep and slow, rising a little. */
+  function hoom(vol) {
+    const { gain, filter } = parts, t = ctx.currentTime + 0.05;
+    const lp = filter("lowpass", 320);
+    lp.connect(master);
+    const o = ctx.createOscillator(), g = gain(0);
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(62, t);
+    o.frequency.linearRampToValueAtTime(70, t + 0.9);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol * 1.4, t + 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+    o.connect(g).connect(lp);
+    o.start(t); o.stop(t + 1.45);
+  }
   /** Thunder: a crack close by, a long low rumble from far off; it comes after the flash. */
   function thunder(near, strength) {
     const { gain, filter, brown, white } = parts;
@@ -241,7 +277,8 @@ export function buildSounds() {
     if (beastT < 0) {
       beastT = 7 + Math.random() * 14;
       const v = beast ? 0.07 * beast.k * near * Math.max(0, 1 - rain * 2) : 0;
-      if (v > 0.006) ({ mumakil: trumpet, sheep: bleat }[beast.id] || whinny)(v);
+      const call = { mumakil: trumpet, sheep: bleat, wargs: howl, "wargs-hollin": howl, ents: hoom, horses: whinny, ponies: whinny, riders: whinny }[beast.id];
+      if (v > 0.006 && call) call(v);
     }
   }
 

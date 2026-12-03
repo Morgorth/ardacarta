@@ -262,7 +262,7 @@ const sounds = buildSounds();
 const fireflies = buildFireflies(atlas);
 scene.add(fireflies.sprite);
 // Herds wandering the land: wild mûmakil in Harad, the horses of the Mark in Rohan (creatures.js).
-const creatures = await buildCreatures(atlas);
+const creatures = await buildCreatures(atlas, ys);
 scene.add(creatures.group);
 lap("sounds+fireflies", true);
 step("names");
