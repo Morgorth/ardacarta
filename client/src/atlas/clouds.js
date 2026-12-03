@@ -77,8 +77,9 @@ export function buildClouds() {
   /** How much cloud lies between this point and the sun (0..1). */
   const shadowAt = (pw) => {
     const s = cloudUniforms.sun;
-    const xz = pw.xz.add(s.xz.mul(float(LAYERS[1]).sub(pw.y).div(s.y)));
-    return density(xz, float(1)).mul(cloudUniforms.fade).mul(0.9);
+    const L = Math.min(1, LAYERS.length - 1);              // (the Light tier has only the one layer)
+    const xz = pw.xz.add(s.xz.mul(float(LAYERS[L]).sub(pw.y).div(s.y)));
+    return density(xz, float(L)).mul(cloudUniforms.fade).mul(0.9);
   };
   return { group, shadowAt };
 }

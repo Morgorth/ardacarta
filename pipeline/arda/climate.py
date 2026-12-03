@@ -48,7 +48,9 @@ def temperature(grid: Grid, elev: np.ndarray, land: np.ndarray) -> np.ndarray:
     # Forodwaith beyond them is an ice waste (sea level: ~8 °C at Fornost, ~4 at Erebor, -2 at Gundabad, -10 at 58°).
     # (its reach wanders by a degree or so, a few hundred km at a time, so the ice's margin runs in lobes and bays
     # instead of along a parallel)
-    lw = lat + 1.2 * noise.fbm(grid, 260.0, 3, 0.5, seed=103)
+    # (noise.fbm spreads only ~0.15 about 0: COVER_WOBBLE_GAIN brings it to ~1, so this wanders ~±1° (at most ~3°) in lobes of
+    # some 350 km, with smaller bays ~±0.4°)
+    lw = lat + COVER_WOBBLE_GAIN * (0.9 * noise.fbm(grid, 350.0, 3, 0.5, seed=103) + 0.35 * noise.fbm(grid, 110.0, 3, 0.5, seed=105))
     t -= (1.4 * np.clip(lw - 52.0, 0, None) + 3.5 * np.clip(lw - 55.5, 0, None)
           + 2.0 * np.clip(lw - 58.0, 0, None))
     t -= np.clip(elev, 0, None) * 0.0065            # lapse rate
@@ -80,7 +82,7 @@ def precipitation(grid: Grid, elev: np.ndarray, land: np.ndarray) -> np.ndarray:
     # semi-desert, Harad south of ~36° a desert.
     lat = latitude(grid)
     # (its reach wanders too, so the dry lands' edge runs in tongues and bays, not along a parallel)
-    lw = lat + 1.0 * noise.fbm(grid, 240.0, 3, 0.5, seed=104)
+    lw = lat + COVER_WOBBLE_GAIN * 0.9 * noise.fbm(grid, 280.0, 3, 0.5, seed=104)
     dry = np.clip((40.3 - lw) / 4.5, 0.0, 1.0)
     precip *= 1.0 - 0.97 * dry ** 0.7
     precip *= np.where(lat > 62, 0.7, 1.0)

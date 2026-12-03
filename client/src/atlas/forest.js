@@ -162,6 +162,8 @@ export async function buildForest(atlas, clear = [], lanes = []) {
     return best;
   };
   const habitat = (x, z) => {
+    if (atlas.realmAt(x, z) > 0.3) return null;                     // (no woods in Mordor, within its mountains,
+    if (atlas.realmNearAt(x, z) > 0.35 && atlas.heightAt(x, z) / atlas.EX > 0.7) return null;   // nor high on them)
     const b = names[atlas.biomeAt(x, z)];
     const wood = b === "ancient-forest" || b === "broadleaf-forest" || b === "woodland" || b === "conifer-forest";
     if (wood && lorien && Math.hypot(x - lorien.x, z - lorien.z) < 55) return ["mallorn", 0.8];   // the Golden Wood
@@ -292,7 +294,8 @@ export async function buildForest(atlas, clear = [], lanes = []) {
       const gx = Math.round(x / SCATTER), gz = Math.round(z / SCATTER);
       const px = x + (hash2(gx, gz, 51) - 0.5) * SCATTER * 0.9, pz = z + (hash2(gx, gz, 52) - 0.5) * SCATTER * 0.9;
       const bName = names[atlas.biomeAt(px, pz)];
-      if (!OPEN.has(bName)) continue;
+      if (!OPEN.has(bName) || atlas.realmAt(px, pz) > 0.3) continue;
+      if (atlas.realmNearAt(px, pz) > 0.35 && atlas.heightAt(px, pz) / atlas.EX > 0.7) continue;
       const clump = 0.5 + 0.5 * Math.sin(px * 0.021 + Math.sin(pz * 0.017) * 2.1) * Math.sin(pz * 0.019 + Math.cos(px * 0.013) * 1.7);
       if (hash2(gx, gz, 53) > (0.008 + 0.34 * clump ** 5) * (bName === "tundra" ? 0.35 : 1)) continue;   // groves here and there
       const v = 0.8 + hash2(gx, gz, 54) * 0.35;

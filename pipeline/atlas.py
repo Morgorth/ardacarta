@@ -43,6 +43,9 @@ PALETTE = {
     "alpine": "#b2a993", "bare-rock": "#a39886", "barren": "#c9ac80", "blasted": "#7a6358",
 }
 FORESTS = {"conifer-forest", "broadleaf-forest", "ancient-forest", "woodland", "taiga"}
+# Lands the client draws with a look of their own, by the cover features that outline them (meta["outlines"]).
+OUTLINES = {"mordor": ["cover/mordor-wastes", "cover/gorgoroth", "cover/lithlad"], "gorgoroth": ["cover/gorgoroth"],
+            "nurn": ["cover/fields-of-nurn"]}
 
 
 def _hex(c):
@@ -278,6 +281,20 @@ def build_atlas(aid: str, only: str | None = None) -> None:
             portals.append({"region": rid, "label": rmeta["label"], "when_slug": slug(when), "anchor": rspec["anchor"],
                             "x": anchor["x"], "z": anchor["z"], "bounds": corners})
 
+        # Outlines of lands drawn with a look of their own (the client's ground shader and trees): Mordor within its
+        # mountains, the cinder plain of Gorgoroth, the slave-fields of Nurn. Polygons in local km, [x, z] points.
+        outlines = {}
+        for key, ids in OUTLINES.items():
+            polys = []
+            for f in of_kind(at(load_layer("cover"), when), "cover"):
+                if f["properties"]["id"] not in ids:
+                    continue
+                g = f["geometry"]
+                for poly in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]):
+                    polys.append([list(local(*c[:2])) for c in poly[0]])
+            if polys:
+                outlines[key] = polys
+
         rivers_out = []
         for f in of_kind(at(load_layer("hydro"), when), "river"):
             pts = [local(*c[:2]) for c in f["geometry"]["coordinates"]]
@@ -303,7 +320,7 @@ def build_atlas(aid: str, only: str | None = None) -> None:
                 "origin_km": [cx / 1000, cy / 1000],
                 "rivers": rivers_out, "roads": roads_out, "journeys": journeys_out,
                 "width": W, "height": H, "res_km": km, "size_km": [W * km, H * km], "hmax": hmax,
-                "exaggeration": ex, "places": places, "areas": areas, "portals": portals,
+                "exaggeration": ex, "places": places, "areas": areas, "portals": portals, "outlines": outlines,
                 "biomes": [b["id"] for b in BIOMES],
                 "terrain": {"width": w8.width, "height": w8.height, "res_km": w8.res / 1000, "hmin": h8min, "hmax": h8max,
                             "offset_km": [((w8.x0 + w8.width * w8.res / 2) - cx) / 1000, (cy - (w8.y1 - w8.height * w8.res / 2)) / 1000]},

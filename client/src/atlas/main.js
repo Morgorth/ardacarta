@@ -224,6 +224,8 @@ const ERA_START = { FA: 1, SA: 591, TA: 4032, FoA: 7053 };
 const [eraKey, eraYear] = String(meta.when).split(" ");
 const ys = (ERA_START[eraKey] ?? 4032) + Number(eraYear) - 1;
 const effects = buildEffects(atlas, ys);
+// Orodruin burst into flame again in TA 2954 (Appendix B): before then its fires only smoulder in Gorgoroth's cracks.
+groundUniforms.fires.value = ys >= ERA_START.TA + 2954 - 1 ? 1 : 0.25;
 lap("effects", true);
 scene.add(effects.group);
 const walls = buildWalls(atlas, ys);

@@ -21,7 +21,7 @@ export const heroScale = (placeId) => HERO_SCALE * (HERO_SIZE[placeId] ?? 1);
 export const PADDED = new Set([
   "place/edoras", "place/minas-tirith", "place/hobbiton", "place/bree", "place/caras-galadhon",
   "place/beorns-hall", "place/isengard", "place/dol-guldur", "place/weathertop", "place/fornost",
-  "place/barad-dur", "place/rivendell", "place/dale", "place/dale-ruins", "place/ravenhill", "place/erech", "place/dunharrow",
+  "place/barad-dur", "place/barad-dur-ruins", "place/rivendell", "place/dale", "place/dale-ruins", "place/ravenhill", "place/erech", "place/dunharrow",
   "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/minas-morgul", "place/morannon",
   "place/carrock", "place/front-porch", "place/elvenking-halls",
   "place/argonath",   // its own gorge and pedestals in the river, not buried in the Emyn Muil

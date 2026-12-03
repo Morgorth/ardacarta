@@ -28,6 +28,20 @@
   "notes": "v2. RotK VI-2 'The Land of Shadow', VI-3 'Mount Doom': the Dark Tower on a spur of the Ash Mountains, a mountain-throne above pits; tower upon tower and battlement upon battlement: two curtains with spiked towers about a great court, a gate-house with gates of steel over a causeway across the pits, five stepped buttressed tiers with lit slit windows, rings of lesser towers rising from the tiers with bridges to the keep, and the topmost tower with galleries and flying ribs under the iron crown of cruel pinnacles, the glowing window high below it. Original design."
  },
  {
+  "id": "barad-dur-ruins",
+  "file": "barad-dur-ruins.glb",
+  "culture": "dark",
+  "kind": "ruin",
+  "hero_for": "place/barad-dur-ruins",
+  "size_m": [
+   1760,
+   1760
+  ],
+  "height_m": 316,
+  "tris": 7851,
+  "notes": "The Hobbit's time (TA 2941): the ruin of the Dark Tower between its overthrow (SA 3441) and Sauron's rebuilding (TA 2951, LotR Appendix B); 'the Dark Tower was levelled, but its foundations remained' (Silm, Of the Rings of Power). The tower's own spur and pits (half filled with fallen stone), the broken stump of the great base, the curtains thrown down to jagged gapped stretches, tower stumps, the causeway broken mid-span, rubble everywhere. No keep, no crown, no Eye. Original design."
+ },
+ {
   "id": "minas-morgul",
   "file": "minas-morgul.glb",
   "culture": "dark",

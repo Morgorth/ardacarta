@@ -5,7 +5,7 @@ import * as THREE from "three/webgpu";
 import {
   texture, vec2, vec3, vec4, float, color, uniform, positionWorld, mix, smoothstep, clamp, abs, normalize, max,
   mx_noise_float, mx_fractal_noise_float, transformNormalToView, dot, pow, fwidth, If, Fn, cameraPosition, dFdx, dFdy,
-  mx_cell_noise_float, select, fract, min, mx_worley_noise_float, log2, floor, exp2, sin, cos, step, time,
+  mx_cell_noise_float, select, fract, min, mx_worley_noise_float, mx_worley_noise_vec2, log2, floor, exp2, sin, cos, step, time,
 } from "three/tsl";
 import { cloudUniforms } from "./clouds.js";
 import { detailHeight } from "./terrain-cdlod.js";
@@ -21,6 +21,7 @@ const FALLBACK = {
 
 export const groundUniforms = {
   far: uniform(0),          // 0 = full 3D, 1 = parchment map
+  fires: uniform(1),        // the fires of Orodruin in Gorgoroth's cracks: smouldering before TA 2954 (main.js)
   cloudShadow: uniform(0.4),
   wet: uniform(0),          // the land's wetness after rain (weather.js)
   snowy: uniform(0),        // snow lying on the land (weather.js)
@@ -394,6 +395,66 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
     const warmK = float(1).sub(smoothstep(37.5, 41.5, lat)).mul(openLand);
     albedo = mix(albedo, albedo.mul(vec3(1.1, 1.0, 0.78)), warmK.mul(0.4));
   }
+  // ---- Mordor (the outlines from the pipeline, atlas.realmTex: R Mordor, G Gorgoroth, B Nurn). "A land of dust and
+  // ash", dead and grey-brown under the reek; the plateau of Gorgoroth a waste of cinders and slag, pits and rubble,
+  // cracked where the fires of Orodruin glow through (RotK VI-2, VI-3); the slave-fields of Nurn about its bitter sea,
+  // tilled but joyless (RotK VI-2). The ash and blight textures alone read as a dark carpet and a green patchwork.
+  let lavaGlow = float(0), mordorMatte = float(0);
+  if (atlas.realmTex) {
+    // (the outlines are sketches with straight sides: read through a wide wander of their own, so the edge runs ragged)
+    const rw = vec2(mx_noise_float(p.mul(0.012)), mx_noise_float(p.mul(0.012).add(17.7))).mul(28)
+      .add(vec2(mx_noise_float(p.mul(0.05).add(3.3)), mx_noise_float(p.mul(0.05).add(9.1))).mul(7));
+    // (the east is open, no mountains bound it: there the edge wanders wide and the ash creeps out in patches over
+    // the land beyond, so no straight line shows; west, north and south the mountains are the edge)
+    const openE = smoothstep(930, 1010, p.x);
+    const rwE = vec2(mx_noise_float(p.mul(0.0055).add(5.5)), mx_noise_float(p.mul(0.0055).add(31.3))).mul(openE.mul(95));
+    const realm = texture(atlas.realmTex, p.add(rw).add(rwE).div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5));
+    const creep = smoothstep(0.05, 0.45, mx_fractal_noise_float(p.mul(0.016).add(8.8), 3, 2, 0.5).mul(0.5).add(0.5).sub(0.25))
+      .mul(realm.a).mul(openE).mul(0.75);
+    const doomAt = (() => { const d = atlas.meta.places.find((q) => q.id === "place/mount-doom"); return d ? vec2(d.x, d.z) : vec2(1e5, 1e5); })();
+    // (and the mountains about it, high up: the Ash Mountains and the Mountains of Shadow, grey, not green)
+    const mordorK = max(max(realm.r, creep), realm.a.mul(smoothstep(500, 1100, hM)).mul(0.85)).mul(float(1).sub(waterMask));
+    // (the colour so far goes in as an argument: read from outside, the branch's own result fed back into it)
+    const out = Fn(([alb]) => {
+      const v = vec4(alb, 0).toVar();
+      If(mordorK.greaterThan(0.004), () => {
+        const lumA = dot(alb, vec3(0.3, 0.55, 0.15));
+        const dust = mx_fractal_noise_float(p.mul(0.085), 3, 2, 0.5).mul(0.5).add(0.5);
+        const grit = mx_noise_float(p.mul(0.9)).mul(0.5).add(0.5);
+        // dead land: the colour drained to ash-grey and dun, pale dust in drifts, darker stony ground between
+        // (and wide stains across it, darker and browner, so it is no even grey felt from afar)
+        const stain = mx_fractal_noise_float(p.mul(0.021).add(1.7), 3, 2, 0.5).mul(0.5).add(0.5);
+        const ashen = vec3(lumA.mul(0.24).add(0.03)).mul(mix(vec3(1.0, 0.88, 0.78), vec3(0.95, 0.78, 0.62), stain))
+          .mul(mix(float(0.62), float(1.18), smoothstep(0.3, 0.8, dust))).mul(mix(float(0.7), float(1.05), smoothstep(0.25, 0.7, stain)))
+          .mul(mix(float(0.9), float(1.04), grit));
+        let a = mix(alb, ashen, mordorK.mul(0.88));
+        // Nurn: its fields kept, but grim: olive and dun, no green
+        a = mix(a, vec3(0.085, 0.08, 0.042).mul(mix(float(0.75), float(1.2), dust)).mul(mix(float(0.85), float(1.1), stain)), realm.b.mul(0.7));
+        // Gorgoroth: black cinder and slag, grey ash drifting over it, pits ringed with darker rubble
+        const drift = mx_fractal_noise_float(p.mul(0.23).add(4.1), 3, 2, 0.55).mul(0.5).add(0.5);
+        const pits = mx_worley_noise_vec2(p.mul(0.18));
+        const pitRim = smoothstep(0.07, 0.0, pits.x).mul(0.22).mul(smoothstep(0.45, 0.7, drift));   // (a few, not a pattern)
+        // (linear values: 0.13 already reads light grey under a full sun)
+        const cinder = mix(vec3(0.026, 0.023, 0.022), vec3(0.046, 0.041, 0.038), smoothstep(0.55, 0.95, drift)).mul(float(1).sub(pitRim));
+        const gorg = realm.g.mul(mordorK);
+        a = mix(a, cinder, gorg);        // (all of it: a share of the pale land below showed through as white blotches)
+        // the fissures: cracks in the slag where the fire beneath shows, hotter toward Orodruin
+        // (jagged: the cells warped; sparse: only stretches of their borders; and only about the mountain)
+        const wq = p.add(vec2(mx_noise_float(p.mul(0.6)), mx_noise_float(p.mul(0.6).add(4.4))).mul(1.4));
+        const cells = mx_worley_noise_vec2(wq.mul(0.3).add(vec2(7.3, 1.9)));
+        const sparse = smoothstep(0.55, 0.72, mx_noise_float(p.mul(0.12).add(2.2)).mul(0.5).add(0.5));
+        const crack = smoothstep(0.03, 0.0, cells.y.sub(cells.x)).mul(sparse).mul(gorg);
+        const nearDoom = float(1).sub(smoothstep(6, 70, p.sub(doomAt).length()));
+        const glow = crack.mul(nearDoom).mul(groundUniforms.fires);
+        a = a.mul(float(1).sub(crack.mul(0.5)));
+        v.assign(vec4(a, glow));
+      });
+      return v;
+    })(albedo);
+    albedo = out.rgb;
+    lavaGlow = out.a;
+    mordorMatte = mordorK;                 // (dust and cinder take no sheen: the ash texture's own made pale glints)
+  }
   // Caradhras's rock, scree and earth reddened (its snow stays white).
   const redRock = redhornW.mul(rockW.add(cliffW).add(screeW).add(0.35).min(1)).mul(float(1).sub(snowW));
   albedo = mix(albedo, dot(albedo, vec3(0.3, 0.55, 0.15)).mul(vec3(1.45, 0.6, 0.47)).add(vec3(0.025, 0.0, 0.0)),
@@ -565,7 +626,8 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
     If(far.greaterThan(0.001), () => { v.assign(paperColorNode(atlas, n, p)); });
     return v;
   })();
-  m.emissiveNode = paper.mul(far);
+  // (the fires of Orodruin through the cracks of Gorgoroth: a dim red by day, glowing by night)
+  m.emissiveNode = paper.mul(far).add(vec3(1.0, 0.22, 0.02).mul(lavaGlow).mul(0.75).mul(float(1).sub(far)));
   // (lakes have a water sheet of their own, lakes.js: where the ground shows at its rim it is a matte wet bed, not a
   // mirror of white sky; the tarns have no sheet, so they keep the glossy paint; ice has a soft sheen)
   m.roughnessNode = mix(mix(mix(mix(mix(g.rough.mul(0.25).add(0.72), float(0.4), tongueW.mul(0.7)), float(0.32), wetSand.mul(0.8)),
@@ -576,7 +638,8 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
   // reflectance); water, wet sand and ice keep their full sheen.
   const wet = clamp(tarnW.add(wetSand.mul(0.8)).add(tongueW.mul(0.5)), 0, 1);
   m.specularIntensityNode = mix(float(0.18), float(1), wet).add(wetG.mul(0.35)).min(1);
-  m.roughnessNode = m.roughnessNode.mul(float(1).sub(wetG.mul(0.35)));
+  m.roughnessNode = mix(m.roughnessNode.mul(float(1).sub(wetG.mul(0.35))), float(1), mordorMatte);
+  m.specularIntensityNode = m.specularIntensityNode.mul(float(1).sub(mordorMatte.mul(0.8)));
   m.normalNode = transformNormalToView(nWater);
   return m;
 }

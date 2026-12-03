@@ -76,8 +76,9 @@ def tex_ash(s, seed, dark=False):
     rng = np.random.default_rng(seed)
     n1, n2 = _n(s, 5, rng, 6, 0.55), _n(s, 18, rng, 4)
     streak = _n(s, 3, rng, 4, 0.5, aspect=(1, 6))
-    base = np.array([0.13, 0.12, 0.115] if dark else [0.24, 0.22, 0.205], np.float32)
-    ash = np.array([0.40, 0.385, 0.36], np.float32)
+    # (dark: the ground of Gorgoroth about these pieces is black cinder, and a pale piece on it reads as a plaster cast)
+    base = np.array([0.075, 0.07, 0.068] if dark else [0.12, 0.11, 0.102], np.float32)
+    ash = np.array([0.22, 0.21, 0.198], np.float32)
     a = np.clip((n2 * 0.6 + streak * 0.6 - 0.62) / 0.3, 0, 1)[..., None] * (0.35 if dark else 0.6)
     col = base * (0.75 + 0.5 * n1)[..., None]
     col = col * (1 - a) + ash * a
@@ -889,6 +890,84 @@ def barad_dur(M):
     obox(b, (0, wy, rw + 4.2), (5, 30, 1.0), "shadow_iron", 0.08)                                 # its slit
     b.dark_fn = lambda p: 0.6 + 0.4 * min(max((p.y - 120) / 1000, 0), 1)
     return b, [1760, 1760], ye + 190
+
+
+
+def barad_dur_ruins(M):
+    """The ruin of Barad-dûr between its overthrow (SA 3441) and Sauron's rebuilding (TA 2951, Appendix B): "the Dark
+    Tower was levelled, but its foundations remained" (Silm, Of the Rings of Power). The same spur and pits as the
+    tower's piece (barad_dur), so it stands where the tower will rise again: the broken stump of the great base, the
+    curtains thrown down to jagged stretches, tower stumps, the causeway broken mid-span, rubble and slag everywhere.
+    No keep, no crown, no Eye."""
+    b = A.Builder(203)
+    rng = random.Random(203)
+    gate_a = math.pi / 2
+
+    def spur(r, a):
+        x, z = r * math.cos(a), r * math.sin(a)
+        rad = 700 + 90 * nz(math.cos(a) * 2, math.sin(a) * 2, 3.3)
+        t = r / rad
+        h = 165 * max(0.0, 1 - t ** 2.2)
+        h += 120 * max(0.0, min(1.0, -z / 700)) * max(0.0, 1 - t ** 1.6)
+        ridges = 30 * abs(math.sin(a * 7 + 2 * nz(x, z, 0.003, 3.1))) * min(t * 2, 1) * max(0.0, 1 - t)
+        n = 18 * nz(x, z, 0.008, 3.0) + 7 * nz(x, z, 0.03, 4.0)
+        v = h + ridges + n * min(t * 1.5, 1)
+        da = abs((a - gate_a + math.pi) % TAU - math.pi)
+        if 428 < r < 478 and da > 0.06:                      # the pits, half filled with the fallen stone
+            return 30.0 + 22 * nz(x, z, 0.02, 6.0)
+        return min(v, 168) if r < 420 else max(v, 0.0)
+    polar_field(b, 0, 0, [0, 220, 420, 428, 440, 466, 478, 540, 620, 700, 780, 860], 88, spur,
+                lambda c, n: "ash_rock",
+                shade_fn=lambda c, n: (0.35 if c.y < 40 and 425 < math.hypot(c.x, c.z) < 482 else 1.0) *
+                (0.35 + 0.65 * max(n.y, 0) ** 1.2), centre_h=168)
+    Y0 = 166.0
+    # The causeway: its near end and two piers stand; the middle is down in the pit.
+    obox(b, (0, Y0 - 6, 560), (46, 16, 110), "shadow_basalt", 0.62)
+    for k in (0, 4):
+        obox(b, (0, Y0 - 60, 450 + k * 22), (40, 100 - 30 * (k == 4), 8), "shadow_basalt", 0.5)
+    b.rubble(0, 470, 40, 14, 40, "shadow_basalt", (6, 18), 0.5)
+
+    def broken(lo, hi, seed):
+        """Heights for a thrown-down wall: jagged, gapped, here and there a tall stretch still standing."""
+        def hf(sv, x, z):
+            v = 0.5 + 0.5 * math.sin(sv * 23 + seed) * math.cos(sv * 9 + seed * 1.7) + rng.uniform(-0.25, 0.25)
+            if math.sin(sv * 5 + seed * 3) > 0.55:
+                return Y0 - 30 + 2                                   # a gap: down to the footing
+            return Y0 + lo + (hi - lo) * min(max(v, 0.0), 1.0)
+        return hf
+    for (rad, n_, lo, hi, tr, seed) in [(400, 16, 4, 34, 20, 1.3), (300, 12, 8, 56, 28, 2.9)]:
+        poly = ngon(0, 0, rad, n_, 0.25 if n_ == 16 else 0.1, jitter=0.04, rng=rng)
+        curtain(b, poly, 16 if rad > 350 else 22, Y0 - 30, None, "shadow_basalt", heights=broken(lo, hi, seed), seg=26)
+        for (x, z) in poly:                                          # tower stumps, a few still tall and shattered
+            top = Y0 + (rng.uniform(10, 40) if rng.random() < 0.75 else rng.uniform(60, 110))
+            tower(b, x, z, tr, Y0 - 30, top, "shadow_basalt", n=8, taper=0.9)
+            b.rubble(x * 1.04, z * 1.04, tr * 2.2, 5, Y0 - 4, "shadow_basalt", (5, 14), 0.55)
+    prism(b, ngon(0, 0, 392, 16, 0.25), Y0 - 2, Y0 + 1, "shadow_basalt", 0.4)                  # the great court
+    # The foundations of the keep: the first tier's stump, broken off unevenly, and a shard of the second.
+    pol = ngon(0, 0, 250, 8, math.pi / 8)
+    tops = [Y0 + rng.uniform(26, 70) for _ in pol]
+    for i in range(len(pol)):
+        a0, a1 = pol[i], pol[(i + 1) % len(pol)]
+        quad = [(0, 0), a0, a1]
+        prism(b, quad, Y0, (tops[i] + tops[(i + 1) % len(pol)]) / 2, "shadow_basalt", 0.6)
+    for q in range(8):
+        a = math.pi / 4 + TAU * q / 8
+        if rng.random() < 0.6:                                        # a buttress here and there, broken
+            bx, bz = 250 * 0.92 * math.cos(a), 250 * 0.92 * math.sin(a)
+            obox(b, (bx, Y0 + 20, bz), (22, rng.uniform(30, 90), 44), "shadow_basalt", 0.55, yaw=-a + math.pi / 2)
+    shard = ngon(-40, 30, 120, 5, 0.3, jitter=0.2, rng=rng)
+    prism(b, shard, Y0 + 50, Y0 + 150, "shadow_basalt", 0.66)
+    # Fallen masonry across the court and down the spur's flanks.
+    for _ in range(18):
+        r = rng.uniform(60, 380)
+        a = rng.random() * TAU
+        b.rubble(r * math.cos(a), r * math.sin(a), rng.uniform(18, 45), 6, Y0, "shadow_basalt", (6, 22), 0.5)
+    for _ in range(10):
+        r = rng.uniform(480, 700)
+        a = rng.random() * TAU
+        b.rubble(r * math.cos(a), r * math.sin(a), 30, 5, 0, "ash_rock", (8, 20), 0.5)
+    b.dark_fn = lambda p: 0.55 + 0.35 * min(max((p.y - 120) / 300, 0), 1)
+    return b, [1760, 1760], Y0 + 150
 
 
 def minas_morgul(M):
@@ -2612,6 +2691,12 @@ CAT = [
      "tiers with lit slit windows, rings of lesser towers rising from the tiers with bridges to the keep, and the "
      "topmost tower with galleries and flying ribs under the iron crown of cruel pinnacles, the glowing window high "
      "below it. Original design."),
+    ("barad-dur-ruins", barad_dur_ruins, "dark", "ruin", "place/barad-dur-ruins", None,
+     "The Hobbit's time (TA 2941): the ruin of the Dark Tower between its overthrow (SA 3441) and Sauron's rebuilding "
+     "(TA 2951, LotR Appendix B); 'the Dark Tower was levelled, but its foundations remained' (Silm, Of the Rings of "
+     "Power). The tower's own spur and pits (half filled with fallen stone), the broken stump of the great base, the "
+     "curtains thrown down to jagged gapped stretches, tower stumps, the causeway broken mid-span, rubble everywhere. "
+     "No keep, no crown, no Eye. Original design."),
     ("minas-morgul", minas_morgul, "dark", "city", "place/minas-morgul", None,
      "TT IV-8 'The Stairs of Cirith Ungol': the walled city high on a rocky seat at the head of the Morgul Vale (the "
      "seat and the vale are the atlas's landform), pale light in walls and windows, a tower whose top revolved "

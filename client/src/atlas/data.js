@@ -72,6 +72,7 @@ export async function loadAtlas(atlasId, slug, padsFor = null, { terrainStride =
   lap("level pads", true);
   const padTex = padGroundTexture(meta, pads);
   releaseAfterUpload(padTex);
+  const realm = realmTexture(meta);
   lap("pad texture", true);
   const heightTex = new THREE.DataTexture(heightsM, T.width, T.height, THREE.RedFormat, THREE.FloatType);
   heightTex.minFilter = heightTex.magFilter = THREE.NearestFilter;
@@ -108,6 +109,9 @@ export async function loadAtlas(atlasId, slug, padsFor = null, { terrainStride =
   return {
     meta, base, heightTex, normalCurvTex, padTex, heightsM, heightAt, biomeAt, biomeNames, sizeX, sizeZ, EX,
     biomeGrid: biomePx,                       // (the land-type map itself, RGBA: R is the type, for whole-map scans)
+    realmTex: realm?.tex ?? null,             // (Mordor, Gorgoroth, Nurn: see realmTexture)
+    realmAt: realm?.at ?? (() => 0),
+    realmNearAt: realm?.nearAt ?? (() => 0),
     terrain: { ...T, sizeX: tW, sizeZ: tH },
     paintTex, sdfTex, masksTex, masks2Tex, trees: new Float32Array(treesBuf),
   };
@@ -196,6 +200,42 @@ function levelPads(h, T, pads, EXAG = 9, wetAt = () => false, rivers = []) {
       }
     }
   }
+}
+
+/** The lands drawn with a look of their own, from the outlines the pipeline writes (meta.outlines: polygons in km):
+ * an RGBA8 map on the 1.2 km land grid, soft-edged (blurred ~11 km): R all of Mordor within its mountains, G the cinder
+ * plain of Gorgoroth, B the slave-fields of Nurn, A Mordor blurred wide (~35 km), reaching up its mountains (the Ash
+ * Mountains, the Mountains of Shadow). `at(x, z)`: Mordor's share at a point (0..1); `nearAt`: the wide one. */
+function realmTexture(meta) {
+  const O = meta.outlines;
+  if (!O || typeof OffscreenCanvas === "undefined") return null;
+  const W = meta.width, H = meta.height, res = meta.res_km, [sx, sz] = meta.size_km;
+  const out = new Uint8Array(W * H * 4);
+  const cv = new OffscreenCanvas(W, H), ctx = cv.getContext("2d", { willReadFrequently: true });
+  ["mordor", "gorgoroth", "nurn", "mordor"].forEach((key, ch) => {
+    if (!O[key]) return;
+    ctx.clearRect(0, 0, W, H);
+    ctx.filter = ch === 3 ? "blur(28px)" : "blur(9px)";
+    ctx.fillStyle = "#fff";
+    for (const poly of O[key]) {
+      ctx.beginPath();
+      poly.forEach(([x, z], i) => { const px = (x + sx / 2) / res, py = (z + sz / 2) / res; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
+      ctx.closePath();
+      ctx.fill();
+    }
+    const a = ctx.getImageData(0, 0, W, H).data;
+    for (let i = 0; i < W * H; i++) out[i * 4 + ch] = a[i * 4 + 3];
+  });
+  const mordor = new Uint8Array(W * H), near = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) { mordor[i] = out[i * 4]; near[i] = out[i * 4 + 3]; }
+  const t = new THREE.DataTexture(out, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
+  t.colorSpace = THREE.NoColorSpace;
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  releaseAfterUpload(t);
+  const cell = (x, z) => Math.min(Math.max(Math.floor((z + sz / 2) / res), 0), H - 1) * W + Math.min(Math.max(Math.floor((x + sx / 2) / res), 0), W - 1);
+  return { tex: t, at: (x, z) => mordor[cell(x, z)] / 255, nearAt: (x, z) => near[cell(x, z)] / 255 };
 }
 
 /** RGBA8 map on the 1.2 km land grid: how much a pad lays grass over the painted land (R), how much it
