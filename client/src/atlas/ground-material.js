@@ -510,6 +510,19 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
     return v;
   })();
   albedo = albedo.mul(float(1).add(dune.x.mul(0.13)));
+  // The ice waste up close: not a blank sheet but drifts and blue hollows a few km across, ridges cut by the wind
+  // (streaked along the west wind), a little less glare than fresh snow.
+  const iceLook = Fn(() => {
+    const v = vec3(1).toVar();
+    If(iceW.greaterThan(0.02), () => {
+      const drift = mx_fractal_noise_float(p.mul(0.16), 3, 2, 0.5).mul(0.5).add(0.5);
+      const ridge = mx_noise_float(vec2(p.x.mul(0.5), p.y.mul(2.6))).mul(0.5).add(0.5);
+      // (strong: near white, the tone mapping flattens small differences)
+      const blue = mix(vec3(0.55, 0.67, 0.82), vec3(0.97, 0.98, 1.0), smoothstep(0.25, 0.75, drift));
+      v.assign(blue.mul(mix(float(0.72), float(1.0), smoothstep(0.2, 0.8, ridge))).mul(0.88));
+    });
+    return v;
+  })();
 
   // Cloud shadows drifting over the land.
   if (clouds) {
@@ -544,6 +557,8 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false } = 
     return v;
   })();
   albedo = mix(albedo, vec3(0.86, 0.89, 0.94), snowPatch.mul(smoothstep(0.0, 0.06, snowG)).mul(0.85));   // (none at all without snow)
+  // (the ice's look goes over the fresh snow: on the ice waste winter's snow always lies, and it blanked it)
+  albedo = albedo.mul(mix(vec3(1), iceLook, iceW));
   m.colorNode = albedo.mul(float(1).sub(far));
   const paper = Fn(() => {
     const v = vec3(0).toVar();
