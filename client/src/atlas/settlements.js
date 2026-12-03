@@ -563,6 +563,7 @@ export async function buildSettlements(atlas, catalog) {
       }
       const ef = fade ? edgeFaded(o.material, bb, { atlas, id: hero ? list[0].id : "" }) : null;
       const im = new THREE.InstancedMesh(o.geometry, ef ? ef.material : o.material, list.length);
+      if (ef && e.culture === "dark") ef.values.noSnow = 1;              // (no snow on the Shadow's pieces: Mordor's heat)
       if (ef) im.userData.ac = ef.values;
       const items = [];
       list.forEach((pl, k) => {

@@ -320,7 +320,12 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
   // Snow lies longest in the gullies, where it drifts and the sun reaches least, so below the
   // caps it runs down them in streaks (couloirs, even on steep faces); spurs and ridges between
   // them stay windswept rock.
-  let snowW = smoothstep(3550, 4100, hM.add(snowNoise).add(masks.b.mul(120)).add(gully.mul(gully).mul(600)).sub(ridge.mul(300)))
+  // (the snowline rises toward the warm south: ~110 m a degree south of the Misty Mountains' latitude, so only the
+  // White Mountains' highest tops keep snow; and Mordor's ranges, in the Shadow's heat and reek, keep none)
+  const snowLat = latitudeNode(p.y);
+  const snowRise = max(float(49.5).sub(snowLat), 0).mul(110);
+  const noSnowMordor = float(1).sub(macro && atlas.realmTex ? smoothstep(0.08, 0.3, panel(uvM, 2).a) : float(0));
+  let snowW = smoothstep(snowRise.add(3550), snowRise.add(4100), hM.add(snowNoise).add(masks.b.mul(120)).add(gully.mul(gully).mul(600)).sub(ridge.mul(300)))
     .mul(float(1).sub(smoothstep(gully.mul(0.4).add(0.2), gully.mul(0.4).add(0.4), slope)));
   snowW = snowW.mul(float(1).sub(ridge.mul(0.5))).mul(float(0.75).add(valley.mul(0.5)).min(1));
   // Caradhras the Redhorn (FR II-3): its bare sides dull red as if stained with blood, its head white with snow.
@@ -332,12 +337,12 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
   // Dúath), ice fills the heads of the broad high valleys and creeps down them in tongues below
   // the snowline, deepest in the widest valleys. Not on steep faces: those shed their snow.
   const broad = clamp(c2.mul(1.4), 0, 1);
-  const glacierW = smoothstep(2950, 3450, hM.add(snowNoise.mul(0.5)).add(broad.mul(350)))
+  const glacierW = smoothstep(snowRise.add(2950), snowRise.add(3450), hM.add(snowNoise.mul(0.5)).add(broad.mul(350)))
     .mul(smoothstep(0.2, 0.55, broad)).mul(float(1).sub(smoothstep(0.32, 0.55, slope)))
     .mul(smoothstep(0.3, 0.8, masks.b)).mul(unpad);
   // Above the snowline a glacier is buried in snow; below it, its tongue is bare blue-grey ice.
   const tongueW = glacierW.mul(float(1).sub(snowW));
-  snowW = snowW.max(glacierW);
+  snowW = snowW.max(glacierW).mul(noSnowMordor);
   // The ice waste of the far north (Forodwaith, where the cold of Morgoth lingers: Appendix A I): the land-type map
   // paints ice near-white, a colour no other land has (its darkest channel ~0.84; tundra ~0.43, desert ~0.35). Snow and
   // ice lie over it, thinner in places where the wind scours the ground, never on steep rock.
@@ -760,7 +765,7 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
   albedo = albedo.mul(float(1).sub(wetG.mul(0.3)));
   // Fresh snow lies over the land, patchy where it is thin (not on water)
   // (by each point's own height and latitude: weather.js snowAt; the ice and the tundra colder still)
-  const snowG = snowAt(latitudeNode(p.y), hM, iceW.mul(18).add(tundraW.mul(10))).mul(float(1).sub(far)).mul(float(1).sub(clamp(tarnW.add(wetSand), 0, 1)));
+  const snowG = snowAt(latitudeNode(p.y), hM, iceW.mul(18).add(tundraW.mul(10))).mul(noSnowMordor).mul(float(1).sub(far)).mul(float(1).sub(clamp(tarnW.add(wetSand), 0, 1)));
   const snowPatch = Fn(() => {
     const v = float(0).toVar();
     If(snowG.greaterThan(0.0005), () => {

@@ -53,7 +53,10 @@ export const weatherUniforms = {
  */
 export function snowAt(latDeg, altM, cold = float(0)) {
   const U = weatherUniforms;
-  const t = U.seasonC.add(U.mild).sub(latDeg.sub(38).mul(0.75)).sub(altM.mul(0.0065)).sub(cold);
+  // (a gentler lapse with height, and the south warmer still below 46°: the White Mountains and the ranges south of
+  // them lay white from September at the plain lapse rate)
+  const t = U.seasonC.add(U.mild).sub(latDeg.sub(38).mul(0.75)).add(max(float(46).sub(latDeg), 0).mul(1.5))
+    .sub(altM.mul(0.0052)).sub(cold);
   const winter = float(1).sub(smoothstep(-4, 2.5, t)).mul(U.near);   // (a midwinter in the Shire, ~-1 °C: snow lies)
   return max(winter, U.fresh.mul(float(1).sub(smoothstep(0.5, 4.5, t))));
 }
