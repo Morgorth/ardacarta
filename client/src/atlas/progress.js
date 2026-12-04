@@ -11,6 +11,8 @@ const bar = root?.querySelector(".ld-bar i");
 const pctEl = root?.querySelector(".ld-pct");
 const stepEl = root?.querySelector(".ld-step");
 const titleEl = root?.querySelector(".ld-title");
+const lineEl = root?.querySelector(".ld-line");
+const musicEl = root?.querySelector(".ld-music");
 
 const KEY = "ardacarta.loading.v1";
 let remembered = {};
@@ -98,4 +100,15 @@ export function message(text) {
   if (titleEl) titleEl.textContent = text;
   root.classList.add("plain");
   root.classList.remove("done");
+}
+
+/** The words under "Eä", as the opening Music tells its story (music.js): the old line fades, the new one comes. */
+export function caption(text) {
+  if (!lineEl) return;
+  lineEl.style.opacity = "0";
+  setTimeout(() => { lineEl.textContent = text; lineEl.style.opacity = "1"; }, 350);
+}
+/** Invite a touch for the Music (the browser lets a page make sound only after one), or stop inviting. */
+export function musicHint(show) {
+  if (musicEl) musicEl.hidden = !show;
 }

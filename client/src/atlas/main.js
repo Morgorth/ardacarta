@@ -41,17 +41,20 @@ import { stopSky, storyWeather } from "./story-skies.js";
 import { buildWeather, weatherName, weatherUniforms, setSnowGround } from "./weather.js";
 import { buildNightLights } from "./night-lights.js";
 import { buildSounds } from "./sounds.js";
+import { buildMusic } from "./music.js";
 import { buildFireflies } from "./fireflies.js";
 import { buildCreatures } from "./creatures.js";
 import { effectUniforms } from "./effects.js";
 import { lap, lapsLine } from "./timing.js";
 import { quality as Q, tier, TIER_NAMES, chooseTier, autoTier, weatherOn, keepWeather } from "./quality.js";
-import { step, breathe, finish, message, download } from "./progress.js";
+import { step, breathe, finish, message, download, caption, musicHint } from "./progress.js";
 import { setDownloadTracker } from "../packed.js";
 
 // The opening screen counts the bytes of the big files as they arrive (progress.js).
 setDownloadTracker(download);
 step("fetch");
+// The Music of the Ainur as the map opens (music.js), its story told under "Eä" on the opening screen.
+const music = buildMusic({ onCaption: caption, onHint: musicHint });
 
 const params = new URLSearchParams(location.search);
 // (start-up timing: one line in the console when the map opens, to keep the opening fast)
@@ -981,7 +984,11 @@ const scSound = $sc(".sc-sound");
 const SPEAKER = (on) => ICON(`<path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor" stroke="none"/>${on
   ? '<path d="M11 5.5q1.6 2.5 0 5M12.8 3.8q3 4.2 0 8.4"/>' : '<path d="M11 6l4 4M15 6l-4 4"/>'}`);
 scSound.innerHTML = SPEAKER(sounds.on);
-scSound.onclick = () => { scSound.innerHTML = SPEAKER(sounds.toggle()); };
+scSound.onclick = () => {
+  const on = sounds.toggle();
+  scSound.innerHTML = SPEAKER(on);
+  if (!on) music.stop();
+};
 const MODE_WORD = Object.fromEntries(WEATHERS.map(([m, t]) => [m, t]));
 
 // Watching the sun: the view goes down near the land and turns to the sun (or, by night, the moon), looks up to keep
