@@ -55,6 +55,12 @@ function layer(arrays, set, id, p, gx, gy, maxRung = 9, lite = false) {
     return { albedo: color(FALLBACK[id] ?? 0x808080), normal: vec3(0, 0, 1), rough: float(0.9) };
   }
   const t = set.tile_km, li = set.layer;
+  // (the opening ground, lite === "flat": each photo by its average colour alone, as it reads from a few hundred km up;
+  // a shader that builds in a fraction of the time while the full one builds behind it, see groundMaterial)
+  if (lite === "flat") {
+    const a = texture(arrays.albedo, vec2(0.5, 0.5)).depth(li).level(12);
+    return { albedo: a.rgb, normal: vec3(0, 0, 1), rough: a.a };
+  }
   // A ladder of scales: the photo is laid at its own size t, and again at 7t, 49t, 343t... Each
   // pixel uses the two rungs around its footprint (1-7 texels per pixel), cross-faded, so there
   // is photographic detail at every zoom instead of a flat average colour from afar. (Land
@@ -204,11 +210,13 @@ function cellsAt(macro, q) {
 }
 
 /** `lite` (quality.js's "low" tier): fewer texture reads and noise octaves; the same land, a little plainer close in. */
-export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, renderer = null } = {}) {
+/** `flat`: the opening ground, every photo layer by its average colour (see layer()). */
+export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, renderer = null, flat = false } = {}) {
   const m = new THREE.MeshPhysicalNodeMaterial();       // (physical only to cap the sheen: see specularIntensityNode)
   const p = positionWorld.xz;
   // The slow noise, baked (bakeMacro); without a renderer (tests) it is worked out here as before.
-  const macro = renderer ? bakeMacro(renderer, atlas, lite ? 1024 : 2048) : null;
+  // (baked once for the atlas: the opening ground and the full one share it)
+  const macro = renderer ? (atlas.groundMacro ??= bakeMacro(renderer, atlas, lite ? 1024 : 2048)) : null;
   const cellTex = macro;
   const uvM = p.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
   // (each panel read a texel clear of its seams)
@@ -229,7 +237,9 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
   const rocky = smoothstep(0.12, 0.45, nxz.length());
   const de = 0.12;
   // Only near the camera, where the vertex shader adds the same relief (it fades by 300).
-  const camD = positionWorld.distance(cameraPosition);
+  // (the opening ground, `flat`, sees the land from its opening height: a constant distance, so the compiler drops
+  // all that shows only within a few hundred km, the detail relief, the surf, the fen pools, the near ice and snow)
+  const camD = flat ? float(1800) : positionWorld.distance(cameraPosition);
   const dd = Fn(() => {
     const v = vec2(0).toVar();
     If(camD.lessThan(310), () => {
@@ -281,8 +291,8 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
     const src = id === "barren" ? "steppe" : id;
     const set = sets.byId?.[src];
     const l = id === "rock-crag" || id === "cliff"
-      ? triLayer(sets.arrays, set, id, positionWorld, n, dPx, dPy, lite)
-      : layer(sets.arrays, set, src, p, dPx.xz, dPy.xz, MAX_RUNG[id] ?? 9, lite);
+      ? triLayer(sets.arrays, set, id, positionWorld, n, dPx, dPy, flat ? "flat" : lite)
+      : layer(sets.arrays, set, src, p, dPx.xz, dPy.xz, MAX_RUNG[id] ?? 9, flat ? "flat" : lite);
     return DIM[id] ? { ...l, albedo: l.albedo.mul(DIM[id]) } : l;
   };
 
@@ -374,9 +384,6 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
 
   // ---- albedo, normal, roughness: layered from grass up, each layer sampled only where
   // its weight is above zero (most pixels need two or three of the thirteen sets).
-  // (Albedo and roughness stay separate stacks: merged into one vec4 stack, which would save the second read of the
-  // albedo texture, the ground came out lighter, Mordor's ash plains most of all. Not understood yet: check any such
-  // change against the ash plains before keeping it.)
   const NRM = (l) => l.normal;
   const canopy = (get) => mix(get(lay("canopy-broadleaf")), get(lay("canopy-conifer")), coniferW);
   const STACK = [
@@ -385,20 +392,41 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
     ["farmland", builtW.mul(0.6)], ["sand", beachW], ["scree", shingleW], ["scree", screeW], ["rock-crag", rockW], ["cliff", cliffW],
     ["snow", snowW],
   ];
-  /** Run the stack for one reading of the layers (`get`: the albedo, the roughness or the normal of a layer). */
+  /** Run the stack for one reading of the layers (`get`: the albedo and roughness, or the normal, of a layer). */
+  // (a photo the stack lays twice, the sand, the farmland, the scree, and the barren land on the steppe's photo, is
+  // built once, where either of its weights shows, and both mixes read it: each layer's code is long)
+  const SAME = { barren: "steppe" };
+  const keyOf = (what) => (typeof what === "function" ? null : SAME[what] ?? what);
   const stacked = (get, type) => Fn(() => {
     const ws = STACK.map(([, w]) => w.toVar());          // weights first, outside the branches
-    const acc = (type === "float" ? float(0) : vec3(0)).toVar();
+    const zero = type === "vec4" ? vec4(0) : vec3(0);
+    const acc = zero.toVar();
     acc.assign(get(lay("grassland")));
+    const shared = new Map();
+    STACK.forEach(([what], i) => {
+      const k = keyOf(what), at = STACK.flatMap(([w2], j) => (keyOf(w2) === k && k ? [j] : []));
+      if (at.length < 2 || shared.has(k)) return;
+      const v = zero.toVar();
+      const any = at.map((j) => ws[j].greaterThan(0.003)).reduce((a, b) => a.or(b));
+      If(any, () => { v.assign(get(lay(what))); });
+      shared.set(k, v);
+    });
     STACK.forEach(([what], i) => {
       If(ws[i].greaterThan(0.003), () => {
-        const v = typeof what === "function" ? what(get) : get(lay(what));
+        const v = typeof what === "function" ? what(get) : shared.get(keyOf(what)) ?? get(lay(what));
         acc.assign(mix(acc, v, ws[i]));
       });
     });
     return acc;
   })();
-  const g = { albedo: stacked((l) => l.albedo, "vec3"), rough: stacked((l) => l.rough, "float"), normal: stacked(NRM, "vec3") };
+  // The albedo and the roughness in one stack (a vec4: rgb the layer's albedo, its contrast lift and DIM included; a
+  // its roughness, as before): mix() works channel by channel, so each comes out exactly as from a stack of its own, and
+  // every layer's photo is read and built once instead of twice (the ground's shader was ~330 KB, some 15 s for a
+  // laptop's driver to build from cold). (An earlier merge "came out lighter", docs/PERFORMANCE.md rule 13: check the
+  // ash plains against ?ground=full on the old commit when changing this.)
+  const AR = (l) => vec4(l.albedo, l.rough);
+  const ar = stacked(AR, "vec4");
+  const g = { albedo: ar.rgb, rough: ar.a, normal: stacked(NRM, "vec3") };
 
   // Barren land (the Brown Lands, the Dagorlad, the wastes of Mordor) uses the dry steppe photo,
   // dulled to dead brown ground (the heath photo is purple heather).

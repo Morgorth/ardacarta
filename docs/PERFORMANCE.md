@@ -62,6 +62,14 @@ console.log(((performance.now() - t) / 60).toFixed(1), "ms a frame"); R.setAnima
 To find what costs, hide one thing at a time and measure again (`A.terrain.mesh.visible = false`...). Hiding a light
 forces every shader to rebuild: leave the lights alone.
 
+**Shaders, from cold.** Chrome keeps compiled shaders, so a second load hides what a first visit pays. To measure a
+first visit, append a random comment to every shader as the page starts (in the console right after navigating):
+`const D = GPUDevice.prototype, f = D.createShaderModule, t = Math.random(); D.createShaderModule = function (d) { return f.call(this, { ...d, code: d.code + "
+// " + t }); };`
+The map is open when frames come again, not when `map open` was logged before 4 December: record the gaps between
+`requestAnimationFrame` callbacks. *Beware:* a tab whose window is hidden gets about one frame a second, so record
+inside one long-running console command (or with the tab in front), never across idle minutes.
+
 **Memory.** `atlas.renderer.info.memory` gives GPU textures and vertex buffers in bytes. `performance.memory` counts
 garbage not yet collected, and pages kept in the back/forward cache: reloading the same tab makes the heap look larger
 each time. Measure in a fresh tab.
@@ -108,6 +116,20 @@ windows), Rauros (lake cut), **Mordor's ash plains** (`?view=600,70,440,650,0,38
     the photo across slopes (Rivendell's falls are a good place to look).
 13. **Check every "same result" optimisation against the ash plains.** Merging the ground's albedo and roughness stacks
     into one vec4 stack should have given the same image; it made the ground lighter (2 December, reverted 3 December).
+    Done again on 4 December as `vec4(l.albedo, l.rough)` per layer (the albedo with its lift and DIM, the roughness
+    as it was), it matches to JPEG noise at the ash plains (mean difference 0.2 of 255).
+14. **No shader is built while a frame waits for it.** three.js creates a pipeline it has not seen synchronously, and
+    Chrome's GPU process then compiles each such pipeline in turn on its own main thread when the frame is drawn:
+    nothing is drawn meanwhile. `asyncPipelines` in `main.js` makes every one asynchronous (compiled in parallel,
+    off that thread; the object is left out of frames until it is ready).
+15. **Compile for the target the map is drawn into.** `compileAsync` builds for whatever render target is set, by
+    default three.js's own frame buffer; the map is drawn into the post-processing's scene pass. `compileForMap`
+    sets a copy of the pass's target (the same formats and colour space). Compiled the default way, the warm-up built
+    a copy of every shader that was never used.
+16. **Big shaders cost a first visit dearly.** Cold, a laptop's driver took ~15 s for the 330 KB ground shader, 7 s
+    for its shadow pass, ~1 s for each miniature material. Opaque materials cast their shape only (`main.js`
+    patches `_getShadowNodes`); the map opens on a lighter ground (`groundMaterial(..., { flat: true })`) while the
+    full one builds behind it.
 
 ## The second round (3 December 2026, later)
 
@@ -159,6 +181,51 @@ the limit from afar (a phone's CPU is several times slower than the laptop's), a
 
 Still to do for phones: the effects (25 draws from afar, plumes, flocks and fleets each their own), and the near woods'
 detailed trees close in (~1.5 million triangles).
+
+## Opening and moving (4 December 2026)
+
+The owner: loading and moving slow, slower than the day before. Measured on the site and on the laptop with Chrome's
+shader cache made cold (see Measuring):
+
+- The site downloaded 58 MB before the first frame (24 MB of terrain, 28 MB of miniatures). 23.5 s to the first
+  frame on the laptop's connection; 20.5 s the day before (the new miniatures are larger).
+- `map open` was logged when the first frame was *submitted*. Its ~50 pipelines were then compiled one after another
+  in the GPU process with nothing drawn: Fine logged 15.4 s and showed the map at ~41 s; Light logged 11.1 s and
+  froze again until ~35 s. Moving the view in the next minute froze it for seconds at a time (6.4 s measured) as each
+  shader not yet built came into view.
+- The warm-up compiled for the wrong render target (rule 15): 17-27 s of background work for shaders never used.
+
+What changed:
+
+- **The opening.** Every pipeline is built asynchronously (rule 14). The opening screen stays up until two frames
+  are drawn with nothing essential pending (the land, the sea, the sky, the screen's passes; the miniatures, woods,
+  herds and weather come in as their shaders are ready, `?waitall` waits for them too).
+- **The ground's shader.** One stack for the albedo and the roughness, each photo laid twice in the stack (the sand,
+  the farmland, the scree; the barren land is the steppe's photo) built once: 332 KB → 200 KB, 254 → 154 texture
+  reads, ~15 s → ~10 s to compile cold. Its shadow pass (176 KB, 7 s) is gone (shape only). The map opens on the
+  `flat` ground (each photo by its average colour, the distance fixed at 1800 km so the compiler drops all that
+  shows only close in) and the full ground replaces it when built (`fullGround`, ~7-10 s later, `?ground=full|flat`).
+- **The warm-up** compiles the rest for the scene pass's target, in ~1-2 s, and nothing freezes after the opening.
+- **The page's thread.** Mordor's realm texture drawn at half size (1.2 s → 0.3 s); the herds' search looks its places
+  up once (it scanned every place 40,000 times a kind).
+- **The downloads** (`scripts/stage-site.mjs`): the miniatures packed as "glbq" (`scripts/pack-glb.mjs`,
+  `src/glbq.js`; vertices in triangle order, floats as 12-16-bit steps over each part's own range, indices as steps
+  back, every image once in `/assets/tex/`): all ages 59 MB → 29 MB, the Third Age's 28 MB → 13.5 MB. The terrain
+  predicted from three neighbours ("grad16"): 24 → 21 MB; the Light tier fetches a half-size copy, 6.5 MB.
+  `node scripts/check-glbq.mjs` packs and unpacks every piece and compares each triangle (worst 1.2e-4 of a part's
+  extent; texture coordinates spread over more than four repeats are kept exact).
+
+| Laptop, Chrome, cold shaders | Map shown | Frames drawn in its first 42 s | Freezes after |
+|---|---|---|---|
+| Fine, before | ~41 s | 63 | 25 s gap, then seconds-long stalls moving |
+| Light, before | ~35 s (logged 11 s) | 489 | 16 s and 6.5 s gaps |
+| Fine, after (built site) | ~12 s | 2,118 | none |
+| Light, after (built site) | ~13.5 s | ~1,900 | none |
+
+Downloads before the map opens (the site): Fine 58 → 40 MB, Light 58 → 27 MB.
+
+**Still open:** the opening's essential shaders still take ~7 s cold on the laptop (the opening ground, the ocean
+3 s, the rivers or lakes 2.7 s, the screen's output pass 1.7 s); the miniatures' materials come in ~1 s each.
 
 ## Where it stood (3 December 2026)
 

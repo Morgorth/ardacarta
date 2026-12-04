@@ -12,6 +12,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { dirname, join, relative, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
+import { packGlb, imageName } from "./pack-glb.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const dist = join(root, "dist"), site = join(root, "site");
@@ -45,29 +46,54 @@ const writePacked = (abs, bytes, entry) => {
   return gz.length;
 };
 let rawBytes = 0, packedBytes = 0;
-// The terrain: 16-bit heights along rows, stored as differences along the row (low bytes, then high bytes), then
-// gzipped: smooth ground makes small differences, and it packs to ~45% of its size (plain gzip: ~75%).
+// The terrain: 16-bit heights, each stored as its difference from a prediction (west + north - north-west; the first
+// row from the west, the first column from the north), low bytes then high bytes, then gzipped: ~34% of its size
+// (differences along the row alone: ~41%). Beside it a half-size copy, each height the mean of four as the "low"
+// tier makes it (data.js): the phones fetch a quarter of the bytes.
+const grad16 = (u, width) => {
+  const n = u.length, out = Buffer.alloc(n * 2);
+  for (let i = 0; i < n; i++) {
+    const x = i % width;
+    const p = i < width ? (x ? u[i - 1] : 0) : x ? u[i - 1] + u[i - width] - u[i - width - 1] : u[i - width];
+    const d = (u[i] - p) & 0xffff;
+    out[i] = d & 0xff;
+    out[n + i] = d >> 8;
+  }
+  return out;
+};
 const terrains = (dir) => readdirSync(dir).flatMap((n) => {
   const p = join(dir, n);
   return statSync(p).isDirectory() ? terrains(p) : n === "terrain.u16" ? [p] : [];
 });
 if (existsSync(join(site, "atlas"))) for (const p of terrains(join(site, "atlas"))) {
-  const width = JSON.parse(readFileSync(join(dirname(p), "meta.json"), "utf8")).terrain.width;
-  const raw = readFileSync(p), u = new Uint16Array(new Uint8Array(raw).buffer), n = u.length, out = Buffer.alloc(n * 2);
-  for (let i = 0; i < n; i++) {
-    const d = (u[i] - (i % width ? u[i - 1] : 0)) & 0xffff;
-    out[i] = d & 0xff;
-    out[n + i] = d >> 8;
-  }
+  const { width: W, height: H } = JSON.parse(readFileSync(join(dirname(p), "meta.json"), "utf8")).terrain;
+  const raw = readFileSync(p), u = new Uint16Array(new Uint8Array(raw).buffer);
   rawBytes += raw.length;
-  packedBytes += writePacked(p, out, { codec: "delta16", width });
+  packedBytes += writePacked(p, grad16(u, W), { codec: "grad16", width: W });
+  const w2 = W >> 1, h2 = H >> 1, half = new Uint16Array(w2 * h2);
+  for (let r = 0; r < h2; r++) for (let c = 0; c < w2; c++) {
+    const a = 2 * r * W + 2 * c;
+    half[r * w2 + c] = (u[a] + u[a + 1] + u[a + W] + u[a + W + 1] + 2) >> 2;
+  }
+  const hp = join(dirname(p), "terrain-half.u16");
+  packedBytes += writePacked(hp, grad16(half, w2), { codec: "grad16", width: w2, half: [w2, h2] });
 }
-// The miniatures: plain gzip (about a third of their size).
+// The miniatures: "glbq" (scripts/pack-glb.mjs, about a sixth of their size with their textures shared), each
+// image once in assets/tex/.
+const tex = join(site, "assets", "tex");
+mkdirSync(tex, { recursive: true });
+const saveImage = (bytes, mime) => {
+  const name = imageName(bytes, mime), p = join(tex, name);
+  if (!existsSync(p)) writeFileSync(p, bytes);
+  return `/assets/tex/${name}`;
+};
 for (const n of readdirSync(join(site, "assets"))) {
   if (!n.endsWith(".glb")) continue;
   const p = join(site, "assets", n), raw = readFileSync(p);
   rawBytes += raw.length;
-  packedBytes += writePacked(p, raw, { codec: "gzip" });
+  let box = null;
+  try { box = packGlb(raw, saveImage); } catch (e) { console.log(`not packed as glbq (${e.message}): ${n}`); }
+  packedBytes += box ? writePacked(p, box, { codec: "glbq" }) : writePacked(p, raw, { codec: "gzip" });
 }
 writeFileSync(join(site, "packed.json"), JSON.stringify(packed));
 console.log(`packed ${Object.keys(packed).length} files: ${(rawBytes / 1048576).toFixed(0)} MB -> ${(packedBytes / 1048576).toFixed(0)} MB`);

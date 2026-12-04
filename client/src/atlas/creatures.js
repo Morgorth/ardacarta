@@ -216,8 +216,16 @@ const KINDS = [
 ];
 
 /** Whether (x, z) lies within `r` km of a named place or point (and passes `side`, given dx = x - its x). */
+// (the place or area an id names, looked up once: the herds' search asks some 40,000 times a kind)
+const found = new WeakMap();
+function lookup(atlas, id) {
+  let m = found.get(atlas.meta);
+  if (!m) found.set(atlas.meta, (m = new Map()));
+  if (!m.has(id)) m.set(id, atlas.meta.places.find((q) => q.id === id) || (atlas.meta.areas || []).find((q) => q.id === id || q.id.endsWith("/" + id.split("/")[1])) || null);
+  return m.get(id);
+}
 function near(atlas, id, x, z, r, side = null) {
-  const p = atlas.meta.places.find((q) => q.id === id) || (atlas.meta.areas || []).find((q) => q.id === id || q.id.endsWith("/" + id.split("/")[1]));
+  const p = lookup(atlas, id);
   if (!p) return false;
   const dx = x - p.x, dz = z - p.z;
   return dx * dx + dz * dz < r * r && (!side || side(dx, dz));
@@ -225,7 +233,7 @@ function near(atlas, id, x, z, r, side = null) {
 
 /** The Shire's farmland: within some 100 km of Hobbiton (none in Beleriand: no Hobbiton there). */
 function shireAt(atlas, x, z) {
-  const h = atlas.meta.places.find((p) => p.id === "place/hobbiton");
+  const h = lookup(atlas, "place/hobbiton");
   return !!h && (x - h.x) ** 2 + (z - h.z) ** 2 < 100 * 100;
 }
 

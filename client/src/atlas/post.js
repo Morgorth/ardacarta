@@ -40,5 +40,6 @@ export function buildPost(renderer, scene, camera, q = { bloom: true, tilt: true
   const vig = float(1).sub(smoothstep(0.45, 1.05, length(screenUV.sub(0.5)).mul(1.35)).mul(0.32));
   out = out.mul(vig);
   pipeline.outputNode = fxaa(out);
+  pipeline.scenePass = scenePass;          // (main.js compiles the scene's shaders for its render target: warmUp)
   return pipeline;
 }

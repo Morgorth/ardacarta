@@ -146,9 +146,24 @@ await renderer.init();
 lap("renderer init", true);
 // Opaque materials flagged userData.plainShadow (the miniatures) cast a plain shadow: three.js otherwise wraps every
 // material's colour graph into a shadow graph of its own (to read its alpha), one more shader build per material.
+// Any other opaque material (no cut-out, no mask) casts its shape alone: the ground's shadow pass carried its whole
+// colour graph, read only for an alpha that opaque ground never uses (a 176 KB shader, ~7 s to build on a laptop).
 if (typeof renderer._getShadowNodes === "function") {
   const shadowNodes = renderer._getShadowNodes, PLAIN = Object.freeze({ colorNode: null, depthNode: null, positionNode: null });
-  renderer._getShadowNodes = function (material) { return material.userData?.plainShadow ? PLAIN : shadowNodes.call(this, material); };
+  const shapes = new WeakMap();
+  renderer._getShadowNodes = function (material) {
+    if (material.userData?.plainShadow) return PLAIN;
+    const cut = material.transparent || material.alphaTest > 0 || material.map?.isTexture || material.alphaMap
+      || material.castShadowNode || material.maskShadowNode || material.maskNode || material.depthNode;
+    if (cut) return shadowNodes.call(this, material);
+    let s = shapes.get(material);
+    if (!s || s.version !== material.version) {
+      s = { version: material.version, colorNode: null, depthNode: null,
+        positionNode: material.castShadowPositionNode ?? material.positionNode ?? null };
+      shapes.set(material, s);
+    }
+    return s;
+  };
 }
 const scene = new THREE.Scene();
 const PAPER = new THREE.Color(0xefe2c4);
@@ -217,7 +232,12 @@ const clouds = buildClouds();
 lap("clouds", true);
 atlas.tarnTex = tarnTexture(atlas);
 lap("tarns", true);   // mountain tarns, painted as water by the ground shader
-const terrain = buildTerrain(atlas, groundMaterial(atlas, sampler, sets, clouds, { lite: Q.tier === "low", renderer }), sampler);
+// The ground opens with a lighter shader: every photo layer by its average colour, as the land reads from the opening
+// height (the same weights, tints, snow and coasts). The full ground's shader (~330 KB, some 15 s for a laptop's driver
+// to build from cold, longer on a phone) is built in the background after the first frame and swapped in (warmUp).
+const groundOpts = { lite: Q.tier === "low", renderer };
+const openingGround = params.get("ground") === "full" ? null : groundMaterial(atlas, sampler, sets, clouds, { ...groundOpts, flat: true });
+const terrain = buildTerrain(atlas, openingGround ?? groundMaterial(atlas, sampler, sets, clouds, groundOpts), sampler);
 scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler, calmWaters(meta.places)), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog), riverFalls(meta.places)), buildLakes(atlas), buildRoads(atlas, roadCuts(meta.places)));
 lap("terrain+ocean+rivers+lakes+roads", true);
 const seaRocks = buildSeaRocks(atlas);
@@ -1153,6 +1173,7 @@ let lastT = performance.now(), lastDraw = 0;
 // clouds and smoke still move, at a gentler pace; a phone stays cool). Any touch, click, wheel or key wakes it at once.
 let wokeAt = performance.now();
 for (const ev of ["pointerdown", "pointermove", "wheel", "keydown", "touchstart"]) addEventListener(ev, () => { wokeAt = performance.now(); }, { passive: true, capture: true });
+asyncPipelines();
 renderer.setAnimationLoop(() => {
   {
     const t = performance.now();
@@ -1305,9 +1326,43 @@ lap("labels");
 // off-screen pieces, one instance of every empty instanced mesh) is compiled in the background just after, so a
 // forest, a miniature or a hill piece first coming into view mid-flight does not stall the frame. Its render list is
 // gathered synchronously when compileAsync starts, so the forced visibility is undone at once and never drawn.
+// Shaders are compiled for a render target: compileAsync builds for whatever target is set, by default three.js's own
+// frame buffer, while the map is drawn into the post-processing's scene pass (another colour space). Compiled that
+// way, the warm-up built a copy of every shader that was never used (17-27 s of a first visit's background), and each
+// real one was still built when it first came into view (the freezes). Here the scene pass's target is set for the
+// synchronous gather, as PassNode.compileAsync does, and restored at once.
+let warmTarget = null;
+function compileForMap(object, targetScene = null) {
+  const sp = pipeline.scenePass;
+  if (!sp || params.has("oldwarm")) return renderer.compileAsync(object, camera, targetScene);
+  const rt = renderer.getRenderTarget(), mrt = renderer.getMRT(), ctx = renderer.contextNode;
+  // (a small copy of the pass's target, the same formats, colour space and depth: a pipeline depends on those, not on
+  // the size; the pass's own target is resized as the resolution adapts, which freed textures the compile still held)
+  if (!warmTarget) { warmTarget = sp.renderTarget.clone(); warmTarget.setSize(4, 4); }
+  renderer.setRenderTarget(warmTarget);
+  renderer.setMRT(sp.getMRT());
+  if (sp.contextNode !== null && typeof sp._getContextNode === "function") renderer.contextNode = sp._getContextNode(renderer);
+  try { return renderer.compileAsync(object, camera, targetScene); }
+  finally { renderer.setRenderTarget(rt); renderer.setMRT(mrt); renderer.contextNode = ctx; }
+}
+async function fullGround() {
+  if (!openingGround) return;
+  const t0 = performance.now();
+  const full = groundMaterial(atlas, sampler, sets, clouds, groundOpts);
+  full.positionNode = openingGround.positionNode;
+  terrain.mesh.material = full;
+  let compiling;
+  try { compiling = compileForMap(terrain.mesh, scene); } catch (e) { console.warn("[Ardacarta] ground", e); }
+  terrain.mesh.material = openingGround;
+  try { await compiling; } catch (e) { console.warn("[Ardacarta] ground", e); }
+  if (params.get("ground") !== "flat") terrain.mesh.material = full;
+  console.info(`[Ardacarta] full ground ready in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
+}
 async function warmUp() {
   const t0 = performance.now(), undo = [];
   scene.traverse((o) => {
+    // (a mesh with no vertices yet, filled at run time, is built when first drawn)
+    if (o.isMesh && o.geometry && !o.geometry.attributes.position && !o.geometry.isInstancedBufferGeometry) return;
     if (!o.visible) { undo.push([o, "visible", false]); o.visible = true; }
     if ((o.isMesh || o.isSprite || o.isLine) && o.frustumCulled) { undo.push([o, "frustumCulled", true]); o.frustumCulled = false; }
     if (o.isInstancedMesh && o.count === 0) { undo.push([o, "count", 0]); o.count = 1; }
@@ -1315,7 +1370,7 @@ async function warmUp() {
     if (o.geometry?.isInstancedBufferGeometry && o.geometry.instanceCount === 0) { undo.push([o.geometry, "instanceCount", 0]); o.geometry.instanceCount = 1; }
   });
   let compiling;
-  try { compiling = renderer.compileAsync(scene, camera); } catch (e) { console.warn("[Ardacarta] warm-up", e); }
+  try { compiling = compileForMap(scene); } catch (e) { console.warn("[Ardacarta] warm-up", e); }
   for (const [o, k, v] of undo.reverse()) o[k] = v;
   try { await compiling; } catch (e) { console.warn("[Ardacarta] warm-up", e); }
   console.info(`[Ardacarta] pipelines compiled in the background in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
@@ -1323,16 +1378,49 @@ async function warmUp() {
   // (?keepcpu keeps them, to compare)
   if (!params.has("keepcpu")) try { settlements.releaseCpu(); } catch (e) { console.warn("[Ardacarta] release", e); }
 }
-// (compiling the opening view with compileAsync first was slower on a first visit: three.js works through its queue
-// one pipeline at a time, 26 s against 12 s for simply drawing the first frame)
-let opened = false;
+let opened = false, sawFrames = 0;
+// No shader is ever built while a frame waits for it. three.js builds a pipeline it has not seen synchronously
+// (createRenderPipeline), and the GPU process then compiles each one, one after another, on its own main thread when
+// the frame is drawn: the opening view's ~50 took ~19 s from cold on a laptop with the page "open" but frozen, and a
+// piece first seen mid-flight froze the view. Built asynchronously instead, they compile in parallel off that thread
+// and frames go on; an object whose shader is not ready yet is left out of the frame (three.js checks
+// Pipelines.isReady) and appears a moment later. The opening screen stays up until a frame is drawn with nothing
+// pending. (?syncpipes keeps three.js's way.)
+// The map opens once the land, the sea, the sky and the screen's own passes can be drawn; the pieces, the woods and
+// the rest come in as their shaders are ready, a second or two later (?waitall waits for them too).
+let pendingPipes = 0;
+const later = () => [settlements.group, forest.group, hills.group, effects.group, walls.group, creatures.group, journeys.group,
+  seaRocks.group, weather.group, nightLights.sprite, fireflies.sprite];
+function essential(o) {
+  if (params.has("waitall")) return true;
+  const skip = later();
+  for (let q = o; q; q = q.parent) if (skip.includes(q)) return false;
+  return true;
+}
+function asyncPipelines() {
+  const be = renderer.backend;
+  if (params.has("syncpipes") || typeof be.createRenderPipeline !== "function") return;
+  const make = be.createRenderPipeline.bind(be);
+  be.createRenderPipeline = (renderObject, promises) => {
+    if (promises) return make(renderObject, promises);          // (compileAsync's own, awaited by it)
+    const mine = [];
+    make(renderObject, mine);
+    if (opened || !essential(renderObject.object)) return;
+    for (const p of mine) { pendingPipes++; p.finally(() => { pendingPipes--; }); }
+  };
+}
+
 function onFirstFrame() {
   if (opened) return;
+  // (two frames drawn with nothing essential pending: the land and sea are all there; a minute at most)
+  sawFrames = pendingPipes > 0 ? 0 : sawFrames + 1;
+  if (sawFrames < 2 && performance.now() < 60000) return;
   opened = true;
   lap("first frame");
   finish();
   console.info(`[Ardacarta] map open: ${lapsLine()}`);
-  setTimeout(warmUp, 400);
+  // (the full ground first: it is what the eye misses; the rest of the warm-up alongside it)
+  setTimeout(() => { fullGround(); warmUp(); }, 400);
 }
 window.atlas = { pipeline, quality: Q, creatures, sounds, cycle, weather, scene, camera, controls, steer, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, weatherUniforms, seaRocks, journeys };
 if (params.has("dev")) import("./devsheet.js").then((m) => m.installDevSheet(window.atlas));

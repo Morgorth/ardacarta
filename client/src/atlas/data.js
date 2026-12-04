@@ -1,6 +1,6 @@
 // Loads one atlas date: layers, the high-resolution eroded terrain, catalogs.
 import * as THREE from "three/webgpu";
-import { fetchBuffer, fetchCounted, forgetBuffer } from "../packed.js";
+import { fetchBuffer, fetchCounted, forgetBuffer, packedEntry } from "../packed.js";
 import { step, breathe } from "./progress.js";
 import { lap } from "./timing.js";
 
@@ -29,27 +29,36 @@ export async function loadAtlas(atlasId, slug, padsFor = null, { terrainStride =
   const base = `/atlas/${atlasId}/${slug}`;
   const metaReady = fetch(`${base}/meta.json`).then((r) => r.json());
   if (onMeta) metaReady.then(onMeta).catch(() => {});          // (e.g. start fetching the models it places)
+  // (the "low" tier fetches the site's half-size copy where there is one: a quarter of the bytes, the same heights it
+  // would make from the whole file)
+  const halfUrl = `${base}/terrain-half.u16`, fullUrl = `${base}/terrain.u16`;
+  const halfReady = terrainStride === 2 ? packedEntry(halfUrl) : Promise.resolve(null);
+  let fetchedHalf = false;
   const [meta, terrainBuf, treesBuf, paintTex, sdfTex, masksTex, masks2Tex, biomePx] = await Promise.all([
     metaReady,
-    // (packed on the site: about 45% of its size; split into parts where a host caps file size)
-    metaReady.then((m) => fetchBuffer(`${base}/terrain.u16`, () => fetchMaybeSplit(base, "terrain.u16", m))),
+    // (packed on the site: about a third of its size; split into parts where a host caps file size)
+    Promise.all([metaReady, halfReady]).then(([m, half]) => {
+      fetchedHalf = !!half;
+      return half ? fetchBuffer(halfUrl) : fetchBuffer(fullUrl, () => fetchMaybeSplit(base, "terrain.u16", m));
+    }),
     fetchCounted(`${base}/trees.bin`).then((r) => r.arrayBuffer()),
     tex(`${base}/paint.png`, true, false, halfMaps), tex(`${base}/sdf.png`), tex(`${base}/m7-masks.png`, false, false, halfMaps),
     tex(`${base}/m7-masks2.png`, false, false, halfMaps),
     pixels(`${base}/m7-biome.png`),
   ]);
   lap("atlas fetched", true);
-  forgetBuffer(`${base}/terrain.u16`);
+  forgetBuffer(fetchedHalf ? halfUrl : fullUrl);
   step("land");
   await breathe();
   let T = meta.terrain;
   let q = new Uint16Array(terrainBuf);
   if (terrainStride === 2) {
-    const W = T.width, w2 = W >> 1, h2 = T.height >> 1, half = new Uint16Array(w2 * h2);
-    for (let r = 0; r < h2; r++) for (let c = 0; c < w2; c++) {
+    const W = T.width, w2 = W >> 1, h2 = T.height >> 1, half = fetchedHalf ? q : new Uint16Array(w2 * h2);
+    if (!fetchedHalf) for (let r = 0; r < h2; r++) for (let c = 0; c < w2; c++) {
       const a = 2 * r * W + 2 * c;
       half[r * w2 + c] = (q[a] + q[a + 1] + q[a + W] + q[a + W + 1] + 2) >> 2;
     }
+    if (half.length !== w2 * h2) throw new Error(`terrain-half: ${half.length} heights, expected ${w2 * h2}`);
     // (the same west and north edges: the cells' centres fall half a coarse cell in, as before half a fine one)
     const res = T.res_km * 2, x0 = T.offset_km[0] - (W * T.res_km) / 2, z0 = T.offset_km[1] - (T.height * T.res_km) / 2;
     T = { ...T, width: w2, height: h2, res_km: res, offset_km: [x0 + (w2 * res) / 2, z0 + (h2 * res) / 2] };
@@ -222,13 +231,15 @@ function levelPads(h, T, pads, EXAG = 9, wetAt = () => false, rivers = []) {
 function realmTexture(meta) {
   const O = meta.outlines;
   if (!O || typeof OffscreenCanvas === "undefined") return null;
-  const W = meta.width, H = meta.height, res = meta.res_km, [sx, sz] = meta.size_km;
+  // (at half the land grid, 2.4 km: every edge is blurred over 11 km or more, and the four blurs of the whole map took
+  // ~1.2 s of the page's thread at full size)
+  const W = Math.ceil(meta.width / 2), H = Math.ceil(meta.height / 2), res = meta.res_km * 2, [sx, sz] = meta.size_km;
   const out = new Uint8Array(W * H * 4);
   const cv = new OffscreenCanvas(W, H), ctx = cv.getContext("2d", { willReadFrequently: true });
   ["mordor", "gorgoroth", "nurn", "mordor"].forEach((key, ch) => {
     if (!O[key]) return;
     ctx.clearRect(0, 0, W, H);
-    ctx.filter = ch === 3 ? "blur(28px)" : "blur(9px)";
+    ctx.filter = ch === 3 ? "blur(14px)" : "blur(4.5px)";
     ctx.fillStyle = "#fff";
     for (const poly of O[key]) {
       ctx.beginPath();

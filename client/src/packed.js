@@ -5,7 +5,9 @@
 // In dev (no /packed.json), or in a browser without DecompressionStream, files are fetched as they are.
 //
 // Codecs: "gzip" (a gzipped copy); "delta16" (16-bit rows stored as differences along the row, low bytes then high
-// bytes, then gzipped: smooth terrain packs to under half of plain gzip).
+// bytes, then gzipped: smooth terrain packs to under half of plain gzip); "grad16" (the same with each height
+// predicted from its west, north and north-west neighbours); "glbq" (a miniature, glbq.js).
+import { unpackGlb } from "./glbq.js";
 
 const manifest = fetch("/packed.json")
   .then((r) => (r.ok && /json/.test(r.headers.get("content-type") || "") ? r.json() : {}))
@@ -48,6 +50,18 @@ function undelta16(buf, width) {
   return out.buffer;
 }
 
+/** Undo "grad16": each height stored as its difference from west + north - north-west (the first row from the west,
+ * the first column from the north), low bytes then high bytes, wrapping at 16 bits. */
+function ungrad16(buf, width) {
+  const b = new Uint8Array(buf), n = b.length >> 1, out = new Uint16Array(n);
+  for (let i = 0; i < n; i++) {
+    const d = b[i] | (b[n + i] << 8), x = i % width;
+    const p = i < width ? (x ? out[i - 1] : 0) : x ? out[i - 1] + out[i - width] - out[i - width - 1] : out[i - width];
+    out[i] = (p + d) & 0xffff;
+  }
+  return out.buffer;
+}
+
 /** The file at `url` as an ArrayBuffer, fetched packed where the site has a packed copy. `fallback` fetches the
  * plain file when there is none (default: a plain fetch). Each url is fetched once: a prefetch is reused. */
 export function fetchBuffer(url, fallback = null) {
@@ -59,7 +73,8 @@ export function fetchBuffer(url, fallback = null) {
         const r = counted(await fetch(`${path}.pk`));
         if (r.ok) {
           const buf = await gunzip(r);
-          return entry.codec === "delta16" ? undelta16(buf, entry.width) : buf;
+          if (entry.codec === "glbq") return unpackGlb(buf, (u) => fetchCounted(u).then((x) => x.arrayBuffer()));
+          return entry.codec === "delta16" ? undelta16(buf, entry.width) : entry.codec === "grad16" ? ungrad16(buf, entry.width) : buf;
         }
       }
       if (fallback) return fallback();
@@ -69,6 +84,11 @@ export function fetchBuffer(url, fallback = null) {
     })());
   }
   return started.get(path);
+}
+
+/** The packed copy's entry for `url` in /packed.json, or null (none, or no DecompressionStream to unpack it). */
+export async function packedEntry(url) {
+  return canUnpack ? (await manifest)[pathOf(url)] ?? null : null;
 }
 
 /** Drop the kept copy of a fetched file once it has been used (the terrain and the miniatures are tens of MB). */
