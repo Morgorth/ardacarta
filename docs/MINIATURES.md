@@ -141,3 +141,33 @@ Thangorodrim, one model (`leaguer-angband`, its `hero_for` a list) set at three 
 Life in Beleriand (`creatures.js`, `effects.js`): the Noldor's horse herds on Ard-galen and in Lothlann, the Edain's
 flocks in Dor-lómin and Ladros, Círdan's swan ships off Eglarest and Brithombar. The First Age's snow is reckoned 5 °C
 milder (`weatherUniforms.mild`): at the Third Age's gradients Beleriand's uplands lay under snow by September.
+
+## The Second Age: Númenor
+
+Every place of Númenor has a piece of its own (`tools/blender/numenor_pieces.py`, listed in `make_map_numenor.py`,
+catalog `map/numenor/`), each drawn from UT's "A Description of Númenor" and "Aldarion and Erendis" and the
+Akallabêth (cited in the catalog notes):
+
+- **The Meneltarma**, the age's signature piece: a landform drawn at the terrain's 9x relief (`SCALE_OVERRIDE`
+  0.009 all ways, modelled a ninth as broad as life). Five grassy roots, a steep pillar, the sunken unbuilt Hallow on
+  top, the kings' road climbing a turn and a half as a white ledge from the south to the north lip, the tombs of
+  Noirinan at the southern foot and the Siril's spring (Noirinan's own place has no piece: `NO_MODEL`). It stands on
+  a plain levelled for it (`placeLandforms`), and the Eagles of Manwë circle it until Tar-Ancalimon's day.
+- **Armenelos**: three walled terraces on its hill, gold roofs and the King's House's dome, Elros's tower with the
+  eagles' eyrie, Nimloth in the court. From SA 3262 the map swaps in `armenelos-temple` (`DATED` in `heroes.js`):
+  Nimloth gone, Sauron's black-domed temple in the midst, smoke rising from it (`effects.js`).
+- **The havens**: Rómenna (shipyards, hulls on the stocks, Aldarion's sea-walls, Vëantur's quay), Andúnië (the town
+  on the shelf and up the cliff, the Lords' house above, an Elvish ship), Eldalondë (golden mallorns of Nísimaldar),
+  Calmindon on Tol Uinen with the Eämbar, Nindamos among the Siril's reeds. Their own sea gives way to the map's
+  (`HIDE_WATER`).
+- **Towers and houses**: Oromet (Tar-Minastir's, from SA 1731), Tar-Meneldur's star-tower by Sorontil, Ondosto by
+  its quarries, the White House of Erendis in Emerië and Hallatan's Hyarastorni, with flocks (and the
+  `numenor-flocks` creatures on the downs about them).
+- **Middle-earth**: Vinyalondë at the Gwathló's mouth (wood-stores, slipways, fort and palisade) and Ost-in-Edhil
+  (the House of the Mírdain with its forges).
+- Kits `town-numenor` and `village-numenor` (culture `numenor`: the living realm; `numenorean` stays the Third Age's
+  ruins).
+
+**Grass in PAINT flips colour.** `leaf()` deepens clearly green PAINT faces to the map trees' greens, and a ground
+colour near its threshold flips face by face with the noise, a camouflage of two greens. Use the photo grass
+(`GRASSP`) for ground, or a PAINT green well clear of the threshold (g/r under 1.1).

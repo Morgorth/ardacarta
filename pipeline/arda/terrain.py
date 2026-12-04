@@ -95,6 +95,15 @@ def build(grid: Grid, when: str, seed: int = 1, plains: float = 1.0) -> TerrainR
     # without moving the coast more than ~COAST_KM.
     COAST_KM = 9.0
     wobble = noise.fbm(grid, 45.0, 5, 0.55, seed + 7) * WOBBLE_GAIN
+    # A land feature may tone its own coast's roughening down (`coast_wobble`, a fraction): Númenor's coasts were
+    # drawn bay by bay from the text, and the full noise (tens of km) sealed its firths and narrow bays.
+    for f in of_kind(land_f, "land"):
+        k = f["properties"].get("coast_wobble")
+        if k is None:
+            continue
+        m = polygon_mask([geom_to_px(f["geometry"], grid)], shape).astype(np.float32)
+        m = ndimage.gaussian_filter(ndimage.maximum_filter(m, size=max(3, int(60 / km))), sigma=max(1.0, 20 / km))
+        wobble = wobble * (1 - (1 - float(k)) * np.clip(m * 2, 0, 1))
     s2 = signed + COAST_KM * wobble
     land = (s2 > 0) | (signed > COAST_KM * 1.6)
     d_land = np.where(land, np.maximum(s2, 0.0), 0.0)

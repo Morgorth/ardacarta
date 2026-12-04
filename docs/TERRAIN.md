@@ -195,3 +195,27 @@ Started on 2026-12-02. The window covers Beleriand, the Blue Mountains and Eriad
   - The Andram is the southern edge of an upland `plateau`, lined with a low `hills` ridge, so the land falls about 200 m at the "dividing fall".
   - Dorthonion is a `plateau` with Ered Gorgoroth as a narrow ridge on its southern edge.
   - Thangorodrim is three peaks above Angband.
+
+### The Second Age atlas (`data/atlas/second-age.json`)
+
+Started on 2026-12-03. The window runs from the open sea west of Númenor to Eregion and the Misty Mountains, so the
+island reads against the coast its ships sailed to: Lindon and the Grey Havens, Vinyalondë at the Gwathló's mouth,
+Ost-in-Edhil. Two dates: SA 1600 (the One Ring forged; Númenor in its strength) and SA 3300 (Sauron in Númenor: his
+temple in Armenelos, the Eagles gone). Settings are the Third Age's.
+
+- **Sources** are in `data/sources/<layer>/numenor.geojson`, written by `tools/seed_numenor.py`; the facts are in
+  `docs/research/2026-12-numenor.md`. Positions are miles from the Meneltarma.
+- **The size comes from the text**: some 180,000 square miles (NoME), the Mittalmar 250 by 170 miles, Forostar 200
+  miles to the North Cape, Orrostar a 200-mile block, the Bay of Eldanna's mouth over 100 miles. The v0 star was a
+  third of that. Where the island lies is not in the text: it keeps the v0 sketch's place (speculative, see the seed
+  script's docstring).
+- **The tilt**: the land falls south and a little west, the north coasts are sea-cliffs (UT). Forostar and Andustar's
+  north are `plateau`s drawn past the coast with a 5 km edge, so they meet the sea as cliffs; the Mittalmar is a
+  320 m plateau; the south shores are low, with the Siril's marshes.
+- **The Meneltarma** is a `peak` at 1,235 m (the plain's 320 m and the text's 3,000 ft) with five low `ridge` roots
+  (the Tarmasundar); in the client its piece replaces it on a levelled plain (`placeLandforms`).
+- **Narrow water and coast noise.** The build roughens every coast with noise of tens of km, enough to seal a 30-mile
+  bay. A `land` feature may now carry `coast_wobble` (a fraction, `terrain.py`): Númenor uses 0.3, so its firth,
+  the Bay of Andúnië and the Bay of Rómenna's narrow mouth stay open. Check new narrow water on the land mask before
+  a full build (a z7 window builds in seconds with `terrain.build`). A bay sealed at its mouth turns into a lake in
+  the client.

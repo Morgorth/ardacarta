@@ -1,0 +1,88 @@
+{
+  "comment": "Journeys of the Second Age, in Númenor and over the sea: an ordered list of stops (place ids) with a short caption in our own words (never quoted text) and the chapters it comes from. Shown on the atlas date(s) listed in `when`.",
+  "journeys": [
+    {
+      "id": "journey/the-kings-road",
+      "title": "The King's Road",
+      "subtitle": "Across Númenor from Rómenna to Andúnië",
+      "when": [
+        "SA 1600",
+        "SA 3300"
+      ],
+      "colour": "#c9a227",
+      "stops": [
+        {
+          "place": "place/romenna",
+          "caption": "Ships from Middle-earth come in to Rómenna, the great haven at the head of its firth, with its shipyards and sea-walls.",
+          "sources": ["UT: A Description of Númenor", "UT: Aldarion and Erendis"]
+        },
+        {
+          "place": "place/calmindon",
+          "caption": "Out in the bay, Aldarion's light-tower Calmindon shines from the little isle of Tol Uinen, where the Venturers' ship lies at anchor.",
+          "sources": ["UT: Aldarion and Erendis"]
+        },
+        {
+          "place": "place/armenelos",
+          "caption": "The road climbs west to Armenelos, the City of the Kings, where the White Tree Nimloth flowers in the King's court at dusk.",
+          "sources": ["Silm: Akallabêth", "UT: A Description of Númenor"]
+        },
+        {
+          "place": "place/meneltarma",
+          "caption": "Beyond the city rises the Meneltarma. The kings climb its spiral road in silence to the Hallow of Eru on the summit, where only the Eagles fly.",
+          "sources": ["UT: A Description of Númenor", "Silm: Akallabêth"]
+        },
+        {
+          "place": "place/emerie",
+          "caption": "South-west of the mountain lie the green downs of Emerië, full of sheep, and the White House that Aldarion built for Erendis.",
+          "sources": ["UT: Aldarion and Erendis"]
+        },
+        {
+          "place": "place/ondosto",
+          "caption": "The road runs north-west into the Forostar, through Ondosto among its stone quarries.",
+          "sources": ["UT: A Description of Númenor"]
+        },
+        {
+          "place": "place/andunie",
+          "caption": "At last the road comes down to Andúnië under its cliffs, where the white ships of the Elves of Eressëa once came in from the West.",
+          "sources": ["UT: A Description of Númenor", "Silm: Akallabêth"]
+        }
+      ]
+    },
+    {
+      "id": "journey/the-venturers",
+      "title": "The Venturers",
+      "subtitle": "Aldarion's voyages to Middle-earth",
+      "when": [
+        "SA 1600"
+      ],
+      "colour": "#3d7ab8",
+      "stops": [
+        {
+          "place": "place/romenna",
+          "caption": "Young Aldarion learns the sea from his grandfather Vëantur, whose house has its own quay at Rómenna.",
+          "sources": ["UT: Aldarion and Erendis"]
+        },
+        {
+          "place": "place/calmindon",
+          "caption": "Aldarion founds the Guild of Venturers. Their ship Eämbar is their home, moored off Tol Uinen under his light-tower.",
+          "sources": ["UT: Aldarion and Erendis"]
+        },
+        {
+          "place": "place/grey-havens",
+          "caption": "Sailing east, the Númenóreans reach Mithlond, where Círdan the shipwright and King Gil-galad welcome them as friends.",
+          "sources": ["UT: Aldarion and Erendis", "LotR: Appendix B"]
+        },
+        {
+          "place": "place/vinyalonde",
+          "caption": "At the mouth of the Gwathló Aldarion builds a haven, Vinyalondë, to take timber from the great forests for his ships.",
+          "sources": ["UT: Aldarion and Erendis", "UT: The History of Galadriel and Celeborn, Appendix D"]
+        },
+        {
+          "place": "place/ost-in-edhil",
+          "caption": "Inland, in Eregion, the Elven-smiths of Ost-in-Edhil forge the Rings of Power, while far off in Mordor Sauron makes the One.",
+          "sources": ["Silm: Of the Rings of Power", "LotR: Appendix B"]
+        }
+      ]
+    }
+  ]
+}

@@ -23,7 +23,7 @@ import { buildRoads, roadUniforms } from "./roads.js";
 import { buildEffects } from "./effects.js";
 import { buildWalls } from "./walls.js";
 import { buildJourneys, journeyUniforms } from "./journeys.js";
-import { loadHeroCatalog, heroPads, areaGround, rangeGround, placeLandforms, extraRoutes, extraJourneys, extraPoints, clearings, riverCuts,
+import { loadHeroCatalog, datedHeroes, heroPads, areaGround, rangeGround, placeLandforms, extraRoutes, extraJourneys, extraPoints, clearings, riverCuts,
   snapToRivers, roadCuts } from "./heroes.js";
 import { buildRivers, riverUniforms } from "./rivers.js";
 import { tarnTexture } from "./tarns.js";
@@ -57,7 +57,7 @@ const params = new URLSearchParams(location.search);
 // (start-up timing: one line in the console when the map opens, to keep the opening fast)
 const ATLAS = params.get("atlas") || "third-age";
 // Every age's atlas, oldest first. They share the Arda Grid, so the seals can cross between them.
-const ATLASES = ["first-age", "third-age"];
+const ATLASES = ["first-age", "second-age", "third-age"];
 const indexes = (await Promise.all(ATLASES.map((id) => fetch(`/atlas/${id}/index.json`)
   .then((r) => (r.ok ? r.json() : null)).catch(() => null)))).filter(Boolean);
 const index = indexes.find((ix) => ix.id === ATLAS) ?? await fetch(`/atlas/${ATLAS}/index.json`).then((r) => r.json());
@@ -69,6 +69,7 @@ const index = indexes.find((ix) => ix.id === ATLAS) ?? await fetch(`/atlas/${ATL
 const slug = params.get("when") || index.dates.find((d) => d.when === index.default)?.slug || index.dates[0].slug;
 
 const heroCatalog = await loadHeroCatalog();
+datedHeroes(heroCatalog, index.dates.find((d) => d.slug === slug)?.when);
 lap("hero catalog", true);
 // The miniatures and the ground's texture sets download alongside the terrain, not after it.
 const setsReady = loadTextureSets(download, Q.setSize);

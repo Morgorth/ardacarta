@@ -18,7 +18,9 @@ import { snowAtWorld } from "./weather.js";
 const SCALE_OVERRIDE = { "place/mount-doom": [0.0019, 0.009, 0.0019],
   // Thangorodrim, the highest towers of the world (Silm ch. 13), at the map's 5,000 m and 9x relief; drawn 4.5x as
   // broad as life so the three towers and Angband's gates at their foot read from afar.
-  "place/thangorodrim": [0.0045, 0.009, 0.0045] };
+  "place/thangorodrim": [0.0045, 0.009, 0.0045],
+  // the Meneltarma, 3,000 ft above the plain (NoME XIII), at the map's 9x relief: modelled a ninth as broad as life
+  "place/meneltarma": [0.009, 0.009, 0.009] };
 // Heroes set into a slope: lowered (scene units) so the back sinks into the mountain and
 // the front terrace meets the falling ground instead of overhanging it.
 // Pieces that are mostly landform (a hill, a cliff, a cave mouth): from afar they grow less
@@ -33,7 +35,8 @@ const LANDFORM = new Set(["relief/barrow-downs", "relief/amon-din", "relief/eile
   "place/menegroth", "place/nargothrond",
   // (hills and mountain faces: Himring, Amon Rûdh, the Tower of the Well's cliff, the Dwarves' mountainsides)
   "place/himring", "place/bar-en-danwedh", "place/barad-eithel", "place/belegost", "place/nogrod",
-  "place/eithel-ivrin", "place/falls-of-sirion", "place/gates-of-sirion", "place/haudh-en-arwen", "place/amon-ethir"]);
+  "place/eithel-ivrin", "place/falls-of-sirion", "place/gates-of-sirion", "place/haudh-en-arwen", "place/amon-ethir",
+  "place/meneltarma"]);
 // Raised (scene units) where the piece's floor would otherwise sit just under the levelled ground
 // (Isengard's paved ring showed the map's forest through it).
 // Fornost's down is raised in the terrain (landforms.js): the piece's own 70 m hill is dropped, and the ruins
@@ -55,6 +58,7 @@ const GROUND_ALL = new Set(["place/isenmouthe", "place/fornost"]);   // (Fornost
 const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-halls",
   "place/eglarest", "place/brithombar", "place/barad-nimras", "place/vinyamar",   // (the Falas: the map's own sea)
   "place/eithel-ivrin", "place/sarn-athrad", "place/brithiach",   // (Ivrin's pool: the map's lake; the fords: its rivers)
+  "place/romenna", "place/andunie", "place/eldalonde", "place/calmindon", "place/nindamos", "place/vinyalonde",   // (Númenor's havens: the map's sea)
   "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry", "place/iant-iaur"]);   // bridges and fords: the map's river
 // Pieces whose pale blue-white sheets are falling water (and near-white flats below them churning foam):
 // Rauros's broad cascade (FR II-9), the curtain before Henneth Annun (TT IV-5), Rivendell's falls (FR II-1).
@@ -109,7 +113,14 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/sarn-athrad": 189, "place/brithiach": 167, "place/falls-of-sirion": 157, "place/gates-of-sirion": 176,
   "place/eithel-ivrin": 180, "place/amon-ethir": 270, "place/haudh-en-arwen": 180,
   "area/leaguer-angband": 4, "area/leaguer-fingolfin": 48, "area/leaguer-dorthonion": 320,   // (toward Thangorodrim)
-  "place/nargothrond": 90 };   // the doors look east over the Narog (Silm ch. 13)   // the stair and gate toward the south-west, where the Orfalch Echor comes in (UT Tuor)
+  "place/nargothrond": 90,   // the doors look east over the Narog (Silm ch. 13)
+  // the Second Age: the Meneltarma's road climbs from the south; Armenelos's gates east and west on its high street;
+  // the havens open to their water (Rómenna's firth east, Andúnië's bay and Eldalondë's bight west, Nindamos's shore
+  // south); Vinyalondë's quays along the Gwathló, flowing south-west to the sea (UT)
+  "place/meneltarma": 180, "place/armenelos": 180, "place/romenna": 9, "place/andunie": 300, "place/eldalonde": 270,
+  "place/calmindon": 90, "place/nindamos": 150, "place/ondosto": 205, "place/oromet": 270, "place/tower-of-meneldur": 180,
+  "place/emerie": 180, "place/hyarastorni": 180, "place/vinyalonde": 209,
+  "place/ost-in-edhil": 90 };   // its gate and the highroad east toward the West-gate of Moria (Silm, Of the Rings of Power)   // the doors look east over the Narog (Silm ch. 13)   // the stair and gate toward the south-west, where the Orfalch Echor comes in (UT Tuor)
 
 // Every number that differs between pieces or materials is read at draw time from the mesh being drawn (its
 // userData.ac, set by pieceValues), never baked into the node graph: one graph then serves every piece of a kind.
@@ -314,6 +325,9 @@ function kitFor(pl, byId) {
     dwarf: { delving: "delving-dwarf", landmark: "delving-dwarf" },
     dark: { fortress: "fortress-dark", tower: "tower-dark", city: "fortress-dark" },
     numenorean: { city: "ruin-town", town: "ruin-town", ruin: "ruin-town", fortress: "fortress-numenorean", landmark: "ruin-tower" },
+    // Númenor in the Second Age, alive (the Third Age's numenorean places are its ruins in Middle-earth)
+    numenor: { city: "town-numenor", town: "town-numenor", haven: "town-numenor", village: "village-numenor",
+      dwelling: "village-numenor" },
     corsair: { haven: "haven-gondor" },
   }[c] || {};
   const id = tries[t] || (t === "ruin" ? "ruin-tower" : null);
