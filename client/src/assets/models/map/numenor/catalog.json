@@ -1,0 +1,240 @@
+[
+ {
+  "id": "meneltarma",
+  "file": "meneltarma.glb",
+  "culture": "numenor",
+  "kind": "landmark",
+  "hero_for": "place/meneltarma",
+  "size_m": [
+   2599,
+   2443
+  ],
+  "height_m": 921.7,
+  "tris": 13904,
+  "notes": "UT 'A Description of N\u00famenor'; NoME XIII; Akallab\u00eath: the Meneltarma, the Pillar of Heaven, 3,000 ft above the plain at the island's centre; gentle grassy roots (the Tarmasundar) toward the five regions, steep near the top, the summit a broad, sunken, unbuilt Hallow of Eru; the kings' spiral road from the south to the north lip; the tombs of the kings in Noirinan between the south-west and south-east roots, and the Siril's spring. Landform piece, drawn at the terrain's 9x relief. Original design."
+ },
+ {
+  "id": "armenelos",
+  "file": "armenelos.glb",
+  "culture": "numenor",
+  "kind": "city",
+  "hero_for": "place/armenelos",
+  "size_m": [
+   680,
+   646
+  ],
+  "height_m": 155.1,
+  "tris": 26462,
+  "notes": "Akallab\u00eath; UT 'A Description of N\u00famenor'; UT 'Aldarion and Erendis': Armenelos the Golden, the City of the Kings, on a hill in Arandor near the Meneltarma: the King's House, Elros's tower with the eagles' eyrie at its top, and the White Tree Nimloth in the King's court; ring walls with towers, gold on its roofs and domes. Original design."
+ },
+ {
+  "id": "armenelos-temple",
+  "file": "armenelos-temple.glb",
+  "culture": "numenor",
+  "kind": "city",
+  "hero_for": null,
+  "size_m": [
+   680,
+   636
+  ],
+  "height_m": 198.1,
+  "tris": 26792,
+  "notes": "Akallab\u00eath: Armenelos after SA 3262: Nimloth burnt, and on the hill in the midst of the city Sauron's temple, round, 500 feet across and high, its silver dome blackened by smoke; the eagles gone from Elros's tower. Original design."
+ },
+ {
+  "id": "romenna",
+  "file": "romenna.glb",
+  "culture": "numenor",
+  "kind": "haven",
+  "hero_for": "place/romenna",
+  "size_m": [
+   660,
+   649
+  ],
+  "height_m": 110.6,
+  "tris": 10436,
+  "notes": "UT 'Aldarion and Erendis'; UT 'A Description of N\u00famenor'; Akallab\u00eath: R\u00f3menna, the chief haven, at the head of its firth on the east coast: the shipyards and ships on the stocks, Aldarion's sea-walls, V\u00ebantur's house with its own quay, the white town rising behind. Original design."
+ },
+ {
+  "id": "andunie",
+  "file": "andunie.glb",
+  "culture": "numenor",
+  "kind": "haven",
+  "hero_for": "place/andunie",
+  "size_m": [
+   600,
+   591
+  ],
+  "height_m": 181.9,
+  "tris": 11339,
+  "notes": "UT 'A Description of N\u00famenor'; Akallab\u00eath: And\u00fani\u00eb, beneath the cliffs at the eastern end of its bay, part of the town on the shore and many houses on the steep slopes behind; the house of the Lords of And\u00fani\u00eb above; a white ship of the Elves of Eress\u00eba in the harbour. Original design."
+ },
+ {
+  "id": "eldalonde",
+  "file": "eldalonde.glb",
+  "culture": "numenor",
+  "kind": "haven",
+  "hero_for": "place/eldalonde",
+  "size_m": [
+   520,
+   520
+  ],
+  "height_m": 61.6,
+  "tris": 11874,
+  "notes": "UT 'A Description of N\u00famenor': Eldalond\u00eb the Green Haven at the Nunduin\u00eb's mouth, among the Fragrant Trees of N\u00edsimaldar, the only place in N\u00famenor where the golden mallorn grew; the Elves' white ships. Original design."
+ },
+ {
+  "id": "calmindon",
+  "file": "calmindon.glb",
+  "culture": "numenor",
+  "kind": "fortress",
+  "hero_for": "place/calmindon",
+  "size_m": [
+   204,
+   234
+  ],
+  "height_m": 146.2,
+  "tris": 1928,
+  "notes": "UT 'Aldarion and Erendis': Calmindon, the Light-tower Aldarion raised on Tol Uinen in the Bay of R\u00f3menna, the Venturers' ship E\u00e4mbar at anchor beside it. Original design."
+ },
+ {
+  "id": "nindamos",
+  "file": "nindamos.glb",
+  "culture": "numenor",
+  "kind": "village",
+  "hero_for": "place/nindamos",
+  "size_m": [
+   500,
+   490
+  ],
+  "height_m": 20.5,
+  "tris": 7402,
+  "notes": "UT 'A Description of N\u00famenor': Nindamos, the largest fishing village of the south shore, among the marshes and reed flats at the slow Siril's mouth. Original design."
+ },
+ {
+  "id": "ondosto",
+  "file": "ondosto.glb",
+  "culture": "numenor",
+  "kind": "town",
+  "hero_for": "place/ondosto",
+  "size_m": [
+   541,
+   540
+  ],
+  "height_m": 67.7,
+  "tris": 9410,
+  "notes": "UT 'A Description of N\u00famenor'; UT Index: Ondosto in southern Forostar on the road to And\u00fani\u00eb, perhaps the town of the stone-quarries: a grey walled town, stepped quarry pits, cut blocks. Original design."
+ },
+ {
+  "id": "oromet",
+  "file": "oromet.glb",
+  "culture": "numenor",
+  "kind": "fortress",
+  "hero_for": "place/oromet",
+  "size_m": [
+   418,
+   418
+  ],
+  "height_m": 194.1,
+  "tris": 5928,
+  "notes": "UT 'The Line of Elros'; Akallab\u00eath: the hill of Oromet near And\u00fani\u00eb, where Tar-Minastir built a high tower to gaze west. Original design."
+ },
+ {
+  "id": "tower-of-meneldur",
+  "file": "tower-of-meneldur.glb",
+  "culture": "numenor",
+  "kind": "fortress",
+  "hero_for": "place/tower-of-meneldur",
+  "size_m": [
+   384,
+   346
+  ],
+  "height_m": 169.0,
+  "tris": 4548,
+  "notes": "UT 'A Description of N\u00famenor': Tar-Meneldur's tall tower for watching the stars, in the rocky north of the Forostar near Sorontil. Original design."
+ },
+ {
+  "id": "emerie",
+  "file": "emerie.glb",
+  "culture": "numenor",
+  "kind": "dwelling",
+  "hero_for": "place/emerie",
+  "size_m": [
+   417,
+   410
+  ],
+  "height_m": 21.6,
+  "tris": 8490,
+  "notes": "UT 'Aldarion and Erendis'; UT 'A Description of N\u00famenor': the White House of Erendis in Emeri\u00eb, sheep country of green rolling hills; garden, orchard, sheepfold and flocks. Original design."
+ },
+ {
+  "id": "hyarastorni",
+  "file": "hyarastorni.glb",
+  "culture": "numenor",
+  "kind": "dwelling",
+  "hero_for": "place/hyarastorni",
+  "size_m": [
+   416,
+   392
+  ],
+  "height_m": 18.9,
+  "tris": 8970,
+  "notes": "UT 'Aldarion and Erendis': Hyarastorni, the house of Hallatan the Sheep-lord: a manor, barns, sheepfolds and flocks on the downs. Original design."
+ },
+ {
+  "id": "vinyalonde",
+  "file": "vinyalonde.glb",
+  "culture": "numenor",
+  "kind": "haven",
+  "hero_for": "place/vinyalonde",
+  "size_m": [
+   591,
+   600
+  ],
+  "height_m": 74.0,
+  "tris": 11032,
+  "notes": "UT 'Aldarion and Erendis'; UT 'The History of Galadriel and Celeborn', Appendix D: Vinyalond\u00eb, Aldarion's haven at the Gwathl\u00f3's mouth for timber: quays, slipways, wood-stores, a fort and a palisade against the hostile men of the coasts, stumps of the felled forest. Original design."
+ },
+ {
+  "id": "ost-in-edhil",
+  "file": "ost-in-edhil.glb",
+  "culture": "elf",
+  "kind": "city",
+  "hero_for": "place/ost-in-edhil",
+  "size_m": [
+   574,
+   584
+  ],
+  "height_m": 147.0,
+  "tris": 28914,
+  "notes": "Silm 'Of the Rings of Power'; UT 'Concerning Galadriel and Celeborn'; FR II-3, II-4: Ost-in-Edhil, the city of the Elven-smiths of Eregion, near the Sirannon below the West-gate of Moria, joined to it by a highroad; the House of the M\u00edrdain where the Rings of Power were forged; the holly of Hollin. Original design."
+ },
+ {
+  "id": "town-numenor",
+  "file": "town-numenor.glb",
+  "culture": "numenor",
+  "kind": "town",
+  "hero_for": null,
+  "size_m": [
+   373,
+   363
+  ],
+  "height_m": 68.9,
+  "tris": 6014,
+  "notes": "UT 'A Description of N\u00famenor': a town of the N\u00famen\u00f3reans, white houses with slate roofs within a low wall. Kit piece. Original design."
+ },
+ {
+  "id": "village-numenor",
+  "file": "village-numenor.glb",
+  "culture": "numenor",
+  "kind": "village",
+  "hero_for": null,
+  "size_m": [
+   277,
+   277
+  ],
+  "height_m": 15.9,
+  "tris": 2662,
+  "notes": "UT 'A Description of N\u00famenor': a village of the N\u00famen\u00f3reans among fields and orchards. Kit piece. Original design."
+ }
+]

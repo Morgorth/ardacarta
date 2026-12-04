@@ -48,6 +48,9 @@ export const PADDED = new Set([
   "place/himring", "place/barad-eithel", "place/barad-nimras", "place/vinyamar", "place/eglarest", "place/brithombar",
   "place/belegost", "place/nogrod", "place/bar-en-danwedh", "place/house-of-hador", "place/haladin", "place/ladros",
   "place/sarn-athrad", "place/brithiach", "place/haudh-en-arwen", "place/amon-ethir",
+  // the Second Age: Númenor's cities, havens and houses (tools/blender/numenor_pieces.py), and Vinyalondë
+  "place/armenelos", "place/romenna", "place/andunie", "place/eldalonde", "place/nindamos", "place/ondosto",
+  "place/oromet", "place/tower-of-meneldur", "place/emerie", "place/hyarastorni", "place/vinyalonde", "place/ost-in-edhil",
 ]);
 // Pads levelled after all others, so their ground wins where another piece's pad reaches over it: Osgiliath's
 // banks inside the reach of Minas Tirith's plain.
@@ -60,7 +63,8 @@ const HERO_MOVED = { "place/moria": "place/west-gate" };
 // place of its own) carries the miniature. They cut no rivers either (the River Running below the Front Gate had
 // been cut away for 6 km round the Mountain's centre).
 // Angband's gates are part of Thangorodrim's piece, at its middle tower's foot.
-export const NO_MODEL = new Set(["place/erebor", "place/moria", "place/angband"]);
+// Noirinan, the Valley of the Tombs, is part of the Meneltarma's piece, at its southern foot (UT).
+export const NO_MODEL = new Set(["place/erebor", "place/moria", "place/angband", "place/noirinan"]);
 // Places that share a piece already made: Iant Iaur, the Old Bridge over the Esgalduin, a stone bridge; the Pass of Aglon, which
 // Celegorm and Curufin fortified (Silm ch. 14), a march-fortress of the Noldor; Barad Nimras, the white tower Finrod
 // raised to watch the sea (Silm ch. 14), the Noldor's watch-tower.
@@ -68,7 +72,7 @@ const HERO_ALSO = { "place/iant-iaur": "last-bridge", "place/pass-of-aglon": "fo
   "place/barad-nimras": "tower-elven" };
 
 export async function loadHeroCatalog() {
-  const lists = await Promise.all(["free", "shadow", "first-age", "beleriand"].map(async (k) => {
+  const lists = await Promise.all(["free", "shadow", "first-age", "beleriand", "numenor"].map(async (k) => {
     try {
       const r = await fetch(new URL(`../assets/models/map/${k}/catalog.json`, import.meta.url));
       return r.ok ? (await r.json()).map((e) => ({ ...e, dir: k })) : [];
@@ -84,6 +88,21 @@ export async function loadHeroCatalog() {
   }
   for (const [place, id] of Object.entries(HERO_ALSO)) if (byId[id] && !heroFor[place]) heroFor[place] = id;
   return { all, byId, heroFor };
+}
+
+// Places whose piece changes with the date: Armenelos after Sauron came (SA 3262), Nimloth burnt and his temple on the
+// hill in the midst of the city (Akallabêth). [from year (years since FA 1), model id]
+const DATED = { "place/armenelos": [[591 + 3262 - 1, "armenelos-temple"]] };
+const ERA_START = { FA: 1, SA: 591, TA: 4032, FoA: 7053 };
+/** The date `when` ("SA 3300") in years since the First Age began. */
+export const yearsOf = (when) => { const [e, y] = String(when).split(" "); return (ERA_START[e] ?? 4032) + Number(y) - 1; };
+/** Set the catalogue's pieces for the date shown. */
+export function datedHeroes(catalog, when) {
+  if (!when) return;
+  const ys = yearsOf(when);
+  for (const [place, steps] of Object.entries(DATED)) {
+    for (const [from, id] of steps) if (ys >= from && catalog.byId[id]) catalog.heroFor[place] = id;
+  }
 }
 
 // Heroes that sit in a hollow of their own (a hidden valley): the pad is sunk by this
@@ -139,7 +158,9 @@ const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/i
   "place/nargothrond": 90,
   // set against their mountains, the ground levelled only before them: the Tower of the Well on Ered Wethrin's
   // eastern side, the Dwarves' gates on the Ered Luin's, Vinyamar on Mount Taras's slope above the sea
-  "place/barad-eithel": 105, "place/belegost": 120, "place/nogrod": 90, "place/vinyamar": 290 };
+  "place/barad-eithel": 105, "place/belegost": 120, "place/nogrod": 90, "place/vinyamar": 290,
+  // Andúnië under the cliffs of the Andustar's high north (UT): the shore shelf levelled, the highland left to rise
+  "place/andunie": 300 };
 // Heroes whose models carry their own water: the atlas river ribbon runs on through them.
 const OWN_RIVER = new Set(["place/cair-andros", "place/bywater", "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/dunharrow", "place/rivendell", "place/lake-town", "place/osgiliath-ruins", "place/osgiliath", "place/argonath",
   "place/grey-havens", "place/dol-amroth", "place/pelargir", "place/tharbad",
@@ -147,7 +168,7 @@ const OWN_RIVER = new Set(["place/cair-andros", "place/bywater", "place/hobbiton
   "place/minas-tirith", "place/fords-of-isen", "place/last-bridge", "place/brandywine-bridge", "place/ford-of-bruinen",
   "place/bucklebury-ferry", "place/old-ford", "place/tol-sirion", "place/iant-iaur", "place/menegroth", "place/nargothrond",
   "place/brithombar", "place/barad-eithel", "place/sarn-athrad", "place/brithiach", "place/falls-of-sirion",
-  "place/gates-of-sirion"]);   // (Minas Tirith carries no river: the Anduin runs on past the Harlond)   // their own water gives way to the map's river (settlements.js)
+  "place/gates-of-sirion", "place/eldalonde", "place/vinyalonde", "place/nindamos"]);   // (Minas Tirith carries no river: the Anduin runs on past the Harlond)   // their own water gives way to the map's river (settlements.js)
 
 /** River ribbons are cut where a hero model covers the ground (its own water shows). */
 export function riverCuts(places, catalog) {
@@ -176,7 +197,9 @@ const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "
   "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/carrock",
   "place/grey-havens", "place/white-towers", "place/cross-roads", "place/field-of-cormallen", "place/rhosgobel", "place/greenfields",
   "place/brandy-hall", "place/crickhollow", "place/bywater", "place/fords-of-isen", "place/dol-amroth", "place/michel-delving",
-  "place/three-farthing-stone"]);
+  "place/three-farthing-stone",
+  // the Second Age's open places: Aldarion's haven in its felled clearing (UT), the downs of Emerië and Hyarastorni
+  "place/vinyalonde", "place/emerie", "place/hyarastorni"]);
 
 // Ground drained and darkened under a pad: Morgul Vale, where the flowers were pale and the air
 // stank (TT IV-8); the hill of Dol Guldur.
@@ -234,7 +257,12 @@ const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [206, 4.53
   "place/eithel-ivrin": [0, 5.3], "place/barad-nimras": [205, 4.0], "place/vinyamar": [290, 14.5],
   // the Harlond: its quays on the Anduin's northern bank where the river bends west below the Pelennor (RotK V-1);
   // the data's point lies 1.6 km from the water, under the city's first wall at the map's scale
-  "place/harlond": [111, 2.3] };
+  "place/harlond": [111, 2.3],
+  // Númenor's havens onto the map's shores (measured on the coast field): Rómenna on the south side of its firth (UT
+  // map), Andúnië under the cliffs at the head of its bay, Eldalondë at the Nunduinë's mouth, Nindamos at the Siril's;
+  // Vinyalondë onto the Gwathló's bank at its mouth (UT)
+  "place/romenna": [9, 7.0], "place/andunie": [315, 9.9], "place/eldalonde": [90, 2.9], "place/nindamos": [135, 4.7],
+  "place/vinyalonde": [108, 6.3] };
 
 // Pieces that stand where the text puts them rather than at the data's sketched point: moved this far (km)
 // along this bearing. The Black Gate: the data's point lies on the Ephel Dúath's eastern slope, inside the
@@ -451,6 +479,11 @@ export function placeLandforms(places, areas = []) {
   const thang = places.find((p) => p.id === "place/thangorodrim");
   if (thang) out.push({ id: thang.id, x: thang.x, z: thang.z, R: 46, rIn: 0, rOut: 0, level: false, ground: null,
     shape: (sample) => slagPlain({ x: thang.x, z: thang.z, rFull: 35, rOut: 46, sample }) });
+  // The Mittalmar levelled under the Meneltarma's piece (its roots' reach: 1,750 m at 0.009 km/m), so the piece's
+  // pillar, roots, road and tombs stand in place of the terrain's peak (UT, NoME XIII).
+  const men = places.find((p) => p.id === "place/meneltarma");
+  if (men) out.push({ id: men.id, x: men.x, z: men.z, R: 19, rIn: 0, rOut: 0, level: false, ground: null,
+    shape: (sample) => slagPlain({ x: men.x, z: men.z, rFull: 13, rOut: 19, sample }) });
   const car = places.find((p) => p.id === "place/caradhras");
   if (car) out.push({ id: car.id, x: car.x, z: car.z, R: 9, rIn: 0, rOut: 0, level: false, ground: null,
     shape: (sample) => redhorn({ x: car.x, z: car.z, sample }) });

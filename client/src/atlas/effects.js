@@ -20,6 +20,10 @@ const PLUMES = [
       rate: 0.03, n: 70, dy })),
   // (its reek drifts west over the Ephel Duath toward Gondor, as the Darkness flows out of Mordor (RotK V-1, V-4): drifting
   // east, the column stood over Barad-dur, 47 km east-north-east, and hid the tower from every view from the south)
+  // The smoke of Sauron's temple in Armenelos, where Nimloth was burnt first and then men, from SA 3262 (Akallabêth):
+  // from the opening at its dome's crown (the piece's temple, 0.54 km south of the city's centre, its top 3.4 km up).
+  { place: "place/armenelos", offset: [0, 0.54], when: (y) => y >= 591 + 3262 - 1 && y < 591 + 3319, col: 0x1c1816,
+    glow: 0x7a3418, h: 14, w: 2.2, rate: 0.035, n: 50, dy: 2.6 },
   { place: "place/mount-doom", when: (y) => y >= 6986, col: 0x2a2220, glow: 0xff5a1a, h: 26, w: 5, rate: 0.03, n: 70, dy: 6, dir: [-1, 0.25] },
   { place: "place/front-gate", when: (y) => y < 6974, col: 0x6b6460, glow: 0xff8a3a, h: 9, w: 1.6, rate: 0.05, n: 40, dy: 0.6 },
   { place: "place/isengard", when: (y) => y >= 7040, col: 0x3a3634, glow: 0xff7a2a, h: 10, w: 2.2, rate: 0.04, n: 50, dy: 0.5 },
@@ -39,6 +43,12 @@ const FLOCKS = [
   { near: "relief/eagles-eyrie", offset: [3, 0], when: () => true, n: 5, span: 2.4, radius: 7, height: 9, speed: 0.11, col: 0x5a4632, flap: 0.35, model: "eagle" },
   // Thorondor's eagles over the Crissaegrim, watching the Encircling Mountains (Silm ch. 14, 15)
   { near: "place/crissaegrim", offset: [0, 0], when: () => true, n: 4, span: 3.0, radius: 9, height: 12, speed: 0.09, col: 0x5a4632, flap: 0.3, model: "eagle" },
+  // The Eagles of Manwë circling the Meneltarma's summit, until the days of Tar-Ancalimon (UT; Akallabêth); the
+  // Eagles' home about Sorontil in the north (UT); the pair in the eyrie atop the King's tower in Armenelos, from
+  // Elros until Tar-Ancalimon (UT)
+  { near: "place/meneltarma", offset: [0, 0], when: (y) => y < 591 + 2386, n: 3, span: 3.0, radius: 6, height: 5, speed: 0.07, col: 0x5a4632, flap: 0.3, model: "eagle" },
+  { near: "place/sorontil", offset: [4, 0], when: () => true, n: 5, span: 2.6, radius: 8, height: 8, speed: 0.09, col: 0x5a4632, flap: 0.3, model: "eagle" },
+  { near: "place/armenelos", offset: [-0.8, 0.4], when: (y) => y < 591 + 2386, n: 2, span: 1.6, radius: 2.2, height: 3, speed: 0.12, col: 0x5a4632, flap: 0.35, model: "eagle" },
   { near: "place/ravenhill", offset: [0, 0], when: () => true, n: 9, span: 0.9, radius: 3.6, height: 9, speed: 0.22, col: 0x141414, flap: 1.4 },
   { near: "place/dunland", offset: [8, -6], when: (y) => y >= 7040, n: 22, span: 0.6, radius: 5, height: 7, speed: 0.3, col: 0x111111, flap: 2.2 },
   // The Nazgul on their winged steeds in the War of the Ring, slow and dark over Minas Morgul and the Dark Tower
@@ -66,6 +76,19 @@ const FLEETS = [
   { near: "place/ethir-anduin", when: () => true, n: 5, span: 0.7, radius: 7, speed: 0.022, kind: "boat", from: 3 },
   // the ships of Dol Amroth, Gondor's haven by the sea (RotK V-1, V-9)
   { near: "place/dol-amroth", when: () => true, n: 3, span: 0.8, radius: 3, speed: 0.018, kind: "ship" },
+  // Númenor's ships (UT, Aldarion and Erendis): the Venturers at Rómenna and in its bay; Andúnië's ships; the white
+  // ships of the Elves of Eressëa at Andúnië and Eldalondë, which came seldom after Ar-Adûnakhôr (SA 2899,
+  // Akallabêth); the fisher-boats of Nindamos; Aldarion's ships at Vinyalondë
+  { near: "place/romenna", when: () => true, n: 5, span: 0.9, radius: 6, speed: 0.014, kind: "ship", from: 4 },
+  { near: "place/calmindon", when: () => true, n: 3, span: 0.9, radius: 5, speed: 0.016, kind: "ship", from: 3 },
+  { near: "place/andunie", when: () => true, n: 3, span: 0.85, radius: 6, speed: 0.016, kind: "ship", from: 4 },
+  { near: "place/andunie", when: (y) => y < 591 + 2899, n: 2, span: 0.85, radius: 9, speed: 0.012, kind: "elven", from: 6 },
+  { near: "place/eldalonde", when: (y) => y < 591 + 2899, n: 3, span: 0.85, radius: 6, speed: 0.012, kind: "elven", from: 4 },
+  { near: "place/nindamos", when: () => true, n: 4, span: 0.4, radius: 3, speed: 0.03, kind: "boat", from: 2 },
+  { near: "place/vinyalonde", when: () => true, n: 3, span: 0.85, radius: 5, speed: 0.016, kind: "ship", from: 3 },
+  // and out on the Great Sea between, the Númenóreans' ships going to and fro to Middle-earth (Akallabêth;
+  // UT, Aldarion and Erendis), in the Second Age only
+  { near: "place/belegaer", when: (y) => y >= 591 + 600 && y < 591 + 3319, n: 6, span: 0.5, radius: 110, speed: 0.0012, kind: "ship" },
   // the Corsairs of Umbar, black-sailed (RotK V-9), at their haven: Gondor lost Umbar again after TA 1810 and the
   // Corsairs raid its coasts from TA 2758 (Appendix A); shown from TA 2000
   { near: "place/umbar", when: (y) => y >= 6031, n: 5, span: 0.85, radius: 4, speed: 0.016, kind: "corsair", from: 10 },   // (clear of the piece's mole)

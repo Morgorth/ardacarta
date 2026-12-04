@@ -196,6 +196,23 @@ const KINDS = [
     card: { id: "creature/edain-flocks", label: "Flocks of the Edain", names: ["Flocks of the Edain"], type: "landmark",
       links: { tolkien_gateway: "Dor-lómin" }, sources: ["Silm ch. 17 (Of the Coming of Men into the West)"] },
   },
+  {
+    // the sheep of the Mittalmar: Emerië's green rolling hills, where many sheep were kept, and the downs of Hallatan
+    // the Sheep-lord at Hyarastorni (UT, A Description of Númenor; Aldarion and Erendis)
+    id: "numenor-flocks", models: [["sheep", 1]],
+    lenM: 1.1, hip: 0.5, walkRate: 2.2, swingM: 0.07, liftM: 0.035, bobM: 0.01,
+    herds: 10, members: [6, 11], radius: [2.5, 5], gap: 1.3, scaleMin: 0.13, scaleMax: 0.45, showTo: 450, placeGap: 7,
+    biomes: new Set(["grassland", "farmland", "heath"]),
+    region: (atlas, x, z) => near(atlas, "place/emerie", x, z, 75) || near(atlas, "place/hyarastorni", x, z, 55),
+    calf: 0.3,
+    extra: (g, part, pr) => {
+      const graze = max(float(0), sin(time.mul(0.45).add(pr.y.mul(2.3)))).mul(0.22).mul(max(float(0), g.z.sub(0.35)).mul(3));
+      return vec3(float(0), select(part.greaterThan(4.5).and(part.lessThan(5.5)), graze.negate(), float(0)), float(0));
+    },
+    card: { id: "creature/numenor-flocks", label: "Flocks of Emerië", names: ["Flocks of Emerië", "Sheep of the Mittalmar"],
+      type: "landmark", links: { tolkien_gateway: "Emerië" },
+      sources: ["UT: A Description of Númenor", "UT: Aldarion and Erendis"] },
+  },
 ];
 
 /** Whether (x, z) lies within `r` km of a named place or point (and passes `side`, given dx = x - its x). */

@@ -1,0 +1,1079 @@
+"""Hero pieces of Númenor in the Second Age (SA 1600, the One Ring forged; SA 3300, Sauron in Númenor): the Meneltarma
+with the Hallow of Eru, Armenelos the City of the Kings, the havens of Rómenna, Andúnië and Eldalondë, Calmindon on Tol
+Uinen, the fisher-town of Nindamos, Ondosto by the quarries, the towers of Oromet and of Tar-Meneldur, the White House of
+Erendis and Hallatan's house at Hyarastorni, and Aldarion's haven of Vinyalondë in Middle-earth.
+
+Listed in make_map_numenor.py; same conventions as make_map_free.py: real metres, +Y up, the front (gate, sea, low
+ground) toward +Z, a base below y=0, at most 4 materials a piece.
+
+Every design is original and drawn from the text only (cited in each docstring and in the catalog notes: UT "A
+Description of Númenor" and "Aldarion and Erendis", the Akallabêth, The Nature of Middle-earth); nothing is copied from
+maps, films, games or paintings.
+"""
+import math
+
+from mathutils import Vector
+
+from make_map_free import (B, Elf, Frame, GOLD, GRASSP, LIFT, PAINT, ROCK, SLATE, STONE, THATCH, TIMBER, TURF, WHITE,
+                           beam, circle, cone, cyl, faded, fbm, field, frustum, gable, hip, house2, ico, mallorn, mul,
+                           obox, path_wall, prism, radial, revolve, ribbon, ring_wall, smooth, swan_ship, tree)
+
+# The Númenóreans' palette: white stone, roofs of blue-grey slate, the gold of Armenelos the Golden (Akallabêth).
+W = (0.93, 0.92, 0.89)            # white walls
+RC = (0.6, 0.65, 0.72)            # slate roofs
+GC = (1.0, 0.9, 0.62)             # gold
+SEA = (0.16, 0.34, 0.42)
+GREENS = [(0.36, 0.52, 0.24), (0.30, 0.46, 0.22), (0.42, 0.56, 0.26), (0.27, 0.42, 0.25)]
+PINES = [(0.22, 0.36, 0.22), (0.2, 0.32, 0.2), (0.25, 0.4, 0.24)]
+OAKS = [(0.34, 0.5, 0.22), (0.3, 0.46, 0.2), (0.38, 0.52, 0.24)]
+DARK = (0.07, 0.06, 0.05)
+NUMEN = Elf(wall_col=W, roof_col=(0.2, 0.25, 0.27), terrace_col=(0.78, 0.77, 0.73), trim=PAINT, trim_col=(0.9, 0.62, 0.2))
+
+
+# ============================================================ shared parts
+def _paint(rock=(0.58, 0.56, 0.52), grass=(0.72, 0.82, 0.56), steep=0.72, sand=None, wl=None, rock_mat=PAINT,
+           grass_mat=GRASSP):
+    """Ground paint: grass on the flat, rock on the steep, sand at the water's edge. Rock in PAINT must be dark (linear)."""
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
+        if sand and wl is not None and y < wl + 2.5:
+            return PAINT, mul(sand, v * 0.55)
+        if n.y < steep:
+            if rock_mat == ROCK:
+                return ROCK, mul(rock, (0.6 + 0.4 * n.y) * v)
+            return PAINT, mul(rock, (0.6 + 0.4 * n.y) * v * 0.3)
+        return grass_mat, mul(grass, v)
+    return paint
+
+
+def _sea(b, E, z0, wl=2.0, x0=None, x1=None):
+    """The sea's surface from z0 out to the piece's front edge."""
+    x0 = -E if x0 is None else x0
+    x1 = E if x1 is None else x1
+    b.face([(x0, wl, z0), (x1, wl, z0), (x1, wl, E), (x0, wl, E)], PAINT, SEA, d=(0, 1, 0))
+
+
+def dome(b, x, y, z, r, mat, col, n=12, rise=1.0, drum=0.0):
+    """A dome on an optional drum: faceted, its crown closed."""
+    prof = [(r, 0)]
+    if drum:
+        prof.append((r, drum))
+    for k in range(1, 6):
+        a = k / 5 * math.pi / 2
+        prof.append((r * math.cos(a), drum + r * rise * math.sin(a)))
+    prof[-1] = (0, drum + r * rise)
+    revolve(b, x, y, z, prof, n, mat, col, shade=0.14)
+
+
+def ntower(b, x, z, y0, r, h, roof=SLATE, roof_col=RC, n=10, roof_h=None, base=-6.0, wall=WHITE, wall_col=W,
+           crenel=False):
+    """A round Númenórean tower: a slightly tapering white shaft, a corbelled walk near the top, a cone roof."""
+    frustum(b, circle(x, z, r, n), circle(x, z, r * 0.92, n), y0 + base, y0 + h, wall, wall_col, top=crenel)
+    revolve(b, x, y0 + h - r * 0.4, z, [(r * 0.92, 0), (r * 1.14, r * 0.4), (r * 1.14, r * 0.62), (r * 0.92, r * 0.62)],
+            n, wall, mul(wall_col, 1.03))
+    if roof is None:
+        return y0 + h
+    cone(b, x, z, r * 1.16, y0 + h + r * 0.62, y0 + h + r * 0.62 + (roof_h or r * 2.4), n, roof, roof_col)
+    return y0 + h + r * 0.62 + (roof_h or r * 2.4)
+
+
+def nhouse(b, x, y, z, yaw, w, d, h, hipped=None, roof=SLATE, rc=RC, wc=W, rng=None):
+    """A white house with a slate roof (gable or hipped)."""
+    if hipped is None:
+        hipped = rng.random() < 0.4 if rng else False
+    house2(b, Frame(x, y, z, yaw), w, d, h, 34 if hipped else 40, WHITE, roof, wc, rc, hipped=hipped)
+
+
+def nship(b, x, y, z, yaw, L, masts=1, sail=True, hull=(0.9, 0.89, 0.86), sail_col=(0.97, 0.96, 0.93),
+          stripe=(0.2, 0.26, 0.34), mat=PAINT):
+    """A ship of Númenor (UT, Aldarion and Erendis: the Venturers' great ships): a long white hull with a raised stern
+    and a high prow, a dark strake, one to three masts with square sails (or bare yards), a gold-tipped mast-head."""
+    f = Frame(x, y, z, yaw)
+    Bm = L * 0.12
+    st = [(-0.5, 0.25, 4.4), (-0.4, 0.8, 3.8), (-0.2, 1.0, 3.0), (0.1, 1.0, 2.8), (0.32, 0.8, 3.0), (0.46, 0.4, 3.8),
+          (0.53, 0.0, 5.2)]
+    rows = []
+    for a, hb, sheer in st:
+        w = a * L
+        rows.append([f(-Bm * hb, sheer, w), f(-Bm * hb * 0.85, 0.2, w), f(0, -1.6 * max(hb, 0.2), w),
+                     f(Bm * hb * 0.85, 0.2, w), f(Bm * hb, sheer, w)])
+    cen = f(0, 0.5, 0)
+    for i in range(len(rows) - 1):
+        for j in range(4):
+            q = [rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]]
+            b.face(q, mat, stripe if j in (1, 2) else mul(hull, 0.92 + 0.06 * (j in (0, 3))), away=cen)
+        b.face([rows[i][0], rows[i + 1][0], rows[i + 1][4], rows[i][4]], mat, (0.55, 0.42, 0.28), d=(0, 1, 0))
+    obox(b, f, -Bm * 0.7, Bm * 0.7, 3.6, 6.4, -0.5 * L + 1, -0.32 * L, mat, mul(hull, 0.95))      # the stern-castle
+    for k in range(masts):
+        w = (k - (masts - 1) / 2) * L * 0.26
+        mh = L * (0.6 if k == masts // 2 else 0.48)
+        p0, p1 = f(0, 2.5, w), f(0, 2.5 + mh, w)
+        cyl(b, p0.x, p0.z, 0.3 + L * 0.006, p0.y, p1.y, 6, mat, (0.4, 0.3, 0.22), top=False)
+        ico(b, tuple(p1), 0.5 + L * 0.008, mat, GC, jitter=0.01)
+        sw = L * (0.34 if k == masts // 2 else 0.28)
+        if sail:
+            lo, hi = 2.5 + mh * 0.3, 2.5 + mh * 0.92
+            grid = []
+            for i in range(3):
+                v = i / 2
+                yy = lo + (hi - lo) * v
+                grid.append([f(sw * (u - 0.5), yy, w + 0.6 + L * 0.04 * math.sin(math.pi * u) * math.sin(math.pi * (0.2 + 0.6 * v)))
+                             for u in (0.0, 0.25, 0.5, 0.75, 1.0)])
+            for i in range(2):
+                for j in range(4):
+                    q = [grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]]
+                    b.face(q, mat, mul(sail_col, 0.94 + 0.06 * math.sin(j)), d=tuple(f.Z))
+                    b.face(q[::-1], mat, mul(sail_col, 0.8), d=tuple(-f.Z))
+        else:
+            beam(b, f(-sw / 2, 2.5 + mh * 0.85, w), f(sw / 2, 2.5 + mh * 0.85, w), 0.3, mat, (0.4, 0.3, 0.22))
+
+
+def sheep(b, x, y, z, rng, s=1.0):
+    """A sheep at map scale: a woolly lump and a dark head."""
+    ico(b, (x, y + 1.4 * s, z), 1.5 * s, PAINT, (0.86, 0.84, 0.78), squash=(1.3, 0.8, 0.9), jitter=0.1)
+    a = rng.uniform(0, math.tau)
+    ico(b, (x + 1.7 * s * math.cos(a), y + 1.6 * s, z + 1.7 * s * math.sin(a)), 0.55 * s, PAINT, (0.12, 0.1, 0.09), jitter=0.05)
+
+
+def white_tree(b, x, y, z, h, rng, bloom=True):
+    """Nimloth the Fair, the White Tree of the King's court (Akallabêth): a pale grey-white trunk, spreading boughs,
+    a crown of white blossom (or dark leaves, out of flower)."""
+    bark = (0.66, 0.66, 0.64)
+    cyl(b, x, z, h * 0.05, y - 2, y + h * 0.45, 7, PAINT, bark, top=False)
+    for k in range(5):
+        a = k * math.tau / 5 + rng.uniform(-0.2, 0.2)
+        beam(b, (x, y + h * 0.38, z), (x + h * 0.26 * math.cos(a), y + h * 0.62, z + h * 0.26 * math.sin(a)), h * 0.018,
+             PAINT, bark)
+    cols = [(0.98, 0.98, 0.97), (0.93, 0.94, 0.95), (1.0, 0.99, 0.96)] if bloom else [(0.12, 0.2, 0.12)]
+    ico(b, (x, y + h * 0.72, z), h * 0.36, PAINT, rng.choice(cols), squash=(1.1, 0.62, 1.1), sub=1, jitter=0.18)
+    for k in range(5):
+        a = k * math.tau / 5 + 0.4
+        ico(b, (x + h * 0.27 * math.cos(a), y + h * 0.66, z + h * 0.27 * math.sin(a)), h * 0.17, PAINT, rng.choice(cols),
+            squash=(1, 0.7, 1), jitter=0.2)
+
+
+# ============================================================ the Meneltarma
+# Model metres for a terrain-scale piece (settlements.js SCALE_OVERRIDE 0.009 km/m all ways, the map's 9x relief): its
+# height is the mountain's own (3,000 ft above the plain, NoME XIII); its breadth is drawn about a ninth of life so the
+# whole reads at the relief's exaggeration, as the terrain's own peaks do.
+MT_H = 914.0
+MT_R = 1750.0
+# The five roots, the Tarmasundar, toward the five regions (UT): model +X east, +Z south.
+ROOTS = [(-0.05, -1.0, 1.0), (-0.98, -0.2, 0.95), (-0.72, 0.7, 0.9), (0.7, 0.72, 0.9), (0.96, -0.28, 0.95)]
+
+
+def mt_surface(x, z):
+    r = math.hypot(x, z)
+    a = math.atan2(z, x)
+    wob = 1 + 0.05 * math.sin(5 * a + 0.7) + 0.04 * fbm(x, z, 260, 3, 3.0)
+    rr = r / wob
+    if rr < 120:                                    # the Hallow: a broad summit, flattened and a little sunken (UT)
+        h = MT_H - 16 * (1 - (rr / 120) ** 2) + 3 * smooth(100, 120, rr)
+    elif rr < 430:                                  # near the summit the sides grow steep (UT)
+        t = (rr - 120) / 310
+        h = MT_H + 3 - 520 * t ** 1.15
+    else:                                           # the gentle base
+        h = (MT_H - 517) * math.exp(-((rr - 430) / 250) ** 1.1)
+    for dx, dz, k in ROOTS:                         # the roots run out far, falling gently, grassy (UT)
+        L = math.hypot(dx, dz)
+        ux, uz = dx / L, dz / L
+        d = x * ux + z * uz
+        if d <= 0:
+            continue
+        p = abs(-x * uz + z * ux)
+        w = 60 + 0.12 * d
+        hr = k * 520 * math.exp(-(d / 900) ** 1.4) * math.exp(-(p / w) ** 2)
+        h = max(h, hr)
+    h += 9 * fbm(x, z, 120, 3, 5.0) * smooth(1700, 600, r)
+    # the valley of Noirinan between the south-west and south-east roots, sunk a little before the tombs
+    h -= 26 * math.exp(-((x / 160) ** 2 + ((z - 640) / 260) ** 2))
+    # the rim sinks under the plain, so the map's own ground meets the roots in a ragged line, not a plinth's edge
+    return h * smooth(MT_R, MT_R * 0.8, r) - 120 * smooth(MT_R * 0.55, MT_R * 0.95, r)
+
+
+def meneltarma():
+    """UT 'A Description of Númenor'; NoME XIII; Akallabêth: the Meneltarma, the Pillar of Heaven, at the centre of the
+    island, 3,000 ft above the plain. Its base gentle and grassy, spreading in five long roots (the Tarmasundar)
+    toward the five regions; near the top steep and hard to climb; the summit flattened and a little sunken, broad
+    enough for a multitude, unbuilt and open to the sky: the Hallow of Eru. The kings' road climbs it in a spiral from
+    the south to the summit's lip on the north. Noirinan, the Valley of the Tombs, lies between the south-west and
+    south-east roots: the kings' tombs cut in the rock of the mountain's foot, the Siril's spring below them.
+    Original design."""
+    b = B(9601)
+    rng = b.rng
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.12 * fbm(x, z, 90, 3, 4.0)
+        if n.y < 0.5 and y > 300:
+            return ROCK, mul((1.0, 0.98, 0.94), (0.72 + 0.3 * n.y) * v)
+        hi = smooth(400, 880, y)
+        return GRASSP, mul((0.92 - 0.1 * hi, 0.9 - 0.04 * hi, 0.5), v)
+    rings = [0, 40, 80, 105, 120, 140, 165, 190, 220, 250, 285, 320, 360, 400, 430, 470, 520, 580, 650, 730, 820, 920,
+             1030, 1150, 1280, 1420, 1580, MT_R]
+    radial(b, 0, 0, MT_R, 0, 180, mt_surface, paint, rings=rings)
+
+    # --- the kings' road: from the southern foot up the vale of Noirinan, then a spiral ledge round the pillar from
+    # the south (+Z) to the summit's lip on the north (-Z), climbing a turn and a half
+    road = [(0.0, 1650.0 - 75 * k) for k in range(15)]                   # the approach up the valley
+    for x, z in road:
+        pass
+    ribbon(b, road, 26, mt_surface, PAINT, (0.62, 0.6, 0.55), lift=0.8, step=40)
+    turns, n = 1.5, 120
+    y0, y1 = mt_surface(0, 560) + 4, MT_H + 2
+    prev = None
+    for k in range(n + 1):
+        t = k / n
+        th = math.pi / 2 + t * turns * math.tau                           # from +Z (south), turning west, round to -Z
+        y = y0 + (y1 - y0) * t ** 0.92
+        # the radius where the mountain stands at the road's height: the ledge's inner edge sits in the slope
+        lo, hi = 110.0, 1100.0
+        for _ in range(26):
+            mid = (lo + hi) / 2
+            if mt_surface(mid * math.cos(th), mid * math.sin(th)) > y:
+                lo = mid
+            else:
+                hi = mid
+        rr = lo
+        cur = (th, rr, y)
+        if prev:
+            (ta, ra, ya), (tb, rb, yb) = prev, cur
+            pin = [(ra - 10) * math.cos(ta), ya, (ra - 10) * math.sin(ta)], [(rb - 10) * math.cos(tb), yb, (rb - 10) * math.sin(tb)]
+            pout = [(ra + 22) * math.cos(ta), ya, (ra + 22) * math.sin(ta)], [(rb + 22) * math.cos(tb), yb, (rb + 22) * math.sin(tb)]
+            b.face([pin[0], pout[0], pout[1], pin[1]], WHITE, (0.86, 0.84, 0.8), d=(0, 1, 0))
+            # the ledge's built face, down to the slope below it
+            ga = mt_surface(pout[0][0], pout[0][2]) - 6
+            gb = mt_surface(pout[1][0], pout[1][2]) - 6
+            b.face([pout[0], pout[1], (pout[1][0], min(gb, yb - 4), pout[1][2]), (pout[0][0], min(ga, ya - 4), pout[0][2])],
+                   WHITE, (0.7, 0.69, 0.66), away=(0, (ya + yb) / 2, 0))
+            # a low parapet on the outer edge
+            if k % 2 == 0:
+                obox(b, Frame((pout[0][0] + pout[1][0]) / 2, (ya + yb) / 2, (pout[0][2] + pout[1][2]) / 2,
+                              math.atan2(pout[1][0] - pout[0][0], pout[1][2] - pout[0][2])), -1.4, 1.4, 0, 3.2,
+                     -math.hypot(pout[1][0] - pout[0][0], pout[1][2] - pout[0][2]) / 2,
+                     math.hypot(pout[1][0] - pout[0][0], pout[1][2] - pout[0][2]) / 2, WHITE, (0.9, 0.89, 0.85))
+        prev = cur
+    # the road's end: steps through the lip onto the Hallow, on the north
+    for k in range(6):
+        z = -112 - k * 6
+        obox(b, Frame(0, MT_H + 2 - k * 2.5, z, 0), -16, 16, -6, 0, -3, 3, WHITE, (0.88, 0.87, 0.83))
+
+    # --- Noirinan: the tombs of the kings cut into the rock of the mountain's southern foot, in a shallow arc facing
+    # down the valley; each a pale carved front with a dark door, the Siril's spring in a pool below
+    for k in range(9):
+        a = math.pi / 2 + (k - 4) * 0.115
+        r = 455
+        x, z = r * math.cos(a), r * math.sin(a)
+        y = mt_surface(x, z)
+        yaw = math.atan2(x, z)
+        f = Frame(x, y, z, yaw)
+        h = 44 + 10 * (k % 3 == 1)
+        obox(b, f, -14, 14, -10, h, -30, 2, WHITE, (0.86, 0.85, 0.81))                       # the cut front
+        obox(b, f, -16, 16, h, h + 5, -30, 4, WHITE, (0.92, 0.91, 0.87))                     # its lintel
+        obox(b, f, -5.5, 5.5, 0, h * 0.55, 1.8, 2.4, PAINT, DARK, top=False)                 # the door
+        for s in (-1, 1):                                                                    # pillars beside it
+            obox(b, f, s * 9 - 1.6, s * 9 + 1.6, 0, h - 1, 2, 4.6, WHITE, (0.95, 0.94, 0.9))
+    # the forecourt before the tombs, and the spring of the Siril running south out of the valley
+    sy = mt_surface(0, 600)
+    prism(b, circle(0, 600, 40, 12), sy - 6, sy + 1.2, PAINT, (0.16, 0.32, 0.36), top=True)
+    brook = [(10 * math.sin(k * 0.6), 600 + 55 * k) for k in range(21)]
+    ribbon(b, brook, 16, mt_surface, PAINT, (0.18, 0.36, 0.4), lift=1.0, step=30)
+
+    # --- standing stones along the road up the valley, and a few lone trees low on the roots (few trees: the Mittalmar
+    # was grassland, UT)
+    for z in range(820, 1650, 210):
+        for s in (-1, 1):
+            x = s * 26
+            obox(b, Frame(x, mt_surface(x, z), z, 0), -3, 3, -4, 9, -3, 3, WHITE, (0.84, 0.83, 0.79))
+    for _ in range(46):
+        a = rng.uniform(0, math.tau)
+        r = rng.uniform(900, 1650)
+        x, z = r * math.cos(a), r * math.sin(a)
+        if abs(x) < 80 and z > 0:
+            continue
+        tree(b, x, mt_surface(x, z), z, rng.uniform(26, 38), rng.uniform(12, 16), rng.choice(OAKS))
+    return b, (2 * MT_R, 2 * MT_R), MT_H
+
+
+# ============================================================ Armenelos
+def _city_hill(x, z, R=270.0, H=46.0):
+    r = math.hypot(x, z * 1.08)
+    t = r / R
+    # three terraces stepping up to the crown, each a level shelf behind its wall
+    steps = [(0.0, H), (0.36, H * 0.72), (0.66, H * 0.42), (0.92, H * 0.1)]
+    h = 0.0
+    for ts, hs in steps:
+        h = max(h, hs * (1 - smooth(ts + 0.06, ts + 0.1, t)) if ts > 0 else hs * (1 - smooth(0.24, 0.3, t)))
+    return h + 2 * fbm(x, z, 40, 2, 3.0) * smooth(1.0, 0.9, t)
+
+
+def armenelos(temple=False):
+    """Akallabêth; UT 'A Description of Númenor', 'Aldarion and Erendis': Armenelos the Golden, the City of the Kings,
+    on a hill in Arandor near the Meneltarma; the King's House, the tower and citadel built by Elros, an eyrie of eagles
+    at the top of the palace tower, and in the King's court the White Tree Nimloth, which flowered at evening. The city
+    in rings of white walls with towers about the hill, gold on its roofs and domes, roads out east to Rómenna and west
+    toward the mountain. With `temple`: as it was after SA 3262, Nimloth burnt and Sauron's temple on the hill in the
+    midst of the city: round, 500 feet across and 500 high from its foot, its silver dome blackened by the smoke of its
+    fires (Akallabêth). Original design."""
+    b = B(9611 if not temple else 9612)
+    rng = b.rng
+    E = 340.0
+    ground = faded(_city_hill, -E, E, -E, E, 40)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.12 * fbm(x, z, 30, 3, 4.0)
+        if n.y < 0.72:
+            return WHITE, mul((0.78, 0.77, 0.73), v)                       # the terraces' faced walls
+        if math.hypot(x, z * 1.08) < 250:
+            return WHITE, mul((0.86, 0.85, 0.8), v)                         # paved streets and courts
+        return PAINT, mul((0.72, 0.82, 0.56), v)
+    field(b, -E, E, -E, E, 60, 60, ground, paint)
+
+    def top(x, z):
+        return ground(x, z) + LIFT
+    # the ring walls at the terraces' edges, with towers; gates east (Rómenna) and west (the mountain)
+    for R, h, nt in ((250, 13, 12), (172, 11, 9), (95, 10, 7)):
+        pts = [(R * math.cos(a), R * math.sin(a) / 1.08) for a in (math.tau * k / 40 for k in range(40))]
+        gaps = {0, 20} if R > 100 else {10}
+        path_wall(b, pts, lambda x, z: top(x, z) - 1, h, 4.0, WHITE, W, closed=True, merlon=6, skip=gaps)
+        for k in range(nt):
+            a = math.tau * (k + 0.5) / nt
+            x, z = R * math.cos(a), R * math.sin(a) / 1.08
+            ntower(b, x, z, top(x, z), 6.0 if R > 200 else 5.0, h + 10, roof=SLATE, roof_col=RC)
+    for s in (-1, 1):                                                       # gate towers, east and west
+        for q in (-1, 1):
+            x, z = s * 250, q * 12
+            ntower(b, x, z, top(x, z), 7.5, 26, roof=GOLD, roof_col=GC)
+    # streets of white houses on the terraces
+    placed = 0
+    for _ in range(900):
+        if placed >= 150:
+            break
+        a = rng.uniform(0, math.tau)
+        r = rng.choice((rng.uniform(186, 240), rng.uniform(108, 162)))
+        x, z = r * math.cos(a), r * math.sin(a) / 1.08
+        if abs(z) < 16 and abs(x) > 100:
+            continue                                                       # the high street east and west
+        yaw = math.atan2(x, z) + rng.uniform(-0.1, 0.1)
+        nhouse(b, x, top(x, z) - 0.5, z, yaw, rng.uniform(10, 14), rng.uniform(12, 18), rng.uniform(8, 13), rng=rng,
+               rc=GC if rng.random() < 0.12 else mul(RC, rng.uniform(0.92, 1.06)))
+        placed += 1
+    # --- the crown of the hill: the King's House about its court
+    yk = top(0, 0)
+    if not temple:
+        # the court of the White Tree, a lawn within a colonnade, Nimloth at its heart
+        prism(b, circle(18, 8, 34, 16), yk - 1, yk + 0.6, PAINT, (0.72, 0.84, 0.56))
+        for k in range(16):
+            a = math.tau * k / 16
+            cyl(b, 18 + 38 * math.cos(a), 8 + 38 * math.sin(a), 1.4, yk, yk + 9, 6, WHITE, W)
+        white_tree(b, 18, yk + 0.6, 8, 32, rng, bloom=True)
+    # the King's House: a long hall with a golden roof and a dome, north of the court
+    hall = Frame(0, yk, -52, 0)
+    obox(b, hall, -46, 46, -8, 22, -16, 16, WHITE, W, top=False)
+    hip(b, hall, 92, 32, 22, 30, GOLD, GC)
+    obox(b, Frame(0, yk, -20, 0), -12, 12, -4, 20, -8, 6, WHITE, mul(W, 1.02), top=False)     # its porch on the court
+    for k in range(6):
+        cyl(b, -10 + 4 * k, -13, 1.2, yk, yk + 18, 6, WHITE, W)
+    dome(b, 0, yk + 30, -52, 15, GOLD, GC, n=14, drum=6)
+    cyl(b, 0, -52, 15, yk + 20, yk + 30, 14, WHITE, W, top=False)
+    # Elros's tower and citadel: the tallest tower of the city, the eagles' eyrie at its top
+    tx, tz = -44, 22
+    ty = ntower(b, tx, tz, top(tx, tz), 11, 96, roof=None)
+    prism(b, circle(tx, tz, 12.6, 10), ty, ty + 3, WHITE, W)
+    for k in range(10):                                                    # the eyrie's ring of rough sticks
+        a = math.tau * k / 10
+        beam(b, (tx + 9 * math.cos(a), ty + 3.5, tz + 9 * math.sin(a)), (tx + 9 * math.cos(a + 0.9), ty + 5.5,
+             tz + 9 * math.sin(a + 0.9)), 1.1, PAINT, (0.32, 0.24, 0.16))
+    if not temple:                                                          # (the eagles left in Tar-Ancalimon's day)
+        for s in (-1, 1):
+            ex, ez = tx + s * 4, tz + s * 2
+            ico(b, (ex, ty + 8, ez), 2.6, PAINT, (0.32, 0.22, 0.12), squash=(0.8, 1.3, 0.8))
+            ico(b, (ex, ty + 11.5, ez), 1.2, PAINT, (0.9, 0.88, 0.8))
+            beam(b, (ex, ty + 9, ez), (ex + s * 8, ty + 12, ez - 2), 1.0, PAINT, (0.28, 0.2, 0.12))
+    # the citadel's lesser towers about the crown
+    for (x, z, hh) in ((46, -34, 44), (-62, -40, 40), (52, 40, 38)):
+        ntower(b, x, z, top(x, z), 7, hh, roof=GOLD, roof_col=GC)
+    if temple:
+        # Sauron's temple: a round drum 500 ft across, its walls 50 ft thick, a silver dome blackened with smoke,
+        # an opening at the crown whence the smoke went up (Akallabêth). Drawn a little smaller than life.
+        tz = 30
+        R, Hh = 64.0, 92.0
+        frustum(b, circle(0, tz, R * 1.04, 24), circle(0, tz, R, 24), yk - 6, yk + Hh, WHITE, (0.4, 0.38, 0.36), top=False)
+        for k in range(24):                                                # its buttresses
+            a = math.tau * (k + 0.5) / 24
+            obox(b, Frame(R * math.cos(a), yk, tz + R * math.sin(a), math.atan2(math.cos(a), math.sin(a))), -2.5, 2.5,
+                 -6, Hh - 6, -1, 5, WHITE, (0.34, 0.32, 0.3))
+        revolve(b, 0, yk + Hh, tz, [(R * 1.02, 0), (R * 0.98, R * 0.22), (R * 0.86, R * 0.46), (R * 0.66, R * 0.66),
+                                     (R * 0.4, R * 0.8), (R * 0.16, R * 0.85)], 24, PAINT, (0.06, 0.055, 0.055), shade=0.2)
+        cyl(b, 0, tz, R * 0.16, yk + Hh + R * 0.8, yk + Hh + R * 0.92, 12, WHITE, (0.2, 0.18, 0.17), top=False)
+        obox(b, Frame(0, yk, tz + R, 0), -9, 9, -4, 26, -2, 6, PAINT, DARK, top=False)        # its door
+        # the dead stump where Nimloth stood
+        cyl(b, 18, 8, 1.4, yk, yk + 3, 6, PAINT, (0.2, 0.18, 0.16))
+    # trees on the hill's skirts and the roads out
+    ribbon(b, [(250 + 10 * k, 0) for k in range(10)], 14, ground, WHITE, (0.82, 0.81, 0.77), step=20)
+    ribbon(b, [(-250 - 10 * k, 0) for k in range(10)], 14, ground, WHITE, (0.82, 0.81, 0.77), step=20)
+    for _ in range(70):
+        x, z = rng.uniform(-E + 20, E - 20), rng.uniform(-E + 20, E - 20)
+        if math.hypot(x, z * 1.08) < 262 or abs(z) < 16:
+            continue
+        tree(b, x, ground(x, z), z, rng.uniform(13, 19), rng.uniform(5, 7), rng.choice(GREENS + OAKS))
+    return b, (2 * E, 2 * E), 130 if not temple else 200
+
+
+def armenelos_temple():
+    return armenelos(temple=True)
+
+
+# ============================================================ the havens
+def _haven_town(b, rng, ground, xs, zs, n, avoid=lambda x, z: False, yaw_fn=None, gold=0.08):
+    placed = []
+    for _ in range(n * 14):
+        if len(placed) >= n:
+            break
+        x, z = rng.uniform(*xs), rng.uniform(*zs)
+        if avoid(x, z) or any(abs(x - px) < 15 and abs(z - pz) < 15 for px, pz in placed):
+            continue
+        placed.append((x, z))
+        yaw = yaw_fn(x, z) if yaw_fn else rng.choice((0.0, math.pi / 2)) + rng.uniform(-0.08, 0.08)
+        nhouse(b, x, ground(x, z) + LIFT - 0.5, z, yaw, rng.uniform(9, 13), rng.uniform(11, 16), rng.uniform(7, 11),
+               rng=rng, rc=GC if rng.random() < gold else mul(RC, rng.uniform(0.92, 1.06)))
+    return placed
+
+
+def romenna():
+    """UT 'Aldarion and Erendis', 'A Description of Númenor'; Akallabêth: Rómenna, the chief haven of Númenor, at the
+    head of its firth on the east coast, through which the traffic with Middle-earth passed: great shipyards where the
+    best shipwrights worked, ships on the stocks; the sea-walls Aldarion built when he enlarged the harbour; Vëantur's
+    house with its own quay; the town of white houses rising behind. The firth opens east (+Z). Original design."""
+    b = B(9621)
+    rng = b.rng
+    E = 330.0
+    WL = 2.0
+
+    def raw(x, z):
+        y = 8 + 26 * smooth(-40, -300, z) + 3 * fbm(x, z, 50, 3, 2.0)
+        return y + (WL - 7 - y) * smooth(-10, 30, z)                       # the shore at z ~ 10
+    ground = faded(raw, -E, E, -E, E, 30)
+    field(b, -E, E, -E, E, 52, 52, ground, _paint(grass=(0.7, 0.8, 0.54), steep=0.8, sand=(0.78, 0.74, 0.64), wl=WL),
+          jitter=0.12)
+    _sea(b, E, 8, WL)
+    # the long quay and two great sea-walls enclosing the harbour, towers at their heads
+    obox(b, Frame(0, 0, 16, 0), -300, 300, -6, 5, -8, 8, WHITE, (0.8, 0.79, 0.75))
+    for s in (-1, 1):
+        pts = [(s * (300 - 30 * t), 16 + 250 * t ** 0.8) for t in (k / 8 for k in range(9))]
+        pts[-1] = (s * 120, 270)
+        for (xa, za), (xb, zb) in zip(pts[:-1], pts[1:]):
+            L = math.hypot(xb - xa, zb - za)
+            obox(b, Frame((xa + xb) / 2, 0, (za + zb) / 2, math.atan2(xb - xa, zb - za)), -6, 6, -6, 6.5, -L / 2 - 1,
+                 L / 2 + 1, WHITE, (0.8, 0.79, 0.75))
+        hx, hz = pts[-1]
+        cyl(b, hx, hz, 11, -6, 7, 12, WHITE, (0.8, 0.79, 0.75))
+        ntower(b, hx, hz, 7, 7, 34 if s < 0 else 28, roof=SLATE, roof_col=mul(GC, 0.85))
+    # the shipyards, west: slipways running down into the water, ships on the stocks (a bare frame of ribs), sheds
+    for k in range(4):
+        x = -250 + 44 * k
+        prism(b, [(x - 9, -60), (x + 9, -60), (x + 9, 16), (x - 9, 16)], -6, 2.6, PAINT, (0.36, 0.28, 0.2))
+        if k % 2 == 0:
+            for j in range(9):                                             # the ribs of a hull on the stocks
+                z = -48 + 7 * j
+                wdt = 8 * math.sin(math.pi * (j + 0.5) / 9)
+                for s in (-1, 1):
+                    beam(b, (x, 3, z), (x + s * wdt, 12 + 2 * math.sin(math.pi * j / 8), z), 0.7, PAINT, (0.34, 0.25, 0.16))
+            beam(b, (x, 3, -52), (x, 4, 16), 0.9, PAINT, (0.32, 0.24, 0.15))
+        else:
+            nship(b, x, 4, -20, 0.0, 52, masts=2, sail=False)
+        gable(b, Frame(x, ground(x, -110), -110, 0), 30, 40, 12, 36, WHITE, SLATE, (0.62, 0.56, 0.48), RC)
+    for _ in range(14):                                                    # stacks of timber from Middle-earth
+        x, z = rng.uniform(-300, -110), rng.uniform(-160, -70)
+        for j in range(3):
+            beam(b, (x - 9, ground(x, z) + 1.4 + 1.4 * j, z + 1.4 * j), (x + 9, ground(x, z) + 1.4 + 1.4 * j, z + 1.4 * j),
+                 0.7, PAINT, (0.4, 0.3, 0.19))
+    # ships at the quay and riding in the harbour: the Venturers' great ships
+    for (x, z, yaw, L, m) in ((-60, 36, math.pi / 2, 58, 2), (40, 34, math.pi / 2, 52, 2), (130, 40, math.pi / 2, 46, 1),
+                              (-10, 150, 0.4, 76, 3), (90, 190, -0.3, 50, 1), (-120, 120, 0.1, 44, 1)):
+        nship(b, x, 0, z, yaw, L, masts=m, sail=rng.random() < 0.4)
+    # Vëantur's house with its own quay, east along the shore
+    vx = 220
+    nhouse(b, vx, ground(vx, -30), -30, 0, 26, 22, 14, hipped=True)
+    ntower(b, vx + 18, -44, ground(vx + 18, -44), 6, 26, roof=SLATE)
+    obox(b, Frame(vx, 0, 30, 0), -6, 6, -6, 5.5, -14, 22, WHITE, (0.8, 0.79, 0.75))
+    # the town of white houses rising behind the shore, a hall and a high tower over the harbour
+    _haven_town(b, rng, ground, (-100, 300), (-300, -24), 78, gold=0.0, avoid=lambda x, z: math.hypot(x - 30, z + 150) < 40 or
+                (x > 190 and z > -60))
+    hall = Frame(30, ground(30, -150), -150, 0)
+    obox(b, hall, -22, 22, -6, 18, -14, 14, WHITE, W, top=False)
+    hip(b, hall, 44, 28, 18, 32, SLATE, mul(GC, 0.85))
+    ntower(b, 66, -176, ground(66, -176), 9, 62, roof=SLATE)
+    for _ in range(40):
+        x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, -200)
+        if ground(x, z) > 20 and rng.random() < 0.6:
+            tree(b, x, ground(x, z), z, rng.uniform(13, 18), rng.uniform(5, 7), rng.choice(GREENS))
+    return b, (2 * E, 2 * E), 70
+
+
+def andunie():
+    """UT 'A Description of Númenor'; Akallabêth: Andúnië, the haven at the eastern end of its bay in the Andustar,
+    beneath the cliffs: part of the town by the shore on the narrow shelf, and many houses climbing the steep slopes
+    behind; the house of the Lords of Andúnië above; once the largest town, for the Elves of Eressëa came there in their
+    ships. The bay opens west (+Z). Original design."""
+    b = B(9631)
+    rng = b.rng
+    E = 300.0
+    WL = 2.0
+
+    def raw(x, z):
+        shelf = 7 + 2 * fbm(x, z, 40, 2, 3.0)
+        cliff = 92 * smooth(-30, -120, z + 18 * math.sin(x / 70)) + 18 * smooth(-150, -280, z)
+        # the heights fall away at the piece's ends and back into the map's own land, not a box's sides
+        cliff *= 1 - smooth(E - 150, E - 20, abs(x)) * (1 - 0.35 * smooth(-60, -200, z))
+        cliff *= 1 - 0.6 * smooth(-200, -E + 10, z)
+        y = shelf + cliff + 6 * fbm(x, z, 60, 3, 4.0) * smooth(-60, -140, z)
+        y = y + (WL - 7 - y) * smooth(20, 52, z)                            # the shore at z ~ 36
+        return y
+    ground = faded(raw, -E, E, -E, E, 60)
+    field(b, -E, E, -E, E, 56, 56, ground, _paint(rock=(0.7, 0.66, 0.6), grass=(0.66, 0.78, 0.5), steep=0.62,
+                                                  sand=(0.78, 0.74, 0.64), wl=WL), jitter=0.15)
+    _sea(b, E, 30, WL)
+    # the harbour: a quay along the shore and a curving mole, a tower at its head
+    obox(b, Frame(0, 0, 40, 0), -200, 200, -6, 5, -6, 6, WHITE, (0.8, 0.79, 0.75))
+    prev = None
+    for k in range(10):
+        t = k / 9
+        x, z = -200 + 120 * math.sin(t * math.pi / 2), 40 + 200 * t
+        if prev:
+            L = math.hypot(x - prev[0], z - prev[1])
+            obox(b, Frame((x + prev[0]) / 2, 0, (z + prev[1]) / 2, math.atan2(x - prev[0], z - prev[1])), -6, 6, -6, 6,
+                 -L / 2 - 1, L / 2 + 1, WHITE, (0.8, 0.79, 0.75))
+        prev = (x, z)
+    ntower(b, prev[0], prev[1], 6, 7, 32, roof=SLATE, roof_col=RC)
+    # a white ship of the Eldar from Eressëa, and the ships of the town
+    swan_ship(b, 40, 0, 120, 0.2, 50, NUMEN, sail=True)
+    nship(b, -60, 0, 70, math.pi / 2, 46, masts=1, sail=False)
+    nship(b, 110, 0, 62, math.pi / 2, 40, masts=1, sail=False)
+    # the town on the shelf, and houses stepping up the cliff on terraces
+    _haven_town(b, rng, ground, (-220, 220), (-24, 26), 34, avoid=lambda x, z: abs(x) < 20)
+    for row, zc in enumerate((-60, -85, -108)):
+        for k in range(9):
+            x = -200 + 50 * k + rng.uniform(-8, 8) + 18 * row
+            z = zc + 12 * math.sin(x / 70)
+            yb = ground(x, z)
+            prism(b, [(x - 9, z - 6), (x + 9, z - 6), (x + 9, z + 9), (x - 9, z + 9)], yb - 14, yb + 0.4, WHITE,
+                  (0.78, 0.77, 0.73))
+            nhouse(b, x, yb + 0.4, z, 0.0, 12, 11, 8, rng=rng)
+    # a stair up the cliff from the quay
+    for k in range(24):
+        z = 20 - k * 6
+        x = -20 + 10 * math.sin(k * 0.5)
+        obox(b, Frame(x, ground(x, z), z, 0), -4, 4, -6, 1.0, -3, 3, WHITE, (0.86, 0.85, 0.81))
+    # the house of the Lords of Andúnië on the cliff-top, a tower looking west
+    ly = ground(0, -190)
+    hall = Frame(0, ly, -190, 0)
+    obox(b, hall, -30, 30, -6, 20, -16, 16, WHITE, W, top=False)
+    hip(b, hall, 60, 32, 20, 32, SLATE, RC)
+    ntower(b, 42, -176, ground(42, -176), 9, 54, roof=SLATE, roof_col=mul(GC, 0.8))
+    path_wall(b, [(-60, -150), (70, -150), (70, -240), (-60, -240)], lambda x, z: ground(x, z), 6, 2.6, WHITE, W,
+              closed=True, merlon=0)
+    for _ in range(70):                                                    # beeches and firs on the heights
+        x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, -140)
+        if abs(x) < 80 and -250 < z < -140:
+            continue
+        if rng.random() < 0.5:
+            tree(b, x, ground(x, z), z, rng.uniform(18, 26), rng.uniform(5, 7), rng.choice(PINES), kind="cone")
+        else:
+            tree(b, x, ground(x, z), z, rng.uniform(14, 20), rng.uniform(6, 8), rng.choice(GREENS))
+    return b, (2 * E, 2 * E), 120
+
+
+def eldalonde():
+    """UT 'A Description of Númenor': Eldalondë the Green Haven, at the mouth of the Nunduinë in the middle of the
+    great western bight, in Nísimaldar, the land of the Fragrant Trees the Eldar gave, the only place in Númenor where
+    the golden mallorn grew; the Elves' white ships came there. A small harbour where the river comes out of its
+    fragrant lake, white houses among golden and flowering trees. The sea is west (+Z). Original design."""
+    b = B(9641)
+    rng = b.rng
+    E = 260.0
+    WL = 2.0
+
+    def raw(x, z):
+        y = 6 + 12 * smooth(0, -200, z) + 2 * fbm(x, z, 40, 2, 2.0)
+        y = y + (WL - 6 - y) * smooth(10, 40, z)
+        d = abs(x - 12 * math.sin(z / 60))                                   # the river through the town
+        return y + (WL - 3 - y) * (1 - smooth(10, 16, d)) * smooth(-260, -200, z) ** 0
+    ground = faded(raw, -E, E, -E, E, 28)
+    field(b, -E, E, -E, E, 46, 46, ground, _paint(grass=(0.62, 0.8, 0.46), steep=0.8, sand=(0.8, 0.76, 0.64), wl=WL),
+          jitter=0.15)
+    _sea(b, E, 18, WL)
+    pts = [(12 * math.sin(z / 60), z) for z in range(-int(E), 30, 15)]
+    b.face([(x - 10, WL + 0.2, z) for x, z in pts] + [(x + 10, WL + 0.2, z) for x, z in pts[::-1]], PAINT,
+           (0.2, 0.4, 0.46), d=(0, 1, 0))
+    for s in (-1, 1):                                                       # a quay each side of the river mouth
+        obox(b, Frame(s * 90, 0, 28, 0), -60, 60, -6, 4.5, -5, 5, WHITE, (0.82, 0.81, 0.77))
+        obox(b, Frame(s * 150, 0, 70, 0), -4, 4, -6, 4.5, -40, 40, WHITE, (0.82, 0.81, 0.77))
+        ntower(b, s * 150, 112, 4.5, 4.5, 20, roof=SLATE, roof_col=(0.4, 0.55, 0.42))
+    swan_ship(b, -60, 0, 80, 0.1, 42, NUMEN, sail=False)
+    swan_ship(b, 70, 0, 120, -0.3, 46, NUMEN, sail=True)
+    for k in range(7):                                                      # a bridge over the river
+        obox(b, Frame(12 * math.sin(-60 / 60) - 12 + 4 * k, WL + 4 + 2 * math.sin(math.pi * k / 6), -60, 0), -2.4, 2.4,
+             -1.2, 0.8, -6, 6, WHITE, (0.9, 0.89, 0.85))
+    _haven_town(b, rng, ground, (-200, 200), (-140, 6), 30, avoid=lambda x, z: abs(x - 12 * math.sin(z / 60)) < 24,
+                gold=0.0)
+    hall = Frame(-60, ground(-60, -110), -110, 0)
+    obox(b, hall, -18, 18, -6, 14, -12, 12, WHITE, W, top=False)
+    hip(b, hall, 36, 24, 14, 32, SLATE, (0.4, 0.55, 0.42))
+    # the Fragrant Trees: golden mallorns and flowering trees all about (UT)
+    for _ in range(16):
+        x, z = rng.uniform(-E + 25, E - 25), rng.uniform(-E + 25, -60)
+        if abs(x - 12 * math.sin(z / 60)) < 30:
+            continue
+        mallorn(b, x, ground(x, z), z, rng.uniform(36, 48), rng, flets=(), stair=False)
+    blossom = [(0.95, 0.7, 0.78), (0.98, 0.94, 0.86), (0.9, 0.86, 0.36), (0.86, 0.5, 0.62)]
+    for _ in range(60):
+        x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, 0)
+        if abs(x - 12 * math.sin(z / 60)) < 20:
+            continue
+        tree(b, x, ground(x, z), z, rng.uniform(10, 15), rng.uniform(4.5, 6.5), rng.choice(blossom + GREENS))
+    return b, (2 * E, 2 * E), 60
+
+
+def calmindon():
+    """UT 'Aldarion and Erendis': Tol Uinen, the small isle in the Bay of Rómenna sacred to Uinen, where the Venturers'
+    ship Eämbar lay at anchor, their guild-house; on it Aldarion raised the tower Calmindon, the Light-tower, to shine
+    across the bay. A rocky isle with a tall white tower and its lantern, a landing, the great ship moored beside.
+    Original design."""
+    b = B(9651)
+    rng = b.rng
+    E = 170.0
+    WL = 2.0
+
+    def raw(x, z):
+        r = math.hypot(x, z * 1.2)
+        return 30 * (1 - smooth(30, 120, r)) + 6 * fbm(x, z, 30, 3, 2.0) * (1 - smooth(60, 120, r)) - 8 * smooth(100, 150, r)
+    fr = faded(lambda x, z: raw(x, z) + 8, -E, E, -E, E, 20)
+
+    def ground(x, z):
+        return fr(x, z) - 8
+    field(b, -E, E, -E, E, 40, 40, ground, _paint(rock=(0.62, 0.6, 0.56), grass=(0.62, 0.74, 0.46), steep=0.8,
+                                                  sand=(0.78, 0.74, 0.64), wl=WL),
+          keep=lambda x, z: ground(x, z) > -6)
+    ty = ground(0, -10)
+    revolve(b, 0, ty - 4, -10, [(16, 0), (16, 8), (12, 10)], 12, WHITE, W)                     # its plinth
+    yt = ty + 6
+    frustum(b, circle(0, -10, 11, 12), circle(0, -10, 8, 12), yt - 6, yt + 84, WHITE, W, top=False)
+    revolve(b, 0, yt + 84, -10, [(8, 0), (11, 3), (11, 5), (8, 5)], 12, WHITE, W)
+    prism(b, circle(0, -10, 7, 8), yt + 89, yt + 99, GOLD, GC)                                 # the lantern
+    cone(b, 0, -10, 9, yt + 99, yt + 112, 8, PAINT, (0.24, 0.27, 0.3))
+    obox(b, Frame(0, 0, 70, 0), -6, 6, -6, 4, -30, 30, WHITE, (0.8, 0.79, 0.75))                 # the landing
+    nship(b, 40, 0, 100, 0.1, 92, masts=3, sail=False)                                         # Eämbar at anchor
+    for _ in range(10):
+        x, z = rng.uniform(-80, 80), rng.uniform(-80, 60)
+        if ground(x, z) > 12 and math.hypot(x, z + 10) > 24:
+            tree(b, x, ground(x, z), z, rng.uniform(10, 14), rng.uniform(4, 5.5), rng.choice(PINES), kind="cone")
+    return b, (2 * E, 2 * E), 120
+
+
+# ============================================================ the towns and houses
+def nindamos():
+    """UT 'A Description of Númenor': Nindamos, the largest of the fishing villages on the southern shores, among the
+    marshes and reed flats where the slow Siril met the sea, in a land seldom troubled by storm. Low houses on raised
+    ground among pools and reeds, boardwalks, jetties with fishing boats, nets drying on racks. The sea is south (+Z).
+    Original design."""
+    b = B(9661)
+    rng = b.rng
+    E = 250.0
+    WL = 2.0
+
+    def raw(x, z):
+        y = 3.4 + 1.6 * fbm(x, z, 35, 3, 2.0) + 2.5 * smooth(0, -220, z)
+        pools = fbm(x, z, 28, 2, 9.0)
+        y -= 2.6 * smooth(0.12, 0.3, pools) * smooth(40, -40, z)
+        return y + (WL - 4 - y) * smooth(30, 70, z)
+    ground = faded(raw, -E, E, -E, E, 26)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.12 * fbm(x, z, 20, 3, 4.0)
+        if y < WL + 0.9:
+            return PAINT, mul((0.2, 0.36, 0.38), v)                         # pools
+        if fbm(x, z, 18, 2, 5.0) > 0.05 or z > 20:
+            return PAINT, mul((0.52, 0.48, 0.24), v)                        # reeds
+        return PAINT, mul((0.62, 0.68, 0.42), v)
+    field(b, -E, E, -E, E, 48, 48, ground, paint)
+    _sea(b, E, 50, WL)
+    for k in range(5):                                                      # jetties
+        x = -160 + 80 * k
+        obox(b, Frame(x, 0, 70, 0), -2.5, 2.5, -4, 3.6, -26, 26, TIMBER, (0.5, 0.4, 0.28))
+        nship(b, x + 8, 0, 92, 0.05, 16, masts=1, sail=False, hull=(0.6, 0.5, 0.36))
+        nship(b, x - 8, 0, 82, -0.1, 14, masts=1, sail=False, hull=(0.55, 0.46, 0.34))
+    placed = []
+    for _ in range(600):
+        if len(placed) >= 46:
+            break
+        x, z = rng.uniform(-200, 200), rng.uniform(-170, 30)
+        if ground(x, z) < WL + 1.2 or any(math.hypot(x - px, z - pz) < 16 for px, pz in placed):
+            continue
+        placed.append((x, z))
+        house2(b, Frame(x, ground(x, z) + LIFT, z, rng.uniform(-0.3, 0.3)), rng.uniform(7, 10), rng.uniform(9, 13),
+               rng.uniform(4, 6), 42, WHITE, THATCH, mul(W, 0.94), (0.72, 0.6, 0.38))
+    for k in range(12):                                                     # nets drying on racks
+        x, z = rng.uniform(-180, 180), rng.uniform(10, 40)
+        for s in (-1, 1):
+            beam(b, (x + s * 6, ground(x, z), z), (x + s * 6, ground(x, z) + 6, z), 0.4, TIMBER, (0.4, 0.3, 0.2))
+        b.face([(x - 6, ground(x, z) + 6, z), (x + 6, ground(x, z) + 6, z), (x + 6, ground(x, z) + 2, z + 0.5),
+                (x - 6, ground(x, z) + 2, z + 0.5)], PAINT, (0.42, 0.38, 0.3), d=(0, 0, 1))
+    for _ in range(12):
+        x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, -120)
+        if ground(x, z) > WL + 1.5:
+            tree(b, x, ground(x, z), z, rng.uniform(9, 13), rng.uniform(4, 5.5), rng.choice(GREENS), kind="tall")
+    return b, (2 * E, 2 * E), 20
+
+
+def ondosto():
+    """UT 'A Description of Númenor', Index: Ondosto in southern Forostar, on the great road west to Andúnië, the town
+    perhaps of the stone-quarries of the Forostar. A walled town of grey stone on the moor's edge, quarry pits cut in
+    stepped faces beside it, blocks stacked by the road, and the road running through. Original design."""
+    b = B(9671)
+    rng = b.rng
+    E = 280.0
+    QX, QZ = 150.0, -110.0
+
+    def raw(x, z):
+        y = 5 + 3 * fbm(x, z, 90, 3, 2.0) + 5 * smooth(-120, -260, z)      # (low: the map's moor shows)
+        dq = max(abs(x - QX) / 1.3, abs(z - QZ))                              # the quarry: stepped faces down to its floor
+        steps = 4
+        depth = 0.0
+        for k in range(steps):
+            depth += 7 * (1 - smooth(70 - 14 * k, 74 - 14 * k, dq))
+        return y - depth
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.12 * fbm(x, z, 25, 3, 4.0)
+        if max(abs(x - QX) / 1.3, abs(z - QZ)) < 76:
+            return STONE, mul((0.58, 0.56, 0.52), v * (0.75 + 0.25 * n.y))
+        if n.y < 0.8:
+            return STONE, mul((0.46, 0.44, 0.4), v)
+        return GRASSP, mul((0.64, 0.66, 0.46), v)                           # moorland grass
+    field(b, -E, E, -E, E, 50, 50, ground, paint, jitter=0.1)
+    ribbon(b, [(-E + 10, 30), (-60, 10), (60, 0), (E - 10, -20)], 12, ground, STONE, (0.7, 0.68, 0.62), step=20)
+    R = 110.0
+    pts = [(R * math.cos(a), -40 + R * 0.8 * math.sin(a)) for a in (math.tau * k / 14 for k in range(14))]
+    path_wall(b, pts, lambda x, z: ground(x, z), 10, 4, STONE, (0.66, 0.64, 0.6), closed=True, merlon=6, skip={0, 7})
+    for x, z in pts[1::2]:
+        ntower(b, x, z, ground(x, z), 6, 18, roof=SLATE, wall=STONE, wall_col=(0.66, 0.64, 0.6))
+    for _ in range(400):
+        x, z = rng.uniform(-100, 100), rng.uniform(-120, 40)
+        if math.hypot(x / R, (z + 40) / (R * 0.8)) > 0.86 or abs(z - 6) < 12:
+            continue
+        if rng.random() < 0.12:
+            house2(b, Frame(x, ground(x, z) + LIFT, z, rng.choice((0, math.pi / 2))), rng.uniform(9, 12), rng.uniform(11, 15),
+                   rng.uniform(6, 9), 40, STONE, SLATE, (0.7, 0.68, 0.64), RC)
+    ntower(b, -20, -70, ground(-20, -70), 9, 36, roof=SLATE, wall=STONE, wall_col=(0.68, 0.66, 0.62))
+    for _ in range(40):                                                     # cut blocks stacked by the quarry
+        x, z = QX + rng.uniform(-110, -90), QZ + rng.uniform(-60, 80)
+        y = ground(x, z)
+        obox(b, Frame(x, y, z, rng.uniform(0, 1)), -3, 3, 0, rng.uniform(2.5, 5), -2, 2, STONE, (0.84, 0.82, 0.78))
+    for _ in range(26):
+        x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, E - 15)
+        if math.hypot(x, z + 40) < 130 or max(abs(x - QX) / 1.3, abs(z - QZ)) < 90:
+            continue
+        tree(b, x, ground(x, z), z, rng.uniform(16, 24), rng.uniform(4.5, 6), rng.choice(PINES), kind="cone")
+    return b, (2 * E, 2 * E), 50
+
+
+def _tower_hill(seed, H, rock=False):
+    def raw(x, z):
+        r = math.hypot(x, z)
+        return H * (1 - smooth(20, 170, r)) ** 1.4 + 4 * fbm(x, z, 40, 3, seed)
+    return raw
+
+
+def oromet():
+    """UT 'The Line of Elros' (Tar-Minastir); Akallabêth: the hill of Oromet near Andúnië and the western shores, where
+    King Tar-Minastir built a high tower to gaze westward; long after, Tar-Palantir climbed it, hoping to see Eressëa
+    or a ship coming from the West. A green hill, a slender white tower very high upon it with a walk at its top,
+    a small walled court. The front faces west (+Z). Original design."""
+    b = B(9681)
+    rng = b.rng
+    E = 220.0
+    ground = faded(_tower_hill(2.0, 46), -E, E, -E, E, 30)
+    field(b, -E, E, -E, E, 40, 40, ground, _paint(grass=(0.66, 0.78, 0.5), steep=0.7))
+    y = ground(0, 0)
+    path_wall(b, [(-34, -30), (34, -30), (34, 30), (-34, 30)], lambda x, z: ground(x, z), 6, 2.4, WHITE, W, closed=True,
+              merlon=4, skip={2})
+    nhouse(b, -14, ground(-14, -14), -14, 0, 18, 12, 8, hipped=True)
+    ntower(b, 8, 4, y, 8.5, 128, roof=None)
+    revolve(b, 8, y + 128, 4, [(9.5, 0), (12.5, 2), (12.5, 4), (9.5, 4)], 12, WHITE, W)
+    cone(b, 8, 4, 9, y + 132, y + 150, 12, SLATE, mul(GC, 0.85))
+    for _ in range(30):
+        x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, E - 15)
+        if math.hypot(x, z) < 70:
+            continue
+        tree(b, x, ground(x, z), z, rng.uniform(14, 20), rng.uniform(5, 7), rng.choice(GREENS))
+    return b, (2 * E, 2 * E), 150
+
+
+def tower_of_meneldur():
+    """UT 'A Description of Númenor': in the far north of the Forostar, about Sorontil, where the land fell sheer into
+    the sea and the Eagles dwelt, Tar-Meneldur, a watcher of the stars, built a tall tower to follow the movements of
+    the heavens. A rocky crag on the moors, a tall grey-white tower with an open, columned top under a light dome for
+    star-gazing, and a lodge. Original design."""
+    b = B(9691)
+    rng = b.rng
+    E = 200.0
+
+    def raw(x, z):
+        r = math.hypot(x, z)
+        return 40 * (1 - smooth(20, 150, r)) ** 1.2 + 10 * fbm(x, z, 30, 3, 3.0) - 0.08 * z
+    ground = faded(raw, -E, E, -E, E, 24)
+    field(b, -E, E, -E, E, 40, 40, ground, _paint(rock=(0.34, 0.32, 0.3), grass=(0.5, 0.52, 0.3), steep=0.75,
+                                                  rock_mat=ROCK, grass_mat=PAINT), jitter=0.2)
+    y = ground(0, 0)
+    ntower(b, 0, 0, y, 9, 104, roof=None, wall_col=(0.86, 0.86, 0.84))
+    revolve(b, 0, y + 104, 0, [(10, 0), (12.5, 2), (12.5, 3.5), (10, 3.5)], 12, WHITE, W)
+    for k in range(8):
+        a = math.tau * k / 8
+        cyl(b, 9.5 * math.cos(a), 9.5 * math.sin(a), 0.9, y + 107, y + 117, 6, WHITE, W)
+    dome(b, 0, y + 117, 0, 10, SLATE, (0.5, 0.56, 0.66), n=12)
+    nhouse(b, -26, ground(-26, 18), 18, 0.3, 16, 12, 7, hipped=True)
+    for _ in range(26):
+        x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, E - 15)
+        if math.hypot(x, z) < 50:
+            continue
+        if rng.random() < 0.5:
+            tree(b, x, ground(x, z), z, rng.uniform(16, 22), rng.uniform(4, 5.5), rng.choice(PINES), kind="cone")
+        else:
+            ico(b, (x, ground(x, z) + 2, z), rng.uniform(3, 6), ROCK, (0.6, 0.58, 0.54), squash=(1, 0.6, 1))
+    return b, (2 * E, 2 * E), 130
+
+
+def _downs(x, z):
+    return 6 * fbm(x, z, 120, 3, 1.0) + 4 * fbm(x, z, 50, 2, 6.0)
+
+
+def emerie():
+    """UT 'Aldarion and Erendis', 'A Description of Númenor': Emerië in the Mittalmar, a land of green rolling hills
+    where many sheep were kept; there Aldarion built for Erendis a white house, where she lived with her daughter
+    Ancalimë, who herded sheep in her youth. A white house with its garden and orchard walls, trees about it (Erendis
+    loved trees), a sheepfold, flocks on the downs. Original design."""
+    b = B(9701)
+    rng = b.rng
+    E = 220.0
+    ground = faded(_downs, -E, E, -E, E, 30)
+    field(b, -E, E, -E, E, 36, 36, ground, _paint(grass=(0.66, 0.82, 0.5)))
+    y = ground(0, -20)
+    house = Frame(0, y, -20, 0)
+    obox(b, house, -20, 20, -6, 14, -10, 10, WHITE, (0.97, 0.97, 0.95), top=False)
+    hip(b, house, 40, 20, 14, 32, SLATE, RC)
+    obox(b, Frame(-16, y, -2, 0), -6, 6, -6, 9, -6, 6, WHITE, (0.97, 0.97, 0.95), top=False)
+    hip(b, Frame(-16, y, -2, 0), 12, 12, 9, 34, SLATE, RC)
+    path_wall(b, [(-50, -50), (50, -50), (50, 40), (-50, 40)], lambda x, z: ground(x, z), 3, 1.6, WHITE,
+              (0.92, 0.92, 0.9), closed=True, skip={2})
+    for _ in range(18):                                                     # the orchard and garden trees
+        x, z = rng.uniform(-44, 44), rng.uniform(4, 36)
+        tree(b, x, ground(x, z), z, rng.uniform(8, 11), rng.uniform(3.5, 4.5),
+             rng.choice([(0.95, 0.8, 0.84), (0.98, 0.96, 0.9)] + GREENS))
+    path_wall(b, [(80, 20), (130, 20), (130, 70), (80, 70)], lambda x, z: ground(x, z), 2, 1.4, WHITE,
+              (0.62, 0.6, 0.55), closed=True, skip={3})
+    gable(b, Frame(105, ground(105, 30), 30, 0), 14, 22, 5, 38, WHITE, SLATE, (0.66, 0.64, 0.58), RC)
+    for _ in range(90):
+        a, r = rng.uniform(0, math.tau), rng.uniform(70, 200)
+        x, z = r * math.cos(a), r * math.sin(a)
+        if abs(x) < E - 20 and abs(z) < E - 20:
+            sheep(b, x, ground(x, z), z, rng, s=1.3)
+    for _ in range(20):
+        x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, E - 15)
+        if math.hypot(x, z) < 70:
+            continue
+        tree(b, x, ground(x, z), z, rng.uniform(14, 20), rng.uniform(6, 8), rng.choice(OAKS))
+    return b, (2 * E, 2 * E), 30
+
+
+def hyarastorni():
+    """UT 'Aldarion and Erendis': Hyarastorni, the house of Hallatan the Sheep-lord in the Mittalmar, where Aldarion came
+    after Erendis received him coldly and saw his companion Ulbar's warm homecoming. A long manor house with a hall,
+    barns and great sheepfolds on the downs, flocks about it. Original design."""
+    b = B(9711)
+    rng = b.rng
+    E = 220.0
+    ground = faded(_downs, -E, E, -E, E, 30)
+    field(b, -E, E, -E, E, 36, 36, ground, _paint(grass=(0.68, 0.8, 0.5)))
+    hall = Frame(0, ground(0, -10), -10, 0)
+    obox(b, hall, -28, 28, -6, 11, -10, 10, STONE, (0.8, 0.78, 0.72), top=False)
+    hip(b, hall, 56, 20, 11, 34, SLATE, RC)
+    for (x, z, yaw) in ((-40, 30, 0.0), (40, 36, 0.0), (0, 60, math.pi / 2)):
+        gable(b, Frame(x, ground(x, z), z, yaw), 14, 30, 6, 40, STONE, SLATE, (0.74, 0.72, 0.66), mul(RC, 0.9))
+    for cx, cz in ((-110, 60), (110, -40), (-90, -100)):                    # sheepfolds of dry-stone walls
+        path_wall(b, [(cx - 40, cz - 30), (cx + 40, cz - 30), (cx + 40, cz + 30), (cx - 40, cz + 30)],
+                  lambda x, z: ground(x, z), 1.8, 1.4, STONE, (0.66, 0.64, 0.58), closed=True, skip={0})
+        for _ in range(24):
+            x, z = cx + rng.uniform(-34, 34), cz + rng.uniform(-24, 24)
+            sheep(b, x, ground(x, z), z, rng, s=1.3)
+    for _ in range(60):
+        a, r = rng.uniform(0, math.tau), rng.uniform(100, 200)
+        x, z = r * math.cos(a), r * math.sin(a)
+        if abs(x) < E - 20 and abs(z) < E - 20:
+            sheep(b, x, ground(x, z), z, rng, s=1.3)
+    for _ in range(14):
+        x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, E - 15)
+        if math.hypot(x, z) < 80:
+            continue
+        tree(b, x, ground(x, z), z, rng.uniform(13, 18), rng.uniform(5, 7), rng.choice(OAKS))
+    return b, (2 * E, 2 * E), 25
+
+
+# ============================================================ Middle-earth: Vinyalondë
+def vinyalonde():
+    """UT 'Aldarion and Erendis'; 'The History of Galadriel and Celeborn', Appendix D: Vinyalondë, the haven Aldarion
+    and the Venturers made at the mouth of the Gwathló, between great forests, to get timber for their ships; often
+    wrecked by storm-floods and by the hostile men of the coasts, and walled against them; later Lond Daer. Quays on the
+    river, slipways and great wood-stores, a stone fort with a tower, a palisade on the landward side, stumps where the
+    forest has been felled and the forest beyond. The river runs out along +Z. Original design."""
+    b = B(9721)
+    rng = b.rng
+    E = 300.0
+    WL = 2.0
+
+    def raw(x, z):
+        y = 6 + 2 * fbm(x, z, 60, 3, 2.0)                                     # (low: the map's own ground shows)
+        return y + (WL - 6 - y) * smooth(30, 70, x)                         # the river east of the haven (x > 50)
+    ground = faded(raw, -E, E, -E, E, 30)
+    field(b, -E, E, -E, E, 48, 48, ground, _paint(grass=(0.56, 0.6, 0.36), steep=0.8, sand=(0.7, 0.64, 0.5), wl=WL,
+                                                  grass_mat=PAINT))
+    b.face([(56, WL, -E), (E, WL, -E), (E, WL, E), (56, WL, E)], PAINT, (0.2, 0.36, 0.4), d=(0, 1, 0))
+    obox(b, Frame(48, 0, 0, 0), -6, 6, -6, 5, -220, 220, TIMBER, (0.52, 0.42, 0.3))            # the quay on the river
+    for z in (-150, -60, 40, 140):
+        obox(b, Frame(80, 0, z, 0), -30, 30, -6, 4.6, -4, 4, TIMBER, (0.5, 0.4, 0.28))
+    nship(b, 110, 0, -120, 0.0, 56, masts=2, sail=False)
+    nship(b, 100, 0, 90, 0.1, 48, masts=1, sail=True)
+    for k in range(3):                                                      # slipways with hulls on the stocks
+        z = -10 + 40 * k
+        prism(b, [(-40, z - 9), (48, z - 9), (48, z + 9), (-40, z + 9)], -6, ground(0, z) + 0.6, TIMBER, (0.5, 0.4, 0.28))
+        for j in range(8):
+            x = -30 + 9 * j
+            wdt = 7 * math.sin(math.pi * (j + 0.5) / 8)
+            for s in (-1, 1):
+                beam(b, (x, ground(x, z) + 2, z), (x, ground(x, z) + 10, z + s * wdt), 0.6, TIMBER, (0.46, 0.34, 0.22))
+    for _ in range(26):                                                     # the great wood-stores
+        x, z = rng.uniform(-200, -60), rng.uniform(-200, 200)
+        y = ground(x, z)
+        for j in range(4):
+            beam(b, (x, y + 1.3 + 1.3 * j, z - 12), (x, y + 1.3 + 1.3 * j, z + 12), 0.65, TIMBER, (0.5, 0.36, 0.22))
+            beam(b, (x + 1.4, y + 1.3 + 1.3 * j, z - 12), (x + 1.4, y + 1.3 + 1.3 * j, z + 12), 0.65, TIMBER, (0.46, 0.34, 0.2))
+    fort = [(-40, -260), (40, -260), (40, -190), (-40, -190)]
+    path_wall(b, fort, lambda x, z: ground(x, z), 11, 4, STONE, (0.76, 0.74, 0.7), closed=True, merlon=5, skip={2})
+    ntower(b, 0, -235, ground(0, -235), 10, 38, roof=SLATE, wall=STONE, wall_col=(0.78, 0.76, 0.72))
+    for k in range(9):                                                      # the palisade on the landward side
+        x0, x1 = -240, -240
+        z0, z1 = -220 + 50 * k, -170 + 50 * k
+        for j in range(10):
+            zz = z0 + (z1 - z0) * j / 10
+            beam(b, (x0, ground(x0, zz) - 2, zz), (x0, ground(x0, zz) + 8, zz), 1.1, TIMBER, (0.42, 0.32, 0.2))
+    for _ in range(14):
+        x, z = rng.uniform(-200, 30), rng.uniform(-170, 200)
+        if -60 > x or x > 40 or abs(z) < 60:
+            gable(b, Frame(x, ground(x, z), z, rng.choice((0.0, math.pi / 2))), 12, 18, 6, 38, TIMBER, SLATE,
+                  (0.6, 0.5, 0.38), RC)
+    for _ in range(80):                                                     # stumps where the forest was felled
+        x, z = rng.uniform(-E + 10, -250), rng.uniform(-E + 10, E - 10)
+        cyl(b, x, z, 1.6, ground(x, z) - 1, ground(x, z) + 2.2, 5, TIMBER, (0.5, 0.4, 0.28))
+    return b, (2 * E, 2 * E), 45
+
+
+# ============================================================ kits
+def town_numenor():
+    """A town of the Númenóreans (UT 'A Description of Númenor'): white houses with slate roofs about a hall and a
+    tower, within a low white wall, fields about. Kit piece. Original design."""
+    b = B(9731)
+    rng = b.rng
+    E = 200.0
+    ground = faded(_downs, -E, E, -E, E, 30)
+    field(b, -E, E, -E, E, 30, 30, ground, _paint(grass=(0.7, 0.8, 0.52)))
+    pts = [(130 * math.cos(a), 130 * math.sin(a)) for a in (math.tau * k / 24 for k in range(24))]
+    path_wall(b, pts, lambda x, z: ground(x, z), 7, 3, WHITE, W, closed=True, merlon=5, skip={6, 18})
+    _haven_town(b, rng, ground, (-120, 120), (-120, 120), 44, avoid=lambda x, z: math.hypot(x, z) > 118 or
+                math.hypot(x, z) < 26, gold=0.0)
+    ntower(b, 0, 0, ground(0, 0), 9, 40, roof=SLATE, roof_col=mul(GC, 0.85))
+    for _ in range(18):
+        x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, E - 15)
+        if math.hypot(x, z) < 145:
+            continue
+        tree(b, x, ground(x, z), z, rng.uniform(12, 17), rng.uniform(5, 6.5), rng.choice(GREENS))
+    return b, (2 * E, 2 * E), 60
+
+
+def village_numenor():
+    """A village of the Númenóreans: white farmhouses with slate roofs among fields and orchards. Kit piece. Original
+    design."""
+    b = B(9741)
+    rng = b.rng
+    E = 150.0
+    ground = faded(_downs, -E, E, -E, E, 26)
+    field(b, -E, E, -E, E, 26, 26, ground, _paint(grass=(0.72, 0.8, 0.52)))
+    _haven_town(b, rng, ground, (-70, 70), (-70, 70), 18, gold=0.0)
+    for _ in range(24):
+        x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, E - 15)
+        if math.hypot(x, z) < 80:
+            continue
+        tree(b, x, ground(x, z), z, rng.uniform(10, 14), rng.uniform(4, 5.5), rng.choice(GREENS + OAKS))
+    return b, (2 * E, 2 * E), 25
+
+
+# ============================================================ Middle-earth: Ost-in-Edhil
+def ost_in_edhil():
+    """Silm 'Of the Rings of Power'; UT 'Concerning Galadriel and Celeborn'; FR II-3, II-4: Ost-in-Edhil, the city of
+    the Elven-smiths of Eregion (Hollin), begun about SA 750 near the Sirannon below the West-gate of Moria, with which
+    it was joined by a highroad; there the Gwaith-i-Mírdain under Celebrimbor forged the Rings of Power. Hollin was
+    named for its holly-trees. A walled city of pale stone on a low rise: the House of the Mírdain, a long hall with
+    a high tower and forge chimneys glowing, halls and houses, the gate and the road out east toward Moria; holly all
+    about. The road's gate faces east (+Z). Original design."""
+    from make_map_free import elf_hall, elf_house, elf_tower, elf_rotunda
+    b = B(9751)
+    rng = b.rng
+    K = Elf(wall_col=(0.9, 0.88, 0.84), roof_col=(0.18, 0.24, 0.27), terrace_col=(0.76, 0.74, 0.7))
+    E = 300.0
+
+    def raw(x, z):
+        r = math.hypot(x, z * 1.15)
+        return 22 * (1 - smooth(60, 230, r)) + 3 * fbm(x, z, 50, 3, 2.0)
+    ground = faded(raw, -E, E, -E, E, 30)
+    field(b, -E, E, -E, E, 46, 46, ground, _paint(grass=(0.64, 0.78, 0.5)))
+
+    def top(x, z):
+        return ground(x, z) + LIFT
+    ring = [(190 * math.cos(a), 165 * math.sin(a)) for a in (math.tau * k / 28 for k in range(28))]
+    path_wall(b, ring, lambda x, z: top(x, z) - 1, 10, 3.6, WHITE, K.wall_col, closed=True, merlon=5, skip={7})
+    for k in range(0, 28, 4):
+        x, z = ring[k]
+        elf_tower(b, x, z, top(x, z), 5.5, 26, K, spire=14, balcony=False)
+    for s in (-1, 1):                                                   # the east gate toward Moria
+        elf_tower(b, s * 14, 165, top(s * 14, 165), 6.5, 30, K, spire=16, balcony=False)
+    # the House of the Mírdain: a long hall, its tower, the forges' chimneys with their fires
+    hf = Frame(-30, top(-30, -40), -40, 0)
+    elf_hall(b, hf, 30, 70, 20, K)
+    elf_tower(b, -30, -96, top(-30, -96), 9, 70, K, spire=34)
+    for k in range(5):
+        x, z = -2 + 6 * (k % 2), -70 + 16 * k
+        cyl(b, x + 10, z, 2.6, top(x + 10, z), top(x + 10, z) + 30, 8, WHITE, (0.78, 0.76, 0.72))
+        prism(b, circle(x + 10, z, 2.0, 8), top(x + 10, z) + 30, top(x + 10, z) + 31.5, PAINT, (1.0, 0.42, 0.08))
+    elf_rotunda(b, 60, -40, top(60, -40), 15, 16, K)
+    # halls and houses
+    placed = []
+    for _ in range(600):
+        if len(placed) >= 40:
+            break
+        x, z = rng.uniform(-170, 170), rng.uniform(-140, 140)
+        if math.hypot(x / 180, z / 155) > 0.92 or (-70 < x < 30 and -120 < z < 10) or (40 < x < 85 and -65 < z < -15):
+            continue
+        if abs(x) < 16 and z > 60:
+            continue                                                    # the street to the gate
+        if any(math.hypot(x - px, z - pz) < 24 for px, pz in placed):
+            continue
+        placed.append((x, z))
+        elf_house(b, Frame(x, top(x, z), z, rng.choice((0.0, math.pi / 2))), rng.uniform(10, 13), rng.uniform(14, 19),
+                  rng.uniform(8, 10), K, turret=rng.choice((-1, 0, 1)), balcony=False)
+    ribbon(b, [(0, 165 + 12 * k) for k in range(12)], 12, ground, WHITE, (0.82, 0.8, 0.76), step=20)
+    holly = [(0.08, 0.2, 0.08), (0.1, 0.22, 0.1), (0.07, 0.17, 0.07)]
+    for _ in range(90):                                                 # the holly-trees of Hollin
+        x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, E - 15)
+        if math.hypot(x / 200, z / 175) < 1.05 or (abs(x) < 16 and z > 0):
+            continue
+        tree(b, x, ground(x, z), z, rng.uniform(9, 13), rng.uniform(4, 5.5), rng.choice(holly))
+    return b, (2 * E, 2 * E), 110

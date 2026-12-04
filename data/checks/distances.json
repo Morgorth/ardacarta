@@ -270,6 +270,44 @@
    "abs_tol": 2,
    "source": "CoH ch. 14: a league",
    "age": "FA"
+  },
+  {
+   "label": "Rómenna to Armenelos",
+   "kind": "point-point",
+   "a": "place/romenna",
+   "b": "place/armenelos",
+   "miles": 50,
+   "tol": 0.1,
+   "source": "UT, map of Númenor (via Tolkien Gateway): about fifty miles",
+   "age": "SA"
+  },
+  {
+   "label": "The Mittalmar, west to east",
+   "kind": "extent-x",
+   "a": "relief/mittalmar",
+   "miles": 250,
+   "tol": 0.06,
+   "source": "UT A Description of Númenor: the central part some 250 miles across",
+   "age": "SA"
+  },
+  {
+   "label": "The Mittalmar, north to south",
+   "kind": "extent-y",
+   "a": "relief/mittalmar",
+   "miles": 170,
+   "tol": 0.08,
+   "source": "UT, map of Númenor (via Tolkien Gateway): 170 miles",
+   "age": "SA"
+  },
+  {
+   "label": "Forostar, from the Mittalmar to the North Cape",
+   "kind": "point-point",
+   "a": "place/meneltarma",
+   "b": "place/sorontil",
+   "miles": 258,
+   "tol": 0.1,
+   "source": "UT, map of Númenor (via Tolkien Gateway): some 200 miles from the Mittalmar's border (85 miles north of its centre) to the Cape",
+   "age": "SA"
   }
  ]
 }
