@@ -224,8 +224,34 @@ What changed:
 
 Downloads before the map opens (the site): Fine 58 → 40 MB, Light 58 → 27 MB.
 
-**Still open:** the opening's essential shaders still take ~7 s cold on the laptop (the opening ground, the ocean
-3 s, the rivers or lakes 2.7 s, the screen's output pass 1.7 s); the miniatures' materials come in ~1 s each.
+**The second pass, the same day.** What still stood between the page and the map, cold: the opening ground 4.4 s,
+the sea 3.1 s, the lakes 2.5 s, the screen's output pass 1.7 s, the rivers 0.9 s.
+
+- **The water opens calm** (`buildOcean`, `buildLakes`, `buildRivers` with `{ opening: true }`): its colour by depth,
+  the glint, the pack ice as a sheen; no waves, breakers, surf, caustics or rain, all under a pixel from the opening
+  height. The whole materials are swapped in after (`userData.full()`).
+- **The opening ground's noises are a cheap value noise** (`CHEAP` in `ground-material.js`): ~100 gradient noises once
+  inlined, 4.4 s → 1.8 s.
+- **The output opens without its anti-aliasing**; the whole output is compiled on a spare `RenderPipeline`, which then
+  becomes the map's (`fullOutput` in `main.js`): set on the old one, its quad's shaders were built again, and the
+  screen would go blank meanwhile.
+- **One gather for all of it.** three.js's `compileAsync` cannot run twice at once (they share its precompilation
+  state): the whole ground and water are set on one mesh each for the warm-up's single gather, and swapped in after.
+- **Waves by screen slope** (`slopeNormal` in `water-look.js`): the sea's, the lakes' and the miniatures' ripples
+  take their tilt from the screen derivatives of one reading of their height, not from two more readings of every
+  layer: a third of the noise. The miniatures' materials 1.3 → 0.67 s each; the sea matches the old waves in colour
+  and contrast to the decimal (`?waves=steps` shows the old ones). Not for the ground's close-in relief: it is
+  worked out inside branches, where WGSL allows no derivatives.
+
+| Laptop, Chrome, cold shaders | Map shown | All built |
+|---|---|---|
+| Fine, 3 December | ~41 s | over a minute, freezing |
+| Fine, now | 8.1 s | 18.9 s, no freezes |
+| Light, 3 December | ~35 s | over a minute, freezing |
+| Light, now | 7.1 s | 15 s, no freezes |
+
+**Still open:** the whole ground is the longest build left (6.9 s on Light, ~10 s on Fine, in the background); on Fine
+every lit material carries the three shadow cascades (~1 s a material).
 
 ## Where it stood (3 December 2026)
 

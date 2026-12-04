@@ -36,65 +36,10 @@ const speedAt = (drop) => 1 + Math.min(drop, 3) * 1.6;
 
 /** `cuts`: [{x, z, r}] (km) where a hero model covers the river with water of its own.
  *  `falls`: [{x, z, r}] (km) where a miniature's falls land: the river leaves them white. */
-export function buildRivers(atlas, cuts = [], falls = []) {
-  const m = new THREE.MeshPhysicalNodeMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const px = riverUniforms.px;
-  const across = attribute("rAcross", "float"), steep = attribute("rSteep", "float");
-  // (rFlow: how far the water has travelled, in km at the base speed: the current's pattern runs along it at a
-  // steady rate and so moves faster wherever the river is steep, without tearing where the speed changes)
-  const flowT = attribute("rFlow", "float");
-  // (rank and how far along the river, packed: WebGPU allows only 8 vertex buffers)
-  const half = attribute("rHalf", "float"), rf = attribute("rRank", "vec2"), rank = rf.x, side = attribute("rSide", "vec2");
-  // Screen-space minimum width, broadening from source to mouth: ~1.5 px for a brook up to ~10 px at the
-  // Anduin's mouth (a campaign map's great river is a bold band, not a thread).
-  const frac = rf.y;
-  const pxHalf = mix(float(0.55), float(1), frac.sqrt()).mul(rank.mul(4.2).add(0.8));
-  const want = max(half, px.mul(pxHalf));
-  const grow = want.sub(half);                                    // edge -1 lies on +side
-  m.positionNode = positionGeometry.sub(vec3(side.x, 0, side.y).mul(across).mul(grow))
-    .add(vec3(0, px.mul(0.9).add(grow.mul(0.12)), 0));
-  const farView = smoothstep(0.05, 0.4, px);                      // zoomed out: read as map blue
-  const edge = abs(across);
-  // The current: flow space is (km across, km travelled).
-  const q = vec2(across.mul(want), flowT.sub(time.mul(V0)));
-  const w = flowWaves(vec2(q.x, flowT), V0, 0.7);
-  // Depth: deepest mid-stream, the great rivers deeper; shallows at the banks show their bed.
-  const depthM = float(1).sub(edge.mul(edge)).mul(rank.mul(14).add(2.5));
-  // (dark and a little green: under the blue sky light a water-blue albedo comes out a bright azure)
-  let col = waterColour(depthM).mul(vec3(0.42, 0.48, 0.4));
-  // streaks of the current catching the sky
-  col = mix(col, col.mul(1.5).add(0.025), smoothstep(0.2, 0.7, w.h).mul(0.4));
-  // Whitewater: streaks that run downstream where the river falls fast.
-  const streak = mx_noise_float(vec2(across.mul(3.0), q.y.mul(1.6))).mul(0.5).add(0.5);
-  const churn = mx_noise_float(vec2(across.mul(9.0), q.y.mul(6.0))).mul(0.5).add(0.5);
-  // (light streaks where a mountain stream runs steadily downhill, so it still reads as a blue river; heavy
-  // white only at real falls: the River Running below the Front Gate, ~120 m a km, was a white band like a road)
-  const rapids = smoothstep(0.08, 0.6, steep).mul(0.4).add(smoothstep(1.2, 3.5, steep).mul(0.6));
-  const foam = clamp(rapids.mul(smoothstep(0.45, 0.8, streak.mul(0.7).add(churn.mul(0.3)))), 0, 0.92);
-  // a lace of foam along the banks, close in
-  const lace = smoothstep(0.78, 0.97, edge).mul(smoothstep(0.55, 0.8, churn)).mul(shows(0.4)).mul(0.45);
-  col = mix(col, color(0xe8f0ee), clamp(foam.add(lace), 0, 0.92));
-  // Zoomed out: map blue with a darker rim, so the river reads as a band across the land.
-  const mapCol = mix(color(0x3b86b4), color(0x1f557c), smoothstep(0.55, 0.9, edge));
-  col = mix(col, mapCol, farView);
-  const drops = rainRipples(positionWorld.xz);   // rain on the river
-  col = col.add(drops.z.mul(0.06));
-  m.colorNode = col.mul(float(1).sub(groundUniforms.far));
-  m.roughnessNode = mix(mix(float(0.13), float(0.55), foam), float(0.9), farView);
-  m.metalnessNode = float(0);
-  // (reflections a little tinted and dimmed, so a river seen low across the land stays blue, not milky sky)
-  const gz = grazing();
-  m.specularIntensityNode = mix(mix(float(0.18), float(0.12), gz), float(0.15), farView);
-  m.specularColorNode = color(0xbcd8f0);
-  const S = vec3(side.x, 0, side.y), T = vec3(side.y, 0, side.x.negate());
-  const nW = S.mul(w.n.x.negate()).add(T.mul(w.n.z)).add(vec3(0, w.n.y, 0));
-  m.normalNode = transformNormalToView(normalize(mix(nW.add(vec3(drops.x, 0, drops.y).mul(0.5)), vec3(0, 1, 0), farView.add(foam.mul(0.5)).add(gz.mul(0.5)).clamp(0, 1))));
-  // (and melts into the lake or sea it runs into: the water sheets lie below its ribbon)
-  const coast = texture(atlas.sdfTex, positionWorld.xz.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5)).r.mul(255).sub(128).div(4);
-  const mouth = smoothstep(-0.9, -0.1, coast);
-  m.opacityNode = float(1).sub(smoothstep(mix(float(0.7), float(0.88), farView), 1.0, edge)).mul(float(1).sub(groundUniforms.far)).mul(mouth);
-  m.transparent = true;
-  m.depthWrite = false;
+/** `opening`: the rivers as the opening view shows them, map blue (see riverMaterial); `group.userData.full()` makes
+ * the whole material, swapped in when built (main.js). */
+export function buildRivers(atlas, cuts = [], falls = [], { opening = false } = {}) {
+  const m = riverMaterial(atlas, opening);
 
   // The ground as the terrain mesh draws it close up (terrain-cdlod.js): vertices on the height grid's texel corners,
   // each quad two flat triangles split along its anti-diagonal. Where a levelled pad ends in a step across a river,
@@ -256,5 +201,70 @@ export function buildRivers(atlas, cuts = [], falls = []) {
     mesh.renderOrder = 2;
     group.add(mesh);
   }
+  if (opening) group.userData.full = () => riverMaterial(atlas, false);
   return group;
+}
+
+/** The rivers' material (`opening`: map blue, see buildRivers). */
+function riverMaterial(atlas, opening) {
+  const m = new THREE.MeshPhysicalNodeMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const px = riverUniforms.px;
+  const across = attribute("rAcross", "float"), steep = attribute("rSteep", "float");
+  // (rFlow: how far the water has travelled, in km at the base speed: the current's pattern runs along it at a
+  // steady rate and so moves faster wherever the river is steep, without tearing where the speed changes)
+  const flowT = attribute("rFlow", "float");
+  // (rank and how far along the river, packed: WebGPU allows only 8 vertex buffers)
+  const half = attribute("rHalf", "float"), rf = attribute("rRank", "vec2"), rank = rf.x, side = attribute("rSide", "vec2");
+  // Screen-space minimum width, broadening from source to mouth: ~1.5 px for a brook up to ~10 px at the
+  // Anduin's mouth (a campaign map's great river is a bold band, not a thread).
+  const frac = rf.y;
+  const pxHalf = mix(float(0.55), float(1), frac.sqrt()).mul(rank.mul(4.2).add(0.8));
+  const want = max(half, px.mul(pxHalf));
+  const grow = want.sub(half);                                    // edge -1 lies on +side
+  m.positionNode = positionGeometry.sub(vec3(side.x, 0, side.y).mul(across).mul(grow))
+    .add(vec3(0, px.mul(0.9).add(grow.mul(0.12)), 0));
+  // zoomed out: read as map blue (the opening's rivers always are: the compiler drops the current, foam and rain)
+  const farView = opening ? float(1) : smoothstep(0.05, 0.4, px);
+  const edge = abs(across);
+  // The current: flow space is (km across, km travelled).
+  const q = vec2(across.mul(want), flowT.sub(time.mul(V0)));
+  const w = opening ? { h: float(0), n: vec3(0, 1, 0) } : flowWaves(vec2(q.x, flowT), V0, 0.7);
+  // Depth: deepest mid-stream, the great rivers deeper; shallows at the banks show their bed.
+  const depthM = float(1).sub(edge.mul(edge)).mul(rank.mul(14).add(2.5));
+  // (dark and a little green: under the blue sky light a water-blue albedo comes out a bright azure)
+  let col = waterColour(depthM).mul(vec3(0.42, 0.48, 0.4));
+  // streaks of the current catching the sky
+  col = mix(col, col.mul(1.5).add(0.025), smoothstep(0.2, 0.7, w.h).mul(0.4));
+  // Whitewater: streaks that run downstream where the river falls fast.
+  const streak = mx_noise_float(vec2(across.mul(3.0), q.y.mul(1.6))).mul(0.5).add(0.5);
+  const churn = mx_noise_float(vec2(across.mul(9.0), q.y.mul(6.0))).mul(0.5).add(0.5);
+  // (light streaks where a mountain stream runs steadily downhill, so it still reads as a blue river; heavy
+  // white only at real falls: the River Running below the Front Gate, ~120 m a km, was a white band like a road)
+  const rapids = smoothstep(0.08, 0.6, steep).mul(0.4).add(smoothstep(1.2, 3.5, steep).mul(0.6));
+  const foam = clamp(rapids.mul(smoothstep(0.45, 0.8, streak.mul(0.7).add(churn.mul(0.3)))), 0, 0.92);
+  // a lace of foam along the banks, close in
+  const lace = smoothstep(0.78, 0.97, edge).mul(smoothstep(0.55, 0.8, churn)).mul(shows(0.4)).mul(0.45);
+  col = mix(col, color(0xe8f0ee), clamp(foam.add(lace), 0, 0.92));
+  // Zoomed out: map blue with a darker rim, so the river reads as a band across the land.
+  const mapCol = mix(color(0x3b86b4), color(0x1f557c), smoothstep(0.55, 0.9, edge));
+  col = mix(col, mapCol, farView);
+  const drops = opening ? vec3(0) : rainRipples(positionWorld.xz);   // rain on the river
+  col = col.add(drops.z.mul(0.06));
+  m.colorNode = col.mul(float(1).sub(groundUniforms.far));
+  m.roughnessNode = mix(mix(float(0.13), float(0.55), foam), float(0.9), farView);
+  m.metalnessNode = float(0);
+  // (reflections a little tinted and dimmed, so a river seen low across the land stays blue, not milky sky)
+  const gz = grazing();
+  m.specularIntensityNode = mix(mix(float(0.18), float(0.12), gz), float(0.15), farView);
+  m.specularColorNode = color(0xbcd8f0);
+  const S = vec3(side.x, 0, side.y), T = vec3(side.y, 0, side.x.negate());
+  const nW = S.mul(w.n.x.negate()).add(T.mul(w.n.z)).add(vec3(0, w.n.y, 0));
+  m.normalNode = transformNormalToView(normalize(mix(nW.add(vec3(drops.x, 0, drops.y).mul(0.5)), vec3(0, 1, 0), farView.add(foam.mul(0.5)).add(gz.mul(0.5)).clamp(0, 1))));
+  // (and melts into the lake or sea it runs into: the water sheets lie below its ribbon)
+  const coast = texture(atlas.sdfTex, positionWorld.xz.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5)).r.mul(255).sub(128).div(4);
+  const mouth = smoothstep(-0.9, -0.1, coast);
+  m.opacityNode = float(1).sub(smoothstep(mix(float(0.7), float(0.88), farView), 1.0, edge)).mul(float(1).sub(groundUniforms.far)).mul(mouth);
+  m.transparent = true;
+  m.depthWrite = false;
+  return m;
 }

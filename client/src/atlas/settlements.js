@@ -203,7 +203,7 @@ function edgeGraph(kind, atlas, M = null) {
     // so), streaked and rippled, in the rivers' colour.
     const D = ref("D", "vec2"), P = ref("P", "vec2");
     const pw = positionWorld.xz;
-    const fw = flowWaves(vec2(pw.dot(P), pw.dot(D)), 0.05, 0.6);
+    const fw = flowWaves(vec2(pw.dot(P), pw.dot(D)), 0.05, 0.6, { slope: true });
     let wc = waterColour(float(10)).mul(vec3(0.42, 0.48, 0.4));
     wc = mix(wc, wc.mul(1.5).add(0.025), smoothstep(0.2, 0.7, fw.h).mul(0.4));
     // Falling water: pale sheets, upright, in the pieces that have falls; streaks pouring down them.

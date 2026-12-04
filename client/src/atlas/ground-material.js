@@ -6,7 +6,28 @@ import {
   texture, textureLoad, ivec2, mod, vec2, vec3, vec4, float, color, uniform, positionWorld, uv, mix, smoothstep, clamp, abs, normalize, max,
   mx_noise_float, mx_fractal_noise_float, transformNormalToView, dot, pow, fwidth, If, Fn, cameraPosition, dFdx, dFdy,
   mx_cell_noise_float, select, fract, min, mx_worley_noise_float, mx_worley_noise_vec2, log2, floor, exp2, sin, cos, step, time,
+  hash, mx_noise_float as perlin, mx_fractal_noise_float as perlinFbm, mx_worley_noise_float as worleyF, mx_worley_noise_vec2 as worley2,
 } from "three/tsl";
+
+// Cheap stand-ins for the noises, for the opening ground only (groundMaterial's `flat`): a hashed value noise, a
+// quarter of a gradient noise's code. The opening shader made ~100 gradient noises once inlined (46 calls, 18 of them
+// three-octave sums): the driver took ~4.4 s to build it from cold. The blotches they make read alike from the
+// opening height, and the whole ground, with the true noises, replaces it seconds later.
+const vnoise = (q) => {
+  const i = floor(q), f = fract(q), u = f.mul(f).mul(f.mul(-2).add(3));
+  const h = (x, y) => hash(i.x.add(x).add(i.y.add(y).mul(57.13)));          // (a 3D point: its x and y)
+  return mix(mix(h(0, 0), h(1, 0), u.x), mix(h(0, 1), h(1, 1), u.x), u.y).mul(1.4).sub(0.7);
+};
+const vfbm = (q, octaves = 3, lacunarity = 2, diminish = 0.5) => {
+  let sum = vnoise(q);
+  for (let k = 1; k < octaves; k++) sum = sum.add(vnoise(q.mul(lacunarity ** k)).mul(diminish ** k));
+  return sum;
+};
+const CHEAP = {
+  noise: vnoise, fbm: vfbm,
+  worleyF: (q) => vnoise(q).mul(0.3).add(0.5),
+  worley2: (q) => vec2(vnoise(q).mul(0.2).add(0.3), vnoise(q.add(17.3)).mul(0.2).add(0.7)),
+};
 import { cloudUniforms } from "./clouds.js";
 import { detailHeight } from "./terrain-cdlod.js";
 import { releaseAfterUpload } from "./data.js";
@@ -212,6 +233,9 @@ function cellsAt(macro, q) {
 /** `lite` (quality.js's "low" tier): fewer texture reads and noise octaves; the same land, a little plainer close in. */
 /** `flat`: the opening ground, every photo layer by its average colour (see layer()). */
 export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, renderer = null, flat = false } = {}) {
+  // (the noises this material's own graph uses: the cheap ones on the opening ground)
+  const mx_noise_float = flat ? CHEAP.noise : perlin, mx_fractal_noise_float = flat ? CHEAP.fbm : perlinFbm;
+  const mx_worley_noise_float = flat ? CHEAP.worleyF : worleyF, mx_worley_noise_vec2 = flat ? CHEAP.worley2 : worley2;
   const m = new THREE.MeshPhysicalNodeMaterial();       // (physical only to cap the sheen: see specularIntensityNode)
   const p = positionWorld.xz;
   // The slow noise, baked (bakeMacro); without a renderer (tests) it is worked out here as before.

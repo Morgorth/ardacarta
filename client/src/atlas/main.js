@@ -238,7 +238,12 @@ lap("tarns", true);   // mountain tarns, painted as water by the ground shader
 const groundOpts = { lite: Q.tier === "low", renderer };
 const openingGround = params.get("ground") === "full" ? null : groundMaterial(atlas, sampler, sets, clouds, { ...groundOpts, flat: true });
 const terrain = buildTerrain(atlas, openingGround ?? groundMaterial(atlas, sampler, sets, clouds, groundOpts), sampler);
-scene.add(terrain.mesh, buildOcean(atlas, clouds, sampler, calmWaters(meta.places)), clouds.group, buildRivers(atlas, riverCuts(meta.places, heroCatalog), riverFalls(meta.places)), buildLakes(atlas), buildRoads(atlas, roadCuts(meta.places)));
+// (the water too opens calm, its waves, foam and rain under a pixel from the opening height, and is made whole after)
+const opening = { opening: !!openingGround };
+const ocean = buildOcean(atlas, clouds, sampler, calmWaters(meta.places), opening);
+const rivers = buildRivers(atlas, riverCuts(meta.places, heroCatalog), riverFalls(meta.places), opening);
+const lakes = buildLakes(atlas, opening);
+scene.add(terrain.mesh, ocean, clouds.group, rivers, lakes, buildRoads(atlas, roadCuts(meta.places)));
 lap("terrain+ocean+rivers+lakes+roads", true);
 const seaRocks = buildSeaRocks(atlas);
 lap("sea rocks", true);
@@ -1110,7 +1115,7 @@ function updateSkyClock(S) {
 }
 
 // ------------------------------------------------------------------- loop
-const pipeline = buildPost(renderer, scene, camera, Q);
+let pipeline = buildPost(renderer, scene, camera, Q, { opening: !!openingGround });
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -1345,21 +1350,26 @@ function compileForMap(object, targetScene = null) {
   try { return renderer.compileAsync(object, camera, targetScene); }
   finally { renderer.setRenderTarget(rt); renderer.setMRT(mrt); renderer.contextNode = ctx; }
 }
-async function fullGround() {
-  if (!openingGround) return;
-  const t0 = performance.now();
-  const full = groundMaterial(atlas, sampler, sets, clouds, groundOpts);
-  full.positionNode = openingGround.positionNode;
-  terrain.mesh.material = full;
-  let compiling;
-  try { compiling = compileForMap(terrain.mesh, scene); } catch (e) { console.warn("[Ardacarta] ground", e); }
-  terrain.mesh.material = openingGround;
-  try { await compiling; } catch (e) { console.warn("[Ardacarta] ground", e); }
-  if (params.get("ground") !== "flat") terrain.mesh.material = full;
-  console.info(`[Ardacarta] full ground ready in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
+// The opening's lighter shaders replaced by the whole ones once these are built (each compiled for the map's target
+// on one of its meshes, then swapped on all that share it). ?ground=full opens on the whole ones; ?ground=flat keeps
+// the opening's.
+// (three.js's compileAsync cannot run twice at once, they share its state: one gather for all, compiled in parallel)
+function prepare(root, make, keepPosition = false) {
+  if (!make) return null;
+  const meshes = [];
+  root.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  if (!meshes.length) return null;
+  const from = meshes[0].material, full = make();
+  if (keepPosition) full.positionNode = from.positionNode;
+  return { meshes, from, full };
 }
 async function warmUp() {
   const t0 = performance.now(), undo = [];
+  const ups = openingGround ? [
+    prepare(ocean, ocean.userData.full), prepare(lakes, lakes.userData.full), prepare(rivers, rivers.userData.full),
+    prepare(terrain.mesh, () => groundMaterial(atlas, sampler, sets, clouds, groundOpts), true),
+  ].filter(Boolean) : [];
+  for (const u of ups) { undo.push([u.meshes[0], "material", u.from]); u.meshes[0].material = u.full; }
   scene.traverse((o) => {
     // (a mesh with no vertices yet, filled at run time, is built when first drawn)
     if (o.isMesh && o.geometry && !o.geometry.attributes.position && !o.geometry.isInstancedBufferGeometry) return;
@@ -1373,10 +1383,35 @@ async function warmUp() {
   try { compiling = compileForMap(scene); } catch (e) { console.warn("[Ardacarta] warm-up", e); }
   for (const [o, k, v] of undo.reverse()) o[k] = v;
   try { await compiling; } catch (e) { console.warn("[Ardacarta] warm-up", e); }
-  console.info(`[Ardacarta] pipelines compiled in the background in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
+  // the whole ground and water in place of the opening's (?ground=flat keeps the opening's)
+  if (params.get("ground") !== "flat") for (const u of ups) for (const o of u.meshes) if (o.material === u.from) o.material = u.full;
+  console.info(`[Ardacarta] whole ground and water, and the rest, compiled in the background in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
+  await fullOutput();
   // (compiling uploaded every piece's geometry: their CPU copies can go)
   // (?keepcpu keeps them, to compare)
   if (!params.has("keepcpu")) try { settlements.releaseCpu(); } catch (e) { console.warn("[Ardacarta] release", e); }
+}
+// The screen's output with its anti-aliasing, in place of the opening's: compiled on a quad of its own, drawn as
+// RenderPipeline draws it (no tone mapping, the working colour space), and swapped in only when its shaders, and
+// the anti-aliasing's own pass, are built: swapped before, the screen would go blank while they build.
+async function fullOutput() {
+  if (!pipeline.fullOutput || params.get("ground") === "flat") return;
+  const node = pipeline.fullOutput(), spare = new THREE.RenderPipeline(renderer);
+  spare.outputNode = node;
+  spare._update();
+  const tm = renderer.toneMapping, cs = renderer.outputColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.outputColorSpace = THREE.ColorManagement.workingColorSpace;
+  let compiling;
+  try { compiling = renderer.compileAsync(spare._quadMesh, spare._quadMesh.camera); } catch (e) { console.warn("[Ardacarta] output", e); }
+  renderer.toneMapping = tm;
+  renderer.outputColorSpace = cs;
+  try { await compiling; } catch (e) { console.warn("[Ardacarta] output", e); return; }
+  for (let i = 0; i < 200 && buildingPipes > 0; i++) await new Promise((r) => setTimeout(r, 50));
+  // (the spare itself becomes the map's pipeline: its quad's shaders are the ones just built)
+  spare.scenePass = pipeline.scenePass;
+  pipeline = spare;
+  window.atlas.pipeline = spare;
 }
 let opened = false, sawFrames = 0;
 // No shader is ever built while a frame waits for it. three.js builds a pipeline it has not seen synchronously
@@ -1388,7 +1423,7 @@ let opened = false, sawFrames = 0;
 // pending. (?syncpipes keeps three.js's way.)
 // The map opens once the land, the sea, the sky and the screen's own passes can be drawn; the pieces, the woods and
 // the rest come in as their shaders are ready, a second or two later (?waitall waits for them too).
-let pendingPipes = 0;
+let pendingPipes = 0, buildingPipes = 0;
 const later = () => [settlements.group, forest.group, hills.group, effects.group, walls.group, creatures.group, journeys.group,
   seaRocks.group, weather.group, nightLights.sprite, fireflies.sprite];
 function essential(o) {
@@ -1405,6 +1440,7 @@ function asyncPipelines() {
     if (promises) return make(renderObject, promises);          // (compileAsync's own, awaited by it)
     const mine = [];
     make(renderObject, mine);
+    for (const p of mine) { buildingPipes++; p.finally(() => { buildingPipes--; }); }
     if (opened || !essential(renderObject.object)) return;
     for (const p of mine) { pendingPipes++; p.finally(() => { pendingPipes--; }); }
   };
@@ -1419,8 +1455,8 @@ function onFirstFrame() {
   lap("first frame");
   finish();
   console.info(`[Ardacarta] map open: ${lapsLine()}`);
-  // (the full ground first: it is what the eye misses; the rest of the warm-up alongside it)
-  setTimeout(() => { fullGround(); warmUp(); }, 400);
+  // (the whole ground and water first: they are what the eye misses; the rest of the warm-up alongside them)
+  setTimeout(warmUp, 400);
 }
 window.atlas = { pipeline, quality: Q, creatures, sounds, cycle, weather, scene, camera, controls, steer, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, weatherUniforms, seaRocks, journeys };
 if (params.has("dev")) import("./devsheet.js").then((m) => m.installDevSheet(window.atlas));

@@ -10,7 +10,8 @@ import {
 import { groundUniforms } from "./ground-material.js";
 import { windWaves, waterColour, shows, grazing, rainRipples } from "./water-look.js";
 
-export function buildLakes(atlas) {
+/** `opening`: calm lakes for the opening (see lakeMaterial); `group.userData.full()` makes the whole material. */
+export function buildLakes(atlas, { opening = false } = {}) {
   const { meta } = atlas;
   const W = meta.width, H = meta.height, res = meta.res_km;
   const x0 = -atlas.sizeX / 2, z0 = -atlas.sizeZ / 2;
@@ -29,7 +30,7 @@ export function buildLakes(atlas) {
   }
   // Each lake: its cells (4-connected), drawn with a margin of two cells so the sheet runs under the shore.
   const seen = new Uint8Array(W * H);
-  const m = lakeMaterial(atlas);
+  const m = lakeMaterial(atlas, opening);
   for (let start = 0; start < W * H; start++) {
     if (!isLake[start] || seen[start]) continue;
     const cells = [], stack = [start];
@@ -82,10 +83,12 @@ export function buildLakes(atlas) {
     mesh.renderOrder = 1;
     group.add(mesh);
   }
+  if (opening) group.userData.full = () => lakeMaterial(atlas, false);
   return group;
 }
 
-function lakeMaterial(atlas) {
+/** `opening`: no wind waves, lapping foam or rain: from the opening height they are under a pixel. */
+function lakeMaterial(atlas, opening = false) {
   const m = new THREE.MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const p = positionWorld.xz;
   const uvA = p.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
@@ -98,7 +101,7 @@ function lakeMaterial(atlas) {
   const off = coast.negate().max(0);
   const depthM = min(off.mul(14), float(120)).max(off.mul(3));
   const shallow = float(1).sub(smoothstep(2, 14, depthM));
-  const w = windWaves(p, mix(float(0.5), float(0.3), shallow), 2.6);           // (shorter fetch than the sea's: smaller waves)
+  const w = opening ? { crest: float(0), n: vec3(0, 1, 0) } : windWaves(p, mix(float(0.5), float(0.3), shallow), 2.6);           // (shorter fetch than the sea's: smaller waves)
   // (darker and greener than the sea: inland water, peat and forest round it)
   let col = waterColour(depthM).mul(mix(vec3(0.62, 0.72, 0.6), vec3(0.42, 0.52, 0.5), smoothstep(4, 40, depthM)));
   col = mix(col, col.mul(1.3), smoothstep(0.2, 0.8, w.crest).mul(0.3));
@@ -107,12 +110,12 @@ function lakeMaterial(atlas) {
   const lap = sin(time.mul(0.9).add(breakup.mul(5.0))).mul(0.5).add(0.5);
   const edgeW = float(0.05).add(lap.mul(0.07));
   const fine = mix(float(0.5), mx_noise_float(vec3(p.mul(24.0), time.mul(0.35))).mul(0.5).add(0.5), shows(0.06));
-  const amount = smoothstep(edgeW.negate(), edgeW.negate().mul(0.3), coast).mul(smoothstep(0.35, 0.7, breakup)).mul(0.85);
+  const amount = opening ? float(0) : smoothstep(edgeW.negate(), edgeW.negate().mul(0.3), coast).mul(smoothstep(0.35, 0.7, breakup)).mul(0.85);
   const foam = smoothstep(float(1).sub(amount), float(1.18).sub(amount), fine).mul(amount.mul(4).min(1));
   col = mix(col, color(0xeef3f1), foam);
   const far = groundUniforms.far;
   // rain on the water: rings spreading from each drop, their crests catching the light
-  const drops = rainRipples(p);
+  const drops = opening ? vec3(0) : rainRipples(p);
   col = col.add(drops.z.mul(0.07));
   m.colorNode = col;
   m.roughnessNode = mix(float(0.2), float(0.55), foam);

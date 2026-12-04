@@ -16,8 +16,20 @@ import { windWaves, waterColour, shows, grazing, rainRipples } from "./water-loo
 /** Sea roughness rises with altitude so the sun glint stays a glint, not a white glare. */
 export const oceanUniforms = { roughness: uniform(0.2) };
 
-/** `calm`: circles [{x, z, r}] (km) of sheltered harbour water, without breakers or surf. */
-export function buildOcean(atlas, clouds, sampler, calm = []) {
+/** `calm`: circles [{x, z, r}] (km) of sheltered harbour water, without breakers or surf. `opening`: the sea the map
+ * opens on (see oceanMaterial); `mesh.userData.full()` makes the whole one, swapped in when built (main.js). */
+export function buildOcean(atlas, clouds, sampler, calm = [], { opening = false } = {}) {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000, 1, 1).rotateX(-Math.PI / 2), oceanMaterial(atlas, clouds, sampler, calm, opening));
+  mesh.position.set(atlas.terrain.offset_km[0], 0, atlas.terrain.offset_km[1]);
+  mesh.receiveShadow = true;
+  if (opening) mesh.userData.full = () => oceanMaterial(atlas, clouds, sampler, calm, false);
+  return mesh;
+}
+
+/** The sea's material. `opening`: the sea as it reads from the opening height, its colour by depth, the glint, the
+ * pack ice as a sheen: no waves, breakers, surf, caustics, cloud shadow or rain, all of them under a pixel from there
+ * (their `shows()` weights are zero). It builds in a fraction of the time (docs/PERFORMANCE.md). */
+function oceanMaterial(atlas, clouds, sampler, calm, opening) {
   const m = new THREE.MeshPhysicalNodeMaterial();
   const p = positionWorld.xz;
   const uvA = p.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
@@ -35,14 +47,15 @@ export function buildOcean(atlas, clouds, sampler, calm = []) {
   let still = float(0);                                                         // inside a harbour's moles
   for (const c of calm) still = still.max(smoothstep(c.r, c.r * 0.8, p.sub(vec2(c.x, c.z)).length()));
   // Waves: calmer in the shallows and the lee of the shore, and in harbours.
-  const w = windWaves(p, mix(float(1), float(0.45), shallow).mul(float(1).sub(still.mul(0.5))));
+  const w = opening ? { h: float(0), crest: float(0), n: vec3(0, 1, 0) }
+    : windWaves(p, mix(float(1), float(0.45), shallow).mul(float(1).sub(still.mul(0.5))));
   let col = waterColour(depthM).mul(mix(vec3(0.85, 0.95, 0.9), vec3(0.5, 0.72, 0.74), smoothstep(4, 60, depthM)));
   col = mix(col, col.mul(1.25), smoothstep(0.2, 0.8, w.crest).mul(0.35));       // the lit faces of the waves
   // Caustics: the sun's net of light on the sandy bed, seen through the shallows close in.
   // (bright along the cells' borders, where the nearest two feature points are equally near)
   // (two 2D nets drifting apart, and only where they can show: 3D cells cost three times as much)
   const causticW = shallow.mul(shows(0.12));
-  const caustic = Fn(() => {
+  const caustic = opening ? float(0) : Fn(() => {
     const v = float(0).toVar();
     If(causticW.greaterThan(0.01), () => {
       const c1 = mx_worley_noise_vec2(p.mul(7.0).add(vec2(time.mul(0.05), time.mul(0.03))));
@@ -78,19 +91,19 @@ export function buildOcean(atlas, clouds, sampler, calm = []) {
   const pack = Fn(() => {
     const v = float(0).toVar();
     If(iceN.greaterThan(0.01), () => {
-      const c = mx_worley_noise_vec2(p.mul(0.75).add(vec2(time.mul(0.002), 0)));
-      const plate = smoothstep(0.015, 0.06, c.y.sub(c.x));
+      const c = opening ? null : mx_worley_noise_vec2(p.mul(0.75).add(vec2(time.mul(0.002), 0)));
+      const plate = opening ? float(0.8) : smoothstep(0.015, 0.06, c.y.sub(c.x));          // (from afar: floes and leads blended)
       const cover = smoothstep(0.2, 0.6, iceN.add(mx_noise_float(p.mul(0.05)).mul(0.35)));
       v.assign(plate.mul(cover));
     });
     return v;
   })();
-  const amount = clamp(lines.mul(0.8).add(surf).add(caps), 0, 1).mul(float(1).sub(still)).mul(float(1).sub(pack));
+  const amount = opening ? float(0) : clamp(lines.mul(0.8).add(surf).add(caps), 0, 1).mul(float(1).sub(still)).mul(float(1).sub(pack));
   const foam = smoothstep(float(1).sub(amount), float(1.18).sub(amount), fray).mul(amount.mul(4).min(1));
   col = mix(col, color(0xf2f6f4), foam);
   col = mix(col, mix(color(0xb9ccd8), color(0xeef4f7), lace), pack);
   // (the clouds' shadow only while the clouds show: it is a fractal noise a pixel)
-  if (clouds) {
+  if (clouds && !opening) {
     const shade = Fn(() => {
       const v = float(0).toVar();
       If(cloudUniforms.fade.greaterThan(0.01), () => { v.assign(clouds.shadowAt(positionWorld)); });
@@ -101,7 +114,7 @@ export function buildOcean(atlas, clouds, sampler, calm = []) {
 
   const far = max(groundUniforms.far, mapEdge(atlas, p));
   // rain on the water: rings spreading from each drop, their crests catching the light
-  const drops = rainRipples(p);
+  const drops = opening ? vec3(0) : rainRipples(p);
   col = col.add(drops.z.mul(0.07));
   m.colorNode = col.mul(float(1).sub(far));
   const paper = Fn(() => {
@@ -120,8 +133,5 @@ export function buildOcean(atlas, clouds, sampler, calm = []) {
   m.opacityNode = float(1).sub(smoothstep(1.0, 2.0, coast)).mul(sampler ? float(1).sub(smoothstep(2.0, 8.0, bedM)) : float(1));
   m.alphaTest = 0.5;
   m.normalNode = transformNormalToView(normalize(mix(w.n.add(vec3(drops.x, 0, drops.y).mul(0.55)), vec3(0, 1, 0), far.add(foam.mul(0.6)).add(gz.mul(0.45)).add(pack).clamp(0, 1))));
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000, 1, 1).rotateX(-Math.PI / 2), m);
-  mesh.position.set(atlas.terrain.offset_km[0], 0, atlas.terrain.offset_km[1]);
-  mesh.receiveShadow = true;
-  return mesh;
+  return m;
 }
