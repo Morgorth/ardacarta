@@ -15,7 +15,7 @@ Every system reads its budget from one place. Three tiers:
 | Pixel ratio (most device pixels per CSS pixel) | 1 | 1.25 | 1.5 |
 | Sun shadows (cascades) | none | 2 at 1024 | 3 at 2048 |
 | Bloom, tilt-shift blur | off | bloom | both |
-| Frames a second, moving / still | 30 / 15 | 60 / 30 | 60 / 30 |
+| Frames a second, moving / still | 60 (30 if it cannot keep up) / 15 | 60 / 30 | 60 / 30 |
 | Terrain samples | every other (1.2 km) | all (611 m) | all |
 | Ground texture sets | 512 px | 1024 | 1024 |
 | Miniature textures, painted map and masks | half size | full | full |
@@ -232,9 +232,9 @@ the sea 3.1 s, the lakes 2.5 s, the screen's output pass 1.7 s, the rivers 0.9 s
   height. The whole materials are swapped in after (`userData.full()`).
 - **The opening ground's noises are a cheap value noise** (`CHEAP` in `ground-material.js`): ~100 gradient noises once
   inlined, 4.4 s → 1.8 s.
-- **The output opens without its anti-aliasing**; the whole output is compiled on a spare `RenderPipeline`, which then
-  becomes the map's (`fullOutput` in `main.js`): set on the old one, its quad's shaders were built again, and the
-  screen would go blank meanwhile.
+- (Tried and dropped: opening without the anti-aliasing pass, ~1.7 s cold, and swapping a precompiled spare
+  `RenderPipeline` in after. Set on the old pipeline its shaders were built again; the spare itself could not be
+  shown to update its scene pass reliably. The output pass builds alongside the rest.)
 - **One gather for all of it.** three.js's `compileAsync` cannot run twice at once (they share its precompilation
   state): the whole ground and water are set on one mesh each for the warm-up's single gather, and swapped in after.
 - **Waves by screen slope** (`slopeNormal` in `water-look.js`): the sea's, the lakes' and the miniatures' ripples
@@ -252,6 +252,44 @@ the sea 3.1 s, the lakes 2.5 s, the screen's output pass 1.7 s, the rivers 0.9 s
 
 **Still open:** the whole ground is the longest build left (6.9 s on Light, ~10 s on Fine, in the background); on Fine
 every lit material carries the three shadow cascades (~1 s a material).
+
+## Moving (4 December 2026, night)
+
+Once the map is in, measured with four scripted moves of 6 s each (a fast pan over the whole map, a zoom from the
+overview to Rivendell, a low pan across the land, an orbit round Minas Tirith), counting the frames actually drawn:
+
+- The page's thread is the limit: three.js spends ~50 µs of it per draw. Fine drew ~335 objects a frame from afar
+  (150 of them miniature meshes) and ~285 close in (~140 miniatures drawn again into the shadow cascades); 8.5-13.6 ms
+  of the 16.7 a frame at 60.
+- The Light tier was held at 30 frames a second while moving (quality.js), 4-5 ms of work a frame on the laptop.
+- The resolution dropped while moving and rose when still: every switch resizes the post-processing's targets, a
+  hitch at each start and stop (39 ms first frames, 72 ms worst), and it spares nothing when the GPU is not the limit.
+
+What changed:
+
+- **The miniatures merged from afar on every tier** (`mergeHeroes`, was Light only): 207 meshes in 25 draws.
+- **Rivers, lakes and roads one mesh per material** (`mergeByMaterial` in `main.js`): ~45 draws were one a river.
+- **Miniature shadows only near the view** (`settlements.js`): within 2.5 view distances of the focus, at least
+  120 km; the kits (one mesh for every place) keep theirs.
+- **The pace** (`pace` in `main.js`): every tier moves at up to 60 frames a second; after a second of frames 30% slower
+  than that, it settles at a steady 30 (a ragged 40 judders more than an even 30) and tries 60 again 20 s later if
+  the page's work leaves room.
+- **Lower resolution while moving only when the GPU is the limit** (frames slow with the page's own work well inside
+  them), decided once a visit; `?movepr=1` forces it.
+- **The controls' damping per second, not per frame**: a drag glides the same at 30 frames a second as at 60.
+
+| Laptop, Chrome, frames drawn a second (95% of frames within) | Pan from afar | Zoom in | Low pan | Orbit |
+|---|---|---|---|---|
+| Light, before | 30 (35 ms) | 29.5 (43) | 30 (36) | 29.8 (38) |
+| Light, after | 59.2 (18 ms) | 58.2 (25) | 60 (19) | 59.2 (19) |
+| Fine, before | 53.5 (30 ms) | 48 (38) | 57.2 (23) | 55.5 (29) |
+| Fine, after | 56.2 (26 ms) | 53.7 (30) | 59.2 (19) | 57.5 (24) |
+
+Page's thread per frame, Fine: 13.6 → 8.4 ms from afar, 8.5 → 6.4 ms low.
+
+**Measuring tip:** screenshots of the tab go stale after a long console command (the window's image stops updating
+while the page goes on drawing): read a render target back (`renderer.readRenderTargetPixelsAsync`) before
+believing a black or frozen picture.
 
 ## Where it stood (3 December 2026)
 

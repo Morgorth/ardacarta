@@ -612,7 +612,8 @@ export async function buildSettlements(atlas, catalog) {
   console.info(`[Ardacarta] settlements: ${placed} placed from ${all.length} catalogue models`);
   // (?merge=0 keeps them apart, to compare; ?merge=1 merges on any tier)
   const mq = new URLSearchParams(location.search).get("merge");
-  const merged = (mq ? mq === "1" : quality.tier === "low") ? mergeHeroes(scalable, group) : null;
+  // (every tier since 4 December: from afar the ~150 hero meshes were half of Fine's draws, ~3 ms of the page's thread)
+  const merged = (mq ? mq === "1" : true) ? mergeHeroes(scalable, group) : null;
   // Zoomed out, the models grow into landmarks: board-game pieces that keep a readable size on
   // screen (great places largest), so the map from afar shows its towns and fortresses, not
   // only its mountains. Where pieces would pile up (Dale under the Lonely Mountain), the lesser
@@ -622,7 +623,20 @@ export async function buildSettlements(atlas, catalog) {
   // instead of vanishing), so nothing pops as the view zooms.
   let lastKey = "", tall = 1, version = 0;
   for (const pc of pieces) pc.fT = pc.f;
-  function update(dist, kmPerPx = dist * 0.0011) {
+  // Shadows: a piece casts one only near the view (within ~2.5 view distances of the focus, at least 120 km). The
+  // cascades reach 1600 km, and every piece within it was drawn into them each frame (~140 draws close in) for
+  // shadows far below a pixel. Pieces many places share (the kits, one mesh for all) keep theirs.
+  const casters = scalable.filter((s) => s.items.length === 1).map((s) => ({ im: s.im, p: s.items[0].p }));
+  let castKey = "";
+  function shadows(dist, focus) {
+    if (!focus) return;
+    const r = Math.max(120, dist * 2.5), key = `${Math.round(focus.x / 10)}|${Math.round(focus.z / 10)}|${Math.round(r / 10)}`;
+    if (key === castKey) return;
+    castKey = key;
+    for (const c of casters) c.im.castShadow = (c.p.x - focus.x) ** 2 + (c.p.z - focus.z) ** 2 < r * r;
+  }
+  function update(dist, kmPerPx = dist * 0.0011, focus = null) {
+    shadows(dist, focus);
     merged?.use(dist, scalable);
     const t = THREE.MathUtils.smoothstep(dist, 150, 700);
     const key = `${t.toFixed(3)}|${kmPerPx.toPrecision(3)}|${pieces.filter((pc) => pc.off).length}`;

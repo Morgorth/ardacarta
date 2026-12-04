@@ -29,6 +29,7 @@ import { buildRivers, riverUniforms } from "./rivers.js";
 import { tarnTexture } from "./tarns.js";
 import { waterUniforms } from "./water-look.js";
 import { buildLakes } from "./lakes.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { fitCoasts } from "./coasts.js";
 import { computeNormals } from "./normals.js";
 import { buildSeaRocks } from "./searocks.js";
@@ -243,7 +244,30 @@ const opening = { opening: !!openingGround };
 const ocean = buildOcean(atlas, clouds, sampler, calmWaters(meta.places), opening);
 const rivers = buildRivers(atlas, riverCuts(meta.places, heroCatalog), riverFalls(meta.places), opening);
 const lakes = buildLakes(atlas, opening);
-scene.add(terrain.mesh, ocean, clouds.group, rivers, lakes, buildRoads(atlas, roadCuts(meta.places)));
+// One mesh per material for the rivers, the lakes and the roads (each river, lake and road was a draw of its own: ~45 a
+// frame, each some 50 µs of the page's thread in three.js).
+const IDENTITY = new THREE.Matrix4();
+function mergeByMaterial(group) {
+  const by = new Map();
+  for (const o of group.children) {
+    if (!o.isMesh || o.isInstancedMesh || o.children.length) continue;
+    o.updateMatrix();
+    if (!o.matrix.equals(IDENTITY)) continue;
+    if (!by.has(o.material)) by.set(o.material, []);
+    by.get(o.material).push(o);
+  }
+  for (const [mat, list] of by) {
+    if (list.length < 2) continue;
+    const geo = mergeGeometries(list.map((o) => o.geometry));
+    if (!geo) continue;                                  // (attributes differ: left as they are)
+    const m = new THREE.Mesh(geo, mat), a = list[0];
+    m.renderOrder = a.renderOrder; m.castShadow = a.castShadow; m.receiveShadow = a.receiveShadow; m.frustumCulled = a.frustumCulled;
+    for (const o of list) { group.remove(o); o.geometry.dispose(); }
+    group.add(m);
+  }
+  return group;
+}
+scene.add(terrain.mesh, ocean, clouds.group, mergeByMaterial(rivers), mergeByMaterial(lakes), mergeByMaterial(buildRoads(atlas, roadCuts(meta.places))));
 lap("terrain+ocean+rivers+lakes+roads", true);
 const seaRocks = buildSeaRocks(atlas);
 lap("sea rocks", true);
@@ -1115,7 +1139,7 @@ function updateSkyClock(S) {
 }
 
 // ------------------------------------------------------------------- loop
-let pipeline = buildPost(renderer, scene, camera, Q, { opening: !!openingGround });
+const pipeline = buildPost(renderer, scene, camera, Q);
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -1126,7 +1150,30 @@ addEventListener("resize", () => {
 // display's pace on high-density screens; full sharpness returns a quarter-second after it stops.
 const PR_FULL = Math.min(devicePixelRatio, Q.pixelRatio), PR_MOVE = Math.min(PR_FULL, Math.max(0.75, Q.pixelRatio * 0.7));
 const lastPos = new THREE.Vector3(), lastQuat = new THREE.Quaternion();
-let prNow = PR_FULL, stillFor = 0;
+let prNow = PR_FULL, stillFor = 0, gpuLimited = false;
+// The pace of the frames while the view moves: as many as quality.js allows (60 on every tier since 4 December; the
+// "low" tier drew 30), held there only while the device keeps up. Moving at 60 with frames taking 25-30 ms judders
+// worse than a steady 30, so after a second of slow frames it settles at 30, and tries 60 again a while later if the
+// page's own work leaves room for it. (?fps= fixes it.)
+const pace = (() => {
+  const fixed = params.has("fps"), top = Q.fps;
+  let fps = top, slowFor = 0, ema = 1000 / top, workEma = 4, retryAt = 0;
+  return {
+    get fps() { return fps; },
+    /** An interval between two drawn frames while moving (ms); `moving`: the view moved this frame. */
+    drawn(ms, moving) {
+      if (fixed || !moving || ms > 250) return;
+      ema += (ms - ema) * 0.1;
+      if (fps > 30 && ema > 1000 / fps * 1.3) { slowFor += ms; if (slowFor > 1000) { fps = 30; ema = 33; slowFor = 0; retryAt = performance.now() + 20000; } }
+      else slowFor = 0;
+      if (fps < top && performance.now() > retryAt && workEma < 7) { fps = top; ema = 1000 / top; }
+    },
+    /** The frame loop's own work this frame (ms). */
+    work(ms) { workEma += (ms - workEma) * 0.05; },
+    get workMs() { return workEma; },
+    get frameMs() { return ema; },
+  };
+})();
 function adaptResolution(dt) {
   if (window.__sheetBusy) { if (prNow !== PR_FULL) { prNow = PR_FULL; renderer.setPixelRatio(PR_FULL); } return; }   // (dev contact sheets)
   const d = camera.position.distanceTo(controls.target);
@@ -1134,7 +1181,12 @@ function adaptResolution(dt) {
   lastPos.copy(camera.position);
   lastQuat.copy(camera.quaternion);
   stillFor = moving ? 0 : stillFor + dt;
-  const want = stillFor > 0.25 ? PR_FULL : PR_MOVE;
+  // (the lower resolution while moving only when the GPU is what holds the frames back: frames slower than the pace
+  // with the page's own work well inside them. Switching resizes every render target, a hitch at each start and stop,
+  // and spares nothing when the page's thread is the limit; ?pr= or ?movepr=1 forces it)
+  // (once found GPU-bound, the device stays so for the visit: deciding it afresh each time would switch mid-movement)
+  if (moving && pace.frameMs > 1000 / pace.fps * 1.2 && pace.workMs < pace.frameMs * 0.6) gpuLimited = true;
+  const want = stillFor > 0.25 || !(gpuLimited || params.has("movepr")) ? PR_FULL : PR_MOVE;
   if (want !== prNow) { prNow = want; renderer.setPixelRatio(want); }
 }
 // The place's card covers part of the screen: the bottom half on a phone, the right side on a computer. The view's
@@ -1183,9 +1235,11 @@ renderer.setAnimationLoop(() => {
   {
     const t = performance.now();
     const idle = stillFor > 1.5 && !flight && !zoomGoal && !watch.on && t - wokeAt > 1500 && opened;
-    if (t - lastDraw < 1000 / (idle ? Q.idleFps : Q.fps) - 3) return;
+    if (t - lastDraw < 1000 / (idle ? Q.idleFps : pace.fps) - 3) return;
+    if (!idle && opened && lastDraw) pace.drawn(t - lastDraw, stillFor === 0);
     lastDraw = t;
   }
+  const loopT0 = performance.now();
   if (window.__prof) window.__prof.frames = (window.__prof.frames || 0) + 1;
   const now = performance.now(), dt = Math.min((now - lastT) / 1000, 0.1);
   lastT = now;
@@ -1211,6 +1265,9 @@ renderer.setAnimationLoop(() => {
   const tx = THREE.MathUtils.clamp(controls.target.x, -atlas.sizeX * 0.49, atlas.sizeX * 0.49) - controls.target.x;
   const tz = THREE.MathUtils.clamp(controls.target.z, -atlas.sizeZ * 0.49, atlas.sizeZ * 0.49) - controls.target.z;
   if (tx || tz) { controls.target.x += tx; controls.target.z += tz; camera.position.x += tx; camera.position.z += tz; }
+  // (the controls' damping is applied once a frame: scaled to the frame's length, a drag glides the same at 30 frames
+  // a second as at 60, and keeps its feel when the pace changes)
+  controls.dampingFactor = 1 - Math.pow(1 - 0.09, Math.min(dt, 0.1) * 60);
   controls.update();
   // Never inside the land: stay a little above the ground under the camera.
   // (the margin shrinks close in: travelling with a company the eye goes down near the ground)
@@ -1312,12 +1369,13 @@ renderer.setAnimationLoop(() => {
   journeys.update();
   settlements.group.visible = far < 0.6;
   walls.group.visible = dist < 900;
-  prof("settlements", () => settlements.update(dist, kmPerPx));
+  prof("settlements", () => settlements.update(dist, kmPerPx, controls.target));
   prof("labels", () => updateLabels(dist, kmPerPx));
   updateHover();
   updateHud(dist);
   updateTiltCtl();
   adaptResolution(dt);
+  pace.work(performance.now() - loopT0);
   updateViewOffset(dt);
   prof("render", () => pipeline.render());
   if (!opened) requestAnimationFrame(onFirstFrame);
@@ -1386,32 +1444,9 @@ async function warmUp() {
   // the whole ground and water in place of the opening's (?ground=flat keeps the opening's)
   if (params.get("ground") !== "flat") for (const u of ups) for (const o of u.meshes) if (o.material === u.from) o.material = u.full;
   console.info(`[Ardacarta] whole ground and water, and the rest, compiled in the background in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
-  await fullOutput();
   // (compiling uploaded every piece's geometry: their CPU copies can go)
   // (?keepcpu keeps them, to compare)
   if (!params.has("keepcpu")) try { settlements.releaseCpu(); } catch (e) { console.warn("[Ardacarta] release", e); }
-}
-// The screen's output with its anti-aliasing, in place of the opening's: compiled on a quad of its own, drawn as
-// RenderPipeline draws it (no tone mapping, the working colour space), and swapped in only when its shaders, and
-// the anti-aliasing's own pass, are built: swapped before, the screen would go blank while they build.
-async function fullOutput() {
-  if (!pipeline.fullOutput || params.get("ground") === "flat") return;
-  const node = pipeline.fullOutput(), spare = new THREE.RenderPipeline(renderer);
-  spare.outputNode = node;
-  spare._update();
-  const tm = renderer.toneMapping, cs = renderer.outputColorSpace;
-  renderer.toneMapping = THREE.NoToneMapping;
-  renderer.outputColorSpace = THREE.ColorManagement.workingColorSpace;
-  let compiling;
-  try { compiling = renderer.compileAsync(spare._quadMesh, spare._quadMesh.camera); } catch (e) { console.warn("[Ardacarta] output", e); }
-  renderer.toneMapping = tm;
-  renderer.outputColorSpace = cs;
-  try { await compiling; } catch (e) { console.warn("[Ardacarta] output", e); return; }
-  for (let i = 0; i < 200 && buildingPipes > 0; i++) await new Promise((r) => setTimeout(r, 50));
-  // (the spare itself becomes the map's pipeline: its quad's shaders are the ones just built)
-  spare.scenePass = pipeline.scenePass;
-  pipeline = spare;
-  window.atlas.pipeline = spare;
 }
 let opened = false, sawFrames = 0;
 // No shader is ever built while a frame waits for it. three.js builds a pipeline it has not seen synchronously
@@ -1423,7 +1458,7 @@ let opened = false, sawFrames = 0;
 // pending. (?syncpipes keeps three.js's way.)
 // The map opens once the land, the sea, the sky and the screen's own passes can be drawn; the pieces, the woods and
 // the rest come in as their shaders are ready, a second or two later (?waitall waits for them too).
-let pendingPipes = 0, buildingPipes = 0;
+let pendingPipes = 0;
 const later = () => [settlements.group, forest.group, hills.group, effects.group, walls.group, creatures.group, journeys.group,
   seaRocks.group, weather.group, nightLights.sprite, fireflies.sprite];
 function essential(o) {
@@ -1440,7 +1475,6 @@ function asyncPipelines() {
     if (promises) return make(renderObject, promises);          // (compileAsync's own, awaited by it)
     const mine = [];
     make(renderObject, mine);
-    for (const p of mine) { buildingPipes++; p.finally(() => { buildingPipes--; }); }
     if (opened || !essential(renderObject.object)) return;
     for (const p of mine) { pendingPipes++; p.finally(() => { pendingPipes--; }); }
   };
