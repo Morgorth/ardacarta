@@ -341,7 +341,10 @@ function palm(seed, near, o) {
 }
 
 /** Birch bark: white with black flecks. */
-const birchBark = speckle(grad(0xd8d4c6, 0xe8e6dc, 0, 12, 0.06), [[0x2b2926, 0.22]]);
+const birchBark = speckle(grad(0x7d7a72, 0x8c8880, 0, 12, 0.06), [[0x2b2926, 0.3]]);   // (well under white: in the map's sun a whiter bark glinted, a scatter of white sticks through every wood)
+/** ...and from afar a soft grey: there the trunks are drawn thicker to read, and white they glinted through every
+ * wood like a scatter of white sticks. */
+const birchBarkFar = grad(0x77746c, 0x86827a, 0, 12, 0.06);
 /** Fangorn's bark: old grey-brown, moss green at the foot. */
 const mossy = (y1) => {
   const bark = grad(0x4b3f33, 0x655848, 0, y1, 0.16), moss = new THREE.Color(0x4d5f2e);
@@ -366,9 +369,9 @@ const SPECIES = {
   "beech-b": (s, n) => broadleaf(s, n, { H: 19.8, R: 4.2, trunk: 0.55, forkY: 0.45, boughs: 4, boughUp: 0.7, lumps: 6, squash: 0.9, roots: 0.25,
     bark: [0x7a776c, 0x8f8c80], lo: 0x3a6428, hi: 0x74a442 }),
   "birch-a": (s, n) => broadleaf(s, n, { H: 16.5, R: 3.1, trunk: 0.3, forkY: 0.32, boughs: 3, boughUp: 0.8, lumps: 5, squash: 1.05, lean: 0.9,
-    barkShade: birchBark, lo: 0x5a8a36, hi: 0x9cc458 }),
+    barkShade: n ? birchBark : birchBarkFar, lo: 0x5a8a36, hi: 0x9cc458 }),
   "birch-b": (s, n) => broadleaf(s, n, { H: 14.3, R: 2.8, trunk: 0.28, forkY: 0.35, boughs: 3, boughUp: 0.85, lumps: 4, squash: 1.1, lean: 1.2,
-    barkShade: birchBark, lo: 0x6a9238, hi: 0xa8c85a }),
+    barkShade: n ? birchBark : birchBarkFar, lo: 0x6a9238, hi: 0xa8c85a }),
   willow: (s, n) => broadleaf(s, n, { H: 13.2, R: 4.5, trunk: 0.8, forkY: 0.28, boughs: 4, boughUp: 0.45, lumps: 7, squash: 0.72, lean: 1.2, gnarl: 0.6,
     bark: [0x5a5446, 0x6e6858], lo: 0x587c38, hi: 0x8cb452, strands: { per: 4, len: 5, r: 0.45, lo: 0x5f8538, hi: 0x9abd5a } }),
   rowan: (s, n) => broadleaf(s, n, { H: 11, R: 2.7, trunk: 0.32, forkY: 0.45, boughs: 3, boughUp: 0.7, lumps: 5, squash: 0.85, lean: 0.8,
