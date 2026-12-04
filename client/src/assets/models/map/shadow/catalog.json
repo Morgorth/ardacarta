@@ -24,7 +24,7 @@
    1760
   ],
   "height_m": 1406,
-  "tris": 10470,
+  "tris": 12538,
   "notes": "v2. RotK VI-2 'The Land of Shadow', VI-3 'Mount Doom': the Dark Tower on a spur of the Ash Mountains, a mountain-throne above pits; tower upon tower and battlement upon battlement: two curtains with spiked towers about a great court, a gate-house with gates of steel over a causeway across the pits, five stepped buttressed tiers with lit slit windows, rings of lesser towers rising from the tiers with bridges to the keep, and the topmost tower with galleries and flying ribs under the iron crown of cruel pinnacles, the glowing window high below it. Original design."
  },
  {
@@ -38,7 +38,7 @@
    1760
   ],
   "height_m": 316,
-  "tris": 7851,
+  "tris": 9919,
   "notes": "The Hobbit's time (TA 2941): the ruin of the Dark Tower between its overthrow (SA 3441) and Sauron's rebuilding (TA 2951, LotR Appendix B); 'the Dark Tower was levelled, but its foundations remained' (Silm, Of the Rings of Power). The tower's own spur and pits (half filled with fallen stone), the broken stump of the great base, the curtains thrown down to jagged gapped stretches, tower stumps, the causeway broken mid-span, rubble everywhere. No keep, no crown, no Eye. Original design."
  },
  {
@@ -164,7 +164,7 @@
    380
   ],
   "height_m": 250,
-  "tris": 2671,
+  "tris": 3079,
   "notes": "FR II-4 'A Journey in the Dark': a sheer cliff with tall plain doors (abstract, original design), two holly trees beside them, a stair, and a stream and dark pool before the walls."
  },
  {
@@ -276,7 +276,7 @@
    1000
   ],
   "height_m": 100,
-  "tris": 9604,
+  "tris": 20322,
   "notes": "RotK V-4 'The Siege of Gondor' and Appendix A: the ruined city on both banks of the Anduin, its great bridge broken, domes and towers fallen.",
   "also_for": [
    "place/osgiliath"
@@ -335,7 +335,7 @@
    1050
   ],
   "height_m": 180,
-  "tris": 18210,
+  "tris": 32764,
   "notes": "LotR Appendix A I(iv), RotK V-9: the fortified haven of the Corsairs with black-sailed ships."
  },
  {

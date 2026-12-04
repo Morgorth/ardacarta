@@ -301,6 +301,43 @@ function broadleaf(seed, near, o) {
   return k.build();
 }
 
+/** Palms: a ringed trunk curving up to a crown of long drooping fronds (Umbar and the Harad coast). o: H, bend
+ * (fraction of H the top stands off), trunk (radius), fronds (count), F (frond length), W (half width), colours. */
+function palm(seed, near, o) {
+  const k = new Kit(seed), r = k.r;
+  const H = o.H * (0.85 + r() * 0.3), a = r() * 6.283, bend = H * o.bend * (0.5 + r());
+  const n = near ? 7 : 3;
+  const pts = Array.from({ length: n }, (_, i) => {
+    const t = i / (n - 1);
+    return new V(Math.cos(a) * bend * t * t, H * t, Math.sin(a) * bend * t * t);
+  });
+  const bark = new THREE.Color(o.bark), band = new THREE.Color(o.bark).multiplyScalar(0.72);
+  k.add(tube(pts, taper(n, o.trunk * (near ? 1 : 1.6), o.trunk * 0.7), near ? 6 : LITE ? 3 : 4),
+    (m, nn, rr) => (Math.floor(m.y / 0.9) % 2 ? band : bark).clone().multiplyScalar(0.92 + rr * 0.16));
+  const top = pts[n - 1];
+  const lo = new THREE.Color(o.lo), hi = new THREE.Color(o.hi), tmp = new THREE.Color();
+  const nf = near ? o.fronds : LITE ? 4 : 6, segs = near ? 4 : 2;
+  for (let i = 0; i < nf; i++) {
+    const fa = (i / nf) * 6.283 + r() * 0.4, L = o.F * (0.8 + r() * 0.4), rise = 0.35 + r() * 0.3;
+    const dir = new V(Math.cos(fa), 0, Math.sin(fa)), side = new V(-Math.sin(fa), 0, Math.cos(fa));
+    const at = (t) => new V(top.x + dir.x * L * t, top.y + L * (rise * t - 0.95 * t * t), top.z + dir.z * L * t);
+    for (let j = 0; j < segs; j++) {
+      const t0 = j / segs, t1 = (j + 1) / segs;
+      const p0 = at(t0), p1 = at(t1), w0 = o.W * Math.sin(Math.PI * Math.min(0.92, t0 + 0.08)), w1 = o.W * Math.sin(Math.PI * Math.min(0.92, t1 + 0.04)) * (j === segs - 1 ? 0.15 : 1);
+      const fold = new V(0, -o.W * 0.25, 0);
+      const l0 = p0.clone().addScaledVector(side, w0).add(fold), r0 = p0.clone().addScaledVector(side, -w0).add(fold);
+      const l1 = p1.clone().addScaledVector(side, w1).add(fold), r1 = p1.clone().addScaledVector(side, -w1).add(fold);
+      tmp.copy(lo).lerp(hi, 0.3 + 0.7 * (1 - t0)).multiplyScalar(0.9 + r() * 0.2);
+      const c1 = tmp.clone(), c2 = tmp.clone().multiplyScalar(0.82);
+      // both sides of each half-leaf (the fronds are seen from below as well as above)
+      k.tri(p0, l0, l1, c1); k.tri(p0, l1, p1, c1); k.tri(p0, p1, r1, c2); k.tri(p0, r1, r0, c2);
+      k.tri(p0, l1, l0, c2); k.tri(p0, p1, l1, c2); k.tri(p0, r1, p1, c1); k.tri(p0, r0, r1, c1);
+    }
+  }
+  if (near) k.add(lump(top.x, top.y - 0.3, top.z, 0.8, 0.7, 0.8, 0, seed), grad(0x4a3a24, 0x5e4a2e, 0, 1, 0.1, 1));
+  return k.build();
+}
+
 /** Birch bark: white with black flecks. */
 const birchBark = speckle(grad(0xd8d4c6, 0xe8e6dc, 0, 12, 0.06), [[0x2b2926, 0.22]]);
 /** Fangorn's bark: old grey-brown, moss green at the foot. */
@@ -349,6 +386,17 @@ const SPECIES = {
   // The Old Forest: grey, old and watchful.
   "old-a": (s, n) => broadleaf(s, n, { crown: "clusters", H: 22, R: 6.3, trunk: 1.5, forkY: 0.3, boughs: 5, boughUp: 0.5, lumps: 10, roots: 0.9, gnarl: 1.6, sides: 8, squash: 0.72,
     bark: [0x585448, 0x6c6858], lo: 0x2c4626, hi: 0x587a38, strands: { per: 2, len: 3, r: 0.4, lo: 0x4e5a3a, hi: 0x6a7650 } }),
+  // Ithilien and the south (TT IV-4: "cedars, cypresses ... olive and bay"): dark spires of cypress, cedars spreading
+  // their boughs in flat layers, silver-green olives on gnarled trunks; palms on the far southern shores.
+  cypress: (s, n) => conifer(s, n, { H: 17, R: 1.9, trunk: 0.3, tiers: 9, base: 0.05, tierH: 0.32, points: 7, droop: 0.04, lo: 0x162e1e, hi: 0x2a4e32, bark: 0x4a3a2c }),
+  cedar: (s, n) => conifer(s, n, { H: 19, R: 7.2, trunk: 0.75, tiers: 5, base: 0.3, tierH: 0.09, points: 9, droop: 0.04, lo: 0x1e3a2c, hi: 0x3a5e46, bark: 0x5a4636 }),
+  olive: (s, n) => broadleaf(s, n, { crown: "clusters", dome: false, H: 8, R: 3.8, trunk: 0.6, forkY: 0.24, boughs: 4, boughUp: 0.5, lumps: 6, squash: 0.66, gnarl: 1.4, roots: 0.4,
+    bark: [0x5c5448, 0x726a5a], lo: 0x56623e, hi: 0x97a274 }),
+  // Hollin (Eregion): "holly-trees ... the land of Hollin" (FR II-3, II-4): dark glossy domes with red berries.
+  holly: (s, n) => broadleaf(s, n, { H: 9.5, R: 3.4, trunk: 0.35, forkY: 0.1, boughs: 3, boughUp: 0.9, lumps: 10, squash: 1.5, roots: 0.2,
+    bark: [0x6a675e, 0x7c786c], lo: 0x12301a, hi: 0x2a5430, berries: 0xc01e14 }),
+  "palm-a": (s, n) => palm(s, n, { H: 15, bend: 0.16, trunk: 0.42, fronds: 9, F: 5.6, W: 0.9, bark: 0x7a6248, lo: 0x2c4a1c, hi: 0x6a8a32 }),
+  "palm-b": (s, n) => palm(s, n, { H: 11, bend: 0.26, trunk: 0.38, fronds: 8, F: 5, W: 0.85, bark: 0x6e5840, lo: 0x2e4c1e, hi: 0x728e38 }),
   // Lothlórien: the mallorns, smooth silver-grey and crowned with gold.
   "mallorn-a": (s, n) => broadleaf(s, n, { H: 44, R: 7.5, trunk: 1.6, forkY: 0.4, boughs: 5, boughUp: 0.7, lumps: 11, roots: 0.6, sides: 9, squash: 0.62, lean: 0.25,
     bark: [0x7c776b, 0xa59f90], lo: 0x8a5a0e, hi: 0xdca632 }),
@@ -358,15 +406,16 @@ const SPECIES = {
 
 /** The far-view family of a species: the light pieces are drawn in batches per family. */
 export function familyOf(id) {
-  if (/^(spruce|fir)/.test(id)) return "conifer";
-  if (/^pine/.test(id)) return "pine";
+  if (/^(spruce|fir|cypress)/.test(id)) return "conifer";
+  if (/^(pine|cedar)/.test(id)) return "pine";
+  if (/^palm/.test(id)) return "palm";
   if (/^birch/.test(id)) return "birch";
   if (/^(ent|old)/.test(id)) return "ancient";
   if (/^mirk/.test(id)) return "mirk";
   if (/^mallorn/.test(id)) return "mallorn";
   return "broad";
 }
-const FAMILY_REP = { conifer: "spruce-a", pine: "pine-a", birch: "birch-a", ancient: "ent-a", mirk: "mirk-a", mallorn: "mallorn-a", broad: "oak-a" };
+const FAMILY_REP = { conifer: "spruce-a", pine: "pine-a", birch: "birch-a", ancient: "ent-a", mirk: "mirk-a", mallorn: "mallorn-a", broad: "oak-a", palm: "palm-a" };
 
 export const SPECIES_IDS = Object.keys(SPECIES);
 

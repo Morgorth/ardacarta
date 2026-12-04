@@ -147,6 +147,9 @@ function pieceValues(src, box, id) {
   const tint = new THREE.Vector3(1, 1, 1);
   // Pale rock reads as ice under the haze: a darker, warmer stone (the map's own rock is darker still).
   if (/rock_pale/.test(name)) tint.set(0.6, 0.58, 0.54);
+  // White stone and the ruins' grey: well under white and a little warm, so their faces still read in full sun (at
+  // full white the lit faces clipped to one flat white, and Minas Tirith, Pelargir or Osgiliath read as white blobs).
+  if (/white_stone|ruin_stone/.test(name)) tint.set(0.64, 0.615, 0.565);
   if (/grass|heath|turf/.test(name) && TINT[id]) tint.multiply(new THREE.Vector3(...TINT[id]));
   return {
     hxP: box.max.x, hxN: -box.min.x, hzP: box.max.z, hzN: -box.min.z,

@@ -363,15 +363,18 @@ def grid_field(b, x0, x1, z0, z1, nx, nz, hfn, matfn, skirt=FOUND, shade_fn=None
 
 
 def polar_field(b, cx, cz, radii, na, hfn, matfn, skirt=FOUND, shade_fn=None, a0=0.0, centre_h=None, skip_flat=False,
-                inner_r=None):
+                inner_r=None, jitter=None, tris=False):
     """Heightfield on rings of given radii (radii[0] may be 0 -> fan). skip_flat: faces flush with the ground
     (all corners below 0.05) are left to the map's own land. inner_r: steep faces nearer the centre than this
-    face inward (a ring-wall's inner cliff), not outward."""
+    face inward (a ring-wall's inner cliff), not outward. jitter(r) -> a fraction of a segment by which the
+    ring's vertices wander round (0: none), and tris: each quad as two triangles with alternating diagonals, so a
+    long slope reads as crags, not as a fan of stripes."""
     rings = []
-    for r in radii:
+    for i_r, r in enumerate(radii):
         ring = []
+        jit = jitter(r) if jitter else 0.0
         for j in range(na):
-            a = a0 + TAU * j / na
+            a = a0 + TAU * (j + (jit * math.sin(j * 12.9898 + i_r * 78.233) * 1.0 if jit else 0.0)) / na
             ring.append(Vector((cx + r * math.cos(a), hfn(r, a), cz + r * math.sin(a))))
         rings.append(ring)
     cen0 = Vector((cx, 0, cz))
@@ -399,7 +402,15 @@ def polar_field(b, cx, cz, radii, na, hfn, matfn, skirt=FOUND, shade_fn=None, a0
     for i in range(start, len(radii) - 1):
         for j in range(na):
             k = (j + 1) % na
-            put([rings[i][j], rings[i + 1][j], rings[i + 1][k], rings[i][k]])
+            a_, b_, c_, d_ = rings[i][j], rings[i + 1][j], rings[i + 1][k], rings[i][k]
+            if tris and (i + j) % 2:
+                put([a_, b_, c_])
+                put([a_, c_, d_])
+            elif tris:
+                put([a_, b_, d_])
+                put([b_, c_, d_])
+            else:
+                put([a_, b_, c_, d_])
     if skirt is not None:
         last = rings[-1]
         for j in range(na):
@@ -501,7 +512,7 @@ def ruin_block(b, cx, cz, w, d, h, mat, rng, yaw=0.0, thick=None, shade=1.0, rub
         b.rubble(cx, cz, max(w, d) * 0.5, 4, y, mat, (th * 0.8, th * 2.2), shade * 0.8)
 
 
-def ship(b, x, z, yaw, L, hull, sail, shade=1.0):
+def ship(b, x, z, yaw, L, hull, sail, shade=1.0, sail_shade=None):
     """A long black-sailed ship: tapered hull, deck, mast, square sail."""
     cy, sy = math.cos(yaw), math.sin(yaw)
 
@@ -525,7 +536,8 @@ def ship(b, x, z, yaw, L, hull, sail, shade=1.0):
     prism(b, [(P(u, v, 0)[0], P(u, v, 0)[2]) for u, v in sc], L * 0.07, L * 0.14, hull, shade)
     mx, _, mz = P(0, 0, 0)
     tube(b, (mx, L * 0.07, mz), (mx, L * 0.62, mz), L * 0.012, L * 0.008, 4, hull, shade)
-    obox(b, (mx, L * 0.4, mz), (L * 0.02, L * 0.42, L * 0.5), sail, shade, yaw=yaw + math.pi / 2)
+    obox(b, (mx, L * 0.4, mz), (L * 0.02, L * 0.42, L * 0.5), sail, shade if sail_shade is None else sail_shade,
+         yaw=yaw + math.pi / 2)
 
 
 def chain(b, p0, p1, mat, r=0.35):
@@ -573,10 +585,12 @@ def field(b, xs, zs, hfn, matfn, skirt=FOUND, shade_fn=None, sides=("n", "s", "e
 
 
 def rock_shell(b, cx, front_z, w, depth, height, cliff_h, seed, mat="mountain_rock", nx=34, snow_mat=None,
-               snow_y=1e9):
+               snow_y=1e9, wall=False):
     """Mountainside behind the line z = front_z: a cluster of ridged peaks and buttresses,
     with a sheer cliff of cliff_h around the centre of the front (where gates are cut).
-    Everything fades to zero at the footprint edge so the piece melts into the terrain."""
+    Everything fades to zero at the footprint edge so the piece melts into the terrain. wall: a broad sheer wall the
+    whole width instead (a cliff in a mountain's flank, as the Walls of Moria), with low peaks behind, not a lone peak
+    standing out in front of the map's own mountainside."""
     rng = random.Random(int(seed * 1000))
     peaks = [(cx + rng.uniform(-0.05, 0.05) * w, front_z - depth * 0.42, height, w * 0.2, depth * 0.3)]
     for k in range(5):
@@ -596,7 +610,12 @@ def rock_shell(b, cx, front_z, w, depth, height, cliff_h, seed, mat="mountain_ro
             m = max(m, ph * math.exp(-((x - px) / rx) ** 2 - ((z - pz) / rz) ** 2))
         jag = 18 * nz(0, z, 0.02, seed + 0.3)
         face = smooth(-3, 12, dz)
-        cl = cliff_h * (0.85 + 0.3 * nz(x, 0, 0.02, seed + 0.7)) * face *             (1 - smooth(w * 0.14, w * 0.3, abs(x - cx) + jag)) * (1 - smooth(depth * 0.45, depth * 0.85, dz))
+        if wall:
+            cl = cliff_h * (0.88 + 0.24 * nz(x, 0, 0.015, seed + 0.7)) * face * (1 - smooth(w * 0.3, w * 0.47, abs(x - cx) + jag))
+            cl += 1.3 * cliff_h * smooth(20, depth * 0.8, dz) * (1 - smooth(w * 0.25, w * 0.46, abs(x - cx)))
+            m *= 0.45
+        else:
+            cl = cliff_h * (0.85 + 0.3 * nz(x, 0, 0.02, seed + 0.7)) * face *             (1 - smooth(w * 0.14, w * 0.3, abs(x - cx) + jag)) * (1 - smooth(depth * 0.45, depth * 0.85, dz))
         v = max(m * smooth(-2, 20, dz), cl)
         ridge = (1 - abs(nz(x, z, 0.012, seed + 1.1))) ** 2
         v += v * (0.28 * ridge + 0.1 * nz(x, z, 0.035, seed + 1.9))
@@ -607,7 +626,8 @@ def rock_shell(b, cx, front_z, w, depth, height, cliff_h, seed, mat="mountain_ro
         if snow_mat and c.y > snow_y and n.y > 0.55 + 0.2 * nz(c.x, c.z, 0.02, seed + 3.0):
             return snow_mat
         return mat
-    field(b, xs, zs, h, m_, shade_fn=lambda c, n: 0.38 + 0.62 * max(n.y, 0) ** 0.9)
+    field(b, xs, zs, h, m_, shade_fn=(lambda c, n: 0.3 + 0.45 * max(n.y, 0) ** 0.9) if wall else
+          (lambda c, n: 0.38 + 0.62 * max(n.y, 0) ** 0.9))
     return h
 
 
@@ -797,17 +817,18 @@ def barad_dur(M):
         t = r / rad
         h = 165 * max(0.0, 1 - t ** 2.2)
         h += 120 * max(0.0, min(1.0, -z / 700)) * max(0.0, 1 - t ** 1.6)       # the spur runs back to the mountains
-        ridges = 30 * abs(math.sin(a * 7 + 2 * nz(x, z, 0.003, 3.1))) * min(t * 2, 1) * max(0.0, 1 - t)
-        n = 18 * nz(x, z, 0.008, 3.0) + 7 * nz(x, z, 0.03, 4.0)
+        # crags and gullies (ridged noise, not radial stripes: those read as a fan of slabs round the foot)
+        ridges = 46 * (1 - abs(nz(x, z, 0.005, 3.1))) ** 2.5 * min(t * 2, 1) * max(0.0, 1 - t)
+        n = 18 * nz(x, z, 0.008, 3.0) + 8 * nz(x, z, 0.03, 4.0)
         v = h + ridges + n * min(t * 1.5, 1)
         da = abs((a - gate_a + math.pi) % TAU - math.pi)
         if 428 < r < 478 and da > 0.06:                                        # the pits about the throne
             return 2.0 + 6 * nz(x, z, 0.02, 6.0)
         return min(v, 168) if r < 420 else max(v, 0.0)
-    polar_field(b, 0, 0, [0, 220, 420, 428, 440, 466, 478, 540, 620, 700, 780, 860], 88, spur,
-                lambda c, n: "ash_rock",
+    polar_field(b, 0, 0, [0, 220, 420, 428, 440, 466, 478, 505, 535, 570, 610, 655, 705, 760, 815, 860], 132, spur,
+                lambda c, n: "ash_rock", jitter=lambda r: 0.42 if r > 480 else 0.0, tris=True,
                 shade_fn=lambda c, n: (0.2 if c.y < 12 and 425 < math.hypot(c.x, c.z) < 482 else 1.0) *
-                (0.35 + 0.65 * max(n.y, 0) ** 1.2), centre_h=168)
+                (0.5 + 0.5 * max(n.y, 0) ** 1.5), centre_h=168)
     Y0 = 166.0
     # The causeway over the pits to the gates of steel.
     obox(b, (0, Y0 - 6, 520), (46, 16, 190), "shadow_basalt", 0.7)
@@ -915,17 +936,17 @@ def barad_dur_ruins(M):
         t = r / rad
         h = 165 * max(0.0, 1 - t ** 2.2)
         h += 120 * max(0.0, min(1.0, -z / 700)) * max(0.0, 1 - t ** 1.6)
-        ridges = 30 * abs(math.sin(a * 7 + 2 * nz(x, z, 0.003, 3.1))) * min(t * 2, 1) * max(0.0, 1 - t)
-        n = 18 * nz(x, z, 0.008, 3.0) + 7 * nz(x, z, 0.03, 4.0)
+        ridges = 46 * (1 - abs(nz(x, z, 0.005, 3.1))) ** 2.5 * min(t * 2, 1) * max(0.0, 1 - t)
+        n = 18 * nz(x, z, 0.008, 3.0) + 8 * nz(x, z, 0.03, 4.0)
         v = h + ridges + n * min(t * 1.5, 1)
         da = abs((a - gate_a + math.pi) % TAU - math.pi)
         if 428 < r < 478 and da > 0.06:                      # the pits, half filled with the fallen stone
             return 30.0 + 22 * nz(x, z, 0.02, 6.0)
         return min(v, 168) if r < 420 else max(v, 0.0)
-    polar_field(b, 0, 0, [0, 220, 420, 428, 440, 466, 478, 540, 620, 700, 780, 860], 88, spur,
-                lambda c, n: "ash_rock",
+    polar_field(b, 0, 0, [0, 220, 420, 428, 440, 466, 478, 505, 535, 570, 610, 655, 705, 760, 815, 860], 132, spur,
+                lambda c, n: "ash_rock", jitter=lambda r: 0.42 if r > 480 else 0.0, tris=True,
                 shade_fn=lambda c, n: (0.35 if c.y < 40 and 425 < math.hypot(c.x, c.z) < 482 else 1.0) *
-                (0.35 + 0.65 * max(n.y, 0) ** 1.2), centre_h=168)
+                (0.5 + 0.5 * max(n.y, 0) ** 1.5), centre_h=168)
     Y0 = 166.0
     # The causeway: its near end and two piers stand; the middle is down in the pit.
     obox(b, (0, Y0 - 6, 560), (46, 16, 110), "shadow_basalt", 0.62)
@@ -1424,7 +1445,7 @@ def erebor_gate(M):
 
 def moria_gate(M):
     b = A.Builder(210)
-    rock_shell(b, 0, -14, 440, 320, 220, 130, 41.0, "mountain_rock", nx=28)
+    rock_shell(b, 0, -14, 560, 320, 220, 120, 41.0, "mountain_rock", nx=34, wall=True)
     obox(b, (0, 30, -12), (40, 62, 4), "dwarf_stone", 0.92)                  # a tall plain frame
     obox(b, (0, 28, -9.8), (28, 52, 0.8), "dwarf_stone", 0.4)                # the closed leaves
     b.face([(-20, 61, -9.9), (20, 61, -9.9), (0, 78, -9.9)], "dwarf_stone", 0.95, d=(0, 0, 1))
@@ -1629,6 +1650,24 @@ def osgiliath(M):
             tower(b, x, z, 12, 0, rng.uniform(40, 70), "ruin_stone", n=10, taper=0.94)
             b.rubble(x + 18, z, 26, 8, 0, "ruin_stone", (4, 9), 0.75)
         tube(b, (side * 300, 9, -60), (side * 370, 9, -40), 11, 11, 10, "ruin_stone", 0.8)   # a fallen tower
+        for k in range(12):                                                      # more fallen houses
+            x, z = side * rng.uniform(160, 620), rng.uniform(-380, 380)
+            ruin_block(b, x, z, rng.uniform(16, 30), rng.uniform(14, 24), rng.uniform(6, 18), "ruin_stone", rng,
+                       yaw=rng.uniform(-0.2, 0.2), rubble=True)
+        # a broken colonnade along the street up from the bridge-head: columns standing, some snapped short
+        for row in (-22, 22):
+            for k in range(10):
+                x = side * (170 + k * 26)
+                h = 30 if rng.random() < 0.55 else rng.uniform(6, 20)
+                tube(b, (x, -1, row), (x, h, row), 2.6, 2.3, 8, "ruin_stone", 0.92)
+                if h > 25 and k % 3 != 2:
+                    obox(b, (x + side * 13, h + 2, row), (28, 4, 6), "ruin_stone", 0.95)
+        # trees and scrub grown up in the ruins and the empty streets
+        for k in range(46):
+            x, z = side * rng.uniform(150, 640), rng.uniform(-400, 400)
+            r = rng.uniform(5, 11)
+            tube(b, (x, -1, z), (x, r * 1.1, z), 0.9, 0.6, 5, "holly", 0.35)
+            dome(b, x, r * 0.8, z, r, 3, 7, "holly", rng.uniform(0.75, 1.1))
     prism(b, ngon(220, 30, 52, 20), 0, 44, "ruin_stone", 0.9, top=False)       # the Dome of Stars, half fallen
     dome(b, 220, 44, 30, 52, 6, 20, "ruin_stone", 1.0, skip=lambda i, j: 4 <= j <= 11 and i >= 1)
     return b, [1320, 1000], 100
@@ -1718,21 +1757,44 @@ def tharbad(M):
 
 
 def umbar(M):
-    b = A.Builder(218)
+    """LotR Appendix A I(iv), RotK V-9: the great fortified haven of the Corsairs. The Númenóreans' stone
+    citadel and moles; below it a southern city of plastered houses with flat roof terraces, domes and
+    awnings, palms in the yards, and the black-sailed ships in the harbour."""
+    b = TintBuilder(218)
     rng = random.Random(218)
-    obox(b, (0, -1.0, 150), (1100, 2.0, 600), "water", 1.0)
-    hdl = lambda x, z: max(0.0, (14 + max(0.0, (-z - 40) * 0.1) + 6 * nz(x, z, 0.01, 111.0)
-                                 + 46 * (1 - smooth(80, 150, math.hypot(x - 280, z + 230)))) * (1 - smooth(420, 560, abs(x)))
-                           * (1 - smooth(-560, -460, -z) * 0 - smooth(430, 560, -z)))
-    # The land is dry heath; only the city itself (the streets and squares round the harbour, up to
-    # the citadel) is paved. Fine cells, so the terraced hill isn't a slab.
+    WATER = RGB(0.1, 0.3, 0.5)                    # (blue paint, lying flat: the atlas draws it as its own water)
+    obox(b, (0, -1.0, 150), (1100, 2.0, 600), "map_paint", WATER)
+    def hdl(x, z):
+        # (the waterfront low, a quay's height over the water, the ground rising inland: a plate standing 14 m
+        # above the sea cast a dark straight shadow along the whole shore)
+        rise = smooth(-32, -130, z)
+        h = max(0.0, (4 + 10 * rise + max(0.0, (-z - 40) * 0.1) + 6 * nz(x, z, 0.01, 111.0) * (0.3 + 0.7 * rise)
+                      + 46 * (1 - smooth(80, 150, math.hypot(x - 280, z + 230)))) * (1 - smooth(420, 560, abs(x)))
+                 * (1 - smooth(430, 560, -z)))
+        # the land falls to the water along a ragged line outside the city, so the map's own coast shows (a straight
+        # plate edge ran along the shore)
+        e = -42 + 16 * nz(x, 0.0, 0.012, 121.0)
+        return h * (1 - smooth(e - 26, e + 4, z) * (0 if abs(x) < 170 and z < -36 else 1))
+    STONE = RGB(1.0, 0.97, 0.92)
+
     def city(x, z):
         rag = 0.16 * nz(x, z, 0.012, 117.0) + 0.07 * nz(x, z, 0.04, 118.0)         # a ragged, built-up edge
         return math.hypot((x + 160) / 340.0, (z + 280) / 230.0) + rag < 1.0 or math.hypot(x - 280, z + 230) + 60 * rag < 140
 
+    def g_shade(c, n):
+        if city(c.x, c.z) and n.y > 0.8:
+            return STONE * (0.78 + 0.1 * nz(c.x, c.z, 0.05, 119.0))
+        v = 0.9 + 0.14 * nz(c.x, c.z, 0.02, 120.0)
+        return RGB(1.0, 0.94, 0.8) * v * (0.6 + 0.4 * n.y)
     field(b, lin(-560, 560, 64), lin(-560, -30, 32), hdl,
-          lambda c, n: "corsair_stone" if city(c.x, c.z) and n.y > 0.8 else "grass_heath",
-          shade_fn=lambda c, n: 0.55 + 0.45 * n.y)
+          lambda c, n: "corsair_stone" if city(c.x, c.z) and n.y > 0.8 else "grass_heath", shade_fn=g_shade,
+          sides=("n", "e", "w"))
+    xs_ = lin(-560, 560, 64)                                 # the harbour's quay wall along the city's waterfront
+    for x0, x1 in zip(xs_[:-1], xs_[1:]):
+        y0_, y1_ = hdl(x0, -30), hdl(x1, -30)
+        if max(y0_, y1_) > 0.5:
+            b.face([(x0, -4, -30), (x1, -4, -30), (x1, y1_, -30), (x0, y0_, -30)], "corsair_stone", STONE * 0.86,
+                   d=(0, 0, 1))
     for side in (-1, 1):                                                     # harbour moles
         prev = None
         for k in range(10):
@@ -1740,54 +1802,171 @@ def umbar(M):
             px, pz = side * 140 + 340 * math.cos(a), -40 + 260 * math.sin(a)
             if prev:
                 L = math.hypot(px - prev[0], pz - prev[1])
-                obox(b, ((px + prev[0]) / 2, 4, (pz + prev[1]) / 2), (16, 14, L + 4), "corsair_stone", 0.8,
+                obox(b, ((px + prev[0]) / 2, 4, (pz + prev[1]) / 2), (16, 14, L + 4), "corsair_stone", STONE * 0.8,
                      yaw=math.atan2(px - prev[0], pz - prev[1]))
             prev = (px, pz)
-        tower(b, prev[0], prev[1], 14, 0, 44, "corsair_stone", n=10, taper=0.9, crown=(2, 4), merlon=(4, 4))
+        tower(b, prev[0], prev[1], 14, 0, 44, "corsair_stone", n=10, taper=0.9, crown=(2, 4), merlon=(4, 4), shade=STONE)
+        cone_ = ngon(prev[0], prev[1], 9, 10)
+        prism(b, cone_, 44, 50, "map_paint", RGB(0.9, 0.86, 0.78))                # the beacon's lantern
+        b.face([(x, 50, z) for x, z in cone_][::-1], "map_paint", RGB(1.0, 0.7, 0.3), d=(0, 1, 0))
     cpos = (280, -230)
-    curtain(b, ngon(*cpos, 110, 8, 0.3), 12, 50, 84, "corsair_stone", merlon=(5, 5))
+    curtain(b, ngon(*cpos, 110, 8, 0.3), 12, 50, 84, "corsair_stone", merlon=(5, 5), shade=STONE * 0.92)
     for (x, z) in ngon(*cpos, 110, 8, 0.3):
-        tower(b, x, z, 14, 50, 104, "corsair_stone", n=8, taper=0.9, crown=(2, 5), merlon=(4, 4))
-    tower(b, *cpos, 34, 60, 150, "corsair_stone", n=10, taper=0.88)
-    dome(b, cpos[0], 150, cpos[1], 29, 4, 12, "corsair_stone", 1.0)
-    # The city: flat-roofed houses packed street by street from the harbour up to the citadel, a few domes,
-    # two avenues kept open (harbour to citadel gate, harbour inland), and a landward wall with towers.
+        tower(b, x, z, 14, 50, 104, "corsair_stone", n=8, taper=0.9, crown=(2, 5), merlon=(4, 4), shade=STONE)
+    tower(b, *cpos, 34, 60, 150, "corsair_stone", n=10, taper=0.88, shade=STONE)
+    dome(b, cpos[0], 150, cpos[1], 29, 4, 12, "map_paint", RGB(0.12, 0.42, 0.4))      # a green-copper dome
+    spike(b, cpos[0], 150 + 29, cpos[1], 1.6, 14, "map_paint", n=6, shade=RGB(0.8, 0.55, 0.15))
+    # halls round the citadel's court, under red tile
+    for k in range(4):
+        a = 0.3 + k * TAU / 4 + TAU / 8
+        hx, hz = cpos[0] + 66 * math.cos(a), cpos[1] + 66 * math.sin(a)
+        g = hdl(hx, hz)
+        obox(b, (hx, g + 8, hz), (34, 26, 16), "corsair_stone", STONE * 0.95, yaw=-a)
+        roof_hip(b, hx, g + 21, hz, 36, 18, 7, -a, RGB(0.5, 0.17, 0.09))
+    # The city: plastered houses of many colours with flat roof terraces behind parapets, packed street by street
+    # from the harbour up toward the citadel; some with a roof-room, a dome, or an awning over the street; yards
+    # with palms; two avenues kept open (harbour to citadel gate, harbour inland), and squares on them.
+    WALLS = [RGB(0.78, 0.72, 0.6), RGB(0.7, 0.52, 0.28), RGB(0.6, 0.3, 0.1), RGB(0.66, 0.42, 0.22),
+             RGB(0.6, 0.3, 0.22), RGB(0.46, 0.18, 0.09), RGB(0.74, 0.6, 0.4), RGB(0.4, 0.5, 0.6)]
+    TILE = RGB(0.44, 0.14, 0.065)
+    DOMES = [RGB(0.95, 0.93, 0.88), RGB(0.12, 0.42, 0.4), RGB(0.8, 0.55, 0.15), RGB(0.18, 0.3, 0.55)]
+    CLOTH = [RGB(0.55, 0.08, 0.05), RGB(0.08, 0.16, 0.42), RGB(0.82, 0.6, 0.12), RGB(0.95, 0.92, 0.85)]
+    DARK = RGB(0.07, 0.06, 0.06)
+
     def seg_d(x, z, a, c):
         dx, dz = c[0] - a[0], c[1] - a[1]
         t = max(0.0, min(1.0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)))
         return math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)
     avenues = [((-160, -40), (190, -215)), ((-160, -40), (-170, -500))]
+    squares = [(-160, -60, 34), (20, -130, 26), (-168, -300, 28)]
+
+    def palm(x, z, g, h):
+        lean = (rng.uniform(-2, 2), rng.uniform(-2, 2))
+        top = (x + lean[0], g + h, z + lean[1])
+        tube(b, (x, g - 1, z), top, 1.1, 0.7, 5, "map_paint", RGB(0.32, 0.22, 0.13))
+        a0 = rng.uniform(0, TAU)
+        for q in range(7):
+            a = a0 + TAU * q / 7
+            ca, sa = math.cos(a), math.sin(a)
+            L = rng.uniform(7, 9)
+            mid = (top[0] + ca * L * 0.55, top[1] + 1.4, top[2] + sa * L * 0.55)
+            tip = (top[0] + ca * L, top[1] - 2.8, top[2] + sa * L)
+            px, pz = -sa * 1.6, ca * 1.6
+            col = RGB(0.13, 0.32, 0.08) * rng.uniform(0.8, 1.15)
+            b.face([top, (mid[0] + px, mid[1], mid[2] + pz), tip, (mid[0] - px, mid[1], mid[2] - pz)], "map_paint",
+                   col, d=(0, 1, 0))
+            b.face([top, (mid[0] - px, mid[1], mid[2] - pz), tip, (mid[0] + px, mid[1], mid[2] + pz)], "map_paint",
+                   col * 0.7, d=(0, -1, 0))
+
+    placed = 0
     for gx in range(-520, 200, 21):
         for gz in range(-520, -44, 19):
-            x, z = gx + rng.uniform(-4, 4), gz + rng.uniform(-3, 3)
+            x, z = gx + rng.uniform(-3, 3), gz + rng.uniform(-2.5, 2.5)
             if not city(x, z) or math.hypot(x - 280, z + 230) < 128 or any(seg_d(x, z, *av) < 15 for av in avenues):
                 continue
-            if rng.random() < 0.12:
-                continue                                                          # a yard or a little square
-            w, d, h = rng.uniform(12, 18), rng.uniform(10, 15), rng.uniform(7, 16) + max(0.0, (-z - 200) * 0.02)
+            if any(math.hypot(x - sx, z - sz) < sr for sx, sz, sr in squares):
+                continue
             g = hdl(x, z)
-            yaw = rng.uniform(-0.08, 0.08)
-            obox(b, (x, g + h / 2 - 3, z), (w, h + 6, d), "corsair_stone", rng.uniform(0.7, 1.0), yaw=yaw)
-            if rng.random() < 0.08:
-                dome(b, x, g + h, z, min(w, d) * 0.42, 3, 8, "corsair_stone", rng.uniform(0.85, 1.0))
-            elif rng.random() < 0.3:
-                obox(b, (x + rng.uniform(-2, 2), g + h + 2.5, z + rng.uniform(-2, 2)), (w * 0.5, 5, d * 0.5),
-                     "corsair_stone", rng.uniform(0.7, 0.95), yaw=yaw)                # a roof-room
+            if ((gz + 520) // 19) % 5 == 2 and rng.random() < 0.85:
+                continue                                                          # a cross street
+            if rng.random() < 0.1:                                                # a yard with a palm
+                if rng.random() < 0.7:
+                    palm(x, z, g, rng.uniform(13, 18))
+                continue
+            w, d = rng.uniform(17, 21.5), rng.uniform(13, 18)                   # houses close up along alleys
+            storeys = rng.choice((1, 2, 2, 2, 3)) + (1 if -z > 260 and rng.random() < 0.3 else 0)
+            h = 5.2 * storeys + rng.uniform(0, 1.5)
+            yaw = rng.uniform(-0.04, 0.04)
+            wc = rng.choice(WALLS) * rng.uniform(0.88, 1.05)
+            obox(b, (x, g + h / 2 - 3, z), (w, h + 6, d), "map_paint", wc, yaw=yaw)
+            cy_, sy_ = math.cos(yaw), math.sin(yaw)
+            if rng.random() < 0.35:                                               # windows on the street side
+                for k in range(storeys):
+                    for u in (-w * 0.25, w * 0.25):
+                        ox, oz = u * cy_ + (d / 2 + 0.15) * sy_, -u * sy_ + (d / 2 + 0.15) * cy_
+                        obox(b, (x + ox, g + 2.6 + 5.2 * k, z + oz), (1.6, 2.4, 0.4), "map_paint", DARK, yaw=yaw)
+            if rng.random() < 0.33:                                               # a low roof of red tile
+                roof_hip(b, x, g + h, z, w + 1.2, d + 1.2, min(w, d) * 0.28, yaw, TILE * rng.uniform(0.8, 1.2))
+                placed += 1
+                continue
+            rc = RGB(0.5, 0.4, 0.28) * rng.uniform(0.85, 1.1)                  # the roof terrace and its parapet
+            obox(b, (x, g + h + 0.6, z), (w + 0.6, 1.2, d + 0.6), "map_paint", rc, yaw=yaw)
+            r_ = rng.random()
+            if r_ < 0.07:
+                dome(b, x, g + h + 1.2, z, min(w, d) * 0.4, 3, 8, "map_paint", rng.choice(DOMES))
+            elif r_ < 0.34:
+                ux, uz = rng.uniform(-w / 5, w / 5), rng.uniform(-d / 5, d / 5)
+                rw, rd = w * rng.uniform(0.35, 0.5), d * rng.uniform(0.35, 0.5)
+                obox(b, (x + ux, g + h + 2.8, z + uz), (rw, 5.6, rd), "map_paint", rc * 1.08, yaw=yaw)
+                obox(b, (x + ux, g + h + 5.9, z + uz), (rw + 0.5, 0.8, rd + 0.5), "map_paint", rc * 0.9, yaw=yaw)
+            elif r_ < 0.46:                                                       # a cloth awning on the terrace
+                obox(b, (x, g + h + 3.8, z), (w * 0.55, 0.5, d * 0.5), "map_paint", rng.choice(CLOTH), yaw=yaw,
+                     pitch=0.12)
+                for su in (-1, 1):
+                    for sv in (-1, 1):
+                        obox(b, (x + su * w * 0.25, g + h + 2.2, z + sv * d * 0.22), (0.5, 3.2, 0.5), "map_paint",
+                             RGB(0.3, 0.2, 0.12), yaw=yaw)
+            placed += 1
+    # squares: a fountain and a ring of stalls under coloured cloth
+    for sx, sz, sr in squares:
+        g = hdl(sx, sz)
+        cyl_ = ngon(sx, sz, 6, 10)
+        prism(b, cyl_, g - 1, g + 1.6, "corsair_stone", STONE)
+        b.face([(x, g + 1.7, z) for x, z in ngon(sx, sz, 5.2, 10)][::-1], "map_paint", WATER, d=(0, 1, 0))
+        for k in range(9):
+            a = TAU * k / 9 + 0.2
+            if rng.random() < 0.3:
+                continue
+            px, pz = sx + (sr - 8) * math.cos(a), sz + (sr - 8) * math.sin(a)
+            obox(b, (px, g + 1.2, pz), (5, 2.4, 4), "map_paint", RGB(0.45, 0.3, 0.18), yaw=-a)
+            obox(b, (px, g + 4.2, pz), (6.4, 0.4, 5.4), "map_paint", rng.choice(CLOTH), yaw=-a, roll=0.15)
+        for k in range(3):
+            a = rng.uniform(0, TAU)
+            palm(sx + (sr - 3) * math.cos(a), sz + (sr - 3) * math.sin(a), g, rng.uniform(14, 19))
+    # the landward wall with its towers
     ts = [2.2 + (2 * math.pi - 2.2) * k / 22 for k in range(23)]
     wall = [(-160 + 360 * math.cos(t_), -280 + 248 * math.sin(t_)) for t_ in ts]
     for k, ((ax, az), (cx_, cz_)) in enumerate(zip(wall[:-1], wall[1:])):
         L = math.hypot(cx_ - ax, cz_ - az)
         mx, mz = (ax + cx_) / 2, (az + cz_) / 2
         g = min(hdl(ax, az), hdl(cx_, cz_))
-        obox(b, (mx, g + 9, mz), (8, 26, L + 4), "corsair_stone", 0.78, yaw=math.atan2(cx_ - ax, cz_ - az))
+        obox(b, (mx, g + 9, mz), (8, 26, L + 4), "corsair_stone", STONE * 0.82, yaw=math.atan2(cx_ - ax, cz_ - az))
         if k % 3 == 0:
-            tower(b, ax, az, 11, g - 2, g + 30, "corsair_stone", n=8, taper=0.92, crown=(2, 4), merlon=(4, 4))
+            tower(b, ax, az, 11, g - 2, g + 30, "corsair_stone", n=8, taper=0.92, crown=(2, 4), merlon=(4, 4),
+                  shade=STONE * 0.9)
+    # palms outside the walls, along the shore
+    for _ in range(26):
+        x, z = rng.uniform(-500, 420), rng.uniform(-120, -40)
+        if not city(x, z) and hdl(x, z) > 2:
+            palm(x, z, hdl(x, z), rng.uniform(12, 17))
+    # timber jetties and the black-sailed fleet
     for k in range(5):
-        obox(b, (-300 + k * 120, 2, -10), (16, 3.4, 80), "sail_black", 0.8)
+        obox(b, (-300 + k * 120, 2, -10), (16, 3.4, 80), "map_paint", RGB(0.3, 0.2, 0.12))
     for k, (x, z, yaw) in enumerate([(-90, 400, 0.1), (-190, 110, -0.2), (-50, 170, 0.3), (100, 130, -0.1),
                                      (230, 250, 0.6), (150, 430, -0.4), (20, 320, 0.2)]):
-        ship(b, x, z, yaw + math.pi / 2, 130, "sail_black", "sail_black", 0.95)
+        ship(b, x, z, yaw + math.pi / 2, 130, "map_paint", "sail_black", RGB(0.2, 0.13, 0.08), sail_shade=RGB(0.9, 0.9, 0.9))
     return b, [1100, 1050], 180
+
+
+def roof_hip(b, cx, y, cz, w, d, h, yaw, shade):
+    """A low hipped roof of tile over a w x d block (w along the yaw's X)."""
+    cy, sy = math.cos(yaw), math.sin(yaw)
+
+    def P(u, v, yy):
+        return (cx + u * cy + v * sy, yy, cz - u * sy + v * cy)
+    r = min(w, d) / 2
+    a, b_, c, d_ = P(-w / 2, -d / 2, y), P(w / 2, -d / 2, y), P(w / 2, d / 2, y), P(-w / 2, d / 2, y)
+    if w >= d:
+        r0, r1 = P(-w / 2 + r, 0, y + h), P(w / 2 - r, 0, y + h)
+        quads = [[a, b_, r1, r0], [c, d_, r0, r1]]
+        tris = [[b_, c, r1], [d_, a, r0]]
+    else:
+        r0, r1 = P(0, -d / 2 + r, y + h), P(0, d / 2 - r, y + h)
+        quads = [[b_, c, r1, r0], [d_, a, r0, r1]]
+        tris = [[a, b_, r0], [c, d_, r1]]
+    ctr = Vector((cx, y - 5, cz))
+    for q in quads + tris:
+        b.face(q, "map_paint", shade, away=ctr)
 
 
 # ============================================================ C2: the Erebor set

@@ -21,10 +21,10 @@
   "hero_for": "place/edoras",
   "size_m": [
    524,
-   823
+   819
   ],
   "height_m": 142.2,
-  "tris": 14732,
+  "tris": 14442,
   "notes": "v2. TT III-6: a green hill girdled by a dike, a mighty green wall and a thorny fence, the gate between timber towers; a broad way paved with hewn stones winding up past many wooden houses in short flights of steps, a stream in a stone channel beside it; at the crown a green terrace under a high platform, the spring and basin at its foot, a high broad stair with stone seats at the top; Meduseld on the platform, its roof seeming thatched with gold, gilded door-posts, carved gables. Terraced hill with house rows on the ledges. Grass from CC0 ambientCG Grass004 (re-toned). Original design."
  },
  {
@@ -150,7 +150,7 @@
    434
   ],
   "height_m": 67.6,
-  "tris": 8892,
+  "tris": 10418,
   "notes": "RotK V-9: the walled haven of Gondor on the Anduin with quays and ships. Original design."
  },
  {
@@ -161,10 +161,10 @@
   "hero_for": "place/elvenking-halls",
   "size_m": [
    480,
-   462
+   445
   ],
-  "height_m": 118.1,
-  "tris": 10693,
+  "height_m": 143.3,
+  "tris": 11677,
   "notes": "Hobbit ch. 8-9: a great cave-gate in a wooded hill, a river at its foot and a bridge to the gates. Original design."
  },
  {
@@ -454,11 +454,11 @@
   "kind": "landmark",
   "hero_for": "place/henneth-annun",
   "size_m": [
-   331,
-   330
+   336,
+   334
   ],
-  "height_m": 74.8,
-  "tris": 15124,
+  "height_m": 87.0,
+  "tris": 12096,
   "notes": "TT IV-5 'The Window on the West': a stream falling in a thin curtain over a rocky lip before a wide cave in the wooded hills of North Ithilien; a basin below, the stream running on west. The face looks +Z (west). Original design."
  },
  {

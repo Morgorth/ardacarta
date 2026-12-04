@@ -39,9 +39,13 @@ const SETS = {
   broadleaf: { "oak-a": 2.5, "oak-b": 2, "beech-a": 2, "beech-b": 1.8, "birch-a": 1.2, "birch-b": 1, rowan: 0.3 },
   woodland: { "birch-a": 2.5, "birch-b": 2, "oak-a": 1.5, "pine-a": 1, rowan: 0.4 },
   open: { "oak-a": 2, "oak-b": 1, "birch-a": 1, willow: 0.15 },
-  // Ithilien and the warm south: groves of cedar, fir and holm-oak among glades (TT IV-4); the kit's pines and
-  // firs stand for the cedars, its dark round oaks for the holm-oaks.
-  south: { "pine-a": 2.2, "pine-b": 1.6, fir: 1.4, "oak-b": 2.2, "oak-a": 0.8, rowan: 0.15 },
+  // Ithilien and the warm south: groves of cedar, cypress, olive and holm-oak among glades (TT IV-4: "cedars,
+  // cypresses ... tamarisk and pungent terebinth, olive and bay"); the kit's dark round oaks stand for the holm-oaks.
+  south: { cedar: 1.8, cypress: 1.6, olive: 1.4, "pine-a": 1.2, "oak-b": 1.6, "oak-a": 0.5, fir: 0.4 },
+  // the far south's shores (Umbar, the Harad coast): palms among the olives and cypresses
+  palms: { "palm-a": 2.4, "palm-b": 2, olive: 1.4, cypress: 0.6 },
+  // Hollin: "the land of Hollin ... holly-trees" (FR II-3, II-4), with its oaks
+  hollin: { holly: 3, "oak-a": 1.4, "oak-b": 1, "beech-a": 0.6, "birch-a": 0.4 },
 };
 /** 0..1: groves and glades, a few km across (warm southern woods grow in clumps, not an even scatter). */
 const grove = (x, z) => {
@@ -153,6 +157,8 @@ export async function buildForest(atlas, clear = [], lanes = []) {
 
   const names = atlas.biomeNames;
   const lorien = atlas.meta.places.find((p) => p.id === "place/lothlorien");
+  const hollin = atlas.meta.places.find((p) => p.id === "place/hollin");
+  const PALM_LAT = 39.5;                                             // palms below this latitude (Umbar ~38°)
   // The ancient woods, told apart by the nearest of them.
   const ANCIENT = [["place/fangorn", "fangorn"], ["place/mirkwood", "mirkwood"], ["place/old-forest", "oldforest"]]
     .map(([id, set]) => { const p = atlas.meta.places.find((q) => q.id === id); return p && { x: p.x, z: p.z, set }; }).filter(Boolean);
@@ -167,11 +173,13 @@ export async function buildForest(atlas, clear = [], lanes = []) {
     const b = names[atlas.biomeAt(x, z)];
     const wood = b === "ancient-forest" || b === "broadleaf-forest" || b === "woodland" || b === "conifer-forest";
     if (wood && lorien && Math.hypot(x - lorien.x, z - lorien.z) < 55) return ["mallorn", 0.8];   // the Golden Wood
+    if (hollin && Math.hypot(x - hollin.x, z - hollin.z) < 75 && (b === "woodland" || b === "broadleaf-forest" ||
+      b === "grassland" || b === "heath")) return ["hollin", b === "woodland" || b === "broadleaf-forest" ? 0.7 : 0.03];
     if (b === "ancient-forest") { const set = ancientSet(x, z); return [set, set === "fangorn" ? 0.8 : 0.92]; }
     if (b === "conifer-forest" || b === "taiga") return ["conifer", 0.9];
     if (b === "broadleaf-forest") return ["broadleaf", 0.9];
     if (b === "woodland") return ["woodland", 0.5];
-    if (b === "mediterranean") return ["south", 0.04 + 0.4 * grove(x, z)];
+    if (b === "mediterranean") return [latitudeAt(z) < PALM_LAT ? "palms" : "south", 0.04 + 0.4 * grove(x, z)];
     // (farmland's hedgerow trees, oaks in the lanes: the Shire's "well-ordered and well-farmed countryside", Prologue)
     if (b === "farmland") return ["open", 0.03];
     if (b === "grassland" || b === "heath") return ["open", 0.012];
@@ -289,6 +297,7 @@ export async function buildForest(atlas, clear = [], lanes = []) {
   const kindAt = (z, b, u) => {
     const lat = latitudeAt(z);
     if (b === "tundra") return u < 0.8 ? "conifer" : "birch";
+    if (lat < PALM_LAT && b !== "tundra") return u < 0.55 ? "palm" : "broad";
     const cold = THREE.MathUtils.smoothstep(lat, 51.5, 55.5), warm = 1 - THREE.MathUtils.smoothstep(lat, 38, 42);
     const conifer = 0.22 + 0.45 * cold + 0.18 * warm, birch = 0.14 + 0.16 * cold - 0.12 * warm;
     return u < conifer ? "conifer" : u < conifer + birch ? "birch" : "broad";
