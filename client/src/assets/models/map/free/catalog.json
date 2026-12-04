@@ -62,11 +62,11 @@
   "kind": "city",
   "hero_for": "place/caras-galadhon",
   "size_m": [
-   574,
+   597,
    609
   ],
-  "height_m": 247.8,
-  "tris": 10574,
+  "height_m": 301.3,
+  "tris": 11066,
   "notes": "v2. FR II-7 'The Mirror of Galadriel': beyond a fosse and a white bridge a green wall whose ends overlap at the gate, round a green hill thronged with mallorns standing like living towers: few and very great, silver-grey trunks, golden leaves in many tiers, white flets on several levels with white stairs; a white paved way up to the lawn and its fountain; on the lawn's south side the mightiest tree, a wide white ladder beside it, the high flet and the hall. Grass from CC0 ambientCG Grass004. Original design."
  },
  {
@@ -192,7 +192,7 @@
    311
   ],
   "height_m": 41.7,
-  "tris": 3028,
+  "tris": 3986,
   "notes": "Walled white town with round towers, keep and slate roofs."
  },
  {
@@ -202,11 +202,11 @@
   "kind": "village",
   "hero_for": null,
   "size_m": [
-   203,
-   194
+   215,
+   205
   ],
   "height_m": 28.0,
-  "tris": 1642,
+  "tris": 1676,
   "notes": "White houses, a watch-tower and fields."
  },
  {
@@ -272,11 +272,11 @@
   "kind": "village",
   "hero_for": null,
   "size_m": [
-   128,
-   116
+   236,
+   199
   ],
-  "height_m": 10.4,
-  "tris": 884,
+  "height_m": 20.5,
+  "tris": 1592,
   "notes": "Stone and timber village with fields."
  },
  {
@@ -286,11 +286,11 @@
   "kind": "village",
   "hero_for": null,
   "size_m": [
-   255,
-   267
+   280,
+   271
   ],
-  "height_m": 33.9,
-  "tris": 3439,
+  "height_m": 34.3,
+  "tris": 4917,
   "notes": "Hill with round doors, thatched cottages, gardens, hedges."
  },
  {
@@ -332,7 +332,7 @@
    298
   ],
   "height_m": 49.0,
-  "tris": 1428,
+  "tris": 1578,
   "notes": "Harbour of Gondor: quays, ships, tower and houses."
  },
  {

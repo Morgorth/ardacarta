@@ -258,6 +258,9 @@ const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [206, 4.53
   // the Harlond: its quays on the Anduin's northern bank where the river bends west below the Pelennor (RotK V-1);
   // the data's point lies 1.6 km from the water, under the city's first wall at the map's scale
   "place/harlond": [111, 2.3],
+  // Linhir upon the Gilrain (RotK V-9): the data's point lies on the river where it turns south-west; the haven's
+  // houses on the east bank of the reach above the bend, its quay along the water (the kit's quay street ran across it)
+  "place/linhir": [346, 1.03],
   // Númenor's havens onto the map's shores (measured on the coast field): Rómenna on the south side of its firth (UT
   // map), Andúnië under the cliffs at the head of its bay, Eldalondë at the Nunduinë's mouth, Nindamos at the Siril's;
   // Vinyalondë onto the Gwathló's bank at its mouth (UT)

@@ -82,7 +82,7 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/barad-dur": 248, "place/barad-dur-ruins": 248,   // its gates and causeway toward Mount Doom, where Sauron's Road leaves (RotK VI-3)
   "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 15,   // (the gate and the barrow-lined way toward the plain, the mountains behind: TT III-6)
   "place/isengard": 180,
-  "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 170, "place/front-gate": 180,
+  "place/linhir": 270, "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 170, "place/front-gate": 180,
   "place/dale": 162, "place/dale-ruins": 162, "place/ravenhill": 180,
   "place/osgiliath-ruins": 174, "place/osgiliath": 174,   // the river along the model's Z: the Anduin flows south-by-east here
   "place/dunharrow": 90, "place/erech": 180,   // (Dunharrow looks east over Harrowdale from the mountains' lap)

@@ -2000,7 +2000,7 @@ def caras_galadhon():
     cyl(b, 0, -8, 7, fy - 1, fy + 2.4, 14, WHITE, (0.9, 0.92, 0.95), top=False)
     b.face([(x, fy + 2.0, z) for x, z in circle(0, -8, 6.4, 14)], PAINT, (0.6, 0.76, 0.9), d=(0, 1, 0))
     # The mallorns: few and very great, standing like towers; flets on many levels.
-    trees = [(0.0, 64.0, 190.0)]
+    trees = [(0.0, 64.0, 240.0)]
     for _ in range(600):
         if len(trees) >= 15:
             break
@@ -2008,8 +2008,10 @@ def caras_galadhon():
         x, z = P(th, r)
         if min(math.hypot(x - px, z - pz) for px, pz in wayd) < 24:
             continue
-        if all(math.hypot(x - t[0], z - t[1]) > 74 for t in trees):
-            trees.append((x, z, rng.uniform(118, 148)))
+        # (the greatest of the mallorns stood in the city: taller than the Golden Wood's trees around it, which the
+        # map draws at their own scale; at 120-150 m the city's crowns sat below the wood's)
+        if all(math.hypot(x - t[0], z - t[1]) > 86 for t in trees):
+            trees.append((x, z, rng.uniform(165, 205)))
     for i, (x, z, h) in enumerate(trees):
         y = hill(x, z)
         if i == 0:
@@ -2854,6 +2856,49 @@ def _town(b, rng, R, n, wall_mat, roof_mat, wall_col, roof_col, size=(9, 14), h=
     return placed
 
 
+def _street_town(b, rng, streets, wall_mat, roof_mat, wall_col, roof_cols, size=(9, 14), h=(5, 9), pitch=(38, 48),
+                 half=5.0, setback=(1.5, 4.0), gap=(1.5, 5.0), avoid=(), R=None, skip=0.12, pave=None, ground=None):
+    """Houses in rows along streets, facing them, their ridges along the way (a town of streets and lanes, not a
+    scatter of boxes). streets: polylines [(x, z)], or (polyline, sides) to build on one side only (-1: the left of
+    the way, looking along it); roof_cols: a list, one picked per house; pave: a colour to lay the streets in (PAINT).
+    Returns the houses' centres and radii."""
+    gy = ground or (lambda x, z: 0.0)
+    placed = []
+    for poly in streets:
+        sides = (-1, 1)
+        if isinstance(poly, tuple):
+            poly, sides = poly
+        if pave is not None:
+            ribbon(b, poly, half * 2, lambda x, z: gy(x, z), PAINT, pave, lift=0.9, step=6)
+        for (ax, az), (cx_, cz_) in zip(poly[:-1], poly[1:]):
+            L = math.hypot(cx_ - ax, cz_ - az)
+            if L < 1e-6:
+                continue
+            tx, tz = (cx_ - ax) / L, (cz_ - az) / L
+            nx_, nz_ = tz, -tx
+            for side in sides:
+                s_ = rng.uniform(0, 4)
+                while s_ < L - 4:
+                    front = rng.uniform(size[1] - 3, size[1] + 3)          # frontage, along the street
+                    depth = rng.uniform(size[0], size[0] + 3)             # back from the street
+                    s_c = s_ + front / 2
+                    off = half + rng.uniform(*setback) + depth / 2
+                    x, z = ax + tx * s_c + nx_ * side * off, az + tz * s_c + nz_ * side * off
+                    s_ += front + rng.uniform(*gap)
+                    r = math.hypot(front, depth) / 2
+                    if rng.random() < skip or (R is not None and math.hypot(x, z) > R - r):
+                        continue
+                    if any(math.hypot(x - qx, z - qz) < qr + r for qx, qz, qr in avoid):
+                        continue
+                    if any(math.hypot(x - px, z - pz) < (pr + r) * 0.82 for px, pz, pr in placed):
+                        continue
+                    placed.append((x, z, r))
+                    yaw = math.atan2(tx, tz) + rng.uniform(-0.04, 0.04)
+                    gable(b, Frame(x, gy(x, z), z, yaw), depth, front, rng.uniform(*h), rng.uniform(*pitch), wall_mat,
+                          roof_mat, mul(wall_col, rng.uniform(0.88, 1.03)), mul(rng.choice(roof_cols), rng.uniform(0.9, 1.06)))
+    return placed
+
+
 def town_gondor():
     b = B(801)
     rng = b.rng
@@ -2867,7 +2912,16 @@ def town_gondor():
         tower(b, s * 13, 150, 6.5, -4, 22, WHITE, SLATE, w, rc, roof_h=12)
     obox(b, Frame(0, 0, 0, 0), -14, 14, -4, 30, -14, 14, WHITE, w, top=False)
     hip(b, Frame(0, 0, 0, 0), 28, 28, 30, 40, SLATE, rc)
-    _town(b, rng, 132, 46, WHITE, SLATE, w, rc, avoid=((0, 0, 28), (0, 140, 14)))
+    # streets: the way from the gate up to the hall, a cross street, a lane round inside the wall
+    ring_ = [P(math.tau * k / 24, 100) for k in range(25)]
+    ROOFS = [rc, mul(rc, 0.8), (0.66, 0.38, 0.28), (0.6, 0.34, 0.24)]
+    placed = _street_town(b, rng, [[(0, 146), (0, 20)], [(-132, 8), (-20, 0)], [(20, 0), (132, -8)], ring_],
+                          WHITE, SLATE, w, ROOFS, size=(9, 13), h=(6, 10), half=4.5, avoid=((0, 0, 24),), R=138,
+                          pave=(0.72, 0.7, 0.64))
+    for _ in range(18):                                                     # gardens behind the houses
+        x, z = P(rng.uniform(0, math.tau), rng.uniform(40, 130))
+        if all(math.hypot(x - px, z - pz) > pr + 4 for px, pz, pr in placed) and abs(x) > 8:
+            tree(b, x, 0, z, rng.uniform(9, 13), rng.uniform(3.5, 5), rng.choice(GREENS), kind=rng.choice(["round", "tall"]))
     return b, (380, 380), 50
 
 
@@ -2877,7 +2931,9 @@ def village_gondor():
     _ground_disc(b, 130, (0.9, 0.98, 0.8), mat=PAINT)
     _fields(b, 70, 120, 10, PAINT, rng, [(0.78, 0.74, 0.42), (0.58, 0.66, 0.34), (0.72, 0.6, 0.42)])
     w, rc = (0.93, 0.92, 0.88), (0.62, 0.66, 0.76)
-    _town(b, rng, 66, 26, WHITE, SLATE, w, rc, size=(8, 11), h=(4, 7))
+    ROOFS = [rc, mul(rc, 0.82), (0.66, 0.38, 0.28)]
+    _street_town(b, rng, [[(-95, 40), (-30, 14), (30, 10), (95, -30)], [(10, 10), (-6, -60)]], WHITE, SLATE, w, ROOFS,
+                 size=(8, 11), h=(4, 7), half=3.5, avoid=((10, -30, 10),), R=100, pave=(0.62, 0.55, 0.42))
     tower(b, 10, -30, 6, 0, 18, WHITE, SLATE, w, rc, roof_h=10)
     for _ in range(14):
         x, z = P(rng.uniform(0, math.tau), rng.uniform(72, 120))
@@ -2957,14 +3013,57 @@ def town_northmen():
 
 
 def village_northmen():
+    """A village of Men of the North (Bree-land: Staddle, Combe, Archet): stone and timber houses under thatch and
+    slate along a winding lane, a green with a great tree, hedged gardens and the fields beyond."""
     b = B(807)
     rng = b.rng
     _ground_disc(b, 130, (0.94, 1.0, 0.85))
-    _fields(b, 70, 125, 9, TURF, rng, [(1.2, 1.1, 0.62), (0.95, 1.05, 0.7), (1.05, 0.85, 0.65)])
-    placed = _town(b, rng, 66, 13, STONE, SLATE, (0.86, 0.82, 0.76), (0.7, 0.72, 0.78), size=(7, 10), h=(4, 6))
-    _town(b, rng, 66, 12, STONE, THATCH, (0.78, 0.7, 0.6), (0.95, 0.88, 0.72), size=(7, 10), h=(3.5, 5),
-          avoid=[(0, 0, 0)] + [(x, z, 13) for x, z in placed])
+    _fields(b, 75, 125, 9, TURF, rng, [(1.2, 1.1, 0.62), (0.95, 1.05, 0.7), (1.05, 0.85, 0.65)])
+    lane = [(-120, 30), (-70, 18), (-30, 22), (10, 8), (50, -12), (115, -20)]
+    side = [(-10, 14), (-14, -40), (-4, -90)]
+    ROOFS = [(0.8, 0.62, 0.36), (0.7, 0.54, 0.32), (0.62, 0.52, 0.4)]
+    placed = _street_town(b, rng, [lane, side], STONE, THATCH, (0.84, 0.78, 0.68), ROOFS, size=(8, 12),
+                          h=(3.5, 5.5), pitch=(48, 56), half=3.0, avoid=((30, 50, 16),), R=112, skip=0.25,
+                          pave=(0.5, 0.42, 0.3))
+    _town(b, rng, 100, 6, STONE, THATCH, (0.86, 0.82, 0.76), (0.72, 0.62, 0.48), size=(7, 10), h=(4, 6),
+          avoid=[(30, 50, 16)] + [(x, z, r + 4) for x, z, r in placed])
+    tree(b, 30, 0, 50, 20, 9, (0.3, 0.46, 0.2))                                # the green's great tree
+    for x, z, r in placed[::3]:                                                 # a hedge behind some of the houses
+        a_ = math.atan2(x, z)
+        obox(b, Frame(x + 10 * math.sin(a_), 0, z + 10 * math.cos(a_), a_ + math.pi / 2), -9, 9, -1, 2, -0.9, 0.9, PAINT,
+             (0.3, 0.46, 0.22))
+    for _ in range(12):
+        x, z = P(rng.uniform(0, math.tau), rng.uniform(60, 120))
+        if all(math.hypot(x - px, z - pz) > pr + 5 for px, pz, pr in placed):
+            tree(b, x, 0, z, rng.uniform(9, 14), rng.uniform(4, 6), rng.choice(GREENS))
     return b, (260, 260), 18
+
+
+def hobbit_cottage(b, x, y, z, yaw, rng, w=None, d=None):
+    """A hobbit's house above ground (Prologue: long, low and comfortable, thatched, with round windows and often a
+    round door): walls of whitewash, brick or stone, a thatched roof, a round coloured door and round windows on
+    the front (+Z local), a chimney, and a vegetable plot beside it in rows."""
+    w = w or rng.uniform(10, 13)
+    d = d or rng.uniform(14, 18)
+    f = Frame(x, y, z, yaw)
+    wall = rng.choice([(0.9, 0.86, 0.76), (0.9, 0.86, 0.76), (0.66, 0.36, 0.26), (0.72, 0.68, 0.6)])
+    roof = rng.choice([(0.8, 0.6, 0.3), (0.72, 0.52, 0.26), (0.6, 0.5, 0.36)])
+    house2(b, f, d, w, 3.6, 50, PAINT, THATCH, wall, roof, base=-3)
+    door_c = rng.choice([(0.2, 0.45, 0.25), (0.65, 0.2, 0.14), (0.85, 0.7, 0.2), (0.22, 0.32, 0.6)])
+    n = f(0, 0, 1) - f(0, 0, 0)
+    for u, r, col in ((0.0, 1.5, door_c), (-d * 0.28, 0.9, (0.98, 0.86, 0.5)), (d * 0.28, 0.9, (0.98, 0.86, 0.5))):
+        cy = 1.6 if r > 1 else 2.2
+        b.face([f(u + r * math.cos(t), cy + r * math.sin(t), w / 2 + 0.12) for t in [math.tau * k / 10 for k in range(10)]],
+               PAINT, col, d=n)
+    cx_ = d * rng.choice((-0.3, 0.3))
+    obox(b, Frame(*f(cx_, 0, -w * 0.15), yaw), -0.9, 0.9, 3, 8.4, -0.9, 0.9, PAINT, (0.5, 0.3, 0.2))      # chimney
+    if rng.random() < 0.8:                                                 # the vegetable plot beside it, in rows
+        side = rng.choice((-1, 1))
+        for k in range(5):
+            u0 = side * (d / 2 + 2 + k * 1.6)
+            b.face([f(u0, 0.35, -w / 2), f(u0 + side * 1.4, 0.35, -w / 2), f(u0 + side * 1.4, 0.35, w / 2),
+                    f(u0, 0.35, w / 2)], PAINT, (0.32, 0.5, 0.2) if k % 2 else (0.42, 0.3, 0.18), d=(0, 1, 0))
+    return f
 
 
 def village_hobbit():
@@ -2972,8 +3071,14 @@ def village_hobbit():
     rng = b.rng
 
     def hill(x, z):
-        return 34 * math.exp(-(math.hypot(x + 20, z + 30) / 58) ** 2) + fbm(x, z, 30) - 0.5
-    field(b, -140, 140, -140, 140, 20, 20, hill, lambda x, z, y, n: (GRASSP, mul((0.98, 1.04, 0.9), 0.92 + 0.12 * fbm(x, z, 25))))
+        # a lobed knoll with a lesser hump behind it, not one smooth dome
+        dx, dz = x + 20, z + 30
+        th = math.atan2(dx, dz)
+        r = math.hypot(dx, dz) / (1 + 0.16 * math.sin(2 * th + 0.5) + 0.08 * math.sin(3 * th + 1.7))
+        y = 32 * math.exp(-(r / 60) ** 2.3) + 14 * math.exp(-(math.hypot(x - 35, z + 85) / 40) ** 2)
+        return y + 1.2 * fbm(x, z, 30) + 0.8 * fbm(x, z, 12, 2, 3.0) - 0.6
+    field(b, -140, 140, -140, 140, 30, 30, hill,
+          lambda x, z, y, n: (GRASSP, mul((0.52, 0.58, 0.36), (0.9 + 0.14 * fbm(x, z, 25)) * (0.86 + 0.14 * n.y))))
     # hobbit-holes round the knoll's sunny side, as at Hobbiton (whitewashed faces, round doors and
     # windows, gardens and hedges before them), in place of bare coloured discs
     DOORS = [(0.2, 0.45, 0.25), (0.65, 0.2, 0.14), (0.85, 0.7, 0.2), (0.22, 0.32, 0.6), (0.5, 0.25, 0.4)]
@@ -2986,13 +3091,14 @@ def village_hobbit():
         obox(b, Frame(x, hill(x, z) - 1, z, th), -1.3, 1.3, 0, 6.5, -1.3, 1.3, PAINT, (0.42, 0.26, 0.18))
         obox(b, Frame(x, hill(x, z) + 5.5, z, th), -1.6, 1.6, 0, 0.8, -1.6, 1.6, PAINT, (0.5, 0.33, 0.24))
     for x, z, yaw in ((60, 60, -0.4), (20, 95, 0.1), (-60, 80, 0.5), (90, -10, -1.1), (100, 90, -0.7),
-                      (-100, 40, 0.9), (-20, 120, 0.0)):
-        gable(b, Frame(x, hill(x, z), z, yaw), 10, 13, 3.2, 52, PAINT, THATCH, (0.9, 0.84, 0.72), (1.05, 0.98, 0.84))
-    for _ in range(26):
+                      (-100, 40, 0.9), (-20, 120, 0.0), (-110, -60, 1.4)):
+        hobbit_cottage(b, x, hill(x, z), z, yaw, rng)
+    for _ in range(30):
         x, z = rng.uniform(-130, 130), rng.uniform(-130, 130)
         if math.hypot(x + 20, z + 30) < 70 and not (z < -60):                 # (trees crown the knoll's back)
             continue
-        tree(b, x, hill(x, z), z, rng.uniform(9, 15), rng.uniform(4, 6), rng.choice(GREENS))
+        tree(b, x, hill(x, z), z, rng.uniform(9, 15), rng.uniform(4, 6), rng.choice(GREENS),
+             kind=rng.choice(["round", "round", "tall"]))
     for k in range(6):
         a = rng.uniform(0, math.tau)
         x, z = P(a, rng.uniform(100, 130))
@@ -3072,23 +3178,20 @@ def haven_gondor():
     def g0(x, z):
         return (5 + 2 * fbm(x, z, 40)) if z < 0 else -10
     g = faded(g0, -190, 190, -200, 1000, 40)
-    field(b, -190, 190, -200, 4, 19, 10, g, lambda x, z, y, n: (PAINT, mul((0.55, 0.64, 0.38), 0.9 + 0.1 * fbm(x, z, 30))))
+    # (grass, so the atlas hands the low ground to the map's own: in paint it stood out as a pale plate)
+    field(b, -190, 190, -200, 4, 19, 10, g, lambda x, z, y, n: (GRASSP, mul((0.6, 0.68, 0.42), 0.9 + 0.1 * fbm(x, z, 30))))
     w, rc = (0.92, 0.91, 0.88), (0.62, 0.66, 0.76)
     obox(b, Frame(0, -10, 2, 0), -180, 180, 0, 14, -8, 8, WHITE, w)
-    for x in (-110, 0, 110):
-        obox(b, Frame(x, -10, 55, 0), -7, 7, 0, 13, -50, 50, WHITE, w)
-        ship(b, x + 20, 0, 70, 0.0, 32, dark=rng.random() < 0.3)
+    for x in (-110, 0, 110):                                    # piers (short: a river haven's as well as the sea's)
+        obox(b, Frame(x, -10, 34, 0), -6, 6, 0, 13, -30, 30, WHITE, w)
+        ship(b, x + 17, 0, 40, 0.0, 30, dark=rng.random() < 0.3)
     tower(b, 0, 110, 7, 3, 32, WHITE, SLATE, w, rc, n=12, roof_h=14)
-    placed = []
-    for _ in range(300):
-        if len(placed) >= 40:
-            break
-        x, z = rng.uniform(-170, 170), rng.uniform(-170, -20)
-        if any(abs(x - px) < 17 and abs(z - pz) < 19 for px, pz in placed):
-            continue
-        placed.append((x, z))
-        gable(b, Frame(x, g(x, z), z, rng.choice([0, math.pi / 2])), rng.uniform(9, 13), rng.uniform(12, 18),
-              rng.uniform(6, 10), 38, WHITE, SLATE, mul(w, rng.uniform(0.9, 1.0)), rc)
+    # houses along the quay street and two streets running inland from it, under slate and red tile
+    ROOFS = [rc, mul(rc, 0.8), (0.66, 0.38, 0.28), (0.6, 0.34, 0.24)]
+    _street_town(b, rng, [([(-175, -16), (175, -16)], (1,)), chaikin([(-70, -26), (-84, -90), (-58, -175)], 2),
+                          chaikin([(70, -26), (54, -100), (74, -175)], 2)], WHITE, SLATE, w, ROOFS, size=(9, 13),
+                 h=(5, 11), half=4.0, gap=(1.5, 9.0), avoid=((0, -10, 8),), R=185, ground=g, pave=(0.7, 0.68, 0.62),
+                 skip=0.15)
     return b, (380, 380), 40
 
 
