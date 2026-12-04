@@ -4,7 +4,7 @@ Inputs (all filtered to the snapshot date):
   land/    kind=land      Polygon   the dry land of the epoch
   relief/  kind=ridge     LineString crest_m, width_km, [style], [widths_km: one per vertex]
            kind=peak      Point      elevation_m, radius_km
-           kind=hills     Polygon    relief_m, [style: rolling (default) | rugged]
+           kind=hills     Polygon    relief_m, [style: rolling (default) | rugged], [hill_km: rolling spacing, 9]
            kind=plateau   Polygon    base_m, [edge_km]
   hydro/   kind=river     LineString drawn from source to mouth; [valley_km]
            kind=lake      Polygon    [surface_m]
@@ -173,11 +173,17 @@ def build(grid: Grid, when: str, seed: int = 1, plains: float = 1.0) -> TerrainR
         hn = (noise.fbm(grid, 25.0, None, 0.6, seed + 2) + 1) / 2
         roll = np.clip((noise.fbm(grid, 9.0, None, 0.5, seed + 41) + 1) / 2, 0, 1)
         rug = noise.ridged(grid, 6.0, None, seed + 43)
+        rolls = {9.0: roll}
         for f in feats_h:
             p = f["properties"]
             m = polygon_mask([geom_to_px(f["geometry"], grid)], shape).astype(np.float32)
             m = ndimage.gaussian_filter(m, sigma=max(1.0, 8.0 / km))
-            form = 0.15 + 0.85 * rug ** 1.3 if p.get("style") == "rugged" else 0.12 + 0.88 * roll ** 1.4
+            # (`hill_km`: the rolling hills' spacing, 9 km by default; the Shire's are closer, so its country reads as
+            # rolling from close in, not as a plain with a few broad swells)
+            hk = float(p.get("hill_km", 9.0))
+            if hk not in rolls:
+                rolls[hk] = np.clip((noise.fbm(grid, hk, None, 0.5, seed + 41) + 1) / 2, 0, 1)
+            form = 0.15 + 0.85 * rug ** 1.3 if p.get("style") == "rugged" else 0.12 + 0.88 * rolls[hk] ** 1.4
             hills = np.maximum(hills, float(p["relief_m"]) * 1.35 * m * (0.45 + 0.55 * hn) * form)
             hill_mask = np.maximum(hill_mask, m)
 

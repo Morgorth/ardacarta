@@ -2349,9 +2349,15 @@ def hobbiton():
                       (-170, 110, 0.6), (172, 88, -0.6)):
         y = hill(x, z)
         f = Frame(x, y, z, yaw)
-        house2(b, f, 15, 26, 5.2, 50, PAINT, THATCH, (0.9, 0.84, 0.72), (1.0, 0.93, 0.8), base=-3)
+        # (walls taller and the roof lower than a tent's: from afar the steep roofs over low walls read as tents)
+        house2(b, f, 15, 26, 6.4, 40, PAINT, THATCH, (0.9, 0.84, 0.72), (1.0, 0.93, 0.8), base=-3)
+        for (u0, v0, u1, v1) in ((-9, -16, 26, -16), (26, -16, 26, 16), (26, 16, -9, 16)):      # its garden's hedge
+            cx_, cz_ = (u0 + u1) / 2, (v0 + v1) / 2
+            L_ = math.hypot(u1 - u0, v1 - v0)
+            hf = Frame(*f(cx_, 0, cz_), yaw + math.atan2(u1 - u0, v1 - v0))
+            obox(b, hf, -1.2, 1.2, -1, 2.6, -L_ / 2, L_ / 2, PAINT, (0.28, 0.42, 0.2))
         for zc in (-8.0, 8.0):                                                              # round windows
-            b.face([f(7.6, 2.7 + 2.0 * math.sin(a), zc + 2.0 * math.cos(a)) for a in [math.tau * k / 8 for k in range(8)]],
+            b.face([f(7.6, 3.2 + 2.0 * math.sin(a), zc + 2.0 * math.cos(a)) for a in [math.tau * k / 8 for k in range(8)]],
                    PAINT, (0.98, 0.86, 0.5), d=f(1, 0, 0) - f(0, 0, 0))
         b.face([f(7.6, 2.3 + 2.3 * math.sin(a), 2.3 * math.cos(a)) for a in [math.tau * k / 10 for k in range(10)]],
                PAINT, rng.choice(cols), d=f(1, 0, 0) - f(0, 0, 0))
@@ -3128,7 +3134,7 @@ def village_hobbit():
         y = 32 * math.exp(-(r / 60) ** 2.3) + 14 * math.exp(-(math.hypot(x - 35, z + 85) / 40) ** 2)
         return y + 1.2 * fbm(x, z, 30) + 0.8 * fbm(x, z, 12, 2, 3.0) - 0.6
     field(b, -140, 140, -140, 140, 30, 30, hill,
-          lambda x, z, y, n: (GRASSP, mul((0.52, 0.58, 0.36), (0.9 + 0.14 * fbm(x, z, 25)) * (0.86 + 0.14 * n.y))))
+          lambda x, z, y, n: (GRASSP, mul((0.56, 0.68, 0.38), (0.9 + 0.14 * fbm(x, z, 25)) * (0.86 + 0.14 * n.y))))
     # hobbit-holes round the knoll's sunny side, as at Hobbiton (whitewashed faces, round doors and
     # windows, gardens and hedges before them), in place of bare coloured discs
     DOORS = [(0.2, 0.45, 0.25), (0.65, 0.2, 0.14), (0.85, 0.7, 0.2), (0.22, 0.32, 0.6), (0.5, 0.25, 0.4)]

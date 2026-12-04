@@ -53,9 +53,9 @@ const LAWN_Y = { "place/pelargir": 2.5, "place/three-farthing-stone": 1.2, "plac
 // Grass and heath tinted toward the land around a piece (Fornost stands on the green North Downs).
 const TINT = { "place/fornost": [0.92, 0.98, 0.62], "place/east-gate": [0.66, 0.74, 0.6],
   "place/umbar": [1.45, 1.08, 0.55],
-  // the Shire's pieces toward the olive of its farmland (their lawns read lime against the fields)
+  // the Shire's pieces toward the green of its farmland (their lawns read lime against the fields)
   ...Object.fromEntries(["hobbiton", "michel-delving", "bywater", "great-smials", "tuckborough", "brandy-hall",
-    "crickhollow", "bucklebury-ferry", "three-farthing-stone", "greenfields"].map((k) => [`place/${k}`, [0.86, 0.8, 0.58]])) };   // (Umbar's heath as dry as the semi-desert about the firth: green, it lay as a lawn on the sand)   // (the Dimrill Dale's turf as dark as the map's mountain grass)
+    "crickhollow", "bucklebury-ferry", "three-farthing-stone", "greenfields"].map((k) => [`place/${k}`, [0.9, 0.94, 0.72]])) };   // (Umbar's heath as dry as the semi-desert about the firth: green, it lay as a lawn on the sand)   // (the Dimrill Dale's turf as dark as the map's mountain grass)
 // Pieces whose flat low ground of every material gives way (a shelf or plinth the map's land should
 // carry instead): Minas Morgul's dark rock disc.
 const GROUND_ALL = new Set(["place/isenmouthe", "place/fornost", "place/bree", "place/pelargir"]);   // (Fornost, Bree: their grass down, the terrain carries the hill)

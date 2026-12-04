@@ -58,7 +58,7 @@ One feature per line, sorted by id, so diffs stay readable. A layer may have sev
 | `land` | `land` | Polygon | The dry land of an epoch. Coasts are roughened by ~9 km at build time. |
 | `relief` | `ridge` | LineString | `crest_m`, `width_km` (half-width), `style` (`alpine`, `worn`, `volcanic`, `hills`); optional `widths_km`, one half-width per vertex, so a range can narrow where a valley opens |
 | | `peak` | Point | `elevation_m`, `radius_km` |
-| | `hills` | Polygon | `relief_m` |
+| | `hills` | Polygon | `relief_m`; optional `style` (`rolling`, `rugged`) and `hill_km` (the rolling hills' spacing, 9 km by default: the Shire's are 5) |
 | | `plateau` | Polygon | `base_m`, `edge_km` |
 | `hydro` | `river` | LineString, drawn **source → mouth** | `valley_km`. A sketch: the pipeline gives it natural bends when the layer is loaded (`pipeline/arda/courses.py`), pinned at its ends, at confluences, in lakes and beside every place within 25 km, so fords, bridges and towns stay where they are drawn. `ARDACARTA_SKETCH_RIVERS=1` turns this off. A delta's arms are rivers of their own, drawn from the head of the delta (a vertex of the main river) to their mouth on the receiving river; arms with no `name` get no label (e.g. `hydro/entwash-mouths-south`). |
 | | `lake` | Polygon | `surface_m` (optional) |

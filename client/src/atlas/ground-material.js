@@ -447,11 +447,16 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
   const edgeKm = min(min(ff.x, float(1).sub(ff.x)).mul(5.5), min(ff.y, float(1).sub(ff.y)).mul(3.6));
   const hedge = float(1).sub(smoothstep(0.1, 0.32, edgeKm));
   // (sRGB hex: color() converts to the linear space the shader works in.)
-  const fieldCol = select(cid.lessThan(0.3), color(0xa8933f),                       // ripening wheat
-    select(cid.lessThan(0.6), color(0x6e8a35),                                       // pasture
-      select(cid.lessThan(0.8), color(0x7d5f3c), color(0x9a9450))));                  // ploughed, hay
+  // (mostly green: pasture and meadow, the Shire's "well-farmed countryside" with its hedgerows (Prologue); wheat,
+  // hay and ploughland in fewer fields: in half gold and brown the farmland read dry and olive, not green)
+  const fieldCol = select(cid.lessThan(0.14), color(0xa8933f),                      // ripening wheat
+    select(cid.lessThan(0.58), color(0x5f8a33),                                      // pasture
+      select(cid.lessThan(0.8), color(0x7c9c42),                                     // meadow
+        select(cid.lessThan(0.9), color(0x9a9450), color(0x7d5f3c)))));              // hay, ploughed
   const farmMid = farmW.mul(open).mul(mid);
-  albedo = mix(albedo, fieldCol.mul(mix(float(0.85), float(1.1), nM)), farmMid.mul(0.55));
+  albedo = mix(albedo, fieldCol.mul(mix(float(0.85), float(1.1), nM)), farmMid.mul(0.6));
+  // close in too: the farm photo's straw cast turned toward green grass
+  albedo = mix(albedo, albedo.mul(vec3(0.82, 1.08, 0.72)), farmW.mul(open).mul(0.75));
   albedo = mix(albedo, color(0x34482a), hedge.mul(farmMid).mul(0.55));
   // Meadows and copses on open grassland; a speckled canopy over the woods.
   const grassMid = float(1).sub(farmW).mul(open).mul(mid);
