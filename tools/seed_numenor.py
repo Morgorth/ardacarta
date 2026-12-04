@@ -359,7 +359,7 @@ places = [
 
 # ------------------------------------------------------------------- routes
 routes = [
-    F("routes/kingsway-numenor", line([(84, -20), (60, -10), (34, -3), (14, 6), (-14, 20), (-40, 34), (-70, 52),
+    F("route/kingsway-numenor", line([(84, -20), (60, -10), (34, -3), (14, 6), (-14, 20), (-40, 34), (-70, 52),
                                       (-96, 66), (-130, 80), (-160, 92), (-186, 101)]),
       kind="road", name="the King's Road", valid=REALM, sources=[UTN],
       notes="The great road of Númenor: Rómenna, Armenelos, past the Meneltarma, Ondosto in southern Forostar, "
