@@ -90,11 +90,11 @@
   "kind": "village",
   "hero_for": "place/hobbiton",
   "size_m": [
-   441,
+   452,
    449
   ],
-  "height_m": 72.0,
-  "tris": 7601,
+  "height_m": 97.6,
+  "tris": 11385,
   "notes": "v2. Hobbit ch. 1, FR I-1, Prologue, RotK VI-9: the Hill with Bag End under its brow, the perfectly round green door with a brass knob in the middle and deep-set round windows on the left-hand side over the garden; the holes of Bagshot Row along their lane, coloured round doors, flower beds and hedges; the Party Field and the Party Tree; long low thatched houses with round windows; the Water with the mill and its wheel and the bridge; fields beyond. Grass from CC0 ambientCG Grass004. Original design."
  },
  {
@@ -104,11 +104,11 @@
   "kind": "town",
   "hero_for": "place/bree",
   "size_m": [
-   521,
-   529
+   452,
+   537
   ],
-  "height_m": 72.7,
-  "tris": 6082,
+  "height_m": 61.3,
+  "tris": 7130,
   "notes": "FR I-9: about a hundred stone houses on the hill's western side, a deep dike with a thick hedge round more than half a circle, gates on the Road, the three-storey Prancing Pony. Original design."
  },
  {
@@ -857,7 +857,7 @@
    391,
    390
   ],
-  "height_m": 57.8,
+  "height_m": 56.3,
   "tris": 18130,
   "notes": "FR Prologue, RotK Appendix B: Michel Delving on the White Downs, the Shire's chief township - holes delved into the white chalk of the downs, the Town Hole with the Mayor's flag, the Mathom-house, houses and a market along the East Road, the Free Fair's pole and booths below. Faces south. Original design."
  }

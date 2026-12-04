@@ -2289,8 +2289,11 @@ def hobbiton():
     be_y = bell(math.hypot(BE[0] - HC[0], BE[1] - HC[1]))
 
     def hill(x, z):
-        r = math.hypot(x - HC[0], z - HC[1])
-        y = bell(r) + 0.9 * fbm(x, z, 30)
+        # (not one smooth bell: longer east-west, its outline wandering, a knoll on the crown behind Bag End)
+        dx, dz = x - HC[0], z - HC[1]
+        th = math.atan2(dx, dz)
+        r = math.hypot(dx / 1.18, dz) / (1 + 0.1 * math.sin(2 * th + 0.8) + 0.05 * math.sin(3 * th + 2.0))
+        y = bell(r) + 9 * math.exp(-(math.hypot(x + 18, z + 92) / 34) ** 2) + 0.9 * fbm(x, z, 30) + 1.6 * fbm(x, z, 70, 2, 6.0)
         if -34 < x < 34 and BE[1] - 2 < z < BE[1] + 30:                 # Bag End's garden, levelled
             t = smooth(34, 25, abs(x)) * smooth(BE[1] + 30, BE[1] + 20, z)
             y = y + (be_y - 1.2 - y) * t
@@ -2301,8 +2304,11 @@ def hobbiton():
         if abs(z - wz(x)) < 6:
             return PAINT, (0.36, 0.56, 0.68)
         v = 0.95 + 0.12 * fbm(x, z, 25)
-        return GRASSP, (v, v * 1.02, v * 0.9)
-    field(b, -230, 230, -225, 225, 36, 36, hill, paint, jitter=0.25)
+        # pasture and hay in patches over the Hill, as the fields round it (one even green read as plastic)
+        pk = fbm(x, z, 48, 2, 7.0)
+        tint = (1.06, 1.0, 0.72) if pk > 0.28 else (0.84, 0.96, 0.78) if pk < -0.25 else (1.0, 1.02, 0.86)
+        return GRASSP, (v * tint[0], v * tint[1], v * tint[2])
+    field(b, -230, 230, -225, 225, 44, 44, hill, paint, jitter=0.25)
     # The Water, the bridge, the mill and its wheel.
     ribbon(b, [(x, wz(x)) for x in range(-230, 231, 10)], 13, hill, PAINT, (0.34, 0.56, 0.72), lift=0.3)
     bx = 22
@@ -2365,6 +2371,29 @@ def hobbiton():
     for s in (-1, 1):                                                                       # the field's hedges
         obox(b, Frame(px + s * 42, hill(px + s * 42, pz), pz, 0), -1.4, 1.4, -1, 3, -34, 34, PAINT, (0.3, 0.46, 0.22))
         obox(b, Frame(px, hill(px, pz + s * 34), pz + s * 34, 0), -42, 42, -1, 3, -1.4, 1.4, PAINT, (0.3, 0.46, 0.22))
+    # Hedgerows across the Hill's back and flanks (the front, with Bag End and Bagshot Row, stays open), and big trees
+    # on its crown behind Bag End.
+    for th0 in (1.5, 1.95, 2.45, 2.95, 3.45, 3.95, 4.45, 4.8):
+        if abs(math.atan2(math.sin(th0), math.cos(th0))) < 1.2:
+            continue
+        for k in range(12):
+            r0 = 58 + k * 8
+            x0, z0 = P(th0 + 0.04 * math.sin(k), r0, *HC)
+            x1, z1 = P(th0 + 0.04 * math.sin(k + 1), r0 + 8, *HC)
+            yy = min(hill(x0, z0), hill(x1, z1))
+            obox(b, Frame((x0 + x1) / 2, yy, (z0 + z1) / 2, math.atan2(x1 - x0, z1 - z0)), -1.3, 1.3, -1.5, 3.0,
+                 -4.6, 4.6, PAINT, (0.28, 0.42, 0.2))
+    tspots = []
+    for k in range(200):
+        if len(tspots) >= 34:
+            break
+        a_ = rng.uniform(1.3, 5.0)
+        x, z = P(a_, rng.uniform(8, 120), *HC)
+        if any(math.hypot(x - tx, z - tz) < 13 for tx, tz in tspots):
+            continue
+        tspots.append((x, z))
+        tree(b, x, hill(x, z), z, rng.uniform(14, 21), rng.uniform(6, 9), rng.choice(GREENS[:4]),
+             kind=rng.choice(["round", "round", "tall"]))
     # Fields beyond the Water: a patchwork of crops and pasture, with hedgerows.
     crops = [(0.86, 0.74, 0.36), (0.64, 0.72, 0.3), (0.9, 0.82, 0.48), (0.5, 0.66, 0.3), (0.76, 0.6, 0.36)]
     for i in range(6):
@@ -2421,41 +2450,61 @@ def bree():
         v = 0.9 + 0.12 * fbm(x, z, 40)
         return TURF, (v, v * 1.03, v * 0.9)
     field(b, -270, 270, -300, 270, 32, 32, hill, paint)
-    # The hedge on the inner side of the dike, more than half a circle from the hill and back.
+    # The hedge on the inner side of the dike, more than half a circle from the hill and back: thick and dark, so it
+    # draws the village's bound on the map (a thin low ring read as a pencil line).
     # (hedge and trees in thatch, a "hard" material: the atlas lets every softer one of this piece give way to the
     # map's own Bree-hill, settlements.js GROUND_ALL; the straw's grain tinted green reads as leaves)
-    ring_wall(b, 0, 10, 222, -1.95, 1.95, -2, 6, 5, THATCH, (0.36, 0.5, 0.22), seg=14, gaps=[(-1.25, 8), (1.25, 8)])
+    ring_wall(b, 0, 10, 222, -1.95, 1.95, -2, 9, 8, THATCH, (0.2, 0.32, 0.12), seg=12, gaps=[(-1.25, 9), (1.25, 9)])
     for th in (-1.25, 1.25):                                          # gates where the Road passes the hedge
         gx, gz = P(th, 222, 0, 10)
         for s in (-1, 1):
-            obox(b, Frame(gx + s * 6, hill(gx, gz), gz, th), -1.2, 1.2, -2, 8, -1.2, 1.2, STONE, (0.75, 0.66, 0.55))
-        obox(b, Frame(gx, hill(gx, gz) + 6, gz, th), -7, 7, 0, 1.2, -0.8, 0.8, STONE, (0.75, 0.66, 0.55))
-    # Houses on the hillside, windows looking west.
-    n = 0
-    for _ in range(600):
-        if n >= 100:
-            break
-        x, z = rng.uniform(-190, 190), rng.uniform(-200, 100)
-        if math.hypot(x, z - 10) > 205 or (abs(x - 20) < 30 and abs(z - 95) < 25):
-            continue
-        y = hill(x, z)
-        f = Frame(x, y, z, rng.uniform(-0.25, 0.25))
-        w, d = rng.uniform(8, 12), rng.uniform(7, 10)
-        roof, rc = (SLATE, (0.9, 0.82, 0.74)) if rng.random() < 0.5 else (THATCH, (0.95, 0.88, 0.72))
-        gable(b, f, w, d, rng.uniform(4.5, 6.5), rng.uniform(42, 52), STONE, roof, mul((0.95, 0.92, 0.88), rng.uniform(0.85, 1.05)),
-              rc)
-        n += 1
-    # The Prancing Pony: a big three-storey inn with wings, by the Road.
-    f = Frame(20, hill(20, 95), 95, 0)
-    gable(b, f, 16, 34, 11, 42, STONE, SLATE, (0.92, 0.88, 0.82), (0.86, 0.79, 0.72))
+            obox(b, Frame(gx + s * 7, hill(gx, gz), gz, th), -1.6, 1.6, -2, 11, -1.6, 1.6, STONE, (0.75, 0.66, 0.55))
+        obox(b, Frame(gx, hill(gx, gz) + 9, gz, th), -8.6, 8.6, 0, 1.6, -1.1, 1.1, STONE, (0.75, 0.66, 0.55))
+        obox(b, Frame(gx, hill(gx, gz), gz, th), -5.4, 5.4, -1, 7.5, -0.3, 0.3, THATCH, (0.34, 0.24, 0.16))   # the gate
+    # About a hundred stone houses of the Big Folk on the hillside, windows looking west: in rows along lanes that
+    # follow the hill's contours, up from the Road, and along the Road itself by the inn.
+    def contour(dd, t0, t1, n=14):
+        return [(215 * dd * math.sin(t), -150 + 185 * dd * math.cos(t)) for t in
+                [t0 + (t1 - t0) * k / (n - 1) for k in range(n)]]
+    # (in clusters along the lanes, not unbroken terraces: long even rows read as an amphitheatre or a camp)
+    lanes = [contour(0.96, -0.9, 0.9), contour(0.72, -1.05, 1.05), contour(0.48, -1.1, 1.1),
+             [(4, 96), (0, 40), (-8, -30), (0, -80)]]
+    placed = _street_town(b, rng, lanes, STONE, SLATE, (0.92, 0.88, 0.82), [(0.66, 0.64, 0.66), (0.56, 0.55, 0.58)],
+                          size=(9, 13), h=(6, 8.5), pitch=(42, 52), half=4.0, setback=(0.5, 5.0), gap=(2.0, 14.0),
+                          R=214, skip=0.45, avoid=((20, 70, 46),), ground=hill, turn=0.16)
+    more = _street_town(b, rng, lanes[:3] + [contour(0.84, -1.0, 1.0), contour(0.6, -1.1, 1.1)], STONE, THATCH,
+                        (0.88, 0.8, 0.7), [(0.82, 0.72, 0.55), (0.72, 0.62, 0.48), (0.66, 0.58, 0.48)], size=(8, 12),
+                        h=(5, 7), pitch=(46, 54), half=3.5, setback=(0.5, 5.0), gap=(2, 8), R=214, skip=0.12,
+                        avoid=[(20, 70, 46)] + placed, ground=hill, turn=0.2)
+    # below the Road, fewer: cottages in their gardens toward the hedge
+    more += _street_town(b, rng, [chaikin([(-170, 150), (-60, 170), (60, 168), (170, 148)], 2)], STONE, THATCH,
+                         (0.88, 0.8, 0.7), [(0.82, 0.72, 0.55), (0.72, 0.62, 0.48)], size=(8, 11), h=(4.5, 6),
+                         pitch=(46, 54), half=3.0, setback=(1.0, 8.0), gap=(6, 22), R=212, skip=0.3,
+                         avoid=[(20, 70, 46)] + placed + more, ground=hill, turn=0.3)
+    # The Prancing Pony (FR I-9): a big inn, its front on the Road, two wings running back on land partly cut out of
+    # the hill's lower slopes, so that at the rear the second-floor windows were level with the ground; a wide arch
+    # into the courtyard between the wings; its sign over the door.
+    iy = hill(20, 96)
+    PONY_W, PONY_R = (0.94, 0.9, 0.82), (0.5, 0.5, 0.55)
+    gable(b, Frame(20, iy, 96, math.pi / 2), 15, 50, 12, 42, STONE, SLATE, PONY_W, PONY_R)              # the front
     for s in (-1, 1):
-        wf = Frame(*f(s * 16, 0, -10), math.pi / 2)
-        gable(b, wf, 10, 18, 8, 45, STONE, SLATE, (0.9, 0.86, 0.8), (0.86, 0.79, 0.72))
-    obox(b, Frame(20, hill(20, 95) + 13, 108, 0), -2, 2, 0, 2.5, -0.3, 0.3, SLATE, (1.3, 1.25, 1.1))     # the sign
-    for _ in range(30):
-        x, z = rng.uniform(-260, 260), rng.uniform(-290, -150)
-        tree(b, x, hill(x, z), z, rng.uniform(10, 16), rng.uniform(4, 6.5), mul(rng.choice(GREENS), 1.3), mat=THATCH,
-             trunk_mat=STONE, trunk_col=(0.5, 0.4, 0.3))
+        gable(b, Frame(20 + s * 19, iy, 70, 0), 13, 40, 11, 44, STONE, SLATE, mul(PONY_W, 0.97), PONY_R)   # the wings
+    obox(b, Frame(20, iy, 103.4, 0), -5, 5, -1, 8.5, -0.3, 0.3, SLATE, (0.12, 0.1, 0.09))               # the arch
+    for u in (-19, -12, -5, 5, 12, 19):                                                                 # lit windows
+        for v in (3.0, 7.0):
+            obox(b, Frame(20 + u, iy + v, 103.6, 0), -1.1, 1.1, 0, 1.8, -0.2, 0.2, THATCH, (1.0, 0.8, 0.4))
+    obox(b, Frame(20, iy + 10, 106, 0), -2.6, 2.6, 0, 3.2, -0.3, 0.3, SLATE, (1.3, 1.25, 1.1))             # the sign
+    obox(b, Frame(20, iy + 9.4, 104.5, 0), -0.3, 0.3, 0, 0.6, -1.6, 1.6, STONE, (0.4, 0.3, 0.22))
+    # gardens and trees up on the hill behind the houses, and along the hedge
+    for _ in range(90):
+        x, z = rng.uniform(-210, 210), rng.uniform(-300, 225)
+        r_ = math.hypot(x, z - 10)
+        if any(math.hypot(x - px, z - pz) < pr + 5 for px, pz, pr in placed + more) or abs(z - 120) < 16:
+            continue
+        if r_ < 205 and z > -120 and rng.random() < 0.35:
+            continue
+        tree(b, x, hill(x, z), z, rng.uniform(11, 17), rng.uniform(4.5, 7), mul(rng.choice(GREENS), 0.9), mat=THATCH,
+             trunk_mat=STONE, trunk_col=(0.5, 0.4, 0.3), kind=rng.choice(["round", "round", "tall"]))
     return b, (540, 570), 70
 
 
@@ -2857,7 +2906,8 @@ def _town(b, rng, R, n, wall_mat, roof_mat, wall_col, roof_col, size=(9, 14), h=
 
 
 def _street_town(b, rng, streets, wall_mat, roof_mat, wall_col, roof_cols, size=(9, 14), h=(5, 9), pitch=(38, 48),
-                 half=5.0, setback=(1.5, 4.0), gap=(1.5, 5.0), avoid=(), R=None, skip=0.12, pave=None, ground=None):
+                 half=5.0, setback=(1.5, 4.0), gap=(1.5, 5.0), avoid=(), R=None, skip=0.12, pave=None, ground=None,
+                 turn=0.04):
     """Houses in rows along streets, facing them, their ridges along the way (a town of streets and lanes, not a
     scatter of boxes). streets: polylines [(x, z)], or (polyline, sides) to build on one side only (-1: the left of
     the way, looking along it); roof_cols: a list, one picked per house; pave: a colour to lay the streets in (PAINT).
@@ -2893,7 +2943,7 @@ def _street_town(b, rng, streets, wall_mat, roof_mat, wall_col, roof_cols, size=
                     if any(math.hypot(x - px, z - pz) < (pr + r) * 0.82 for px, pz, pr in placed):
                         continue
                     placed.append((x, z, r))
-                    yaw = math.atan2(tx, tz) + rng.uniform(-0.04, 0.04)
+                    yaw = math.atan2(tx, tz) + rng.uniform(-turn, turn)
                     gable(b, Frame(x, gy(x, z), z, yaw), depth, front, rng.uniform(*h), rng.uniform(*pitch), wall_mat,
                           roof_mat, mul(wall_col, rng.uniform(0.88, 1.03)), mul(rng.choice(roof_cols), rng.uniform(0.9, 1.06)))
     return placed
@@ -5884,7 +5934,9 @@ def michel_delving():
 
     def raw(x, z):
         fz = face_z(x)
-        down = 42 * smooth(fz + 6, fz - 70, z) * (1 + 0.14 * fbm(x, z, 60, 3, 5.0)) * (1 - 0.25 * smooth(-130, -195, z))
+        # (rolling downs, higher and lower along their length, not one flat-topped bank)
+        down = (42 * smooth(fz + 6, fz - 70, z) * (1 + 0.3 * fbm(x, z, 70, 3, 5.0) + 0.12 * math.sin(x / 45 + 1.3))
+                * (1 - 0.25 * smooth(-130, -195, z)) * (1 - 0.35 * smooth(80, 190, x)))
         lawn = 2 + 0.8 * fbm(x, z, 40, 2, 2.0)
         y = max(lawn, down)
         for (hx, hw, hd) in NOTCH:                    # the delvings: notches cut back into the chalk
@@ -5900,7 +5952,9 @@ def michel_delving():
         cut = any(abs(x - hx) < hw + 3 and z > fz - hd - 5 for (hx, hw, hd) in NOTCH)
         if y > 2.6 and ((cut and n.y < 0.86) or n.y < 0.45):
             return WHITE, mul(CHALK, v)                         # the white chalk, where the holes are delved
-        return GRASSP, mul((0.78, 0.9, 0.6), v)
+        if y > 30 and n.y > 0.8 and fbm(x, z, 22, 2, 9.0) > 0.42:
+            return WHITE, mul(CHALK, v * 0.95)                  # the chalk showing through the thin turf on the crest
+        return GRASSP, mul((0.64, 0.74, 0.46), v * (0.86 + 0.14 * n.y))
     field(b, -E, E, -E, E, 80, 80, ground, paint, jitter=0.15)
 
     def disc(x, y, z, r, col, n=12):
