@@ -1326,13 +1326,36 @@ def dol_guldur(M):
     for (x, z) in poly:
         tower(b, x, z, 14, Y - 20, Y + 62, "shadow_basalt", n=6, taper=0.8, roof="shadow_iron", roof_h=34, spikes=3,
               spike_mat="shadow_iron")
+    # an inner ring of walls and towers about the keep
+    inner = ngon(0, 0, 96, 6, 0.1, jitter=0.05, rng=rng)
+    curtain(b, inner, 9, Y - 10, Y + 52, "shadow_basalt", merlon=(4, 4))
+    for (x, z) in inner:
+        tower(b, x, z, 11, Y - 10, Y + 84 + rng.uniform(-6, 10), "shadow_basalt", n=6, taper=0.78, roof="shadow_iron",
+              roof_h=30, spikes=3, spike_mat="shadow_iron", a0=rng.random())
+    # the keep in three stepped tiers, lesser spires about it, the tall tower crowned with iron
     tower(b, 0, 0, 52, Y - 10, Y + 96, "shadow_basalt", n=8, taper=0.86, crown=(4, 9), merlon=(6, 7))
-    tower(b, 8, -8, 24, Y + 96, Y + 190, "shadow_basalt", n=6, taper=0.7, roof="shadow_iron", roof_h=70, spikes=6,
+    tower(b, 0, 0, 36, Y + 96, Y + 150, "shadow_basalt", n=8, taper=0.88, crown=(3, 7), merlon=(5, 6), shade=0.92)
+    for q in range(4):
+        a = math.pi / 4 + TAU * q / 4
+        tx, tz = 34 * math.cos(a), 34 * math.sin(a)
+        tower(b, tx, tz, 9, Y + 96, Y + 150 + rng.uniform(14, 34), "shadow_basalt", n=6, taper=0.7, roof="shadow_iron",
+              roof_h=28, spikes=2, spike_mat="shadow_iron", a0=a)
+    tower(b, 4, -4, 22, Y + 150, Y + 236, "shadow_basalt", n=6, taper=0.7, roof="shadow_iron", roof_h=72, spikes=6,
           spike_mat="shadow_iron")
-    obox(b, (8, Y + 160, 8.8), (6, 14, 1.2), "eye_glow", 0.9)
-    obox(b, (0, Y + 12, 150), (30, 44, 16), "shadow_basalt", 0.8)
+    obox(b, (4, Y + 206, 13.6), (6, 14, 1.2), "eye_glow", 0.9)
+    for q in range(8):                                                   # slit windows, faintly lit
+        a = math.pi / 2 + TAU * q / 8
+        for yy in (Y + 40, Y + 70):
+            rr = 52 * 0.9 * math.cos(math.pi / 8) + 0.6
+            obox(b, (rr * math.cos(a), yy, rr * math.sin(a)), (3, 10, 1.0), "eye_glow", 0.3, yaw=-a + math.pi / 2)
+    # the gate-house between two towers, on the way up from the south
+    obox(b, (0, Y + 12, 150), (34, 50, 18), "shadow_basalt", 0.8)
+    for sx in (-1, 1):
+        tower(b, sx * 24, 152, 12, Y - 10, Y + 74, "shadow_basalt", n=6, taper=0.8, roof="shadow_iron", roof_h=30,
+              spikes=3, spike_mat="shadow_iron")
+    obox(b, (0, Y + 10, 159.4), (14, 22, 1.0), "shadow_iron", 0.4)
     b.dark_fn = lambda p: 0.66 + 0.34 * min(max((p.y + 28) / 200, 0), 1)
-    return b, [440, 440], Y + 220
+    return b, [440, 440], Y + 310
 
 
 def carn_dum(M):
