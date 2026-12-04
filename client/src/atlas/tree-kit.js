@@ -9,6 +9,8 @@
 //  - Mirkwood: dark, "the trunks were huge and gnarled, the branches twisted" (Hobbit ch. 8).
 //  - The Old Forest: old grey trees by the Withywindle, willows by its banks (FR I-6).
 //  - Lothlórien: mallorns, the greatest of trees, silver-grey bark, gold leaves (FR II-6).
+//  - Ithilien and the south: "cedars, cypresses ... olive and bay" (TT IV-4); palms on the far southern shores.
+//  - Hollin: "the land of Hollin ... holly-trees" (FR II-3, II-4).
 import * as THREE from "three/webgpu";
 import { quality } from "./quality.js";
 // The Light tier (phones): the far pieces barest, one crown and a stick. From afar the woods drew ~35,000 of them at

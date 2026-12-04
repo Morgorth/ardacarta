@@ -126,6 +126,32 @@ landforms.js) to the very shape the Blender piece was built on, so the houses st
 `GROUND_ALL` every soft material of the piece below `LAWN_Y` gives way, so what must stay (the hedge, the trees) is
 built in a hard one (thatch, tinted green).
 
+## Colour, streets and rock walls
+
+- **Materials toned in the atlas** (`pieceValues` in settlements.js). White stone and ruin stone are drawn at about 0.6
+  of their colour, a little warm, and thatch at a straw gold. At full colour the lit faces of Minas Tirith, Pelargir
+  and Osgiliath clipped to one flat white, and thatch whitened to beige. One line there changes every piece of every
+  age, so check Gondolin and Armenelos too after touching it.
+- **Paint reflects the sky.** The paint material keeps full specular. A dark colour in paint (a black sail) catches the
+  bright sky and reads pale grey, so dark cloth goes on a material of its own (Umbar's `sail_black`). A piece's water
+  can be blue paint lying flat (the atlas draws it as water), which frees a material slot.
+- **A plate above the sea casts a band.** A piece's ground standing high over the water along a straight edge throws
+  a dark straight shadow along the whole shore. Bring the waterfront down to quay height and let the land rise inland
+  (Umbar).
+- **Towns are streets** (`_street_town` in make_map_free.py). Houses stand in rows along streets and lanes, facing
+  them, their ridges along the way, with roofs of several colours and the streets paved. A `(polyline, sides)` entry
+  builds on one side only: a haven's quay street has houses on the land side alone. The Gondor town, village and
+  haven kits and the Bree-land village use it. A scatter of boxes read as nothing from afar.
+- **A gate in a mountain wall** (`rock_shell(..., wall=True)` in make_map_shadow.py): a broad sheer wall the whole
+  width of the piece, rising behind toward the map's own cliff, not a cluster of peaks. A lone peak stood out as a
+  pyramid in front of the cliff at the West-gate.
+- **Long slopes as crags** (`polar_field(..., jitter=, tris=True)`). Rings of long quads radiating from a centre read
+  as a fan of stripes (Barad-dûr's spur). Jitter the ring's vertices round and split the quads into triangles with
+  alternating diagonals.
+- **A piece's trees at the map's scale.** Trees on a woodland piece are drawn as big as the map's own trees around it
+  (the Elvenking's beeches, Henneth Annûn's woods), and the greatest trees of a place taller than the wood (Caras
+  Galadhon's mallorns). At life size they read as shrubs beside the map's woods.
+
 ## Checking the pieces
 
 Open `atlas.html?dev`. In the console, these helpers are available:

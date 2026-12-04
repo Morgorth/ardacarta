@@ -150,6 +150,8 @@ function pieceValues(src, box, id) {
   // White stone and the ruins' grey: well under white and a little warm, so their faces still read in full sun (at
   // full white the lit faces clipped to one flat white, and Minas Tirith, Pelargir or Osgiliath read as white blobs).
   if (/white_stone|ruin_stone/.test(name)) tint.set(0.64, 0.615, 0.565);
+  // Thatch a straw gold, not a pale beige that whitened in the sun (Edoras, Bree, the Shire, Beorn's hall)
+  if (/thatch/.test(name)) tint.set(0.8, 0.68, 0.5);
   if (/grass|heath|turf/.test(name) && TINT[id]) tint.multiply(new THREE.Vector3(...TINT[id]));
   return {
     hxP: box.max.x, hxN: -box.min.x, hzP: box.max.z, hzN: -box.min.z,
