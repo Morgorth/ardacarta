@@ -273,3 +273,11 @@ Valinor) and YT 1495 (the Darkening). Settings are the Third Age's.
 - **What belongs to another Age must be asked where it lives, not where it is on the map.** The mûmakil's rule was a
   latitude; Aman lies at Harad's latitude, and had a herd. The weather of the Outer Lands (storms, long rain) is held
   back under the Trees by the same light (`weather.js`).
+- **The light close by is added to the shaders, not a second light.** The scene's one light cannot show the Trees
+  lighting the mound and the plain about them, and they stand in their own crowns' shadow. `tree-shine.js` adds a pool
+  of silver and of gold to what the ground, the pieces and the woods already show (`shineOn`): strong under the
+  boughs and dappled there, failing over some forty kilometres, each as bright as its Tree is in flower. Three
+  lessons. A surface's colour times a coloured light only made the grass a brighter green: a share is given back
+  uncoloured (the `sheen`), and then the grass is silvered or gilded. The pool must be steep (`NEAR`) to be seen at
+  all against a land already lit, with a fainter wide one for the country about. And it is switched on (`shine.on`)
+  before any material is built, so that no other atlas pays for it.

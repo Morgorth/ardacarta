@@ -4,9 +4,11 @@
 import * as THREE from "three/webgpu";
 import {
   instanceIndex, hash, time, fract, vec3, float, mix, smoothstep, uniform, sin, cos, color, uv, length,
-  positionLocal, positionGeometry, abs, mx_noise_float, vec2, attribute, max, select, sign,
+  positionLocal, positionGeometry, abs, mx_noise_float, vec2, attribute, max, select, sign, normalView,
 } from "three/tsl";
 import { loadModel } from "./creatures.js";
+import { shine, glowUniforms } from "./tree-shine.js";
+import { heroScale } from "./heroes.js";
 
 const PLUMES = [
   // place, from YS-date text, colour, height (scene units), width, rate, count
@@ -176,43 +178,114 @@ function fleet(f, centre, waterY) {
 export const effectUniforms = { landmark: uniform(1), light: uniform(new THREE.Color(1, 1, 1)),   // (light: the day's, on smoke and spray)
   gold: uniform(0), silver: uniform(0) };   // (how far Laurelin and Telperion are in flower: main.js, from sky-cycle.js)
 
-// The light of the Two Trees (Silm: Of the Beginning of Days): a glow about each crown, and its light falling: the dew
-// of Telperion and the rain of Laurelin. Until the Darkening (YT 1495). Offsets in km from the piece's centre, from the
-// piece's own crowns (tools/blender/aman_valar.py: Telperion's centre at -83 m, 246 m up, 94 m across; Laurelin's at
-// +79 m, 218 m up, 86 m; 0.018 km/m; the piece faces south, so Telperion stands west and Laurelin east).
-const TREE_LIGHTS = [
-  { place: "place/two-trees", when: (y) => y < -5, east: -1.5, up: 4.43, r: 1.69, col: 0xcfe0ff, key: "silver" },
-  { place: "place/two-trees", when: (y) => y < -5, east: 1.43, up: 3.93, r: 1.54, col: 0xffcf5a, key: "gold" },
-];
+// The light of the Two Trees (Silm: Of the Beginning of Days), until the Darkening (YT 1495). About each crown a glow;
+// under it a veil of light falling to the mound, in slow shafts; the dew of Telperion and the rain of Laurelin falling
+// through it; sparks of light adrift among the leaves; a glow over each of the Wells of Varda, where the light is
+// hoarded. All as bright as the Tree is in flower. Where things stand comes from the piece's own measures (its
+// catalog entry's `extra`, written by tools/blender/aman_trees.py: model metres; the piece faces south, so its +X is
+// east and its +Z south). The light these shed on the land is tree-shine.js; this file feeds it each frame.
+const TREE_LOOK = {
+  silver: { col: 0xb9cfff, fall: [0.028, 0.05], drop: 0.1, veil: 0.17, halo: 0.6 },      // a dew: slow, fine
+  gold: { col: 0xffb944, fall: [0.05, 0.1], drop: 0.125, veil: 0.24, halo: 1.0 },       // a rain: quicker, heavier
+};
 
-/** A Tree's light: a soft halo about its crown and motes of light falling from it, as bright as the Tree is in flower. */
-function treeLight(p, base) {
-  const k = effectUniforms[p.key], L = effectUniforms.landmark;
-  const centre = vec3(base.x, base.y, base.z).add(vec3(p.east, p.up, 0).mul(L));
-  const mat = () => {
+function treeLights(extra, base, s, low) {
+  const L = effectUniforms.landmark;
+  const out = [], veils = [], hearts = {};
+  const spriteMat = () => {
     const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     m.fog = false;
     return m;
   };
   const d = length(uv().sub(0.5)).mul(2);
-  const hm = mat();
-  hm.positionNode = centre;
-  hm.scaleNode = float(p.r * 4.2).mul(L).mul(sin(time.mul(0.6)).mul(0.04).add(1));
-  hm.colorNode = color(p.col).mul(1.4);
-  hm.opacityNode = float(1).sub(smoothstep(0.0, 1.0, d)).pow(2.4).mul(k).mul(0.8);
-  const halo = new THREE.Sprite(hm);
-  const m = mat();
-  const r1 = hash(instanceIndex), r2 = hash(instanceIndex.add(5)), r3 = hash(instanceIndex.add(11));
-  const ang = r1.mul(6.283), rad = r2.sqrt().mul(p.r * 1.05);
-  const age = fract(time.mul(r3.mul(0.05).add(0.05)).add(r1.mul(7)));
-  m.positionNode = centre.add(vec3(cos(ang).mul(rad), mix(float(p.r * 0.3), float(-p.up * 0.94), age.pow(1.3)), sin(ang).mul(rad)).mul(L));
-  m.scaleNode = float(0.12).mul(r3.mul(0.6).add(0.7)).mul(L);
-  m.colorNode = color(p.col).mul(2.2);
-  m.opacityNode = float(1).sub(smoothstep(0.1, 1.0, d)).pow(1.5).mul(smoothstep(0.0, 0.1, age)).mul(float(1).sub(smoothstep(0.75, 1.0, age))).mul(k);
-  const motes = new THREE.Sprite(m);
-  motes.count = 70;
-  for (const s of [halo, motes]) { s.frustumCulled = false; s.renderOrder = 4; }
-  return [halo, motes];
+  const soft = (p) => float(1).sub(smoothstep(0.0, 1.0, d)).pow(p);
+  for (const key of ["silver", "gold"]) {
+    const E = extra[key], look = TREE_LOOK[key], k = effectUniforms[key];
+    const [cx, cy, cz, cr, ch] = E.crown.map((v) => v * s);
+    const foot = E.foot[1] * s, r = cr * 0.8;
+    const at = (x, y, z) => vec3(base.x, base.y, base.z).add(vec3(x, y, z).mul(L));
+    hearts[key] = [cx, cy - ch * 0.25, cz];
+    // the glow about the crown: wide and soft, a brighter heart within
+    const hm = spriteMat();
+    hm.positionNode = at(cx, cy, cz);
+    hm.scaleNode = float(r * 5.2).mul(L).mul(sin(time.mul(0.55).add(key === "gold" ? 1.7 : 0)).mul(0.035).add(1));
+    hm.colorNode = color(look.col).mul(1.5);
+    hm.opacityNode = soft(2.3).mul(0.62).add(float(1).sub(smoothstep(0.0, 0.42, d)).pow(2).mul(0.3)).mul(k).mul(look.halo);
+    const halo = new THREE.Sprite(hm);
+    // the veil of light under the boughs: a cone from the crown to the mound, brightest seen through its heart,
+    // slow shafts turning in it
+    const top = cy - ch * 0.3, h = top - foot;
+    const geo = new THREE.CylinderGeometry(r * 0.72, r * 1.2, h, 40, 1, true);
+    geo.translate(cx, foot + h / 2, cz);
+    const vm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    vm.fog = false;
+    const u = uv().x.mul(6.2832), v = uv().y;
+    const shafts = sin(u.mul(5).add(time.mul(0.21))).mul(sin(u.mul(9).sub(time.mul(0.13)))).mul(0.4).add(0.6);
+    vm.colorNode = color(look.col);
+    vm.opacityNode = normalView.z.abs().pow(1.4).mul(smoothstep(0.0, 0.3, v)).mul(v.mul(0.6).add(0.4))
+      .mul(float(1).sub(smoothstep(0.82, 1.0, v).mul(0.6))).mul(shafts).mul(k).mul(look.veil);
+    const veil = new THREE.Mesh(geo, vm);
+    veil.position.set(base.x, base.y, base.z);
+    veils.push(veil);
+    // the dew, the rain: motes of light falling from under the leaves to the grass
+    const fm = spriteMat();
+    const r1 = hash(instanceIndex), r2 = hash(instanceIndex.add(5)), r3 = hash(instanceIndex.add(11));
+    const ang = r1.mul(6.283), rad = r2.sqrt().mul(r);
+    const age = fract(time.mul(mix(float(look.fall[0]), float(look.fall[1]), r3)).add(r1.mul(7)));
+    fm.positionNode = at(cx, 0, cz).add(vec3(cos(ang).mul(rad).add(sin(time.mul(0.4).add(r1.mul(30))).mul(0.05)),
+      mix(float(cy - ch * 0.1), float(foot + 0.05), age.pow(1.35)), sin(ang).mul(rad)).mul(L));
+    fm.scaleNode = float(look.drop).mul(r3.mul(0.7).add(0.65)).mul(L);
+    fm.colorNode = color(look.col).mul(2.3);
+    fm.opacityNode = float(1).sub(smoothstep(0.1, 1.0, d)).pow(1.5).mul(smoothstep(0.0, 0.12, age)).mul(float(1).sub(smoothstep(0.8, 1.0, age))).mul(k);
+    const falling = new THREE.Sprite(fm);
+    falling.count = low ? 48 : 120;
+    out.push(halo, veil, falling);
+    // the glow over the Tree's vat: hoarded light, bright while the Tree sleeps too
+    const [wx, wy, wz, wr] = E.well.map((v) => v * s);
+    const hoard = k.mul(0.45).add(0.4);
+    const wm = spriteMat();
+    wm.positionNode = at(wx, wy + wr * 0.4, wz);
+    wm.scaleNode = float(wr * 4.4).mul(L);
+    wm.colorNode = color(look.col).mul(1.4);
+    wm.opacityNode = soft(2.2).mul(0.3).mul(hoard);
+    out.push(new THREE.Sprite(wm));
+    if (low) continue;
+    // sparks adrift among the leaves and about the crown, each kindling and fading in its own time
+    const sm = spriteMat();
+    const q1 = hash(instanceIndex.add(21)), q2 = hash(instanceIndex.add(27)), q3 = hash(instanceIndex.add(33));
+    const th = q1.mul(6.283).add(time.mul(q3.sub(0.5).mul(0.08))), ph = q2.mul(2).sub(1);
+    const shell = float(r).mul(q3.mul(0.75).add(0.55)), flat = float(1).sub(ph.mul(ph)).sqrt();
+    sm.positionNode = at(cx, cy, cz).add(vec3(cos(th).mul(flat).mul(shell), ph.mul(ch * 1.05).add(sin(time.mul(0.3).add(q1.mul(40))).mul(0.12)),
+      sin(th).mul(flat).mul(shell)).mul(L));
+    sm.scaleNode = float(0.11).mul(q2.mul(0.8).add(0.6)).mul(L);
+    sm.colorNode = color(look.col).mul(2.6);
+    sm.opacityNode = float(1).sub(smoothstep(0.1, 1.0, d)).pow(1.6).mul(sin(time.mul(q3.mul(1.4).add(0.5)).add(q1.mul(50))).mul(0.5).add(0.5).pow(3)).mul(k);
+    const sparks = new THREE.Sprite(sm);
+    sparks.count = 90;
+    // light rising off the vat
+    const rm = spriteMat();
+    const a2 = hash(instanceIndex.add(41)).mul(6.283), d2 = hash(instanceIndex.add(47)).sqrt().mul(wr * 0.9);
+    const up = fract(time.mul(hash(instanceIndex.add(53)).mul(0.06).add(0.05)).add(hash(instanceIndex.add(59))));
+    rm.positionNode = at(wx, wy, wz).add(vec3(cos(a2).mul(d2), up.mul(wr * 2.6), sin(a2).mul(d2)).mul(L));
+    rm.scaleNode = float(0.085).mul(L);
+    rm.colorNode = color(look.col).mul(2.2);
+    rm.opacityNode = float(1).sub(smoothstep(0.1, 1.0, d)).pow(1.5).mul(smoothstep(0.0, 0.15, up)).mul(float(1).sub(smoothstep(0.5, 1.0, up))).mul(hoard);
+    const rising = new THREE.Sprite(rm);
+    rising.count = 22;
+    out.push(sparks, rising);
+  }
+  for (const o of out) { o.frustumCulled = false; o.renderOrder = 4; }
+  return { objects: out, update(landmark) {
+    for (const v of veils) v.scale.setScalar(landmark);
+    // (what the land is lit by: tree-shine.js)
+    for (const [key, at] of [["silver", shine.silverAt], ["gold", shine.goldAt]]) {
+      const [x, y, z] = hearts[key];
+      at.value.set(base.x + x * landmark, base.y + y * landmark, base.z + z * landmark);
+    }
+    shine.reach.value = landmark;
+    shine.silver.value = glowUniforms.cool.value = effectUniforms.silver.value;
+    shine.gold.value = glowUniforms.warm.value = effectUniforms.gold.value;
+  } };
 }
 
 /** One rising, drifting, fading plume of soft sprites. */
@@ -360,7 +433,7 @@ function flock(f, centre, groundAt) {
 }
 
 /** `ys`: the date shown, in years since the First Age began (see timeline.json). */
-export function buildEffects(atlas, ys) {
+export function buildEffects(atlas, ys, heroCatalog = null, low = false) {
   const group = new THREE.Group();
   const byId = Object.fromEntries([...atlas.meta.places, ...(atlas.meta.areas || [])].map((p) => [p.id, p]));
   for (const p of PLUMES) {
@@ -371,10 +444,13 @@ export function buildEffects(atlas, ys) {
     const x = pl.x + (p.offset?.[0] ?? 0), z = pl.z + (p.offset?.[1] ?? 0);
     group.add(plume(p, { x, y: atlas.heightAt(x, z), z }));
   }
-  for (const p of TREE_LIGHTS) {
-    const pl = byId[p.place];
-    if (!pl || !p.when(ys)) continue;
-    group.add(...treeLight(p, { x: pl.x, y: atlas.heightAt(pl.x, pl.z), z: pl.z }));
+  let trees = null;
+  {
+    const pl = byId["place/two-trees"], extra = heroCatalog?.byId["two-trees"]?.extra;
+    if (pl && extra && shine.on) {
+      trees = treeLights(extra, { x: pl.x, y: atlas.heightAt(pl.x, pl.z), z: pl.z }, heroScale(pl.id), low);
+      group.add(...trees.objects);
+    }
   }
   for (const p of WISPS) {
     const pl = byId[p.place];
@@ -402,6 +478,7 @@ export function buildEffects(atlas, ys) {
   const t0 = performance.now();
   return { group, update: (landmark = 1) => {
     effectUniforms.landmark.value = landmark;
+    trees?.update(landmark);
     const t = (performance.now() - t0) / 1000;
     for (const f of flocks) f.update(t, landmark);
   } };

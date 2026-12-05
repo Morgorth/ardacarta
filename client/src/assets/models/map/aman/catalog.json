@@ -6,12 +6,54 @@
   "kind": "landmark",
   "hero_for": "place/two-trees",
   "size_m": [
-   347,
-   365
+   523,
+   497
   ],
-  "height_m": 304.7,
-  "tris": 11320,
-  "notes": "Silm 'Of the Beginning of Days': Ezellohar, the green mound before the western gate of Valmar, and on it the Two Trees of Valinor, drawn far larger than life. Telperion the elder: leaves of dark green, shining silver beneath, countless flowers shedding a dew of silver light. Laurelin: leaves of young green like the new-opened beech, edged with glittering gold, flowers in clusters of yellow flame, each a glowing horn spilling a golden rain. The Wells of Varda, the great vats like shining lakes in which she hoarded their dews, at the mound's foot. Original design."
+  "height_m": 374.2,
+  "tris": 36430,
+  "notes": "Silm 'Of the Beginning of Days': Ezellohar, the green mound before the western gate of Valmar, and on it the Two Trees of Valinor, drawn far larger than life. Telperion the elder: leaves of dark green, shining silver beneath, countless flowers shedding a dew of silver light; drawn tall and wide, in tiers. Laurelin: leaves of young green like the new-opened beech, edged with glittering gold, flowers in clusters of yellow flame, each a glowing horn spilling a golden rain; drawn as a round billowing crown, the clusters hanging on long stems. The Wells of Varda, the great vats like shining lakes in which she hoarded their dews, at the mound's foot; the rills of light running down to them are ours. What is light is in the glow material and shines as each Tree waxes and wanes. Original design.",
+  "extra": {
+   "silver": {
+    "crown": [
+     -120.0,
+     266.1,
+     3.9,
+     163.1,
+     108.2
+    ],
+    "foot": [
+     -112.0,
+     39.7,
+     0.0
+    ],
+    "well": [
+     -124.0,
+     8.0,
+     214.0,
+     38.0
+    ]
+   },
+   "gold": {
+    "crown": [
+     113.9,
+     235.5,
+     2.1,
+     140.1,
+     94.6
+    ],
+    "foot": [
+     112.0,
+     39.2,
+     0.0
+    ],
+    "well": [
+     124.0,
+     8.0,
+     214.0,
+     38.0
+    ]
+   }
+  }
  },
  {
   "id": "two-trees-dead",
@@ -20,12 +62,12 @@
   "kind": "landmark",
   "hero_for": null,
   "size_m": [
-   341,
-   365
+   467,
+   497
   ],
-  "height_m": 274.7,
-  "tris": 4900,
-  "notes": "Silm 'Of the Darkening of Valinor': Ezellohar at the Darkening: Melkor smote each Tree to its core with his black spear, Ungoliant drained them and drank the Wells of Varda dry; the Trees dead and dark, their boughs broken, the grass poisoned about their roots, the vats empty. Original design."
+  "height_m": 358.8,
+  "tris": 16628,
+  "notes": "Silm 'Of the Darkening of Valinor': Ezellohar at the Darkening: Melkor smote each Tree to its core with his black spear, Ungoliant drained them and drank the Wells of Varda dry; the Trees dead and dark, bough for bough the same, great boughs broken and fallen, the grass poisoned about their roots, the rills dry, the vats empty. Original design."
  },
  {
   "id": "valmar",

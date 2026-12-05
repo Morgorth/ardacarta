@@ -34,6 +34,7 @@ import { releaseAfterUpload } from "./data.js";
 import { latitudeNode } from "./sky-cycle.js";
 import { paperColorNode } from "./map-material.js";
 import { snowAt } from "./weather.js";
+import { shine, shineOn } from "./tree-shine.js";
 
 const FALLBACK = {
   grassland: 0x7c8c44, steppe: 0xa39d5c, farmland: 0x9a9655, "canopy-broadleaf": 0x3f5d2b, "canopy-conifer": 0x2d462b,
@@ -859,6 +860,8 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
   })();
   // (the fires of Orodruin through the cracks of Gorgoroth: a dim red by day, glowing by night)
   m.emissiveNode = paper.mul(far).add(vec3(1.0, 0.22, 0.02).mul(lavaGlow).mul(0.75).mul(float(1).sub(far)));
+  // (the light of the Two Trees lying on the land about Ezellohar: tree-shine.js; only where they stand alive)
+  if (shine.on) m.emissiveNode = m.emissiveNode.add(shineOn(albedo, positionWorld, n, { noise: mx_noise_float }).mul(float(1).sub(far)));
   // (lakes have a water sheet of their own, lakes.js: where the ground shows at its rim it is a matte wet bed, not a
   // mirror of white sky; the tarns have no sheet, so they keep the glossy paint; ice has a soft sheen)
   m.roughnessNode = mix(mix(mix(mix(mix(mix(g.rough.mul(0.25).add(0.72), float(0.4), tongueW.mul(0.7)), float(0.32), wetSand.mul(0.8)),

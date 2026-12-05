@@ -21,6 +21,7 @@ import { buildHills } from "./hills.js";
 import { placePriority as priority, heroScale } from "./heroes.js";
 import { buildRoads, roadUniforms } from "./roads.js";
 import { buildEffects } from "./effects.js";
+import { shine } from "./tree-shine.js";
 import { buildWalls } from "./walls.js";
 import { buildJourneys, journeyUniforms } from "./journeys.js";
 import { loadHeroCatalog, datedHeroes, heroPads, areaGround, rangeGround, placeLandforms, extraRoutes, extraJourneys, extraPoints, clearings, riverCuts,
@@ -213,7 +214,9 @@ const TREES = String(meta.when).startsWith("YT");
 if (TREES) {
   const at = (id) => meta.places.find((p) => p.id === id);
   const tt = at("place/two-trees"), pass = at("place/calacirya") ?? at("place/tirion");
-  if (tt && pass) setTreesLight({ x: tt.x, z: tt.z, passX: pass.x, passZ: pass.z, dark: Number(String(meta.when).split(" ")[1]) >= 1495 });
+  const dark = Number(String(meta.when).split(" ")[1]) >= 1495;
+  if (tt && pass) setTreesLight({ x: tt.x, z: tt.z, passX: pass.x, passZ: pass.z, dark });
+  shine.on = !!tt && !dark;       // (the light they shed on the land about them: tree-shine.js; before any material is built)
 }
 const cycle = buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, sun, hemi, params });
 // The season of the date shown: The Hobbit at Midsummer (Rivendell, Hobbit ch. 3); The Lord of the Rings on the
@@ -290,7 +293,7 @@ function riverFalls(places) {
 const ERA_START = { YT: -1499, FA: 1, SA: 591, TA: 4032, FoA: 7053 };
 const [eraKey, eraYear] = String(meta.when).split(" ");
 const ys = (ERA_START[eraKey] ?? 4032) + Number(eraYear) - 1;
-const effects = buildEffects(atlas, ys);
+const effects = buildEffects(atlas, ys, heroCatalog, Q.tier === "low");
 // Orodruin burst into flame again in TA 2954 (Appendix B): before then its fires only smoulder in Gorgoroth's cracks.
 groundUniforms.fires.value = ys >= ERA_START.TA + 2954 - 1 ? 1 : 0.25;
 lap("effects", true);

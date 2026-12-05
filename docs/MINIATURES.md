@@ -222,3 +222,24 @@ Akallabêth (cited in the catalog notes):
 **Grass in PAINT flips colour.** `leaf()` deepens clearly green PAINT faces to the map trees' greens, and a ground
 colour near its threshold flips face by face with the noise, a camouflage of two greens. Use the photo grass
 (`GRASSP`) for ground, or a PAINT green well clear of the threshold (g/r under 1.1).
+
+## Pieces made of light
+
+The Two Trees (`tools/blender/aman_trees.py`) are the first pieces that shine. Lessons from building them twice:
+
+- **A fourth material, `free_glow` (`GLOW` in `make_map_free.py`).** A face in it is made of light: its vertex colour
+  is the colour of its light. The client (`settlements.js`, kind `vc-glow`) makes it emissive, glittering a little;
+  cool colours follow Telperion's hour and warm ones Laurelin's (`glowUniforms`, `tree-shine.js`), and light lying low
+  on the piece (the vats, the rills) is hoarded and stays lit. Any later lamp can use the material: it is simply lit.
+- **Emit the colour squared, not the colour times a large number.** Pale colours times 2 went white under the bloom
+  and lost their hue; squared (cubed for the vats) they keep it. Paint the light deeper in Blender than it should look.
+- **A crown needs volume before it needs detail.** Telperion as flat plates on bare stems read as a snowy fir, and
+  the sky showed through him. What worked: cushions (`mass(..., under=0.3)`: domed above, nearly flat beneath, so the
+  silver underside is one bright ceiling seen from below), the widest tier in the middle and not at the bottom, the
+  heart of the crown filled about the great stems, and few light faces on top (they checker a dark crown from above).
+- **Where the effects stand comes from the piece.** The piece function sets `fn.extra` (each crown's centre, radius
+  and half-height, the trunks' feet, the vats; model metres) and `make_map_free.py` writes it into the catalog entry;
+  `effects.js` (`treeLights`) places the glow, the veil, the falling dew and the sparks from it. Change the model and
+  the lights follow.
+- **The Light tier** has no bloom and fewer motes (no sparks): the piece must look lit by its emissive faces alone.
+  Check it with `?quality=low`.

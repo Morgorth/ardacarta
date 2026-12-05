@@ -8,6 +8,7 @@ import { attribute, uniform, float, vec3, sin, cos, smoothstep, mix, select, pos
 } from "three/tsl";
 import { quality } from "./quality.js";
 import { latitudeAt } from "./sky-cycle.js";
+import { shine, shineOn } from "./tree-shine.js";
 
 const SCALE = 0.18;                 // scene units (km) per metre of tree
 const CHUNK = 24;                   // km
@@ -134,6 +135,8 @@ export async function buildForest(atlas, clear = [], lanes = []) {
     // autumn in the broadleaf woods, snow on the crowns (weather.js)
     treeMat.colorNode = seasonLook(attribute("color", "vec3"), normalGeometry.y, { leaf: true, seed: hash(instanceIndex.add(311)) });
     farMat.colorNode = treeMat.colorNode;
+    // (the woods about Ezellohar take the Trees' light: by each tree's foot, worked out at its corners)
+    if (shine.on) farMat.emissiveNode = treeMat.emissiveNode = shineOn(attribute("color", "vec3"), iB.xyz, null, { dapple: false, sheen: 0.15 }).toVarying();
   }
   for (const id of want) {
     if (!kit.near[id]) continue;
@@ -353,6 +356,7 @@ export async function buildForest(atlas, clear = [], lanes = []) {
     giantMat.positionNode = vec3(g.x.mul(c).add(g.z.mul(sn)), g.y, g.z.mul(c).sub(g.x.mul(sn))).add(ip);
     const gc = attribute("color", "vec3").mul(ic);
     giantMat.colorNode = gc.mul(seasonLook(gc, normalGeometry.y, { leaf: true, seed: hash(instanceIndex.add(311)) }));
+    if (shine.on) giantMat.emissiveNode = shineOn(gc, ip, null, { dapple: false, sheen: 0.15 }).toVarying();
   }
   const ZC = 60, zones = new Map();
   for (const c of clear) {

@@ -32,6 +32,7 @@ import make_architecture as arch  # noqa: E402  (texture generators, export help
 COL = arch.COL
 WHITE, STONE, SLATE, THATCH, TIMBER, GOLD, TURF, ROCK, PAINT = range(9)
 ROCKP, GRASSP = 9, 10           # photo-scanned CC0 rock and grass (procedural fallback)
+GLOW = 11                       # light itself (flowers of light, hoarded light): vertex-coloured; the client makes it shine
 GROUND_TEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "client", "src", "assets",
                           "textures", "ground")
 
@@ -148,6 +149,8 @@ def build_materials(s):
     gp = cc0("grass-lush", s, (0.36, 0.47, 0.2), contrast=0.85, sat=0.5) or (tu_rgb, tu_n)
     m[ROCKP] = Mat(tm("free_rock_pale", img("free_rock_pale", rp[0]), img("free_rock_pale_n", rp[1], True), 0.9), 36.0)
     m[GRASSP] = Mat(tm("free_grass", img("free_grass", gp[0]), img("free_grass_n", gp[1], True), 0.97), 30.0)
+    # light: a plain pale surface; its vertex colour is the colour of its light (settlements.js: the "vc-glow" kind)
+    m[GLOW] = Mat(tm("free_glow", img("free_glow", np.full((8, 8, 3), 0.92, np.float32)), None, 0.55), 24.0)
     return m
 
 
@@ -6276,10 +6279,19 @@ CATALOG = [
 
 
 # ============================================================ preview
-def render_one(path, out_png, res=(640, 400)):
+def render_one(path, out_png, res=(640, 400), az_deg=-38.0, el_deg=38.0, dist_k=2.25, dusk=False, glow=2.5):
+    """A preview of one exported piece. `dusk`: a dim blue light, so what is made of light shows; `glow`: how brightly
+    the "glow" material shines in the preview (the client has its own say: settlements.js)."""
     arch._clear()
     arch._import(path, (0, 0, 0))
     objs = [o for o in bpy.data.objects if o.type == "MESH"]
+    for mat in bpy.data.materials:
+        if "glow" in mat.name and mat.node_tree:
+            bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+            base = bsdf.inputs["Base Color"] if bsdf else None
+            if base is not None and base.links:
+                mat.node_tree.links.new(base.links[0].from_socket, bsdf.inputs["Emission Color"])
+                bsdf.inputs["Emission Strength"].default_value = glow * (1.6 if dusk else 0.5)
     mins = Vector((1e9, 1e9, 1e9))
     maxs = Vector((-1e9, -1e9, -1e9))
     for o in objs:
@@ -6290,8 +6302,8 @@ def render_one(path, out_png, res=(640, 400)):
     mins.z = max(mins.z, -2)
     cen = (mins + maxs) / 2
     rad = (maxs - mins).length / 2
-    az, el = math.radians(-38), math.radians(38)
-    dist = rad * 2.25
+    az, el = math.radians(az_deg), math.radians(el_deg)
+    dist = rad * dist_k
     # Blender frame: game +Z (front) is -Y; look from front-right, above.
     loc = cen + Vector((math.sin(az) * -1 * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el))) * dist
     d = (cen - loc).normalized()
@@ -6306,7 +6318,7 @@ def render_one(path, out_png, res=(640, 400)):
     gb.inputs["Roughness"].default_value = 1.0
     ground.data.materials.append(gm)
     sd = bpy.data.lights.new("sun", type="SUN")
-    sd.energy = 4.2
+    sd.energy = 0.5 if dusk else 4.2
     sd.angle = math.radians(3)
     sun = bpy.data.objects.new("sun", sd)
     sun.rotation_euler = (math.radians(48), math.radians(10), math.radians(-30))
@@ -6315,8 +6327,8 @@ def render_one(path, out_png, res=(640, 400)):
     scene.world = world
     world.use_nodes = True
     bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
-    bg.inputs["Color"].default_value = (0.45, 0.6, 0.8, 1)
-    bg.inputs["Strength"].default_value = 0.9
+    bg.inputs["Color"].default_value = (0.12, 0.17, 0.32, 1) if dusk else (0.45, 0.6, 0.8, 1)
+    bg.inputs["Strength"].default_value = 0.35 if dusk else 0.9
     cd = bpy.data.cameras.new("cam")
     cd.lens = 50
     cd.clip_start = 1
@@ -6332,6 +6344,10 @@ def render_one(path, out_png, res=(640, 400)):
     except Exception:
         pass
     scene.render.resolution_x, scene.render.resolution_y = res
+    try:
+        scene.eevee.use_bloom = True
+    except Exception:
+        pass
     try:
         scene.view_settings.view_transform = "AgX"
     except Exception:
@@ -6411,6 +6427,8 @@ def main():
         info = arch.check_glb(path)
         entries[mid] = {"id": mid, "file": mid + ".glb", "culture": culture, "kind": kind, "hero_for": hero,
                         "size_m": [size[0], size[1]], "height_m": h, "tris": tris, "notes": note}
+        if getattr(fn, "extra", None):                          # (measures the client needs: where a piece's lights are)
+            entries[mid]["extra"] = fn.extra
         report.append((mid, tris, info))
         bpy.data.objects.remove(obj, do_unlink=True)
     order = [c[0] for c in CATALOG]

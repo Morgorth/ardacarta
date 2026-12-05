@@ -7,7 +7,8 @@ import { SCALE, heroScale } from "./heroes.js";
 import { placePriority, NO_MODEL } from "./heroes.js";
 import { positionGeometry, positionWorld, normalGeometry, texture, attribute, materialColor, materialRoughness, color,
   uniform, reference, vec2, vec3, vec4, abs, pow, smoothstep, step, mix, float, select, materialNormal, transformNormalToView, normalize,
-  mx_noise_float, time, textureLoad, ivec2 } from "three/tsl";
+  mx_noise_float, time, textureLoad, ivec2, normalWorld } from "three/tsl";
+import { shine, shineOn, glowUniforms } from "./tree-shine.js";
 import { quality } from "./quality.js";
 import { flowWaves, waterColour, grazing } from "./water-look.js";
 import { lampUniforms } from "./night-lights.js";
@@ -183,7 +184,7 @@ function pieceValues(src, box, id) {
   };
 }
 
-/** The node graph of one kind of piece material (`kind`: "plain", "vc", "vc-water" or "vc-paint"), made once. */
+/** The node graph of one kind of piece material (`kind`: "plain", "vc", "vc-water", "vc-paint" or "vc-glow"), made once. */
 const graphs = new Map();
 /** `M` (the merged pieces, see mergeHeroes): their numbers are read from its data texture, not the mesh's userData. */
 function edgeGraph(kind, atlas, M = null) {
@@ -284,6 +285,28 @@ function edgeGraph(kind, atlas, M = null) {
     const glow = lampUniforms.lamps.mul(float(1).sub(lampUniforms.late.mul(0.6)));
     G.emissiveNode = vec3(1.0, 0.5, 0.16).mul(pane).mul(glow).mul(1.25);
   }
+  // What is made of light (the flowers of the Two Trees, the silver under Telperion's leaves, the light hoarded in the
+  // Wells of Varda): the "glow" material shines in its own vertex colour, its cool colours as `cool` says and its warm
+  // ones as `warm` (under the Trees: how far Telperion and Laurelin are in flower), glittering a little. Light lying
+  // low (the vats, the rills, the flecks on the grass) is hoarded, and shines on while its Tree sleeps.
+  if (kind === "vc-glow") {
+    const vc = attribute("color", "vec3");
+    const lit = mix(glowUniforms.warm, glowUniforms.cool, step(vc.x, vc.z));
+    const low = float(1).sub(smoothstep(45.0, 70.0, g.y));
+    const k = mix(lit, lit.max(0.6), low);
+    const glitter = mx_noise_float(g.mul(0.13).add(vec3(0, time.mul(0.8), time.mul(0.3)))).mul(0.32).add(1.0);
+    // (its colour squared: the light keeps its hue as it brightens, where a pale colour times a large number went white)
+    // (the hoarded light is deep, not white: its colour cubed, and little of the day's light on it)
+    G.emissiveNode = mix(vc.mul(vc), vc.mul(vc).mul(vc), low).mul(k).mul(glitter).mul(mix(float(2.1), float(1.15), low));
+    G.colorNode = G.colorNode.mul(vec4(vec3(k.mul(0.6).add(0.4)).mul(mix(float(1), float(0.45), low)), 1));   // (asleep, a flower is pale, not lit)
+  }
+  // The light of the Two Trees on the pieces about them (tree-shine.js): Valmar's gate, the Ring of Doom, the mound.
+  if (shine.on) {
+    // (a surface's own colour: its texture's times its vertex colour)
+    const own = vcol ? materialColor.rgb.mul(attribute("color", "vec3")) : materialColor.rgb;
+    const lit = shineOn(own, positionWorld, normalWorld).mul(kind === "vc-glow" ? 0.3 : 1.0);
+    G.emissiveNode = G.emissiveNode ? G.emissiveNode.add(lit) : lit;
+  }
   G.opacityNode = op;
   if (M) G.positionNode = M.position;
   graphs.set(gkey, G);
@@ -308,7 +331,8 @@ function edgeGraph(kind, atlas, M = null) {
 const sharedMats = new Map();
 function edgeFaded(src, box, { atlas, id }) {
   const name = src.name || "";
-  const kind = !src.vertexColors ? "plain" : /paint/.test(name) ? "vc-paint" : /water/.test(name) ? "vc-water" : "vc";
+  const kind = !src.vertexColors ? "plain" : /paint/.test(name) ? "vc-paint" : /water/.test(name) ? "vc-water"
+    : /glow/.test(name) ? "vc-glow" : "vc";
   const key = [kind, name, src.map?.uuid, src.normalMap?.uuid, src.roughnessMap?.uuid, src.metalnessMap?.uuid, src.emissiveMap?.uuid,
     src.aoMap?.uuid, src.color?.getHex(), src.emissive?.getHex(), src.roughness, src.metalness, src.emissiveIntensity,
     src.normalScale?.x, src.normalScale?.y, src.side, src.alphaTest, src.envMapIntensity].join("|");
