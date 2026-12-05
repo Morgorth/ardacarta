@@ -4,10 +4,10 @@
   "units": "metre",
   "storage": "GeoJSON display lon/lat = inverse Web Mercator of planar metres",
   "domain": {
-    "$comment": "Block of Web Mercator tiles at this zoom covering every age's mapped lands (Beleriand, Númenor, Middle-earth). Extend by adding tiles; existing coordinates never move.",
+    "$comment": "Block of Web Mercator tiles at this zoom covering every age's mapped lands (Aman, Beleriand, Númenor, Middle-earth). Extend by adding tiles; existing coordinates never move. Extended in December 2026 one tile west (Aman, to 4,480 miles west of Hobbiton) and one north (the Helcaraxë, to 2,490 miles north). Snapshots built on the older, smaller domain no longer line up: pipeline/atlas.py rebuilds them.",
     "zoom": 4,
-    "tiles_x": [6, 8],
-    "tiles_y": [7, 8]
+    "tiles_x": [5, 8],
+    "tiles_y": [6, 8]
   },
   "base_zoom": 7,
   "tile_px": 256,

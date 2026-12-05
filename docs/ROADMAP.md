@@ -47,7 +47,12 @@ Done (slice 3, the atlas):
 Next for the atlas:
 - [ ] Mountain tokens (little peaks) at far zoom, so ranges read as ranges from afar.
 - [ ] Roads, journeys (Thorin's company, the Fellowship) and battles drawn as inked dotted routes.
-- [ ] More years (TA 1640: the North-kingdoms; SA 1600: Númenor; FA 450: Beleriand), plus an atlas of every age.
+- [x] More years and lands: FA 450 (Beleriand), SA 1600 and 3300 (Númenor), YT 1450 and 1495 (Valinor and all of Aman).
+- [ ] TA 1640 (the North-kingdoms).
+- [ ] **One map of every age.** The four lands already share one grid and one domain (`data/reference/crs.json`), so
+  they sit in their true places beside each other. What is missing is a build that draws features whatever their
+  dates (Beleriand beside Númenor beside the Westlands, which were never there together), and a client that can hold
+  a map that wide.
 - [ ] A seamless zoom from atlas to region in one scene, instead of the fly-down hand-over (needs the streaming terrain).
 
 Next, by visual impact:

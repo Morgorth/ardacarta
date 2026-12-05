@@ -1,6 +1,6 @@
 # Ardacarta
 
-An open, explorable 3D map of Arda through the Ages: Beleriand in the First Age, Númenor in the Second, Middle-earth in the Third. Built so that anyone (a family with kids, a Tolkien scholar, a GIS nerd, a 3D modeller) can fly over it, click a place to learn about it, and help make it better.
+An open, explorable 3D map of Arda through the Ages: Valinor in the Years of the Trees, Beleriand in the First Age, Númenor in the Second, Middle-earth in the Third. Built so that anyone (a family with kids, a Tolkien scholar, a GIS nerd, a 3D modeller) can fly over it, click a place to learn about it, and help make it better.
 
 Created by Nathan Rudman, with contributions from everyone listed in the git history.
 

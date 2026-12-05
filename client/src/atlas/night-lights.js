@@ -10,7 +10,7 @@ import {
 
 // How many lights a place has, by its kind.
 const COUNT = { city: 90, town: 44, village: 26, dwelling: 12, haven: 36, fortress: 26, delving: 16 };
-const COLOUR = { elf: 0xffe8b8, dwarf: 0xff9038, dark: 0xff3810, corsair: 0xffa050 };
+const COLOUR = { elf: 0xffe8b8, valar: 0xfff0c0, dwarf: 0xff9038, dark: 0xff3810, corsair: 0xffa050 };
 const WARM = 0xffad55;
 // Never lit: the dead, the ruined and the empty.
 const DARK_PLACES = /ruin|weathertop|amon-hen|argonath|dead-marshes/;

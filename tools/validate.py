@@ -24,6 +24,7 @@ RULES = {  # layer -> kind -> (geometry types, required properties)
         "peak": ({"Point"}, ["elevation_m"]),
         "hills": ({"Polygon", "MultiPolygon"}, ["relief_m"]),
         "plateau": ({"Polygon", "MultiPolygon"}, ["base_m"]),
+        "cleft": ({"LineString"}, ["width_km", "wall_km"]),
     },
     "hydro": {"river": ({"LineString", "MultiLineString"}, []), "lake": ({"Polygon", "MultiPolygon"}, [])},
     "routes": {"road": ({"LineString", "MultiLineString"}, []), "wall": ({"LineString", "MultiLineString"}, [])},

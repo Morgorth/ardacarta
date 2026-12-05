@@ -3,7 +3,8 @@
 Inputs (all filtered to the snapshot date):
   land/    kind=land      Polygon   the dry land of the epoch
   relief/  kind=ridge     LineString crest_m, width_km, [style], [widths_km: one per vertex]
-           kind=peak      Point      elevation_m, radius_km
+           kind=peak      Point      elevation_m, radius_km, [dominant: the highest point of its neighbourhood]
+           kind=cleft     LineString width_km (its floor), wall_km: a pass cut clean through the mountains
            kind=hills     Polygon    relief_m, [style: rolling (default) | rugged], [hill_km: rolling spacing, 9]
            kind=plateau   Polygon    base_m, [edge_km]
   hydro/   kind=river     LineString drawn from source to mouth; [valley_km]
@@ -187,6 +188,20 @@ def build(grid: Grid, when: str, seed: int = 1, plains: float = 1.0) -> TerrainR
             hills = np.maximum(hills, float(p["relief_m"]) * 1.35 * m * (0.45 + 0.55 * hn) * form)
             hill_mask = np.maximum(hill_mask, m)
 
+    # 4b. Clefts: a pass cut clean through a range down to the base level (the Calacirya), flat-floored between
+    # steep walls. A landform drawn from the text: erosion makes valleys, never a gate through a mountain wall.
+    for f in of_kind(relief, "cleft"):
+        p = f["properties"]
+        g = geom_to_px(f["geometry"], grid)
+        half, wall = float(p.get("width_km", 8)) / 2 / km, max(float(p.get("wall_km", 6)) / km, 1e-3)
+        r0, r1, c0, c1 = _crop(_px_bounds(g), shape, half + wall + 2)
+        if r1 <= r0 or c1 <= c0:
+            continue
+        s = np.clip((_dist_to_polyline(g["coordinates"], r0, r1, c0, c1) - half) / wall, 0, 1)
+        s = s * s * (3 - 2 * s)
+        mountains[r0:r1, c0:c1] *= s
+        hills[r0:r1, c0:c1] *= s
+
     elev = base + land * (mountains + hills)
 
     # 5. Named peaks reach their stated height, with a cone-shaped shoulder.
@@ -206,6 +221,15 @@ def build(grid: Grid, when: str, seed: int = 1, plains: float = 1.0) -> TerrainR
         # Crags and buttresses on the flanks, fading out at the summit so it keeps its stated height.
         crag = noise.ridged(grid.window(r0, r1, c0, c1), max(2.0, float(p.get("radius_km", 12)) * 0.7), None, seed + 23)
         flank = np.clip(dd / 0.35, 0, 1) * prof
+        if p.get("dominant"):
+            # The highest point of its neighbourhood (Taniquetil): the ground is drawn up toward the summit, each
+            # cell by its own shortfall, instead of lifted with it, so no crag of the range it stands in overtops
+            # it. (A lifted peak adds the summit's shortfall everywhere: where the range's own crest runs higher
+            # than at the summit's cell, the sum passes the stated height.)
+            short = np.maximum(top - local, 0.0)
+            reach = prof * (1 - np.clip((dd - 2.0) / 1.0, 0, 1) ** 2)      # (nothing at the window's edge, 3 radii out)
+            elev[r0:r1, c0:c1] = local + short * reach + 0.55 * short * flank * 2 * (1 - prof) * (crag - 0.45) * (reach > 0)
+            continue
         elev[r0:r1, c0:c1] = local + lift * prof + 0.55 * lift * flank * (crag - 0.45)
 
     # 6. Rivers: burn a monotonic profile from source to mouth, then carve valleys.

@@ -1,0 +1,48 @@
+{
+  "$comment": "The atlas of the Years of the Trees: Aman, the Blessed Realm, from the Outer Sea to the Sundering Seas: Valinor behind the Pelóri, Eldamar and Tol Eressëa, Araman curving north-east to the Helcaraxë and the cape of Middle-earth beyond it, Avathar running off the sheet to the south. Same Arda Grid and settings as third-age.json (docs/TERRAIN.md); bounds are miles from Hobbiton (x east, y north). Where Aman lies and how large it is are speculative: tools/seed_aman.py.",
+  "id": "years-of-the-trees",
+  "label": "Valinor",
+  "subtitle": "and the Blessed Realm of Aman",
+  "age": "Years of the Trees",
+  "dates": [
+    "YT 1450",
+    "YT 1495"
+  ],
+  "default": "YT 1450",
+  "eras": {
+    "YT 1450": "The Noontide of Valinor",
+    "YT 1495": "The Darkening of Valinor"
+  },
+  "bounds_miles": [
+    -3420,
+    -1000,
+    -1470,
+    1180
+  ],
+  "zoom": 7,
+  "exaggeration": 9,
+  "regions": [],
+  "terrain_zoom": 8,
+  "tree_step_km": 3.5,
+  "erosion": {
+    "droplets_per_px": 0.5,
+    "strength": 0.05,
+    "batch": 1000000
+  },
+  "plains": 0.4,
+  "tarns": {
+    "min_m": 1800,
+    "max_m": 3400,
+    "min_depth_m": 4,
+    "max_cells": 30
+  },
+  "carve": {
+    "k": 0.06,
+    "iterations": 30,
+    "diffusion": 0.03,
+    "talus_deg": 11,
+    "talus_steps": 6,
+    "crest_km": 8,
+    "lift_max": 1.15
+  }
+}

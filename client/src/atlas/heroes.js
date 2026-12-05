@@ -21,7 +21,11 @@ const HERO_SIZE = { "place/isengard": 0.55, "place/osgiliath-ruins": 0.65, "plac
   // the fords across the broad Gelion and Sirion: at the common scale the map's river was twice the piece's
   "place/sarn-athrad": 2.0, "place/brithiach": 1.6,
   // the Leaguer's camps: the host that held Morgoth in for four centuries, large enough to read before Thangorodrim
-  "area/leaguer-angband": 1.6, "area/leaguer-fingolfin": 1.6, "area/leaguer-dorthonion": 1.6 };
+  "area/leaguer-angband": 1.6, "area/leaguer-fingolfin": 1.6, "area/leaguer-dorthonion": 1.6,
+  // Aman: Manwë's halls on the greatest mountain of the world, Estë's isle in a lake ten leagues across, and the
+  // smaller marks (Nienna's house, Celeborn, the spider's cleft) read at the scale Valinor is looked at from
+  "place/ilmarin": 2.2, "place/lorellin": 1.8, "place/halls-of-nienna": 1.4, "place/white-tree-of-eressea": 1.5,
+  "place/ungoliants-ravine": 1.6, "place/doom-of-mandos": 1.8 };
 /** Scene units (km) per model metre for a place's hero piece. */
 export const heroScale = (placeId) => HERO_SCALE * (HERO_SIZE[placeId] ?? 1);
 
@@ -51,6 +55,10 @@ export const PADDED = new Set([
   // the Second Age: Númenor's cities, havens and houses (tools/blender/numenor_pieces.py), and Vinyalondë
   "place/armenelos", "place/romenna", "place/andunie", "place/eldalonde", "place/nindamos", "place/ondosto",
   "place/oromet", "place/tower-of-meneldur", "place/emerie", "place/hyarastorni", "place/vinyalonde", "place/ost-in-edhil",
+  // the Years of the Trees: Aman's cities, halls and landmarks (tools/blender/aman_valar.py, aman_eldar.py)
+  "place/two-trees", "place/valmar", "place/mahanaxar", "place/mansions-of-aule", "place/halls-of-mandos",
+  "place/halls-of-nienna", "place/tirion", "place/alqualonde", "place/formenos", "place/white-tree-of-eressea",
+  "place/doom-of-mandos",
 ]);
 // Pads levelled after all others, so their ground wins where another piece's pad reaches over it: Osgiliath's
 // banks inside the reach of Minas Tirith's plain.
@@ -72,7 +80,7 @@ const HERO_ALSO = { "place/iant-iaur": "last-bridge", "place/pass-of-aglon": "fo
   "place/barad-nimras": "tower-elven" };
 
 export async function loadHeroCatalog() {
-  const lists = await Promise.all(["free", "shadow", "first-age", "beleriand", "numenor"].map(async (k) => {
+  const lists = await Promise.all(["free", "shadow", "first-age", "beleriand", "numenor", "aman"].map(async (k) => {
     try {
       const r = await fetch(new URL(`../assets/models/map/${k}/catalog.json`, import.meta.url));
       return r.ok ? (await r.json()).map((e) => ({ ...e, dir: k })) : [];
@@ -92,8 +100,10 @@ export async function loadHeroCatalog() {
 
 // Places whose piece changes with the date: Armenelos after Sauron came (SA 3262), Nimloth burnt and his temple on the
 // hill in the midst of the city (Akallabêth). [from year (years since FA 1), model id]
-const DATED = { "place/armenelos": [[591 + 3262 - 1, "armenelos-temple"]] };
-const ERA_START = { FA: 1, SA: 591, TA: 4032, FoA: 7053 };
+// The Two Trees after the Darkening of Valinor (YT 1495: Silm, Of the Darkening of Valinor): dead and dark on Ezellohar.
+const DATED = { "place/armenelos": [[591 + 3262 - 1, "armenelos-temple"]],
+  "place/two-trees": [[-1499 + 1495 - 1, "two-trees-dead"]] };
+const ERA_START = { YT: -1499, FA: 1, SA: 591, TA: 4032, FoA: 7053 };
 /** The date `when` ("SA 3300") in years since the First Age began. */
 export const yearsOf = (when) => { const [e, y] = String(when).split(" "); return (ERA_START[e] ?? 4032) + Number(y) - 1; };
 /** Set the catalogue's pieces for the date shown. */

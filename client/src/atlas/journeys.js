@@ -5,7 +5,7 @@
 import { canSpeak, speak, stopSpeaking, isSpeaking } from "../speech.js";
 import * as THREE from "three/webgpu";
 import { color, float, attribute, uniform, smoothstep, abs, fract, mix, time, positionGeometry, vec3, max } from "three/tsl";
-import { makeRouter, buildCompany, legPlan, wayHeight } from "./travel.js";
+import { makeRouter, buildCompany, legPlan, wayHeight, isTour } from "./travel.js";
 import { buildWayMap } from "./waymap.js";
 import { canopyAt } from "./forest.js";
 
@@ -114,6 +114,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
   group.add(company.group);
   let mode = localStorage.getItem("ardacarta.journeyMode");
   if (!MODES.some(([m]) => m === mode)) mode = "travel";
+  let wanted = mode;           // (the reader's choice; a tour with no company is flown over while it is "Company")
   let speedK = 0, lastUser = 0;
   // (caught on the way down: the atlas's own wheel zoom stops the event before it reaches the canvas)
   if (rig?.canvas) for (const ev of ["pointerdown", "pointermove", "wheel"]) {
@@ -201,7 +202,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
       <p>${s.caption}</p>
       <div class="jsrc">${(s.sources || []).join(" · ")}</div>
       <div class="jbtn">
-        <span class="modes">${MODES.map(([m, label, title]) => `<button data-a="mode:${m}" aria-pressed="${mode === m}" title="${title}">${label}</button>`).join("")}</span>
+        <span class="modes">${MODES.filter(([m]) => m !== "travel" || !isTour(j)).map(([m, label, title]) => `<button data-a="mode:${m}" aria-pressed="${mode === m}" title="${title}">${label}</button>`).join("")}</span>
         ${mode === "travel" ? `<button data-a="speed" title="Travel faster">×${SPEEDS[speedK]}</button>` : ""}
         ${mode === "follow" ? `<span class="pace"><button data-a="slower" title="Slower" ${paceK === 0 ? "disabled" : ""}>−</button><span title="The pace along the way">${PACES[paceK][1]} league${paceK > 3 ? "s" : ""} a second</span><button data-a="faster" title="Faster" ${paceK === PACES.length - 1 ? "disabled" : ""}>+</button></span>
         <button data-a="view" title="Look along the way again">◎</button>` : ""}
@@ -342,7 +343,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
     else if (a.startsWith("mode:")) {
       const m = a.slice(5);
       if (m === mode) return;
-      mode = m;
+      wanted = mode = m;
       localStorage.setItem("ardacarta.journeyMode", mode);
       company.clear();
       seal.visible = false;
@@ -365,6 +366,8 @@ export function buildJourneys(atlas, { goTo, rig }) {
       const was = active?.j === j;
       stop();
       if (was) return;
+      mode = isTour(j) && wanted === "travel" ? "fly" : wanted;
+      if (mode === "fly" && rig?.controls) rig.controls.minDistance = 7;
       active = { j, i: 0, arrivedAt: null, playing: true, s: 0 };
       prepareTravel();
       // the way as travelled (roads, rivers, the eagles' flight), drawn whichever way the journey is followed

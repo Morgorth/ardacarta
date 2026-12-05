@@ -1,0 +1,216 @@
+{
+ "comment": "Journeys of the Years of the Trees, in Aman: an ordered list of stops (place ids) with a short caption in our own words (never quoted text) and the chapters it comes from. Shown on the atlas date(s) listed in `when`.",
+ "journeys": [
+  {
+   "id": "journey/the-light-of-valinor",
+   "title": "The Light of Valinor",
+   "subtitle": "The Blessed Realm in the noontide of the Trees",
+   "when": [
+    "YT 1450"
+   ],
+   "colour": "#c9a227",
+   "stops": [
+    {
+     "place": "place/two-trees",
+     "caption": "On the green mound of Ezellohar stand the Two Trees: silver Telperion and golden Laurelin. Each shines for seven hours and then sleeps, and twice a day their lights mingle.",
+     "sources": [
+      "Silm: Of the Beginning of Days"
+     ]
+    },
+    {
+     "place": "place/valmar",
+     "caption": "Valmar of many bells, the city of the Valar, lies in the middle of the plain. Its golden gate looks west to the Trees.",
+     "sources": [
+      "Silm: Of the Beginning of Days"
+     ]
+    },
+    {
+     "place": "place/mahanaxar",
+     "caption": "Before the gate the thrones of the Valar stand in a circle: the Ring of Doom, where they meet in council.",
+     "sources": [
+      "Silm: Of the Beginning of Days"
+     ]
+    },
+    {
+     "place": "place/ilmarin",
+     "caption": "On Taniquetil, the highest mountain in the world, are the halls of Manwë and Varda, above snow that never melts. From there they look out over all of Arda.",
+     "sources": [
+      "Silm: Valaquenta",
+      "Silm: Of the Beginning of Days"
+     ]
+    },
+    {
+     "place": "place/mansions-of-aule",
+     "caption": "Aulë the Smith made the lands and loves every craft. The Noldor are his pupils: from him they learn to work stone, metal and gems.",
+     "sources": [
+      "Silm: Valaquenta",
+      "Silm: Of Eldamar and the Princes of the Eldalië"
+     ]
+    },
+    {
+     "place": "place/lorellin",
+     "caption": "In the gardens of Lórien, the fairest place in the world, Estë the healer sleeps by day on an island in the lake Lórellin. Even the Valar come here to rest.",
+     "sources": [
+      "Silm: Valaquenta"
+     ]
+    },
+    {
+     "place": "place/halls-of-mandos",
+     "caption": "On the far western shore stand the Halls of Mandos, the keeper of the Houses of the Dead. They grow wider as the ages pass.",
+     "sources": [
+      "Silm: Valaquenta"
+     ]
+    },
+    {
+     "place": "place/halls-of-nienna",
+     "caption": "Nienna, who grieves for every hurt of the world, lives alone in the uttermost West. Her windows look out from the walls of the world.",
+     "sources": [
+      "Silm: Valaquenta"
+     ]
+    },
+    {
+     "place": "place/calacirya",
+     "caption": "The Pelóri wall the light in. For the Elves on the shore the Valar opened one pass through them, the Calacirya, the Cleft of Light.",
+     "sources": [
+      "Silm: Of Eldamar and the Princes of the Eldalië"
+     ]
+    },
+    {
+     "place": "place/tirion",
+     "caption": "In the pass, on the green hill of Túna, the Elves built Tirion, with white walls and stairs of crystal. The silver lamp of its tallest tower shines far out to sea.",
+     "sources": [
+      "Silm: Of Eldamar and the Princes of the Eldalië"
+     ]
+    },
+    {
+     "place": "place/alqualonde",
+     "caption": "The Teleri, the Sea-elves, built Alqualondë, the Haven of the Swans, lit by many lamps under the stars. Ships enter its harbour through an arch of rock carved by the sea.",
+     "sources": [
+      "Silm: Of Eldamar and the Princes of the Eldalië"
+     ]
+    },
+    {
+     "place": "place/white-tree-of-eressea",
+     "caption": "Tol Eressëa, the Lonely Isle, once carried the Elves over the sea like a great ship, and was rooted at last in the Bay of Eldamar. The light through the pass falls on its western shore.",
+     "sources": [
+      "Silm: Of Eldamar and the Princes of the Eldalië"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "journey/the-darkening-of-valinor",
+   "title": "The Darkening of Valinor",
+   "subtitle": "How the Two Trees died",
+   "when": [
+    "YT 1495"
+   ],
+   "colour": "#5a3a6b",
+   "stops": [
+    {
+     "place": "place/formenos",
+     "caption": "Fëanor made the three Silmarils, jewels that hold the light of the Trees. Banished from Tirion for threatening his brother, he keeps them locked in his fortress of Formenos, and his father King Finwë stays with him.",
+     "sources": [
+      "Silm: Of the Silmarils and the Unrest of the Noldor"
+     ]
+    },
+    {
+     "place": "place/ungoliants-ravine",
+     "caption": "Melkor slips away south to dark Avathar, where the great spider Ungoliant lairs in a ravine. He promises her whatever she hungers for if she will help him.",
+     "sources": [
+      "Silm: Of the Darkening of Valinor"
+     ]
+    },
+    {
+     "place": "place/hyarmentir",
+     "caption": "Wrapped in a cloak of darkness she weaves, they climb Hyarmentir. From its top they look down on the fields of Valinor and the far light of the Trees.",
+     "sources": [
+      "Silm: Of the Darkening of Valinor"
+     ]
+    },
+    {
+     "place": "place/taniquetil",
+     "caption": "It is a time of festival. Manwë has gathered the Valar and the Elves on Taniquetil, and there Fëanor and Fingolfin make peace. Valmar stands empty below.",
+     "sources": [
+      "Silm: Of the Darkening of Valinor"
+     ]
+    },
+    {
+     "place": "place/two-trees",
+     "caption": "Melkor wounds each Tree with his black spear, and Ungoliant drinks them dry, and the wells of Varda after them. The Trees die, and darkness falls on Valinor.",
+     "sources": [
+      "Silm: Of the Darkening of Valinor"
+     ]
+    },
+    {
+     "place": "place/mahanaxar",
+     "caption": "The Valar sit in the dark in the Ring of Doom. Only the light kept in the Silmarils could heal the Trees, and Yavanna asks Fëanor for them. He will not give them up.",
+     "sources": [
+      "Silm: Of the Flight of the Noldor"
+     ]
+    },
+    {
+     "place": "place/formenos",
+     "caption": "Then worse news comes. Melkor has broken into Formenos, killed Finwë at its doors and taken the Silmarils. Fëanor curses him and names him Morgoth, the Black Foe.",
+     "sources": [
+      "Silm: Of the Flight of the Noldor"
+     ]
+    },
+    {
+     "place": "place/helcaraxe",
+     "caption": "Morgoth and Ungoliant escape north, over the Grinding Ice where Aman and Middle-earth almost meet, and so back to his old fortress.",
+     "sources": [
+      "Silm: Of the Darkening of Valinor",
+      "Silm: Of the Flight of the Noldor"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "journey/the-flight-of-the-noldor",
+   "title": "The Flight of the Noldor",
+   "subtitle": "From Tirion to the Grinding Ice",
+   "when": [
+    "YT 1495"
+   ],
+   "colour": "#8c2f1c",
+   "stops": [
+    {
+     "place": "place/tirion",
+     "caption": "By torchlight in the high square of Tirion, Fëanor calls on the Noldor to leave Valinor and follow Morgoth to Middle-earth. He and his seven sons swear a terrible oath to win back the Silmarils.",
+     "sources": [
+      "Silm: Of the Flight of the Noldor"
+     ]
+    },
+    {
+     "place": "place/alqualonde",
+     "caption": "Fëanor asks the Teleri for their white ships, and they refuse. The Noldor take the ships by force, and many Teleri are killed defending them: the Kinslaying at Alqualondë.",
+     "sources": [
+      "Silm: Of the Flight of the Noldor"
+     ]
+    },
+    {
+     "place": "place/doom-of-mandos",
+     "caption": "As the host marches north along the shore, a dark figure on a high rock speaks the Doom of the Noldor: sorrow will follow them, and Valinor will be shut against them. Finarfin turns back; the rest go on.",
+     "sources": [
+      "Silm: Of the Flight of the Noldor"
+     ]
+    },
+    {
+     "place": "place/araman",
+     "caption": "In the cold wastes of Araman there are too few ships for everyone. Fëanor and his sons sail away in secret and leave Fingolfin's people on the shore.",
+     "sources": [
+      "Silm: Of the Flight of the Noldor"
+     ]
+    },
+    {
+     "place": "place/helcaraxe",
+     "caption": "Fëanor burns the ships on the far side. Fingolfin's host, betrayed, crosses the Grinding Ice on foot, and many are lost. They come to Middle-earth as the Moon first rises.",
+     "sources": [
+      "Silm: Of the Flight of the Noldor"
+     ]
+    }
+   ]
+  }
+ ]
+}

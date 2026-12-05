@@ -1,0 +1,226 @@
+[
+ {
+  "id": "two-trees",
+  "file": "two-trees.glb",
+  "culture": "valar",
+  "kind": "landmark",
+  "hero_for": "place/two-trees",
+  "size_m": [
+   347,
+   365
+  ],
+  "height_m": 304.7,
+  "tris": 11320,
+  "notes": "Silm 'Of the Beginning of Days': Ezellohar, the green mound before the western gate of Valmar, and on it the Two Trees of Valinor, drawn far larger than life. Telperion the elder: leaves of dark green, shining silver beneath, countless flowers shedding a dew of silver light. Laurelin: leaves of young green like the new-opened beech, edged with glittering gold, flowers in clusters of yellow flame, each a glowing horn spilling a golden rain. The Wells of Varda, the great vats like shining lakes in which she hoarded their dews, at the mound's foot. Original design."
+ },
+ {
+  "id": "two-trees-dead",
+  "file": "two-trees-dead.glb",
+  "culture": "valar",
+  "kind": "landmark",
+  "hero_for": null,
+  "size_m": [
+   341,
+   365
+  ],
+  "height_m": 274.7,
+  "tris": 4900,
+  "notes": "Silm 'Of the Darkening of Valinor': Ezellohar at the Darkening: Melkor smote each Tree to its core with his black spear, Ungoliant drained them and drank the Wells of Varda dry; the Trees dead and dark, their boughs broken, the grass poisoned about their roots, the vats empty. Original design."
+ },
+ {
+  "id": "valmar",
+  "file": "valmar.glb",
+  "culture": "valar",
+  "kind": "city",
+  "hero_for": "place/valmar",
+  "size_m": [
+   811,
+   821
+  ],
+  "height_m": 187.1,
+  "tris": 17614,
+  "notes": "Silm 'Of the Beginning of Days'; Silm 'Of the Darkening of Valinor'; Silm 'Valaquenta': Valmar (Valimar) of many bells, the city of the Valar in the midst of the plain of Valinor: golden gates, silver domes seen shining from afar, many bell-towers, the lawns of never-fading green where Nessa dances; the great western gate (front) whence the road goes to Ezellohar. The fourteen domed halls are our count (as many as the Valar): the text names no hall. Original design."
+ },
+ {
+  "id": "mahanaxar",
+  "file": "mahanaxar.glb",
+  "culture": "valar",
+  "kind": "landmark",
+  "hero_for": "place/mahanaxar",
+  "size_m": [
+   202,
+   202
+  ],
+  "height_m": 69.8,
+  "tris": 2438,
+  "notes": "Silm 'Of the Beginning of Days'; Silm 'Valaquenta': the M\u00e1hanaxar, the Ring of Doom near the golden gates of Valmar: the thrones of the Valar set in a circle, where they sit in council and judgement. Fourteen great thrones, seven Lords and seven Queens, on a paved round; Manw\u00eb's and Varda's the highest. The panels' colours follow the Valaquenta where it gives one (Manw\u00eb's blue, Yavanna's green, the grey of Est\u00eb and Nienna, Tulkas's gold); the rest, and the order, are ours. Original design."
+ },
+ {
+  "id": "ilmarin",
+  "file": "ilmarin.glb",
+  "culture": "valar",
+  "kind": "dwelling",
+  "hero_for": "place/ilmarin",
+  "size_m": [
+   173,
+   149
+  ],
+  "height_m": 114.6,
+  "tris": 3630,
+  "notes": "Silm 'Valaquenta'; Silm 'Of the Beginning of Days': Ilmarin, the mansions of Manw\u00eb and Varda upon the pinnacle of Taniquetil (Oioloss\u00eb), highest of mountains, above the everlasting snow: domed halls of blue and gold, the great eagles that fly to and from his halls. A summit piece: its rock base reaches 90 m down to cap the peak. Original design."
+ },
+ {
+  "id": "mansions-of-aule",
+  "file": "mansions-of-aule.glb",
+  "culture": "valar",
+  "kind": "dwelling",
+  "hero_for": "place/mansions-of-aule",
+  "size_m": [
+   396,
+   403
+  ],
+  "height_m": 125.4,
+  "tris": 5100,
+  "notes": "Silm 'Of the Beginning of Days'; Silm 'Valaquenta'; Silm 'Of Eldamar': the mansions of Aul\u00eb the Smith in the midst of Valinor, master of all crafts, whose guests the Noldor often were: the great forge with its copper roof, glowing forge-mouths and tall chimneys, workshops, his domed hall; in the court the anvil and hammer, wrought rings of gold, ingots and gems. Original design."
+ },
+ {
+  "id": "lorellin",
+  "file": "lorellin.glb",
+  "culture": "valar",
+  "kind": "landmark",
+  "hero_for": "place/lorellin",
+  "size_m": [
+   208,
+   215
+  ],
+  "height_m": 45.0,
+  "tris": 5501,
+  "notes": "Silm 'Valaquenta': the isle in the tree-shadowed lake L\u00f3rellin in the gardens of L\u00f3rien, where Est\u00eb the gentle, grey-clad giver of rest, sleeps by day: a low green isle (the map draws the lake), grey-green willows round its shore, silver-leaved trees, an open pavilion of rest with her couch, the fountains of Irmo and Est\u00eb. Its base reaches 30 m down into the water. Original design."
+ },
+ {
+  "id": "halls-of-mandos",
+  "file": "halls-of-mandos.glb",
+  "culture": "valar",
+  "kind": "dwelling",
+  "hero_for": "place/halls-of-mandos",
+  "size_m": [
+   494,
+   507
+  ],
+  "height_m": 77.0,
+  "tris": 4602,
+  "notes": "Silm 'Valaquenta'; Silm 'Of the Beginning of Days': the Halls of Mandos (N\u00e1mo), westward in Valinor on the shore of the Outer Sea, ever widening as the ages pass: long, low, windowless halls of grey stone stepping back into a hill, one great black doorway (front), newer halls rising at the sides. Original design."
+ },
+ {
+  "id": "tirion",
+  "file": "tirion.glb",
+  "culture": "elf",
+  "kind": "city",
+  "hero_for": "place/tirion",
+  "size_m": [
+   701,
+   722
+  ],
+  "height_m": 277.8,
+  "tris": 17416,
+  "notes": "Silm: Of Eldamar and the Princes of the Eldali\u00eb: Tirion upon T\u00fana, the green hill the Valar raised in the Calacirya: the city of white walls and terraces on its crown, the stairs of crystal climbing the seaward side to the gate, the Mindon Eldali\u00e9va (the Tower of Ingw\u00eb), highest of its towers, with its silver lamp; Galathilion the White Tree in the great square beneath the Mindon, the house of Finw\u00eb beside the square. The whole hill is in the piece. Original design."
+ },
+ {
+  "id": "alqualonde",
+  "file": "alqualonde.glb",
+  "culture": "elf",
+  "kind": "haven",
+  "hero_for": "place/alqualonde",
+  "size_m": [
+   760,
+   748
+  ],
+  "height_m": 87.5,
+  "tris": 22705,
+  "notes": "Silm: Of Eldamar and the Princes of the Eldali\u00eb; Silm: Of the Flight of the Noldor: Alqualond\u00eb, the Haven of the Swans, city of the Teleri north of the Calacirya: the harbour entered under a great arch of living rock carved by the sea, a swan-ship passing through; lamplit quays and piers, the white swan-ships with beaks of gold; mansions of pearl with shell-fluted domes rising in tiers within a white wall, Olw\u00eb's hall at their head; gems and pearls strewn on the beaches. The sea is in front (+Z). Original design."
+ },
+ {
+  "id": "formenos",
+  "file": "formenos.glb",
+  "culture": "elf",
+  "kind": "fortress",
+  "hero_for": "place/formenos",
+  "size_m": [
+   405,
+   405
+  ],
+  "height_m": 134.3,
+  "tris": 8754,
+  "notes": "Silm: Of the Silmarils and the Unrest of the Noldor; Of the Darkening of Valinor: Formenos, the stronghold and treasury F\u00ebanor and his sons built in the hills in the north of Valinor in his banishment, where Finw\u00eb the King came also: a severe fortress of grey stone on a rocky hill, thick walls and square towers, the great keep of the treasury with its door of iron (the Silmarils lay in a chamber of iron), the forges, red and gold banners (the colours are ours). Original design."
+ },
+ {
+  "id": "house-of-ingwe",
+  "file": "house-of-ingwe.glb",
+  "culture": "elf",
+  "kind": "dwelling",
+  "hero_for": "place/house-of-ingwe",
+  "size_m": [
+   300,
+   226
+  ],
+  "height_m": 113.1,
+  "tris": 7915,
+  "notes": "Silm: Of Eldamar and the Princes of the Eldali\u00eb: the Vanyar left Tirion to dwell in Valinor, and Ingw\u00eb, High King of all the Elves, abode thereafter at the feet of Manw\u00eb upon Taniquetil: a fair white hall roofed with gold on a shoulder of the mountain, three terraces stepping down the steep rock, two slender towers, a stair down the mountainside. Its rock base reaches 50 m below the origin. Original design."
+ },
+ {
+  "id": "white-tree-of-eressea",
+  "file": "white-tree-of-eressea.glb",
+  "culture": "elf",
+  "kind": "landmark",
+  "hero_for": "place/white-tree-of-eressea",
+  "size_m": [
+   132,
+   132
+  ],
+  "height_m": 75.2,
+  "tris": 2010,
+  "notes": "Silm: Of Eldamar and the Princes of the Eldali\u00eb; Akallab\u00eath: Celeborn, the White Tree in the midst of Tol Eress\u00eba, a seedling of Galathilion of Tirion and the sire of Nimloth of N\u00famenor: a great tree in white blossom on a low green mound, a paved ring, low white seats and standing stones about it. Drawn larger than life. Original design."
+ },
+ {
+  "id": "ungoliants-ravine",
+  "file": "ungoliants-ravine.glb",
+  "culture": "dark",
+  "kind": "landmark",
+  "hero_for": "place/ungoliants-ravine",
+  "size_m": [
+   310,
+   310
+  ],
+  "height_m": 74.1,
+  "tris": 6574,
+  "notes": "Silm: Of the Darkening of Valinor: in Avathar, the dark narrow land under the eastern feet of the Pel\u00f3ri south of the Bay of Eldamar, Ungoliant made her abode in a ravine, in spider's form, weaving black webs in a cleft of the mountains: a dark cleft in bare rock, sheets and ropes of black web from wall to wall, a great dark many-legged shape in the pit at its head. The mouth faces +Z. Original design."
+ },
+ {
+  "id": "doom-of-mandos",
+  "file": "doom-of-mandos.glb",
+  "culture": "elf",
+  "kind": "landmark",
+  "hero_for": "place/doom-of-mandos",
+  "size_m": [
+   146,
+   141
+  ],
+  "height_m": 94.2,
+  "tris": 1738,
+  "notes": "Silm: Of the Flight of the Noldor: in Araman, the cold waste shore north of Eldamar, the Noldor saw a dark figure standing high upon a rock that looked down upon the shore, and heard the Prophecy of the North, the Doom of the Noldor; some say it was Mandos himself: a tall bare grey crag over a stony shore, frost on its ledges, a tall dark cloaked figure on its top (drawn far larger than life). The shore faces +Z. Original design."
+ },
+ {
+  "id": "halls-of-nienna",
+  "file": "halls-of-nienna.glb",
+  "culture": "valar",
+  "kind": "dwelling",
+  "hero_for": "place/halls-of-nienna",
+  "size_m": [
+   282,
+   278
+  ],
+  "height_m": 79.0,
+  "tris": 5422,
+  "notes": "Silm: Valaquenta: the halls of Nienna, west of West upon the borders of the world; she comes seldom to Valimar, and the windows of her house look outward from the walls of the world: a quiet hall of mist-grey stone on the last shore, tall narrow windows all along its front toward the Outer Sea (+Z), a grey cloister, a plain tower, dark yews and cypresses. Original design."
+ }
+]

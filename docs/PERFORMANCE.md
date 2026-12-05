@@ -77,7 +77,10 @@ each time. Measure in a fresh tab.
 **Against the old version.** Run the commit you started from in its own worktree on another port
 (`git worktree add --detach ../ardacarta-base <commit>`, then link the main checkout's `build/` and
 `client/node_modules` into it, `mklink /J` on Windows, and `npx vite --port 5196` from its `client/`). Compare the same
-`?view=` with `?hour=14&pause&weather=clear` in both. Remove the links before removing the worktree. Look at several kinds of ground, not one: Rivendell (falls, lawns), Hobbiton at night (lit
+`?view=` with `?hour=14&pause&weather=clear` in both. Remove the links before removing the worktree. Two traps when
+working in a worktree: write the dev server's log outside `build/` (it is Vite's public folder: every line written
+there reloads the page), and bring the branch up to main before blaming your own change for what you see (a branch cut
+one commit before a fix shows the bug the fix cured). Look at several kinds of ground, not one: Rivendell (falls, lawns), Hobbiton at night (lit
 windows), Rauros (lake cut), **Mordor's ash plains** (`?view=600,70,440,650,0,380`) and a mountain close-up.
 
 ## The rules

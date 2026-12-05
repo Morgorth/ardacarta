@@ -37,7 +37,7 @@ import { buildPost, postUniforms } from "./post.js";
 import { buildSteer } from "./steer.js";
 import { mapUniforms } from "./map-material.js";
 import { showPlace } from "../labels.js";
-import { buildSkyCycle, hourName, dateName, sunsetHour, latitudeAt, setFrameShift } from "./sky-cycle.js";
+import { buildSkyCycle, hourName, dateName, sunsetHour, latitudeAt, setFrameShift, setTreesLight, treeHourName, treeHours, treesLight } from "./sky-cycle.js";
 import { stopSky, storyWeather } from "./story-skies.js";
 import { buildWeather, weatherName, weatherUniforms, setSnowGround } from "./weather.js";
 import { buildNightLights } from "./night-lights.js";
@@ -61,7 +61,7 @@ const params = new URLSearchParams(location.search);
 // (start-up timing: one line in the console when the map opens, to keep the opening fast)
 const ATLAS = params.get("atlas") || "third-age";
 // Every age's atlas, oldest first. They share the Arda Grid, so the seals can cross between them.
-const ATLASES = ["first-age", "second-age", "third-age"];
+const ATLASES = ["years-of-the-trees", "first-age", "second-age", "third-age"];
 const indexes = (await Promise.all(ATLASES.map((id) => fetch(`/atlas/${id}/index.json`)
   .then((r) => (r.ok ? r.json() : null)).catch(() => null)))).filter(Boolean);
 const index = indexes.find((ix) => ix.id === ATLAS) ?? await fetch(`/atlas/${ATLAS}/index.json`).then((r) => r.json());
@@ -208,11 +208,20 @@ scene.fog = new THREE.FogExp2(0xbfcbd6, 0.00016);
 // The hours of the day and the weather (sky-cycle.js, weather.js): ?hour=21.5 starts at that hour, ?pause holds it,
 // ?weather=rain|storm|snow|mist|clear sets the weather.
 lap("lights", true);
+// The Years of the Trees have no Sun: the light is the Two Trees', until the Darkening (sky-cycle.js).
+const TREES = String(meta.when).startsWith("YT");
+if (TREES) {
+  const at = (id) => meta.places.find((p) => p.id === id);
+  const tt = at("place/two-trees"), pass = at("place/calacirya") ?? at("place/tirion");
+  if (tt && pass) setTreesLight({ x: tt.x, z: tt.z, passX: pass.x, passZ: pass.z, dark: Number(String(meta.when).split(" ")[1]) >= 1495 });
+}
 const cycle = buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, sun, hemi, params });
 // The season of the date shown: The Hobbit at Midsummer (Rivendell, Hobbit ch. 3); The Lord of the Rings on the
 // 23rd of September 3018, the day Frodo leaves Bag End (RotK Appendix B). A journey's stops set their own dates.
 cycle.clock.year = Number(String(meta.when).split(" ")[1]) || 3018;
-if (!params.has("day")) cycle.clock.day = cycle.clock.year === 2941 ? 171 : 265;
+// (No season turns in Aman before the Sun: the land is shown in its summer. The clock opens on Laurelin's hours.)
+if (!params.has("day")) cycle.clock.day = TREES ? 171 : cycle.clock.year === 2941 ? 171 : 265;
+if (TREES && !params.has("hour")) cycle.clock.hour = 13.5;
 
 // ---------------------------------------------------------------- world
 lap("data");
@@ -278,7 +287,7 @@ function riverFalls(places) {
   return places.filter((p) => p.id === "place/rauros").map((p) => ({ x: p.x, z: p.z, r: 1.6 }));
 }
 // The date shown, in years since the First Age began (FA 1 = 1, SA 1 = 591, TA 1 = 4032, FoA 1 = 7053).
-const ERA_START = { FA: 1, SA: 591, TA: 4032, FoA: 7053 };
+const ERA_START = { YT: -1499, FA: 1, SA: 591, TA: 4032, FoA: 7053 };
 const [eraKey, eraYear] = String(meta.when).split(" ");
 const ys = (ERA_START[eraKey] ?? 4032) + Number(eraYear) - 1;
 const effects = buildEffects(atlas, ys);
@@ -902,7 +911,7 @@ const panelEl = document.getElementById("panel");      // (the place's card: see
 // Where a click on a place takes the camera: close enough to see its miniature.
 const FRAME_AT = { "place/erebor": "place/front-gate", "place/moria": "place/west-gate" };
 // Pieces framed closer than their plate's size would have it: the Back Door's little bay on the Mountain's flank.
-const FRAME_DIST = { "place/back-door": 8, "place/fangorn": 30 };   // (Treebeard stands tall on his hill: framed whole)
+const FRAME_DIST = { "place/back-door": 8, "place/fangorn": 30, "place/two-trees": 30 };   // (Treebeard stands tall on his hill: framed whole)
 function closeUp(pl, piece = false) {
   // (a journey stopping in a forest with a piece of its own, Mirkwood's spiders, closes in on the piece)
   if (["realm", "range", "forest", "water"].includes(pl.type) && !(piece && heroCatalog.heroFor[pl.id])) {
@@ -1011,6 +1020,12 @@ document.body.append(skyEl);
   for (const q of [".sc-dial", ".sc-text"]) skyEl.querySelector(q).addEventListener("click", () => { if (small.matches) skyEl.classList.toggle("folded"); });
 }
 const $sc = (q) => skyEl.querySelector(q);
+if (TREES) {
+  // (no Sun to watch and no seasons: the slider turns the Trees' hours)
+  skyEl.classList.add("trees");
+  $sc(".sc-slider").setAttribute("aria-label", "Hour of the Trees");
+  $sc(".sc-play").title = "Stop or start the hours";
+}
 const scHour = $sc(".sc-hour"), scWeather = $sc(".sc-weather"), scPlay = $sc(".sc-play"), scWatch = $sc(".sc-watch");
 const scSlider = $sc(".sc-slider"), scBody = $sc(".sc-body"), scDate = $sc(".sc-date"), scWeathers = $sc(".sc-weathers");
 const scSeasonBtns = [...skyEl.querySelectorAll(".sc-seasons button")], scWeatherBtns = [...scWeathers.querySelectorAll("button")];
@@ -1060,7 +1075,7 @@ function setWatch(on) {
 }
 scWatch.onclick = () => setWatch(!watch.on);
 // (dev: ?dev puts the sky's handles on window.__sky, for testing from the console)
-if (params.has("dev")) window.__sky = { cycle, weather, setWatch, camera, controls, sky };
+if (params.has("dev")) window.__sky = { cycle, weather, setWatch, camera, controls, sky, renderer, scene, flyTo: (...a) => flyTo(...a) };
 for (const ev of ["pointerdown", "wheel"]) canvas.addEventListener(ev, () => { if (watch.on && !flight) setWatch(false); }, { passive: true });
 addEventListener("keydown", (e) => { if (watch.on && !e.target.closest?.("input, textarea") && !e.ctrlKey && !e.metaKey && !e.altKey) setWatch(false); });
 const watchV = new THREE.Vector3(), watchSph = new THREE.Spherical();
@@ -1112,12 +1127,20 @@ function updateSkyClock(S) {
   const auto = weather.mode === "auto";
   const wName = !weather.enabled ? "No weather" : !near && !auto ? "Come closer to see it" : auto ? weatherName(weather.W) : MODE_WORD[weather.mode];
   const day = cycle.clock.day;
-  const key = `${hourName(h, S.rawSunY)}|${wName}|${near}|${cycle.clock.playing}|${Math.round(h * 20)}|${Math.round(day)}|${weather.mode}|${watch.on}|${weather.enabled}`;
+  const [hName, hPhase] = TREES ? treeHourName(h) : [hourName(h, S.rawSunY)];
+  const key = `${hName}|${wName}|${near}|${cycle.clock.playing}|${Math.round(h * 20)}|${Math.round(day)}|${weather.mode}|${watch.on}|${weather.enabled}`;
   if (key === scLast) return;
   scLast = key;
-  scHour.textContent = hourName(h, S.rawSunY);
-  scDate.textContent = dateName(day, true);
-  scDate.title = `${dateName(day)}, Third Age ${cycle.clock.year}`;
+  scHour.textContent = hName;
+  if (TREES) {
+    // the Valar's day of twelve hours, ending with the second mingling (Silm: Of the Beginning of Days)
+    const n = Math.floor(treeHours(h).th) + 1;
+    scDate.textContent = treesLight.dark ? hPhase : `${hPhase} · hour ${n} of 12`;
+    scDate.title = `The day of the Valar had twelve hours. Year of the Trees ${cycle.clock.year}`;
+  } else {
+    scDate.textContent = dateName(day, true);
+    scDate.title = `${dateName(day)}, ${meta.age ?? "Third Age"} ${cycle.clock.year}`;
+  }
   scWeather.textContent = wName;
   scWeather.title = wName;
   scWeather.classList.toggle("far", !near);
@@ -1129,12 +1152,13 @@ function updateSkyClock(S) {
   scWatch.setAttribute("aria-pressed", watch.on);
   if (!scDrag) scSlider.value = h.toFixed(2);
   // the sun (or the moon) on its arc: rises at the left, sets at the right
-  const up = S.rawSunY > -0.03;
+  const up = TREES ? h >= 6 && h < 18 : S.rawSunY > -0.03;   // (under the Trees: gold on the arc, then silver)
   const a = ((up ? h - 6 : h - 18 + 24) % 24) / 12;       // 0 at rising .. 1 at setting (roughly)
   const t = Math.min(Math.max(a, 0), 1) * Math.PI;
   scBody.setAttribute("cx", (-26 * Math.cos(t)).toFixed(1));
   scBody.setAttribute("cy", (-15 * Math.sin(t)).toFixed(1));
   scBody.setAttribute("class", `sc-body ${up ? "sun" : "moon"}`);
+  if (TREES) scBody.style.display = treesLight.dark ? "none" : "";
   document.body.classList.toggle("night", S.night * S.live > 0.5);
 }
 
@@ -1307,6 +1331,7 @@ renderer.setAnimationLoop(() => {
   scene.background = far > 0.5 ? PAPER : null;
   // The hour and the weather: lived close in; far out the map keeps its own steady light, and the weather is
   // felt only below ~450 km (from higher up the land is a map, not a place to stand in).
+  treesLight.wide = THREE.MathUtils.smoothstep(dist, 180, 650);
   const L = cycle.update(dt, controls.target, 1 - THREE.MathUtils.smoothstep(dist, 1400, 2700));
   // the story's skies: the date, hour and weather of the journey's stop, and weather the books tie to places and dates
   const ja = journeys.active;
@@ -1344,8 +1369,9 @@ renderer.setAnimationLoop(() => {
   // (unlit smoke and cloud stood out pale against the moonlit land: dimmer by night)
   cloudUniforms.light.value.copy(weatherUniforms.light.value).multiplyScalar(1 - 0.55 * L.night);
   effectUniforms.light.value.copy(cloudUniforms.light.value);
+  effectUniforms.gold.value = L.gold; effectUniforms.silver.value = L.silver;   // (the Two Trees' own glow, by their hours)
   const lamps = Math.max(1 - THREE.MathUtils.smoothstep(L.rawSunY, -0.06, 0.08), wx.cloudCover * 0.35 * (1 - THREE.MathUtils.smoothstep(L.rawSunY, 0.1, 0.3))) * L.live;
-  const h = cycle.clock.hour, late = h >= 22 || h < 5 ? THREE.MathUtils.smoothstep(h < 12 ? h + 24 : h, 22, 26.5) * (1 - THREE.MathUtils.smoothstep(h < 12 ? h : -1, 3.5, 5)) : 0;
+  const h = cycle.clock.hour, late = TREES ? 0 : h >= 22 || h < 5 ? THREE.MathUtils.smoothstep(h < 12 ? h + 24 : h, 22, 26.5) * (1 - THREE.MathUtils.smoothstep(h < 12 ? h : -1, 3.5, 5)) : 0;
   nightLights.update(lamps, late, camera, settlements.group.visible);
   {
     // fireflies: warm, dry summer nights, close in (from June into August)

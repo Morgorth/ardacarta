@@ -67,6 +67,11 @@ from the text where it gives them, such as the dwarves' hoods (Hobbit ch. 1) and
 The figures are faceted pieces built in code, about 90 m tall at the map's scale, and they grow into a token when you
 zoom out.
 
+A journey's entry may give a `by` for all its legs, and may be a `tour`: a round of scenes that no one company
+travelled (the Light of Valinor goes from the Trees to Taniquetil's summit and over the bay to Eressëa; the Darkening
+follows the tale from Formenos to Avathar and back). A tour has no "Company" way of following it: it is flown over,
+or gone along alone, and the reader's remembered choice is kept for the other journeys.
+
 ## Close-in details that make it work
 
 - **Standing on the ground.** Close up, the terrain mesh is drawn as two flat triangles per grid cell, and it stands

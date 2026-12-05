@@ -49,6 +49,10 @@ const FLOCKS = [
   { near: "place/meneltarma", offset: [0, 0], when: (y) => y < 591 + 2386, n: 3, span: 3.0, radius: 6, height: 5, speed: 0.07, col: 0x5a4632, flap: 0.3, model: "eagle" },
   { near: "place/sorontil", offset: [4, 0], when: () => true, n: 5, span: 2.6, radius: 8, height: 8, speed: 0.09, col: 0x5a4632, flap: 0.3, model: "eagle" },
   { near: "place/armenelos", offset: [-0.8, 0.4], when: (y) => y < 591 + 2386, n: 2, span: 1.6, radius: 2.2, height: 3, speed: 0.12, col: 0x5a4632, flap: 0.35, model: "eagle" },
+  // Manwë's hawks and eagles, flying to and from his halls on Taniquetil (Silm: Valaquenta); the sea-birds of the
+  // Teleri's shore, whose swans once drew their ships to Eldamar (Silm: Of Eldamar)
+  { near: "place/taniquetil", offset: [0, 0], when: (y) => y < 1, n: 6, span: 3.2, radius: 11, height: 5, speed: 0.07, col: 0x5a4632, flap: 0.3, model: "eagle" },
+  { near: "place/alqualonde", offset: [5, 3], when: (y) => y < 1, n: 12, span: 0.42, radius: 5, height: 2.6, speed: 0.2, col: 0xf4f3ee, flap: 1.1 },
   { near: "place/ravenhill", offset: [0, 0], when: () => true, n: 9, span: 0.9, radius: 3.6, height: 9, speed: 0.22, col: 0x141414, flap: 1.4 },
   { near: "place/dunland", offset: [8, -6], when: (y) => y >= 7040, n: 22, span: 0.6, radius: 5, height: 7, speed: 0.3, col: 0x111111, flap: 2.2 },
   // The Nazgul on their winged steeds in the War of the Ring, slow and dark over Minas Morgul and the Dark Tower
@@ -89,6 +93,9 @@ const FLEETS = [
   // and out on the Great Sea between, the Númenóreans' ships going to and fro to Middle-earth (Akallabêth;
   // UT, Aldarion and Erendis), in the Second Age only
   { near: "place/belegaer", when: (y) => y >= 591 + 600 && y < 591 + 3319, n: 6, span: 0.5, radius: 110, speed: 0.0012, kind: "ship" },
+  // the white swan-ships of the Teleri about Alqualondë and out in the Bay of Eldamar (Silm: Of Eldamar)
+  { near: "place/alqualonde", when: (y) => y < 1, n: 5, span: 0.9, radius: 8, speed: 0.012, kind: "elven", from: 5 },
+  { near: "place/bay-of-eldamar", when: (y) => y < 1, n: 5, span: 0.6, radius: 70, speed: 0.0016, kind: "elven" },
   // the Corsairs of Umbar, black-sailed (RotK V-9), at their haven: Gondor lost Umbar again after TA 1810 and the
   // Corsairs raid its coasts from TA 2758 (Appendix A); shown from TA 2000
   { near: "place/umbar", when: (y) => y >= 6031, n: 5, span: 0.85, radius: 4, speed: 0.016, kind: "corsair", from: 10 },   // (clear of the piece's mole)
@@ -166,7 +173,47 @@ function fleet(f, centre, waterY) {
 }
 
 /** Zoomed out, plumes and flyers grow with the models (1 close in .. ~2.4 far out). */
-export const effectUniforms = { landmark: uniform(1), light: uniform(new THREE.Color(1, 1, 1)) };   // (light: the day's, on smoke and spray)
+export const effectUniforms = { landmark: uniform(1), light: uniform(new THREE.Color(1, 1, 1)),   // (light: the day's, on smoke and spray)
+  gold: uniform(0), silver: uniform(0) };   // (how far Laurelin and Telperion are in flower: main.js, from sky-cycle.js)
+
+// The light of the Two Trees (Silm: Of the Beginning of Days): a glow about each crown, and its light falling: the dew
+// of Telperion and the rain of Laurelin. Until the Darkening (YT 1495). Offsets in km from the piece's centre, from the
+// piece's own crowns (tools/blender/aman_valar.py: Telperion's centre at -83 m, 246 m up, 94 m across; Laurelin's at
+// +79 m, 218 m up, 86 m; 0.018 km/m; the piece faces south, so Telperion stands west and Laurelin east).
+const TREE_LIGHTS = [
+  { place: "place/two-trees", when: (y) => y < -5, east: -1.5, up: 4.43, r: 1.69, col: 0xcfe0ff, key: "silver" },
+  { place: "place/two-trees", when: (y) => y < -5, east: 1.43, up: 3.93, r: 1.54, col: 0xffcf5a, key: "gold" },
+];
+
+/** A Tree's light: a soft halo about its crown and motes of light falling from it, as bright as the Tree is in flower. */
+function treeLight(p, base) {
+  const k = effectUniforms[p.key], L = effectUniforms.landmark;
+  const centre = vec3(base.x, base.y, base.z).add(vec3(p.east, p.up, 0).mul(L));
+  const mat = () => {
+    const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    m.fog = false;
+    return m;
+  };
+  const d = length(uv().sub(0.5)).mul(2);
+  const hm = mat();
+  hm.positionNode = centre;
+  hm.scaleNode = float(p.r * 4.2).mul(L).mul(sin(time.mul(0.6)).mul(0.04).add(1));
+  hm.colorNode = color(p.col).mul(1.4);
+  hm.opacityNode = float(1).sub(smoothstep(0.0, 1.0, d)).pow(2.4).mul(k).mul(0.8);
+  const halo = new THREE.Sprite(hm);
+  const m = mat();
+  const r1 = hash(instanceIndex), r2 = hash(instanceIndex.add(5)), r3 = hash(instanceIndex.add(11));
+  const ang = r1.mul(6.283), rad = r2.sqrt().mul(p.r * 1.05);
+  const age = fract(time.mul(r3.mul(0.05).add(0.05)).add(r1.mul(7)));
+  m.positionNode = centre.add(vec3(cos(ang).mul(rad), mix(float(p.r * 0.3), float(-p.up * 0.94), age.pow(1.3)), sin(ang).mul(rad)).mul(L));
+  m.scaleNode = float(0.12).mul(r3.mul(0.6).add(0.7)).mul(L);
+  m.colorNode = color(p.col).mul(2.2);
+  m.opacityNode = float(1).sub(smoothstep(0.1, 1.0, d)).pow(1.5).mul(smoothstep(0.0, 0.1, age)).mul(float(1).sub(smoothstep(0.75, 1.0, age))).mul(k);
+  const motes = new THREE.Sprite(m);
+  motes.count = 70;
+  for (const s of [halo, motes]) { s.frustumCulled = false; s.renderOrder = 4; }
+  return [halo, motes];
+}
 
 /** One rising, drifting, fading plume of soft sprites. */
 function plume(p, base) {
@@ -323,6 +370,11 @@ export function buildEffects(atlas, ys) {
     // plume from the ground there to the summit)
     const x = pl.x + (p.offset?.[0] ?? 0), z = pl.z + (p.offset?.[1] ?? 0);
     group.add(plume(p, { x, y: atlas.heightAt(x, z), z }));
+  }
+  for (const p of TREE_LIGHTS) {
+    const pl = byId[p.place];
+    if (!pl || !p.when(ys)) continue;
+    group.add(...treeLight(p, { x: pl.x, y: atlas.heightAt(pl.x, pl.z), z: pl.z }));
   }
   for (const p of WISPS) {
     const pl = byId[p.place];

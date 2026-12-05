@@ -35,19 +35,21 @@ def epochs() -> dict:
     return json.loads(REF.read_text(encoding="utf-8"))["epochs"]
 
 
-# Pre-Sun ages sort before FA 1 but have no year arithmetic.
+# A pre-Sun age given without a year sorts before everything counted: "since before the count".
+# The Years of the Trees also carry years (YT 1..1500, Annals of Aman), set just before FA 1.
 _PRE_SUN = {"YL": -2_000_000, "YT": -1_000_000}
 
 
 def to_ys(date: str | None) -> float | None:
-    """'TA 3019' -> 7050. 'YT' -> a large negative sentinel. None -> None."""
+    """'TA 3019' -> 7050. 'YT 1450' -> -50 (YT 1500, the first Sun, is 0). 'YT' -> a large negative
+    sentinel. None -> None."""
     if date is None:
         return None
     m = _DATE.match(date)
     if not m:
         raise ValueError(f"Unrecognised date {date!r}; expected e.g. 'TA 3019' or 'FA 455'")
     age_id, year = m.group(1), m.group(2)
-    if age_id in _PRE_SUN:
+    if age_id in _PRE_SUN and (year is None or ages()[age_id].start_ys is None):
         return _PRE_SUN[age_id]
     age = ages()[age_id]
     if year is None:
@@ -80,8 +82,11 @@ def terrain_epoch_at(when: str) -> dict:
 
 
 if __name__ == "__main__":
-    for d in ["FA 1", "FA 455", "SA 1", "SA 3319", "TA 1", "TA 3019", "FoA 1"]:
+    for d in ["YT", "YT 1", "YT 1450", "YT 1500", "FA 1", "FA 455", "SA 1", "SA 3319", "TA 1", "TA 3019", "FoA 1"]:
         print(f"{d:>8} -> YS {to_ys(d)}")
+    assert to_ys("YT") < to_ys("YT 1") < to_ys("YT 1500") == to_ys("FA 1") - 1
+    assert exists_at({"from": "YT", "to": "FA 590"}, "YT 1450") and not exists_at({"from": "YT 1490"}, "YT 1450")
+    assert terrain_epoch_at("YT 1450")["id"] == "valinor" and terrain_epoch_at("FA 450")["id"] == "beleriand"
     assert to_ys("SA 1") == to_ys("FA 590") + 1
     assert to_ys("TA 1") == to_ys("SA 3441") + 1
     assert to_ys("FoA 1") == to_ys("TA 3021") + 1

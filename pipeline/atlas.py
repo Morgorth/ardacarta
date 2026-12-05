@@ -137,14 +137,15 @@ def build_atlas(aid: str, only: str | None = None) -> None:
     for when in [only] if only else spec["dates"]:
         t0 = time.time()
         snap = BUILD / slug(when)
-        if not (snap / "elevation.npy").exists():
-            build_snapshot(when, None, tiles=False, seed=1)
         g, (r0, r1, c0, c1), w = atlas_window(spec)
+        # (a snapshot built before the domain grew, crs.json, is another shape: its rows and columns no longer line up)
+        if not (snap / "elevation.npy").exists() or np.load(snap / "elevation.npy", mmap_mode="r").shape != g.shape:
+            build_snapshot(when, None, tiles=False, seed=1)
         out = root / slug(when)
         out.mkdir(parents=True, exist_ok=True)
-        elev = np.load(snap / "elevation.npy")[r0:r1, c0:c1]
-        biome = np.load(snap / "biome.npy")[r0:r1, c0:c1]
-        temp = np.load(snap / "temperature.npy")[r0:r1, c0:c1]
+        elev = np.array(np.load(snap / "elevation.npy", mmap_mode="r")[r0:r1, c0:c1])
+        biome = np.array(np.load(snap / "biome.npy", mmap_mode="r")[r0:r1, c0:c1])
+        temp = np.array(np.load(snap / "temperature.npy", mmap_mode="r")[r0:r1, c0:c1])
         km = w.res / 1000.0
         H, W = elev.shape
         water = (biome == BIOME_INDEX["ocean"]) | (biome == BIOME_INDEX["lake"])

@@ -38,7 +38,8 @@ const KINDS = [
     herds: 9, members: [3, 7], radius: [14, 32], gap: 2.4, scaleMin: 0.06, scaleMax: 0.3, showTo: 900,
     biomes: new Set(["semi-desert", "desert", "mediterranean", "grassland", "woodland"]),
     // from Harondor south (by latitude, not the map's edge: Beleriand lies far to the north and has none)
-    region: (atlas, x, z) => latitudeAt(z) <= 39,
+    // (and in Middle-earth: none in Aman, which lies as far south beyond the Sundering Seas)
+    region: (atlas, x, z) => latitudeAt(z) <= 39 && !(lookup(atlas, "place/valmar")?.x + 1500 > x),
     calf: 0.35,
     // the trunk sways, more toward its tip; the ears flap now and then (part 5 the trunk, 6 and 7 the ears)
     extra: (g, part, pr) => {

@@ -49,6 +49,46 @@ const KEYS = [
 const MAP_LOOK = { sunDir: new THREE.Vector3(-0.42, 0.62, -0.66).normalize(), sunCol: C(0xffeed8), sunI: 3.6,
   hemiSky: C(0xc8daf0), hemiGround: C(0x6b5e45), hemiI: 0.35, fog: C(0xbfcbd6), env: 0.45, exposure: 0.82 };
 
+// The Years of the Trees: no Sun and no Moon yet. The light of Valinor comes from the Two Trees on Ezellohar, golden
+// Laurelin and silver Telperion. Each waxes to full and wanes to nothing in seven hours, and wakes an hour before the
+// other sleeps, so twice in the Valar's day of twelve hours their lights mingle, soft and faint (Silm: Of the Beginning
+// of Days). The Pelóri wall the light in; it reaches the shores only through the Calacirya, falling on Túna and on
+// the west of Tol Eressëa (Silm: Of Eldamar). Everywhere else there is starlight, as in all Middle-earth then.
+// On this clock of 24 hours a day of the Valar is one turn: Laurelin full at 12, Telperion full at 0, the minglings
+// at 5-7 and 17-19 (so the slider's noon is gold and its midnight silver).
+const TREE = {
+  gold: { col: C(0xffdc9c), I: 3.7, hemiSky: C(0xe8dfc4), hemiGround: C(0x6f6048), hemiI: 0.56, fog: C(0xdccb9c), env: 0.42, exposure: 0.94 },
+  silver: { col: C(0xc6d6ff), I: 2.6, hemiSky: C(0x9db0e0), hemiGround: C(0x3c4254), hemiI: 0.9, fog: C(0x8494bc), env: 0.2, exposure: 1.04 },
+  // (starlight: brighter than the other Ages' moonless night, since here it is the whole of the day)
+  dark: { col: C(0xb4c4ff), I: 1.0, hemiSky: C(0x6a82c8), hemiGround: C(0x303850), hemiI: 1.9, fog: C(0x2a3856), env: 0.0, exposure: 1.3 },
+};
+/** Set by main.js for an atlas of the Years of the Trees: where the Trees stand and where the Calacirya opens (km, scene
+ * axes), and `dark` once they are dead (the Darkening of Valinor, YT 1495). `wide` (0..1, each frame): how far the view
+ * has drawn back; one light serves the whole scene, so a view wide enough to hold Valinor is lit as Valinor is. */
+export const treesLight = { on: false, x: 0, z: 0, passX: 0, passZ: 0, dark: false, wide: 0 };
+export function setTreesLight(o) { Object.assign(treesLight, o, { on: true }); }
+/** The Valar's hour (0..12) for an hour of the clock, and how far each Tree is in flower (0..1). */
+export function treeHours(hour) {
+  const th = (((hour + 5) / 2) % 12 + 12) % 12;
+  const bloom = (u) => (u >= 0 && u <= 7 ? Math.pow(Math.sin(Math.PI * u / 7), 0.7) : 0);
+  return { th, gold: bloom(th - 5), silver: bloom((th + 1) % 12) };
+}
+/** How much of the Trees' light falls on a place (0 starlight .. 1 the full light of Valinor). */
+export function treeLightAt(x, z) {
+  const T = treesLight;
+  if (!T.on || T.dark) return 0;
+  const sm = THREE.MathUtils.smoothstep;
+  const west = 1 - 0.4 * sm(Math.hypot(x - T.x, z - T.z), 600, 1500);
+  // east of the mountains: only the beam through the pass, widening and failing over the sea
+  const ax = T.passX - T.x, az = T.passZ - T.z, al = Math.hypot(ax, az) || 1;
+  const along = ((x - T.passX) * ax + (z - T.passZ) * az) / al, across = Math.abs((x - T.passX) * az - (z - T.passZ) * ax) / al;
+  const w = 30 + 0.45 * Math.max(along, 0);
+  const beam = (1 - sm(across, w * 0.6, w * 1.4)) * (1 - 0.9 * sm(along, 200, 430));
+  // (and a twilight round the pass's mouth: the shores of Eldamar lay on the edge of the light)
+  const spill = 0.3 * (1 - sm(Math.hypot(x - T.passX, z - T.passZ), 150, 420));
+  return THREE.MathUtils.lerp(west, Math.max(beam * 0.9, spill), sm(x - T.passX, -40, 60));
+}
+
 function lookAt(y, out) {
   let i = 0;
   while (i < KEYS.length - 2 && y > KEYS[i + 1][0]) i++;
@@ -74,7 +114,32 @@ export const nightUniforms = {
   sunShown: uniform(1),          // the sun's disc: shown close in, where the hours are lived
   overcast: uniform(0),          // cloud over the whole sky (0..1)
   cloudCol: uniform(new THREE.Color(0.6, 0.62, 0.65)),
+  treeDir: uniform(new THREE.Vector3(-1, 0, 0)),   // toward the Two Trees, along the ground (Years of the Trees)
+  treeCol: uniform(new THREE.Color(1, 0.83, 0.5)),
+  treeGlow: uniform(0),
 };
+
+/**
+ * The glow of the Trees in a sky that has no sun: the lit haze of Valinor carried up from the horizon, and a wide
+ * glow low in the sky toward Ezellohar, gold or silver by the hour. Added over the stars.
+ */
+function treeGlowDome() {
+  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  m.fog = false;
+  const d = normalize(positionLocal), up = max(d.y, 0);
+  const flat = normalize(vec3(d.x, 0, d.z).add(vec3(0.0001, 0, 0)));
+  const toward = clamp(dot(flat, nightUniforms.treeDir).mul(0.5).add(0.5), 0, 1);   // 1 looking at the Trees .. 0 away
+  const band = exp(up.mul(-7)).mul(0.5);
+  // (cubed by hand: pow() of a base a hair under zero is not a number, and the bloom spreads one such pixel over the frame)
+  const glow = toward.mul(toward).mul(toward).mul(exp(up.mul(-2.6))).mul(0.75);
+  m.colorNode = nightUniforms.treeCol.mul(band.add(glow)).mul(nightUniforms.treeGlow).mul(float(1).sub(nightUniforms.veil.mul(0.6)));
+  m.opacityNode = float(1);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), m);
+  mesh.scale.setScalar(19800);
+  mesh.renderOrder = -1;
+  mesh.frustumCulled = false;
+  return mesh;
+}
 
 /** The night sky: a deep blue dome, two fields of stars, a faint band of the heavens, and the moon. Added over the day sky. */
 function nightDome() {
@@ -192,11 +257,14 @@ export function buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, s
   const sunDisc = sunBody(), cloudSky = overcast();
   scene.add(sunDisc, cloudSky);
   sky.showSunDisc.value = 0;
+  const treeDome = treesLight.on ? treeGlowDome() : null;
+  if (treeDome) scene.add(treeDome);
   const S = {
     sunDir: new THREE.Vector3(), moonDir: new THREE.Vector3(), lightDir: new THREE.Vector3(),
     sunCol: new THREE.Color(), sunI: 0, hemiSky: new THREE.Color(), hemiGround: new THREE.Color(), hemiI: 0,
     fog: new THREE.Color(), env: 0, exposure: 0.82, night: 0, live: 1, lat: 50, rawSunY: 0,
     lightCol: new THREE.Color(), lightI: 0, skySun: new THREE.Vector3(),
+    trees: 0, gold: 0, silver: 0,        // (Years of the Trees: the Trees' light on the place in view, and each Tree's flower)
   };
     const moonLook = new THREE.Color(0xa9bcff);
   const envTarget = { rt: null, at: new THREE.Vector3(9, 9, 9), t: 0 };
@@ -205,6 +273,7 @@ export function buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, s
     if (clock.playing) clock.hour = (clock.hour + dt * 24 / clock.dayLength) % 24;
     S.live = live;
     S.lat = THREE.MathUtils.clamp(latitudeAt(focus.z), 20, 70);
+    if (treesLight.on) { treesLook(focus); return farLook(live); }
     // the sun's declination through the year: high at midsummer, low at midwinter
     const decl = 23.44 * Math.sin((clock.day - 80) / 365 * Math.PI * 2);
     bodyDir(clock.hour - 12, decl, S.lat, S.sunDir);
@@ -219,6 +288,44 @@ export function buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, s
     else { S.lightDir.copy(S.moonDir); S.lightCol.copy(moonLook); S.lightI = moonI; }
     // (never lower than ~10 degrees: the shadow cascades smear at grazing angles, and the land fills with shadow)
     if (S.lightDir.y < 0.17) { S.lightDir.y = 0.17; S.lightDir.normalize(); }
+    return farLook(live);
+  }
+
+  /** The look under the Trees for the place in view: gold, silver or their mingling where the light falls, starlight elsewhere. */
+  const tl = { hemiSky: new THREE.Color(), hemiGround: new THREE.Color(), fog: new THREE.Color(), col: new THREE.Color(), v: new THREE.Vector3() };
+  function treesLook(focus) {
+    const T = treesLight, { gold, silver } = treeHours(clock.hour), here = treeLightAt(focus.x, focus.z);
+    const k = T.dark ? 0 : THREE.MathUtils.lerp(here, Math.max(here, 0.9), T.wide);
+    const sum = gold + silver || 1e-6, wg = gold / sum, A = TREE.silver, B = TREE.gold, D = TREE.dark, L = THREE.MathUtils.lerp;
+    S.trees = k; S.gold = gold; S.silver = silver;
+    S.lightCol.copy(D.col).lerp(tl.col.copy(A.col).lerp(B.col, wg), k);
+    S.lightI = L(D.I, B.I * gold + A.I * silver, k);
+    S.hemiSky.copy(D.hemiSky).lerp(tl.hemiSky.copy(A.hemiSky).lerp(B.hemiSky, wg), k);
+    S.hemiGround.copy(D.hemiGround).lerp(tl.hemiGround.copy(A.hemiGround).lerp(B.hemiGround, wg), k);
+    S.hemiI = L(D.hemiI, L(A.hemiI, B.hemiI, wg), k);
+    S.fog.copy(D.fog).lerp(tl.fog.copy(A.fog).lerp(B.fog, wg), k);
+    S.env = L(D.env, L(A.env, B.env, wg), k);
+    S.exposure = L(D.exposure, L(A.exposure, B.exposure, wg), k);
+    S.sunCol.copy(S.lightCol); S.sunI = S.lightI;
+    // The light comes from the Trees: low across the land far from them, from above beside them. In the dark, from the stars overhead.
+    const dx = T.x - focus.x, dz = T.z - focus.z, dist = Math.hypot(dx, dz), n = 1 / Math.hypot(dist, 80);
+    const y = L(0.9, 0.5, THREE.MathUtils.smoothstep(dist, 15, 420));
+    tl.v.set(dx * n, y, dz * n).normalize();
+    S.lightDir.set(0.25, 0.9, -0.35).normalize().lerp(tl.v, THREE.MathUtils.smoothstep(k, 0.02, 0.3)).normalize();
+    // (no sun: the sky's own model is left in the dark of a sun far under the world, a little less so toward the gold)
+    const hx = dist > 1 ? dx / dist : -1, hz = dist > 1 ? dz / dist : 0;
+    S.sunDir.set(hx, L(-0.4, -0.07, k * gold), hz).normalize();
+    S.moonDir.set(0, -1, 0);
+    nightUniforms.treeDir.value.set(hx, 0, hz);
+    nightUniforms.treeCol.value.copy(tl.col).multiplyScalar(0.3 + 0.7 * Math.min(1, sum));
+    // (the glow is seen from the dark lands too, over the mountains: fainter)
+    nightUniforms.treeGlow.value = T.dark ? 0 : (0.25 + 0.75 * k) * Math.min(1, sum * 1.4);
+    // a height for what asks "is it day?": the lamps are lit in the dark and, dimly, under the silver Tree
+    S.rawSunY = -0.4 + k * (0.4 + 0.5 * gold + 0.02 * silver);
+    S.night = 1 - k * (1 - 0.3 * (1 - wg));
+  }
+
+  function farLook(live) {
     // Far out: the map's own fixed light.
     if (live < 1) {
       const k = 1 - live;
@@ -249,7 +356,12 @@ export function buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, s
     renderer.toneMappingExposure = S.exposure;
     nightUniforms.sun.value.copy(S.sunDir);
     nightUniforms.moon.value.copy(S.moonDir);
-    nightUniforms.night.value = S.night;
+    nightUniforms.night.value = treesLight.on ? Math.max(S.night, 0.55) * S.live : S.night;   // (the stars stand over Valinor too)
+    if (treeDome) {
+      treeDome.position.copy(camera.position);
+      treeDome.visible = sky.visible && nightUniforms.treeGlow.value * S.live > 0.01;
+      nightUniforms.treeGlow.value *= S.live;
+    }
     dome.position.copy(camera.position);
     dome.visible = sky.visible && (S.night > 0.002 || nightUniforms.flash.value > 0.002);
     sunDisc.position.copy(camera.position);
@@ -257,7 +369,7 @@ export function buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, s
     nightUniforms.cloudCol.value.copy(S.fog);
     cloudSky.visible = sky.visible && nightUniforms.overcast.value > 0.01;
     nightUniforms.sunShown.value = S.live;
-    sunDisc.visible = sky.visible && S.live > 0.01 && S.sunDir.y > -0.05 && nightUniforms.veil.value < 0.98;
+    sunDisc.visible = !treesLight.on && sky.visible && S.live > 0.01 && S.sunDir.y > -0.05 && nightUniforms.veil.value < 0.98;
     // The sky's light on the land (reflections, sheen): drawn again when the sun has moved a little.
     envTarget.t += 1;
     if (envTarget.at.distanceToSquared(S.skySun) > 4e-4 && envTarget.t > 20) {
@@ -278,6 +390,15 @@ export function buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, s
   }
 
   return { clock, state: S, update, apply, veil, dome };
+}
+
+/** Names for the hour under the Trees (clock hours: gold at 12, silver at 0): [whose hour it is, how far in flower]. */
+export function treeHourName(hour) {
+  if (treesLight.dark) return ["Long Night", "the Trees are dead"];
+  const h = ((hour % 24) + 24) % 24;
+  if ((h >= 5 && h < 7) || (h >= 17 && h < 19)) return ["The Mingling", "of the lights"];
+  if (h >= 7 && h < 17) return ["Laurelin", h < 10 ? "waxing" : h < 14 ? "in full flower" : "waning"];
+  return ["Telperion", h >= 19 && h < 22 ? "waxing" : h >= 22 || h < 2 ? "in full flower" : "waning"];
 }
 
 /** A name for the hour, by the sun's height (so it matches what is seen) and by morning or afternoon. */

@@ -34,6 +34,12 @@ const AT_STOP = {
   "place/morannon": { hour: 7.5, journeys: ["journey/road-to-mount-doom"] },
   // the setting sun breaks through and lights the fallen king's head at the Cross-roads (TT IV-7)
   "place/cross-roads": { hour: "sunset", journeys: ["journey/road-to-mount-doom"] },
+  // The Years of the Trees (the clock's noon is Laurelin's full flower, its midnight Telperion's; sky-cycle.js): the
+  // tour opens at the mingling of the lights, sees Valmar under the gold and Lórien, where Estë sleeps by day, under the silver.
+  "place/two-trees": { hour: 18, journeys: ["journey/the-light-of-valinor"] },
+  "place/valmar": { hour: 12, journeys: ["journey/the-light-of-valinor"] },
+  "place/lorellin": { hour: 0.5, journeys: ["journey/the-light-of-valinor"] },
+  "place/tirion": { hour: 11, journeys: ["journey/the-light-of-valinor"] },
 };
 
 /** Everything the story says about this stop: { day?, year?, hour? ("sunset" or a number), weather? }. */

@@ -223,3 +223,53 @@ temple in Armenelos, the Eagles gone). Settings are the Third Age's.
   the Bay of Andúnië and the Bay of Rómenna's narrow mouth stay open. Check new narrow water on the land mask before
   a full build (a z7 window builds in seconds with `terrain.build`). A bay sealed at its mouth turns into a lake in
   the client.
+
+### The Years of the Trees atlas (`data/atlas/years-of-the-trees.json`)
+
+Started on 2026-12-05. The window is all of Aman, from the Outer Sea to the Sundering Seas, with the western capes
+of Middle-earth in the north-east corner so the Helcaraxë has both its shores. Two dates: YT 1450 (the Noontide of
+Valinor) and YT 1495 (the Darkening). Settings are the Third Age's.
+
+- **Sources** are in `data/sources/<layer>/aman.geojson`, written by `tools/seed_aman.py`; the facts are in
+  `docs/research/2026-12-aman.md`. Positions are miles from Túna.
+- **The domain grew.** Aman lies west of the old domain and Araman north of it, so `crs.json` gained one z4 tile to
+  the west and one to the north. The noise is anchored in world coordinates: nothing that was already built moves.
+  Two things follow from a larger domain. The old top edge would have become a coast, so `land/northern-waste`
+  carries the land of the north on to the new edge. And every atlas's cached terrain is keyed on all land and relief
+  files, so the other ages rebuild once on their next run.
+- **Where Aman lies, and how big it is, is not in the text.** The texts give relations only (the Pelóri along the
+  east, Valinor behind them, Eldamar on the shore, Araman north and Avathar south, the Helcaraxë where Araman bends
+  toward Middle-earth, Tol Eressëa in the bay, Númenor nearer Aman than Middle-earth). Túna is put due west of the
+  Meneltarma, as far again as Númenor is from the Havens; the scale is chosen so Valinor is a land the size of
+  Eriador. All of it is `speculative`, and says so in the seed script's docstring.
+- **No rivers.** The texts name none in Aman, so none are drawn: the carving finds its own valleys, but no named
+  water is invented. The one lake is Lórellin.
+- **A pass is a `cleft`, not two ridge ends.** Two ridges tapering toward each other meet in a saddle, wide at the top
+  and choked at the bottom. The Calacirya is one continuous Pelóri ridge with a `cleft` relief feature across it
+  (`terrain.py`): inside its floor the mountains and hills are zero, and they return over `wall_km`. The carving then
+  flutes the walls and leaves the floor.
+- **The highest mountain must be told it is the highest.** Alpine crags reach up to 1.76 times a ridge's `crest_m`,
+  and a `peak` lifted its whole neighbourhood by the summit's shortfall, crags included: Taniquetil came out at
+  8,900 m where the crags stood. A `peak` may now be `dominant`: the land within its radius is raised toward a cone of
+  its height and nothing overtops it. Keep `crest_m` × 1.76 below the peak that must stand above the range (the
+  Pelóri's crest is 3,900 m under Taniquetil's 7,000).
+- **Memory.** The domain grid is now 8192 × 6144 at z7. The snapshot arrays are loaded memory-mapped and cropped to
+  the atlas window (`atlas.py`); a full build still wants some 8 GB free.
+
+### In the client: a land with no Sun
+
+- **The light is the Trees'.** No Sun or Moon rises in a `YT` atlas (`sky-cycle.js`, `treesLook`). The clock's 24
+  hours are the Valar's day of twelve: Laurelin full at the clock's noon, Telperion at its midnight, the minglings at 6
+  and 18. How much light a place has is `treeLightAt`: all of it west of the Pelóri, a beam through the Calacirya that
+  widens and fails over the bay, a twilight round the pass's mouth, starlight elsewhere. From YT 1495 the Trees are
+  dead and it is starlight everywhere. The scene has one light, so its direction is from the Trees toward the place
+  in view: the Pelóri then shadow Eldamar on either side of the pass by themselves, as the text has it.
+- **One light, many places.** A view drawn far back holds Valinor and the dark sea together; it is lit as Valinor
+  (`treesLight.wide`), or the whole realm went dark whenever the middle of the screen was over water.
+- **Starlight must be readable.** It is the whole of the day in Araman, Avathar and after the Darkening: brighter
+  than the other Ages' moonless night, or the pieces there were black on black.
+- **A shader's `pow` of a number a hair under zero is NaN**, and bloom spreads one NaN pixel over the frame (the
+  Trees' glow in the sky did it: the screen went black on turning the view). Clamp first, and cube by multiplying.
+- **What belongs to another Age must be asked where it lives, not where it is on the map.** The mûmakil's rule was a
+  latitude; Aman lies at Harad's latitude, and had a herd. The weather of the Outer Lands (storms, long rain) is held
+  back under the Trees by the same light (`weather.js`).

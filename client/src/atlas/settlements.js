@@ -64,6 +64,7 @@ const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-hal
   "place/eglarest", "place/brithombar", "place/barad-nimras", "place/vinyamar",   // (the Falas: the map's own sea)
   "place/eithel-ivrin", "place/sarn-athrad", "place/brithiach",   // (Ivrin's pool: the map's lake; the fords: its rivers)
   "place/romenna", "place/andunie", "place/eldalonde", "place/calmindon", "place/nindamos", "place/vinyalonde",   // (Númenor's havens: the map's sea)
+  "place/alqualonde", "place/doom-of-mandos", "place/halls-of-nienna",   // (Aman's shores: the map's sea)
   "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry", "place/iant-iaur"]);   // bridges and fords: the map's river
 // Pieces whose pale blue-white sheets are falling water (and near-white flats below them churning foam):
 // Rauros's broad cascade (FR II-9), the curtain before Henneth Annun (TT IV-5), Rivendell's falls (FR II-1).
@@ -126,7 +127,16 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/meneltarma": 180, "place/armenelos": 180, "place/romenna": 9, "place/andunie": 300, "place/eldalonde": 270,
   "place/calmindon": 90, "place/nindamos": 150, "place/ondosto": 205, "place/oromet": 270, "place/tower-of-meneldur": 180,
   "place/emerie": 180, "place/hyarastorni": 180, "place/vinyalonde": 209,
-  "place/ost-in-edhil": 90 };   // its gate and the highroad east toward the West-gate of Moria (Silm, Of the Rings of Power)   // the doors look east over the Narog (Silm ch. 13)   // the stair and gate toward the south-west, where the Orfalch Echor comes in (UT Tuor)
+  "place/ost-in-edhil": 90,
+  // the Years of the Trees. Valmar's golden gate looks west to Ezellohar (Silm: Of the Beginning of Days), Telperion
+  // then stands west on the mound and Laurelin east; Ilmarin looks east over the world from Taniquetil; the Halls of
+  // Mandos open inland and Nienna's windows look out west over the Outer Sea (Valaquenta); Tirion's stair and
+  // Alqualondë's harbour toward the Bay of Eldamar; Formenos looks south to Valinor; the house of Ingwë west to the
+  // Trees; Ungoliant's cleft opens east from the Pelóri's feet; the rock of the Doom above Araman's shore.
+  "place/valmar": 270, "place/two-trees": 180, "place/mahanaxar": 90, "place/ilmarin": 90, "place/mansions-of-aule": 180,
+  "place/lorellin": 180, "place/halls-of-mandos": 90, "place/halls-of-nienna": 270, "place/tirion": 90,
+  "place/alqualonde": 120, "place/formenos": 180, "place/house-of-ingwe": 270, "place/white-tree-of-eressea": 180,
+  "place/ungoliants-ravine": 90, "place/doom-of-mandos": 100 };   // its gate and the highroad east toward the West-gate of Moria (Silm, Of the Rings of Power)   // the doors look east over the Narog (Silm ch. 13)   // the stair and gate toward the south-west, where the Orfalch Echor comes in (UT Tuor)
 
 // Every number that differs between pieces or materials is read at draw time from the mesh being drawn (its
 // userData.ac, set by pieceValues), never baked into the node graph: one graph then serves every piece of a kind.

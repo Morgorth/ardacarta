@@ -10,7 +10,7 @@ import {
   instanceIndex, hash, time, fract, vec2, vec3, float, mix, smoothstep, uniform, sin, cos, uv, length, color, max,
   positionWorld, varying,
 } from "three/tsl";
-import { latitudeAt, latitudeNode } from "./sky-cycle.js";
+import { latitudeAt, latitudeNode, treeLightAt } from "./sky-cycle.js";
 import { weatherMap, cloudUniforms } from "./clouds.js";
 
 // ------------------------------------------------------------------ the field
@@ -114,7 +114,10 @@ function weatherAt(atlas, x, z, hours, hour, sunY, day = 172) {
   // Fronts come in from the sea on the west wind, some 35 km an hour; the west is wetter.
   const n = fbm((x - 35 * hours) / 520, z / 520, hours * 0.035);
   const west = THREE.MathUtils.clamp((-x - 300) / 2000, 0, 0.08);
-  const wet = n + west + wetBonus - dry;
+  // Under the Trees the Blessed Realm is fair: a passing cloud, seldom a soft rain, never a storm (the weather of
+  // the Outer Lands comes back with distance from their light, and in whole after the Darkening)
+  const blessed = treeLightAt(x, z);
+  const wet = n + west + wetBonus - dry - 0.17 * blessed;
   const lat = latitudeAt(z);
   const altM = atlas.heightAt(x, z) / atlas.EX * 1000;
   const diurnal = Math.cos((hour - 15) / 24 * Math.PI * 2) * 4;
@@ -132,7 +135,7 @@ function weatherAt(atlas, x, z, hours, hour, sunY, day = 172) {
     cloud: Math.max(cloud, reek * 0.8),
     rain: fall * (1 - snowy) * noReek,
     snow: fall * snowy * noReek,
-    storm: THREE.MathUtils.smoothstep(wet, 0.68, 0.76) * (1 - snowy * 0.6) * noReek,
+    storm: THREE.MathUtils.smoothstep(wet, 0.68, 0.76) * (1 - snowy * 0.6) * noReek * (1 - blessed),
     mist: Math.min(1, (dawn * THREE.MathUtils.smoothstep(wet, 0.36, 0.52) + marsh * (0.35 * night + 0.5 * dawn)) * noReek),
     reek,
     tempC,

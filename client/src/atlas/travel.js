@@ -58,7 +58,16 @@ const LEGS = {
     "place/dunharrow": { by: "ride" }, "place/erech": { by: "ride" }, "place/pelargir": { by: "ride" },   // RotK V-2
     "place/minas-tirith": { by: "boat" },                       // RotK V-6, V-9: up the Anduin in the black ships
   } },
+  // Aman. Two of its journeys are tours of scenes, not one company's road (from the Trees to Taniquetil's summit and
+  // over the bay to Eressëa; from Formenos to Avathar and back with the tale of the Darkening): `tour`, flown over.
+  // The third is a march: the host of the Noldor going north from Tirion (Silm ch. 9), Fëanor's people before in red
+  // and Fingolfin's greater host behind in blue and silver (the colours are ours).
+  "journey/the-light-of-valinor": { who: "eldar", by: "ride", tour: true },
+  "journey/the-darkening-of-valinor": { who: "eldar", tour: true },
+  "journey/the-flight-of-the-noldor": { who: "noldor-host" },
 };
+/** Whether a journey is a tour of scenes with no company on the road: followed from the air, or along the way alone. */
+export const isTour = (journey) => !!LEGS[journey.id]?.tour;
 
 // ------------------------------------------------------------------ the companies
 // Hood and cloak colours where the text gives them: the dwarves' hoods (The Hobbit ch. 1, 2), Gandalf's grey and
@@ -88,6 +97,8 @@ const COMPANIES = {
   "merry-pippin": [M("hobbit", 0x6e7d6a, 0x8a6a3a), M("hobbit", 0x6e7d6a, 0x6a4a2c)],
   ents: [M("ent", 0x5a4630, 0x4a7a3a), M("ent", 0x4e3e2a, 0x3f6a32), M("ent", 0x5e4a34, 0x5a8a42), M("hobbit", 0x6e7d6a, 0x8a6a3a), M("hobbit", 0x6e7d6a, 0x6a4a2c)],
   "gandalf-pippin": [M("wizard", 0xf2f0ea, 0xe8e6e0), M("hobbit", 0x6e7d6a, 0x6a4a2c)],
+  eldar: [M("elf", 0xf0ece0, 0xe6c860), M("elf", 0x3a5a9a, 0x2a2420), M("elf", 0xcfd8e4, 0xd8dce4)],     // a Vanya, a Noldo, a Teler
+  "noldor-host": Array.from({ length: 12 }, (_, k) => M("elf", k < 4 ? 0x9a2a22 : k % 2 ? 0x3a5a9a : 0xb8c0cc, k === 0 ? 0x1a1614 : k % 5 === 4 ? 0xe6c860 : 0x2a2420)),
   "grey-company": Array.from({ length: 9 }, (_, k) => M(k === 1 ? "elf" : k === 2 ? "dwarf" : "ranger", 0x5e6458, k === 1 ? 0xd8c070 : 0x4e5448)),
 };
 
@@ -402,11 +413,12 @@ export function buildCompany(atlas) {
 /** How a leg is travelled and by whom (see LEGS), the company carried over from the legs before. */
 export function legPlan(journey) {
   const J = LEGS[journey.id] || { who: "hobbits", legs: {} };
+  const legs = J.legs || {};
   let who = J.who;
   return journey.stops.map((s, i) => {
     if (i === 0) return { by: "walk", who };
-    const l = J.legs[s.place] || {};
+    const l = legs[s.place] || {};
     if (l.who) who = l.who;
-    return { by: l.by || "walk", who, via: l.via || [], dark: l.dark || null };
+    return { by: l.by || J.by || "walk", who, via: l.via || [], dark: l.dark || null };
   });
 }

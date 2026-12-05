@@ -5,7 +5,8 @@
     "name": "Years of the Sun (absolute)",
     "definition": "YS = age.start_ys + year - 1",
     "notes": [
-      "Before the first rising of the Sun (Years of the Lamps, Years of the Trees) dates are not mapped to YS; such features use the age id only.",
+      "The Years of the Trees are counted as in the Annals of Aman (YT 1 to YT 1500, the first rising of the Sun) and placed just before FA 1: YS = year - 1500, so YT 1500 = YS 0. A Year of the Trees was far longer than a year of the Sun (some 9.58 of them): the count orders events, it does not measure time. A bare 'YT' (no year) sorts before all of them: 'since before the count'.",
+      "The Years of the Lamps are not mapped to YS; such features use the age id only.",
       "Tolkien's chronologies disagree in places (published Silmarillion vs. History of Middle-earth annals). Each feature records the text it follows in its 'sources' field; this table fixes the conversion only."
     ]
   },
@@ -20,9 +21,10 @@
     {
       "id": "YT",
       "name": "Years of the Trees",
-      "start_ys": null,
-      "length": null,
-      "sources": ["Silm: Of the Beginning of Days"]
+      "start_ys": -1499,
+      "length": 1500,
+      "notes": "Valian years of the Trees, as the Annals of Aman count them: the Trees first flower in YT 1, the Sun first rises in YT 1500.",
+      "sources": ["Silm: Of the Beginning of Days", "HoMe X: The Annals of Aman"]
     },
     {
       "id": "FA",
@@ -63,6 +65,15 @@
     "$comment": "Map snapshots for the time slider. Terrain epochs change the land itself (coastlines, elevation); landscape epochs change only biomes, vegetation, settlements. A snapshot is built for each 'snapshot' date.",
     "terrain": [
       {
+        "id": "valinor",
+        "label": "Years of the Trees: Valinor",
+        "from": "YT 1",
+        "to": "YT 1500",
+        "snapshot": "YT 1450",
+        "summary": "The Two Trees light the Blessed Realm behind the Pelóri; Middle-earth lies under the stars. Aman reaches round in the north to the Grinding Ice.",
+        "sources": ["Silm: Of the Beginning of Days", "Silm: Of Eldamar and the Princes of the Eldalië", "HoMe X: The Annals of Aman"]
+      },
+      {
         "id": "beleriand",
         "label": "First Age: Beleriand",
         "from": "FA 1",
@@ -91,6 +102,12 @@
       }
     ],
     "landscape_changes": [
+      {
+        "date": "YT 1495",
+        "what": "The Darkening of Valinor: Melkor and Ungoliant kill the Two Trees, and the Long Night begins.",
+        "layers": ["places"],
+        "sources": ["Silm: Of the Darkening of Valinor", "HoMe X: The Annals of Aman"]
+      },
       {
         "date": "FA 455",
         "what": "Dagor Bragollach: the green plain of Ard-galen is burned and becomes the dusty desert Anfauglith.",
