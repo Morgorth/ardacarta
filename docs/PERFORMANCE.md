@@ -25,7 +25,7 @@ Every system reads its budget from one place. Three tiers:
 | Weather | off by default | on | on |
 
 - Phones and devices reporting 4 GB of memory or less start on Light; others on Fine.
-- The sky clock's **Detail** row changes the tier (the page reloads: terrain and textures are sized on load), and the
+- The menu's **Detail** row changes the tier (the page reloads: terrain and textures are sized on load), and the
   choice is kept in `localStorage`. `?quality=low|medium|high` overrides it for one visit.
 - The weather row's **⊘** button switches the weather off (no rain, snow, storms, mist or rainbows, and the weather over
   the whole map is no longer worked out). Seasonal snow lying on the land stays: that is the season, not the weather.

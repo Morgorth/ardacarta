@@ -41,6 +41,7 @@ import { showPlace } from "../labels.js";
 import { buildSkyCycle, hourName, dateName, sunsetHour, latitudeAt, setFrameShift, setTreesLight, treeHourName, treeHours, treesLight } from "./sky-cycle.js";
 import { stopSky, storyWeather } from "./story-skies.js";
 import { buildWeather, weatherName, weatherUniforms, setSnowGround } from "./weather.js";
+import { buildSkyCompass, WEATHERS } from "./sky-compass.js";
 import { buildNightLights } from "./night-lights.js";
 import { buildSounds } from "./sounds.js";
 import { buildMusic } from "./music.js";
@@ -538,10 +539,10 @@ for (const L of labels) { L.shown = false; L.fs = 0; L.w = 0; L.h = 0; L.tf = ""
 const RANK_ORDER = [0, 2, 1, 3, 4];
 // Screen boxes of the map's furniture, as [cx, cy, halfW, halfH, rank]; measured again only when the page's layout
 // may have changed (a resize, the panel or a journey bar opening), never mid-frame otherwise.
-const HUD_SEL = [".cartouche-inner", "#compass", ".motion-toggle", ".scale", ".skyclock", "#panel:not([hidden])", ".journey-bar:not([hidden])"];
+const HUD_SEL = [".cartouche-inner", ".hud-dial", ".hud-seal", ".hud-more", ".hud-words", ".motion-toggle", ".scale", "#panel:not([hidden])", ".journey-bar:not([hidden])", ".waymap:not([hidden])"];
 let hudCache = null, hudKey = "";
 function hudBoxes() {
-  const key = `${innerWidth}x${innerHeight}|${document.getElementById("panel").hidden}|${!!document.querySelector(".journey-bar:not([hidden])")}|${document.querySelector(".cartouche").classList.contains("open")}`;
+  const key = `${innerWidth}x${innerHeight}|${document.getElementById("panel").hidden}|${!!document.querySelector(".journey-bar:not([hidden])")}|${document.querySelector(".cartouche").classList.contains("open")}|${document.getElementById("compass")?.className}|${!!document.querySelector(".waymap:not([hidden])")}`;
   if (key !== hudKey) {
     hudKey = key;
     hudCache = [];
@@ -887,11 +888,26 @@ const panelEl = document.getElementById("panel");      // (the place's card: see
 {
   const cart = document.querySelector(".cartouche"), toggle = document.getElementById("menu-toggle");
   const foot = document.querySelector(".foot");
+  // How much the map draws (quality.js): the page reloads to apply it, since the terrain and textures are sized on load.
+  const DETAIL = [["low", "Light", "Lighter to run: for phones and small laptops"], ["medium", "Medium", "Fewer shadows and effects"],
+    ["high", "Fine", "Every shadow and effect"]];
+  const detail = document.createElement("div");
+  detail.className = "menu-detail";
+  detail.setAttribute("role", "group");
+  detail.setAttribute("aria-label", "Detail");
+  detail.innerHTML = `<span class="jl">Detail</span>${DETAIL.map(([t, n, tip]) =>
+    `<button data-t="${t}" title="${tip}${t === autoTier ? " (this device's default)" : ""}" aria-pressed="${t === tier}">${n}</button>`).join("")}`;
+  detail.querySelectorAll("button").forEach((b) => { b.onclick = () => { if (b.dataset.t !== tier) chooseTier(b.dataset.t); }; });
+  document.querySelector(".cartouche-inner").append(detail);
   if (foot) {
+    // the whole notice in the menu; on the map itself, a single short line
     const credits = document.createElement("div");
     credits.className = "menu-credits";
     credits.innerHTML = foot.innerHTML;
     document.querySelector(".cartouche-inner").append(credits);
+    const notice = foot.querySelector("a");
+    foot.textContent = "Ardacarta · unofficial fan project · ";
+    if (notice) foot.append(notice);
   }
   const setOpen = (open) => {
     cart.classList.toggle("open", open);
@@ -910,6 +926,14 @@ const panelEl = document.getElementById("panel");      // (the place's card: see
   cart.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.closest(".finder")) setOpen(false); });
   cart.addEventListener("pointerdown", (e) => { if (e.target.closest(".finder li")) setTimeout(() => setOpen(false), 0); });
   canvas.addEventListener("pointerdown", () => setOpen(false));
+  // "/" opens the menu at "Find a place", as in many games and sites
+  addEventListener("keydown", (e) => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input, textarea")) return;
+    e.preventDefault();
+    setOpen(true);
+    cart.querySelector(".finder input")?.focus();
+  });
+  if (matchMedia("(pointer: fine)").matches) cart.querySelector(".finder input")?.setAttribute("placeholder", "Find a place…   ( / )");
 }
 
 // ------------------------------------------------------------ place panel
@@ -965,11 +989,10 @@ function dive(pt) {
 }
 
 // ------------------------------------------------------------ compass/scale
-const rose = document.getElementById("compass-rose");
 const bar = document.getElementById("scale-bar"), barLabel = document.getElementById("scale-label");
 function updateHud(dist) {
   const d = camera.position.clone().sub(controls.target);
-  rose.setAttribute("transform", `rotate(${THREE.MathUtils.radToDeg(Math.atan2(d.x, d.z)).toFixed(1)})`);
+  hud.setHeading(THREE.MathUtils.radToDeg(Math.atan2(d.x, d.z)));
   const kmPerPx = (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / innerHeight;
   // In the books' own measures: furlongs and miles close in, then leagues (three miles each).
   const mileKm = 1.609, leagueKm = 4.828;
@@ -981,83 +1004,42 @@ function updateHud(dist) {
   if (barLabel.textContent !== label) barLabel.textContent = label;
 }
 
-// --------------------------------------------------------------- sky clock
-// The hour, the season and the weather where you are looking, in the corner: drag the slider to change the hour, the
-// button stops or starts the day, the rows below pick a season and a weather (or let the land decide), and the
-// sunrise button turns the view to watch the sun cross the sky. (Its size is fixed: the words change, the card doesn't.)
-const ICON = (body) => `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
-const CLOUD = '<path d="M4.5 11.5h7a2.5 2.5 0 0 0 .2-5 3.5 3.5 0 0 0-6.6-.6A2.8 2.8 0 0 0 4.5 11.5z"/>';
-const CLOUD_HI = '<path d="M4.5 8.5h7a2.3 2.3 0 0 0 .2-4.6 3.3 3.3 0 0 0-6.3-.5A2.5 2.5 0 0 0 4.5 8.5z"/>';
-const WEATHERS = [
-  ["auto", "As the land has it", ICON('<circle cx="8" cy="8" r="6"/><path d="M8 3.2 9.3 8 8 12.8 6.7 8z" fill="currentColor"/>')],
-  ["clear", "Sunny", ICON('<circle cx="8" cy="8" r="2.8" fill="currentColor"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>')],
-  ["cloud", "Cloudy", ICON(CLOUD)],
-  ["rain", "Rain", ICON(CLOUD_HI + '<path d="M5.5 10.5l-1 2.5M8.5 10.5l-1 2.5M11.5 10.5l-1 2.5"/>')],
-  ["storm", "Thunderstorm", ICON(CLOUD_HI + '<path d="M8.8 9 6.8 12h2.4l-1.6 3" stroke-width="1.5"/>')],
-  ["snow", "Snow", ICON('<path d="M8 1.5v13M2.4 4.75l11.2 6.5M2.4 11.25l11.2-6.5M6.5 2.5 8 4l1.5-1.5M6.5 13.5 8 12l1.5 1.5"/>')],
-  ["mist", "Mist", ICON('<path d="M2 5c2-1.2 4-1.2 6 0s4 1.2 6 0M2 8.5c2-1.2 4-1.2 6 0s4 1.2 6 0M2 12c2-1.2 4-1.2 6 0s4 1.2 6 0"/>')],
-  // (no weather at all: lighter to run, the default on phones; quality.js)
-  ["off", "No weather (lighter to run)", ICON('<circle cx="8" cy="8" r="6"/><path d="M3.8 12.2 12.2 3.8"/>')],
-];
-// How much the map draws (quality.js): the page reloads to apply it, since the terrain and textures are sized on load.
-const DETAIL = [["low", "Light", "Lighter to run: for phones and small laptops"], ["medium", "Medium", "Fewer shadows and effects"],
-  ["high", "Fine", "Every shadow and effect"]];
+// ------------------------------------------------------- compass and sky
+// The compass and the sky are one piece in the corner (sky-compass.js): drag the rose to turn the map (a click puts
+// north at the top), drag the ring of the day to change the hour; the seals round it give the sounds, stop or start
+// the day, and fan out the weather and the season.
 // the seasons, the day each one picks (1 January = 0: late April, Midsummer, mid-October, Midwinter), and its span
 const SEASONS = [["Spring", 110, 60, 152], ["Summer", 171, 152, 244], ["Autumn", 285, 244, 335], ["Winter", 355, 335, 425]];
-const skyEl = document.createElement("div");
-skyEl.className = "skyclock";
-skyEl.innerHTML = `<svg class="sc-dial" viewBox="-30 -18 60 22" aria-hidden="true"><path d="M-26 0 A26 15 0 0 1 26 0" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>
-  <line x1="-29" y1="0.5" x2="29" y2="0.5" stroke="currentColor" stroke-width="1"/><circle class="sc-body" r="4"/></svg>
-  <div class="sc-text"><b class="sc-hour">Afternoon</b><span class="sc-weather">Clear</span></div>
-  <button class="sc-btn sc-watch" title="Watch the sun cross the sky" aria-label="Watch the sun cross the sky">${ICON('<path d="M1.5 12h13"/><path d="M4.5 12a3.5 3.5 0 0 1 7 0" fill="currentColor"/><path d="M8 3v2.5M3.2 5.6l1.5 1.4M12.8 5.6l-1.5 1.4M1.6 9.3h1.6M12.8 9.3h1.6"/>')}</button>
-  <button class="sc-btn sc-play" title="Stop or start the day" aria-label="Stop or start the day"></button>
-  <button class="sc-btn sc-sound" title="Sounds of the land" aria-label="Sounds of the land"></button>
-  <input class="sc-slider" type="range" min="0" max="24" step="0.05" aria-label="Hour of the day">
-  <div class="sc-row sc-seasons" role="group" aria-label="Season">${SEASONS.map(([n], i) => `<button data-i="${i}">${n}</button>`).join("")}<span class="sc-date"></span></div>
-  <div class="sc-row sc-weathers" role="group" aria-label="Weather">${WEATHERS.map(([m, t, ic]) => `<button data-m="${m}" title="${t}" aria-label="${t}">${ic}</button>`).join("")}</div>
-  <div class="sc-row sc-detail" role="group" aria-label="Detail"><span class="sc-dl">Detail</span>${DETAIL.map(([t, n, tip]) =>
-    `<button data-t="${t}" title="${tip}${t === autoTier ? " (this device's default)" : ""}" aria-pressed="${t === tier}">${n}</button>`).join("")}</div>`;
-document.body.append(skyEl);
-// On a phone the card is folded to its first row (the map is small): a tap on the dial or the words unfolds it.
-{
-  const small = matchMedia("(max-width: 760px), (max-height: 520px) and (pointer: coarse)");
-  if (small.matches) skyEl.classList.add("folded");
-  for (const q of [".sc-dial", ".sc-text"]) skyEl.querySelector(q).addEventListener("click", () => { if (small.matches) skyEl.classList.toggle("folded"); });
-}
-const $sc = (q) => skyEl.querySelector(q);
-if (TREES) {
-  // (no Sun to watch and no seasons: the slider turns the Trees' hours)
-  skyEl.classList.add("trees");
-  $sc(".sc-slider").setAttribute("aria-label", "Hour of the Trees");
-  $sc(".sc-play").title = "Stop or start the hours";
-}
-const scHour = $sc(".sc-hour"), scWeather = $sc(".sc-weather"), scPlay = $sc(".sc-play"), scWatch = $sc(".sc-watch");
-const scSlider = $sc(".sc-slider"), scBody = $sc(".sc-body"), scDate = $sc(".sc-date"), scWeathers = $sc(".sc-weathers");
-const scSeasonBtns = [...skyEl.querySelectorAll(".sc-seasons button")], scWeatherBtns = [...scWeathers.querySelectorAll("button")];
-scSeasonBtns.forEach((b) => { b.onclick = () => { cycle.clock.day = SEASONS[+b.dataset.i][1]; }; });
-scWeatherBtns.forEach((b) => {
-  b.onclick = () => {
-    const m = b.dataset.m;
+const hud = buildSkyCompass({
+  trees: TREES,
+  soundOn: sounds.on,
+  onTurn: (ang) => {
+    if (flight) return;
+    if (watch.on) setWatch(false);
+    zoomGoal = null;
+    turnAbout(controls.target, ang);
+    journeys.userMoved();
+  },
+  onNorth: () => {
+    if (flight) return;
+    if (watch.on) setWatch(false);
+    const off = camera.position.clone().sub(controls.target), d = off.length();
+    const pitch = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(off.y / d, -1, 1)));
+    flyTo(controls.target.x, controls.target.z, d, 900, null, pitch, 0, 0);
+  },
+  onHour: (h) => { cycle.clock.hour = h; },
+  onWeather: (m) => {
     weather.enabled = m !== "off";
     if (m !== "off") weather.mode = m;
     keepWeather(weather.enabled);
-  };
+  },
+  onSeason: (i) => { cycle.clock.day = SEASONS[i][1]; },
+  onPlay: () => { cycle.clock.playing = !cycle.clock.playing; },
+  onWatch: () => setWatch(!watch.on),
+  onSound: () => { const on = sounds.toggle(); if (!on) music.stop(); return on; },
 });
-skyEl.querySelectorAll(".sc-detail button").forEach((b) => { b.onclick = () => { if (b.dataset.t !== tier) chooseTier(b.dataset.t); }; });
-let scDrag = false;
-scSlider.addEventListener("input", () => { cycle.clock.hour = Number(scSlider.value); scDrag = true; });
-scSlider.addEventListener("change", () => { scDrag = false; });
-const PLAY = ICON('<path d="M5 3.2v9.6L12.5 8z" fill="currentColor"/>'), PAUSE = ICON('<path d="M5.5 3.5v9M10.5 3.5v9" stroke-width="2.2"/>');
-scPlay.onclick = () => { cycle.clock.playing = !cycle.clock.playing; };
-const scSound = $sc(".sc-sound");
-const SPEAKER = (on) => ICON(`<path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor" stroke="none"/>${on
-  ? '<path d="M11 5.5q1.6 2.5 0 5M12.8 3.8q3 4.2 0 8.4"/>' : '<path d="M11 6l4 4M15 6l-4 4"/>'}`);
-scSound.innerHTML = SPEAKER(sounds.on);
-scSound.onclick = () => {
-  const on = sounds.toggle();
-  scSound.innerHTML = SPEAKER(on);
-  if (!on) music.stop();
-};
+document.body.append(hud.el);
+canvas.addEventListener("pointerdown", () => hud.dismiss());
 const MODE_WORD = Object.fromEntries(WEATHERS.map(([m, t]) => [m, t]));
 
 // Watching the sun: the view goes down near the land and turns to the sun (or, by night, the moon), looks up to keep
@@ -1078,7 +1060,6 @@ function setWatch(on) {
     flyTo(controls.target.x, controls.target.z, THREE.MathUtils.clamp(d, 18, 70), 1800, null, 6, -Math.PI / 2);
   } else cycle.clock.dayLength = watch.dayLength;
 }
-scWatch.onclick = () => setWatch(!watch.on);
 // (dev: ?dev puts the sky's handles on window.__sky, for testing from the console)
 if (params.has("dev")) window.__sky = { cycle, weather, setWatch, camera, controls, sky, renderer, scene, flyTo: (...a) => flyTo(...a) };
 for (const ev of ["pointerdown", "wheel"]) canvas.addEventListener(ev, () => { if (watch.on && !flight) setWatch(false); }, { passive: true });
@@ -1133,37 +1114,24 @@ function updateSkyClock(S) {
   const wName = !weather.enabled ? "No weather" : !near && !auto ? "Come closer to see it" : auto ? weatherName(weather.W) : MODE_WORD[weather.mode];
   const day = cycle.clock.day;
   const [hName, hPhase] = TREES ? treeHourName(h) : [hourName(h, S.rawSunY)];
-  const key = `${hName}|${wName}|${near}|${cycle.clock.playing}|${Math.round(h * 20)}|${Math.round(day)}|${weather.mode}|${watch.on}|${weather.enabled}`;
+  const lat = TREES ? 0 : latitudeAt(controls.target.z);
+  const key = `${hName}|${wName}|${near}|${cycle.clock.playing}|${Math.round(h * 20)}|${Math.round(day)}|${weather.mode}|${watch.on}|${weather.enabled}|${Math.round(lat)}`;
   if (key === scLast) return;
   scLast = key;
-  scHour.textContent = hName;
-  if (TREES) {
-    // the Valar's day of twelve hours, ending with the second mingling (Silm: Of the Beginning of Days)
-    const n = Math.floor(treeHours(h).th) + 1;
-    scDate.textContent = treesLight.dark ? hPhase : `${hPhase} · hour ${n} of 12`;
-    scDate.title = `The day of the Valar had twelve hours. Year of the Trees ${cycle.clock.year}`;
-  } else {
-    scDate.textContent = dateName(day, true);
-    scDate.title = `${dateName(day)}, ${meta.age ?? "Third Age"} ${cycle.clock.year}`;
-  }
-  scWeather.textContent = wName;
-  scWeather.title = wName;
-  scWeather.classList.toggle("far", !near);
-  scWeathers.classList.toggle("far", !near);
-  for (const b of scWeatherBtns) b.setAttribute("aria-pressed", weather.enabled ? b.dataset.m === weather.mode : b.dataset.m === "off");
+  // the date beside the weather; under the Trees, the Valar's day of twelve hours, ending with the second mingling
+  // (Silm: Of the Beginning of Days)
+  const when = TREES ? (treesLight.dark ? hPhase : `${hPhase} · hour ${Math.floor(treeHours(h).th) + 1} of 12`) : dateName(day, true);
+  const set = TREES ? 18 : sunsetHour(day, lat);
   const dd = day < 60 ? day + 365 : day;
-  scSeasonBtns.forEach((b, i) => b.setAttribute("aria-pressed", dd >= SEASONS[i][2] && dd < SEASONS[i][3]));
-  scPlay.innerHTML = cycle.clock.playing ? PAUSE : PLAY;
-  scWatch.setAttribute("aria-pressed", watch.on);
-  if (!scDrag) scSlider.value = h.toFixed(2);
-  // the sun (or the moon) on its arc: rises at the left, sets at the right
-  const up = TREES ? h >= 6 && h < 18 : S.rawSunY > -0.03;   // (under the Trees: gold on the arc, then silver)
-  const a = ((up ? h - 6 : h - 18 + 24) % 24) / 12;       // 0 at rising .. 1 at setting (roughly)
-  const t = Math.min(Math.max(a, 0), 1) * Math.PI;
-  scBody.setAttribute("cx", (-26 * Math.cos(t)).toFixed(1));
-  scBody.setAttribute("cy", (-15 * Math.sin(t)).toFixed(1));
-  scBody.setAttribute("class", `sc-body ${up ? "sun" : "moon"}`);
-  if (TREES) scBody.style.display = treesLight.dark ? "none" : "";
+  hud.update({
+    hourName: hName, line: `${wName} · ${when}`, hour: h,
+    up: TREES ? h >= 6 && h < 18 : S.rawSunY > -0.03,      // (under the Trees: gold on the ring, then silver)
+    bodyHidden: TREES && treesLight.dark, dark: TREES && treesLight.dark,
+    sunrise: 24 - set, sunset: set,
+    playing: cycle.clock.playing, watching: watch.on,
+    weather: weather.enabled ? weather.mode : "off", far: !near,
+    season: TREES ? -1 : SEASONS.findIndex((x) => dd >= x[2] && dd < x[3]),
+  });
   document.body.classList.toggle("night", S.night * S.live > 0.5);
 }
 

@@ -16,25 +16,47 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
   background: radial-gradient(ellipse at center, transparent 55%, rgba(80, 50, 20, .28) 100%);
   box-shadow: inset 0 0 0 10px rgba(239, 226, 196, .9), inset 0 0 0 12px var(--ink-soft), inset 0 0 0 16px rgba(239, 226, 196, .9), inset 0 0 0 17px var(--ink-soft); }
 
-/* Title cartouche */
-.cartouche { position: fixed; top: 30px; left: 32px; }
-.cartouche-inner {
-  background: linear-gradient(var(--paper), var(--paper-2)); border: 2px solid var(--ink-soft);
-  outline: 1px solid var(--ink-soft); outline-offset: 4px; padding: 14px 26px 16px; text-align: center;
-  box-shadow: 0 8px 26px rgba(60, 40, 15, .3); border-radius: 3px;
-}
-.cartouche h1 { margin: 0; font-family: Cinzel, serif; font-weight: 700; font-size: 30px; letter-spacing: 3px; color: var(--ink); }
-.cartouche p { margin: 2px 0 10px; font-style: italic; font-size: 18px; color: var(--ink-soft); }
-.seals { display: flex; gap: 10px; justify-content: center; }
-.seal { border: 1.5px solid var(--ink-soft); background: transparent; border-radius: 999px; padding: 6px 14px; cursor: pointer;
+/* Title cartouche: a small bar in the corner, the age and the date under the name; its button opens the dates,
+   journeys, search, detail and credits as a menu ("/" opens it at the search). The map keeps the screen. */
+.cartouche { position: fixed; top: 22px; left: 24px; z-index: 4; }
+.cartouche-inner { display: flex; flex-direction: column; padding: 6px 8px 7px 16px; text-align: left; max-width: calc(100vw - 48px);
+  background: linear-gradient(var(--paper), var(--paper-2)); border: 1.5px solid var(--ink-soft); border-radius: 4px;
+  box-shadow: 0 4px 16px rgba(60, 40, 15, .28); }
+.cartouche-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; order: -2; }
+.cartouche h1 { margin: 0; font-family: Cinzel, serif; font-weight: 700; font-size: 19px; letter-spacing: 2px; color: var(--ink); line-height: 1.15; }
+.cartouche p { margin: 0; order: -2; font-style: italic; font-size: 14px; color: var(--ink-soft); }
+.menu-toggle { display: inline-flex; flex-direction: column; justify-content: center; gap: 4px; width: 36px; height: 32px; flex: none;
+  padding: 0 9px; border: 1.5px solid var(--ink-soft); border-radius: 8px; background: transparent; cursor: pointer; }
+.menu-toggle:hover { border-color: var(--red); }
+.menu-toggle span { display: block; height: 2px; background: var(--ink); border-radius: 1px; transition: transform .2s, opacity .2s; }
+.cartouche.open .menu-toggle span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.cartouche.open .menu-toggle span:nth-child(2) { opacity: 0; }
+.cartouche.open .menu-toggle span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+/* folded: the name and the date only */
+.cartouche:not(.open) .cartouche-inner > :not(.cartouche-head):not(#atlas-sub) { display: none; }
+/* open: a menu under the bar, scrolling if the screen is short */
+.cartouche.open .cartouche-inner { width: min(420px, calc(100vw - 48px)); max-height: calc(100dvh - 44px); overflow-y: auto; padding: 8px 10px 12px 16px; }
+.cartouche.open p#atlas-sub { margin-bottom: 6px; }
+.cartouche.open .finder { order: -1; margin: 6px 0 4px; }
+.seals { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+.seal { border: 1.5px solid var(--ink-soft); background: transparent; border-radius: 999px; padding: 5px 12px; cursor: pointer;
   font-family: "IM Fell English", serif; color: var(--ink); line-height: 1.05; }
-.seal b { display: block; font-family: Cinzel, serif; font-size: 15px; letter-spacing: 1px; }
-.seal small { font-style: italic; font-size: 13px; color: var(--ink-soft); }
+.seal:hover { border-color: var(--red); }
+.seal b { display: block; font-family: Cinzel, serif; font-size: 14px; letter-spacing: 1px; }
+.seal small { font-style: italic; font-size: 12.5px; color: var(--ink-soft); }
 .seal[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fbeedd; box-shadow: 0 2px 8px rgba(140, 47, 28, .45); }
 .seal[aria-pressed="true"] small { color: #f2d6c2; }
+.menu-detail { display: flex; align-items: center; gap: 5px; margin-top: 12px; }
+.menu-detail .jl { margin-right: 6px; }
+.menu-detail button { flex: 1 1 0; font-family: Cinzel, serif; font-size: 11.5px; letter-spacing: .04em; height: 26px; cursor: pointer;
+  color: var(--ink); background: rgba(255, 250, 238, .5); border: 1px solid rgba(59, 42, 26, .35); border-radius: 7px; }
+.menu-detail button:hover { border-color: var(--red); color: var(--red); }
+.menu-detail button[aria-pressed="true"] { background: var(--ink); color: #fbeedd; border-color: var(--ink); }
+.menu-credits { display: block; margin-top: 12px; font-size: 11.5px; line-height: 1.4; font-style: italic; color: var(--ink-soft); }
+.menu-credits a { color: inherit; }
 
 /* Finder */
-.finder { position: relative; margin-top: 10px; }
+.finder { position: relative; }
 .finder input { width: 100%; box-sizing: border-box; font: italic 15px "IM Fell English", serif; color: var(--ink);
   background: rgba(255, 250, 238, .55); border: 1.5px solid var(--ink-soft); border-radius: 999px; padding: 6px 14px; outline: none; }
 .finder input:focus { border-color: var(--red); background: rgba(255, 250, 238, .85); box-shadow: 0 0 0 3px rgba(140, 47, 28, .15); }
@@ -73,25 +95,26 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
   animation: glow 2.2s ease-in-out infinite; }
 @keyframes glow { 50% { box-shadow: 0 0 18px 4px rgba(201, 154, 60, .85); } }
 
-/* Compass and scale */
-.compass { position: fixed; right: 34px; bottom: 46px; width: 112px; height: 112px; filter: drop-shadow(0 3px 6px rgba(60,40,15,.3)); }
-.scale { position: fixed; left: 36px; bottom: 44px; font-style: italic; font-size: 14px; color: var(--ink);
+/* Scale (the compass is with the sky, below) */
+.scale { position: fixed; left: 24px; bottom: 22px; font-style: italic; font-size: 12.5px; color: var(--ink);
   /* a small paper plaque, so the bar and its words read over dark woods and bright water alike */
-  padding: 6px 10px 3px; background: color-mix(in srgb, var(--paper) 82%, transparent); border: 1px solid var(--ink-soft);
-  border-radius: 3px; box-shadow: 0 3px 10px rgba(60, 40, 15, .25); }
-#scale-bar { height: 7px; border: 1.5px solid var(--ink); background: repeating-linear-gradient(90deg, var(--ink) 0 25%, transparent 25% 50%); margin-bottom: 3px; }
-/* The phone's motion (shown on touch screens): a round seal above the compass */
-.motion-toggle { position: fixed; right: 68px; bottom: 172px; width: 46px; height: 46px; padding: 9px; border-radius: 50%; cursor: pointer;
+  padding: 4px 8px 2px; background: color-mix(in srgb, var(--paper) 82%, transparent); border: 1px solid var(--ink-soft);
+  border-radius: 3px; box-shadow: 0 2px 8px rgba(60, 40, 15, .22); }
+#scale-bar { height: 6px; border: 1.5px solid var(--ink); background: repeating-linear-gradient(90deg, var(--ink) 0 25%, transparent 25% 50%); margin-bottom: 2px; }
+/* the story card takes the bottom left while a journey is shown */
+body:has(.journey-bar:not([hidden])) .scale { display: none; }
+/* The phone's motion (shown on touch screens): a round seal in the top right corner */
+.motion-toggle { position: fixed; right: 24px; top: 22px; width: 46px; height: 46px; padding: 9px; border-radius: 50%; cursor: pointer;
   border: 1.5px solid var(--ink-soft); background: color-mix(in srgb, var(--paper) 88%, transparent); color: var(--ink);
   box-shadow: 0 3px 10px rgba(60, 40, 15, .3); touch-action: manipulation; }
 .motion-toggle svg { width: 100%; height: 100%; display: block; }
 .motion-toggle[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fbeedd; }
-.motion-hint { position: fixed; right: 24px; bottom: 228px; max-width: min(300px, calc(100vw - 48px)); padding: 8px 12px; font-style: italic;
+.motion-hint { position: fixed; right: 24px; top: 78px; max-width: min(300px, calc(100vw - 48px)); padding: 8px 12px; font-style: italic;
   font-size: 15px; line-height: 1.3; background: linear-gradient(var(--paper), var(--paper-2)); border: 1px solid var(--ink-soft);
   border-radius: 3px; box-shadow: 0 4px 14px rgba(60, 40, 15, .3); pointer-events: none; }
 
 /* Place panel */
-.panel { position: fixed; top: 30px; right: 30px; bottom: 170px; width: min(400px, calc(100vw - 60px)); overflow-y: auto;
+.panel { position: fixed; top: 22px; right: 24px; bottom: 250px; width: min(400px, calc(100vw - 60px)); overflow-y: auto;
   background: linear-gradient(var(--paper), var(--paper-2)); border: 2px solid var(--ink-soft); outline: 1px solid var(--ink-soft);
   outline-offset: 4px; padding: 20px 24px; box-shadow: 0 10px 30px rgba(60, 40, 15, .35); border-radius: 3px; }
 .panel-close { float: right; border: 0; background: transparent; font-size: 26px; cursor: pointer; color: var(--ink); }
@@ -107,75 +130,86 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
   background: var(--red); color: #fbeedd; font-family: Cinzel, serif; letter-spacing: 1.5px; font-size: 14px; }
 
 /* (the opening screen, .loading, is styled in atlas.html itself: it shows before this sheet arrives) */
-.foot { position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 12px; color: var(--ink-soft); font-style: italic;
-  pointer-events: none;
+/* the notice on the map: one short line at the foot (the whole of it is in the menu) */
+.foot { position: fixed; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 11px; color: var(--ink-soft); font-style: italic;
+  pointer-events: none; opacity: .85;
   /* (a halo of paper round the letters: legible over the land, as on the old maps' margins) */
   text-shadow: 0 0 3px var(--paper), 0 0 6px var(--paper), 0 0 10px var(--paper); }
 .foot a { color: inherit; pointer-events: auto; }
 
 /* Journeys */
-.journeys { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
-.journeys .jl { font-family: Cinzel, serif; font-size: 12px; letter-spacing: 2px; color: var(--ink-soft); text-transform: uppercase; }
+.journeys { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.jl { font-family: Cinzel, serif; font-size: 11.5px; letter-spacing: 2px; color: var(--ink-soft); text-transform: uppercase; }
 .seal.journey { border-radius: 10px; text-align: left; border-left: 6px solid var(--jc); }
 .seal.journey[aria-pressed="true"] { background: var(--jc); border-color: var(--jc); }
-.journey-bar { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); width: min(840px, calc(100vw - 340px));
-  background: linear-gradient(var(--paper), var(--paper-2)); border: 2px solid var(--ink-soft); outline: 1px solid var(--ink-soft);
-  outline-offset: 3px; border-radius: 4px; padding: 12px 18px 10px; box-shadow: 0 8px 26px rgba(60, 40, 15, .35); }
-.journey-bar .jt { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.journey-bar .jt b { font-family: Cinzel, serif; font-size: 16px; letter-spacing: 1px; color: var(--red); }
-.journey-bar .jt span { font-style: italic; color: var(--ink-soft); }
-.journey-bar p { margin: 6px 0 4px; font-size: 20px; line-height: 1.35; }
-.journey-bar .jsrc { font-size: 12.5px; color: var(--ink-soft); font-style: italic; }
-.journey-bar .jbtn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: flex-end; margin-top: 4px; }
-.journey-bar button { font-family: Cinzel, serif; font-size: 16px; min-width: 40px; padding: 4px 10px; cursor: pointer;
-  background: transparent; border: 1.5px solid var(--ink-soft); border-radius: 999px; color: var(--ink); }
+/* The story card: small, in the bottom left corner (the compass and the sky have the right) */
+.journey-bar { position: fixed; left: 24px; bottom: 22px; width: min(350px, calc(100vw - 48px));
+  background: linear-gradient(var(--paper), var(--paper-2)); border: 1.5px solid var(--ink-soft); border-radius: 6px;
+  padding: 9px 12px 8px; box-shadow: 0 4px 16px rgba(60, 40, 15, .3); }
+.journey-bar .jt { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 10px; row-gap: 0; }
+.journey-bar .jt b { font-family: Cinzel, serif; font-size: 13.5px; letter-spacing: 1px; color: var(--red); }
+.journey-bar .jt > span { font-style: italic; font-size: 12.5px; color: var(--ink-soft); }
+.journey-bar p { margin: 5px 0 3px; font-size: 15.5px; line-height: 1.35; }
+.journey-bar .jsrc { font-size: 11px; color: var(--ink-soft); font-style: italic; }
+.journey-bar .jbtn { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; justify-content: flex-end; margin-top: 6px; }
+.journey-bar button { font-family: Cinzel, serif; font-size: 13px; min-width: 30px; height: 28px; padding: 0 8px; cursor: pointer;
+  background: transparent; border: 1.2px solid var(--ink-soft); border-radius: 999px; color: var(--ink); line-height: 1; }
 .journey-bar button:hover:not(:disabled) { background: var(--red); color: #fbeedd; border-color: var(--red); }
 .journey-bar button:disabled { opacity: .35; cursor: default; }
-.journey-bar .pace { display: inline-flex; align-items: center; gap: 6px; font-style: italic; color: var(--ink-soft); white-space: nowrap; }
-.journey-bar .pace button { min-width: 32px; }
-.journey-bar .modes { display: inline-flex; margin-right: auto; }
-.journey-bar .modes button { font-size: 13px; white-space: nowrap; padding: 4px 9px; border-radius: 0; margin-left: -1.5px; }
+.journey-bar .pace { display: inline-flex; align-items: center; gap: 4px; font-style: italic; font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
+.journey-bar .pace button { min-width: 26px; }
+/* the three ways of going: a row of their own, above the buttons */
+.journey-bar .modes { display: flex; flex: 1 0 100%; margin-bottom: 2px; }
+.journey-bar .modes button { flex: 1 1 auto; font-size: 11px; height: 24px; white-space: nowrap; padding: 0 6px; border-radius: 0; margin-left: -1.2px; }
 .journey-bar .modes button:first-child { border-radius: 999px 0 0 999px; margin-left: 0; }
 .journey-bar .modes button:last-child { border-radius: 0 999px 999px 0; }
 .journey-bar .modes button[aria-pressed="true"] { background: var(--red); color: #fbeedd; border-color: var(--red); }
 
-/* The hour, the season and the weather, beside the compass (main.js, sky-cycle.js, weather.js). A fixed size: the
-   words change with the hour and the weather, the card does not. */
-.skyclock { position: fixed; right: 160px; bottom: 50px; width: 316px; box-sizing: border-box; display: grid;
-  grid-template-columns: 58px minmax(0, 1fr) 28px 28px 28px; align-items: center; column-gap: 6px; row-gap: 4px;
-  padding: 8px 12px 9px; border-radius: 14px; color: var(--ink);
-  background: rgba(239, 226, 196, .9); border: 1px solid rgba(59, 42, 26, .35); box-shadow: 0 2px 10px rgba(60, 40, 15, .25); }
-.skyclock .sc-dial { width: 58px; height: 22px; color: var(--ink-soft); overflow: visible; }
-.skyclock .sc-body.sun { fill: #e8a92c; stroke: #8c5a14; stroke-width: 0.8; }
-.skyclock .sc-body.moon { fill: #e9ecf4; stroke: #5a6478; stroke-width: 0.8; }
-.skyclock .sc-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
-.skyclock .sc-hour, .skyclock .sc-weather { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.skyclock .sc-hour { font-family: Cinzel, serif; font-size: 14px; letter-spacing: .05em; }
-.skyclock .sc-weather { font-style: italic; font-size: 13px; color: var(--ink-soft); }
-.skyclock .sc-weather.far { opacity: .6; }
-.skyclock .sc-btn { width: 28px; height: 28px; padding: 6px; border-radius: 50%; cursor: pointer; color: var(--ink);
-  background: transparent; border: 1.2px solid var(--ink-soft); }
-.skyclock svg:not(.sc-dial) { width: 100%; height: 100%; display: block; }
-.skyclock .sc-btn:hover, .skyclock .sc-row button:hover { background: var(--red); color: #fbeedd; border-color: var(--red); }
-.skyclock .sc-btn[aria-pressed="true"], .skyclock .sc-row button[aria-pressed="true"] { background: var(--ink); color: #fbeedd; border-color: var(--ink); }
-.skyclock .sc-watch[aria-pressed="true"] { background: #c27a1a; border-color: #8c5a14; }
-.skyclock .sc-slider { grid-column: 1 / -1; width: 100%; height: 14px; accent-color: #8c2f1c; margin: 0; }
-.skyclock .sc-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; }
-.skyclock .sc-row button { flex: 1 1 0; min-width: 0; height: 24px; padding: 0; cursor: pointer; color: var(--ink);
-  background: rgba(255, 250, 238, .5); border: 1px solid rgba(59, 42, 26, .35); border-radius: 7px; }
-.skyclock .sc-seasons button { font-family: Cinzel, serif; font-size: 10.5px; letter-spacing: .04em; }
-.skyclock .sc-date { flex: 0 0 66px; text-align: right; font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
-/* the Years of the Trees: no Sun to watch, no seasons; the Valar's hour instead of the date */
-.skyclock.trees .sc-watch, .skyclock.trees .sc-seasons button { display: none; }
-.skyclock.trees .sc-date { flex: 1 1 auto; text-align: left; }
-.skyclock.trees .sc-hour { letter-spacing: .02em; }
-.skyclock .sc-weathers button { padding: 3px 0; }
-.skyclock .sc-weathers button svg { width: 16px; height: 16px; margin: 0 auto; }
-.skyclock .sc-weathers.far button:not([aria-pressed="true"]) { opacity: .6; }
-.skyclock .sc-detail button { font-family: Cinzel, serif; font-size: 10.5px; letter-spacing: .04em; }
-.skyclock .sc-detail .sc-dl { flex: 0 0 auto; font-style: italic; font-size: 12px; color: var(--ink-soft); padding-right: 4px; }
-/* (above the journey bar while a journey is shown) */
-body:has(.journey-bar:not([hidden])) .skyclock { bottom: 190px; }
+/* The compass and the sky (sky-compass.js), in the bottom right corner: the dial (the rose in the ring of the day),
+   the seals on an arc about it, their fans further out, and the hour and the weather in two lines beside it.
+   --d: the dial's size; --rs, --rf: how far from its centre the seals and the fans stand. */
+.hud { position: fixed; right: 22px; bottom: 22px; width: var(--d); height: var(--d); z-index: 3;
+  --d: 128px; --rs: 94px; --rf: 146px; --seal: 34px; --fan: 31px; --hud-fill: var(--paper); }
+.hud-dial { width: 100%; height: 100%; display: block; overflow: visible; touch-action: none;
+  filter: drop-shadow(0 3px 7px rgba(60, 40, 15, .35)); }
+.hud-plate { fill: color-mix(in srgb, var(--paper) 94%, transparent); stroke: var(--ink-soft); stroke-width: 1.2; }
+.hud-night { fill: none; stroke: #2e3552; stroke-width: 15; }
+.hud.trees .hud-night { stroke: #aeb9cf; }
+.hud-night.dead { stroke: #17130f; }
+.hud-day { fill: none; stroke: #f1cd6a; stroke-width: 15; }
+.hud.trees .hud-day { stroke: #e9c04f; }
+.hud-ticks path { stroke: rgba(59, 42, 26, .55); stroke-width: 1; }
+.hud-rim { fill: none; stroke: var(--ink-soft); stroke-width: .8; }
+.hud-zone { fill: transparent; }
+.hud-zone-rose { cursor: grab; pointer-events: fill; }
+.hud.turning .hud-zone-rose { cursor: grabbing; }
+.hud-zone-ring { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: ew-resize; }
+.hud-body { pointer-events: none; stroke-width: 1.2; }
+.hud-body.sun { fill: #f2a91f; stroke: #8c5a14; }
+.hud-body.moon { fill: #eef0f6; stroke: #5a6478; }
+.hud-btn { position: absolute; left: calc(50% + var(--ux) * var(--rs)); top: calc(50% + var(--uy) * var(--rs));
+  width: var(--seal); height: var(--seal); margin: 0; padding: 7px; transform: translate(-50%, -50%); border-radius: 50%; cursor: pointer;
+  color: var(--ink); background: linear-gradient(var(--paper), var(--paper-2)); border: 1.3px solid var(--ink-soft);
+  box-shadow: 0 2px 6px rgba(60, 40, 15, .3); transition: transform .15s, background .15s; touch-action: manipulation; }
+.hud-btn svg { width: 100%; height: 100%; display: block; }
+.hud-btn:hover { transform: translate(-50%, -50%) scale(1.12); border-color: var(--red); color: var(--red); }
+.hud-btn[aria-pressed="true"], .hud-seal[aria-expanded="true"] { background: var(--ink); color: #fbeedd; border-color: var(--ink); --hud-fill: var(--ink); }
+.hud-seal[data-k="watch"][aria-pressed="true"] { background: #c27a1a; border-color: #8c5a14; --hud-fill: #c27a1a; }
+.hud-more { display: none; }
+/* a fan: its choices spring out from the dial, one after another */
+.hud-fan .hud-btn { left: calc(50% + var(--ux) * var(--rf)); top: calc(50% + var(--uy) * var(--rf)); width: var(--fan); height: var(--fan); padding: 6px;
+  opacity: 0; pointer-events: none; transform: translate(-50%, -50%) scale(.4);
+  transition: transform .18s cubic-bezier(.3, 1.5, .6, 1), opacity .14s; transition-delay: calc(var(--i) * 18ms); }
+.hud-fan.open .hud-btn { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%); }
+.hud-fan.open .hud-btn:hover { transform: translate(-50%, -50%) scale(1.12); }
+.hud-fan.open.far .hud-btn:not([aria-pressed="true"]) { opacity: .62; }
+/* the words: to the left of the dial, along its foot, written on the map as the names are */
+.hud-words { position: absolute; right: calc(100% + 8px); bottom: 2px; display: flex; flex-direction: column; align-items: flex-end;
+  white-space: nowrap; pointer-events: none; line-height: 1.2; color: var(--ink); padding: 3px 9px 4px; border-radius: 8px;
+  background: color-mix(in srgb, var(--paper) 84%, transparent); box-shadow: 0 2px 8px rgba(60, 40, 15, .22); }
+.hud-hour { font-family: Cinzel, serif; font-size: 15px; letter-spacing: .06em; }
+.hud-line { font-style: italic; font-size: 13.5px; color: var(--ink-soft); }
+.hud-line.hint { color: var(--red); }
 /* by night the names' paper halo would glow on the dark land: softer */
 body.night .al { text-shadow: 0 0 3px rgba(239, 226, 196, .75), 0 0 7px rgba(239, 226, 196, .35); }
 /* Along the way: the caption folds away while going on; a little map of the journey in the top right corner */
@@ -195,52 +229,32 @@ body.night .al { text-shadow: 0 0 3px rgba(239, 226, 196, .75), 0 0 7px rgba(239
 .way-dark p { position: relative; margin-top: 34vmin; font-family: Cinzel, serif; font-size: 22px; letter-spacing: 2px;
   color: rgba(230, 220, 200, .82); text-shadow: 0 0 12px rgba(0, 0, 0, .9); }
 
-/* ---- Small screens (phones): the map first. The cartouche folds into a small bar whose button opens the dates,
-   journeys, search and credits as a menu; the footer moves into that menu; the scale, compass, story bar and
-   place card shrink to fit. */
-.menu-toggle, .menu-credits { display: none; }
+/* ---- Small screens (phones): the map first. The menu is narrower, the footer goes into it, the scale, compass, story
+   card and place card shrink to fit. */
 @media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
   .cartouche { top: 8px; left: 8px; }
-  .cartouche-inner { display: flex; flex-direction: column; padding: 6px 8px 6px 14px; outline: none; text-align: left;
-    width: auto; max-width: calc(100vw - 16px); box-sizing: border-box; }
-  .cartouche-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; order: -2; }
-  .cartouche h1 { font-size: 16px; letter-spacing: 2px; }
-  .menu-toggle { display: inline-flex; flex-direction: column; justify-content: center; gap: 4px; width: 38px; height: 34px;
-    padding: 0 9px; border: 1.5px solid var(--ink-soft); border-radius: 8px; background: transparent; cursor: pointer; }
-  .menu-toggle span { display: block; height: 2px; background: var(--ink); border-radius: 1px; transition: transform .2s, opacity .2s; }
-  .cartouche.open .menu-toggle span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
-  .cartouche.open .menu-toggle span:nth-child(2) { opacity: 0; }
-  .cartouche.open .menu-toggle span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
-  /* folded: only the title bar */
-  .cartouche:not(.open) .cartouche-inner > :not(.cartouche-head) { display: none; }
-  /* open: a menu under the bar, scrolling if the screen is short */
-  .cartouche.open .cartouche-inner { width: min(330px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto;
-    padding-bottom: 12px; }
-  .cartouche.open .finder { order: -1; margin: 10px 0 4px; }
-  .cartouche p#atlas-sub { margin: 8px 0 8px; font-size: 14px; }
-  .seals { justify-content: flex-start; }
-  .seal { padding: 8px 14px; }
-  .journeys { margin-top: 12px; }
+  .cartouche-inner { max-width: calc(100vw - 16px); padding: 6px 8px 6px 14px; }
+  .cartouche h1 { font-size: 16px; }
+  .cartouche:not(.open) #atlas-sub { display: none; }
+  .menu-toggle { width: 38px; height: 34px; }
+  .cartouche.open .cartouche-inner { width: min(330px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); }
+  .seal { padding: 8px 12px; }
   .seal.journey { padding: 9px 12px; }
-  .menu-credits { display: block; margin-top: 14px; font-size: 11.5px; line-height: 1.4; font-style: italic; color: var(--ink-soft); }
-  .menu-credits a { color: inherit; }
+  .menu-detail button { height: 34px; }
   .foot { display: none; }
   .scale { left: 8px; bottom: 8px; padding: 3px 7px 1px; font-size: 11px; }
   #scale-bar { height: 5px; }
-  .compass { width: 50px; height: 50px; right: 8px; bottom: 8px; }
-  /* the phone's motion in the free top-right corner (the story bar and the place card take the bottom) */
-  .motion-toggle { right: 8px; bottom: auto; top: 8px; width: 42px; height: 42px; padding: 8px; }
-  .motion-hint { right: 8px; bottom: auto; top: 58px; font-size: 14px; }
-  /* the story bar along the bottom edge; the scale and compass step aside while it shows */
-  .journey-bar { left: 8px; right: 8px; bottom: 8px; width: auto; transform: none; padding: 8px 10px; }
+  .motion-toggle { right: 8px; top: 8px; width: 42px; height: 42px; padding: 8px; }
+  .motion-hint { right: 8px; top: 58px; font-size: 14px; }
+  /* the story card along the bottom edge */
+  .journey-bar { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 8px 10px; }
   .journey-bar .jt b { font-size: 13px; }
-  .journey-bar .jt span { font-size: 12px; }
+  .journey-bar .jt > span { font-size: 12px; }
   .journey-bar p { font-size: 15px; margin: 4px 0 2px; }
   .journey-bar .jsrc { display: none; }
-  .journey-bar .jbtn { gap: 5px; flex-wrap: wrap; }
-  .journey-bar button { font-size: 13px; min-width: 34px; padding: 5px 8px; }
-  body:has(.journey-bar:not([hidden])) .scale, body:has(.journey-bar:not([hidden])) .compass,
-  body:has(#panel:not([hidden])) .scale, body:has(#panel:not([hidden])) .compass { display: none; }
+  .journey-bar button { font-size: 13px; min-width: 34px; height: 32px; }
+  .journey-bar .modes button { height: 30px; font-size: 11.5px; }
+  body:has(#panel:not([hidden])) .scale { display: none; }
   /* the place card as a sheet from the bottom */
   /* (under half the screen: the map keeps the top, and the view centres the place there, main.js updateViewOffset) */
   .panel { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 46dvh; padding: 12px 16px 16px;
@@ -249,31 +263,18 @@ body.night .al { text-shadow: 0 0 3px rgba(239, 226, 196, .75), 0 0 7px rgba(239
   .panel .wiki { font-size: 16px; line-height: 1.45; }
   .al.place { font-size: 13px; }
   .al.place.featured { font-size: 14.5px; }
-}
-/* Along the way on small screens: the little map gives way (the phone's motion button has that corner, and the land
-   comes first); the mode buttons and the words in the dark shrink to fit */
-@media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
   .waymap { display: none; }
-  .journey-bar .modes button { font-size: 11.5px; padding: 5px 7px; }
-  .journey-bar .pace { font-size: 12px; gap: 4px; }
   .way-dark p { font-size: 15px; letter-spacing: 1px; margin-top: 40vmin; }
-}
-/* The hour and the weather on small screens: smaller, above the compass; out of the way of the story bar and place card */
-@media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
-  .skyclock { right: 8px; bottom: 70px; transform: scale(.82); transform-origin: right bottom; }
-  body:has(.journey-bar:not([hidden])) .skyclock, body:has(#panel:not([hidden])) .skyclock { display: none; }
-  /* folded: the hour, the weather and the buttons; a tap on the dial or the words unfolds the rest */
-  .skyclock .sc-dial, .skyclock .sc-text { cursor: pointer; }
-  .skyclock.folded .sc-slider, .skyclock.folded .sc-row { display: none; }
-  .skyclock.folded .sc-hour::after { content: " ▾"; font-size: 10px; color: var(--ink-soft); }
-}
-/* Fingers, not a mouse: the clock unfolds at full size, its buttons tall enough to tap (the clock is still narrower
-   than a phone held upright) */
-@media (pointer: coarse) and (max-width: 760px) {
-  .skyclock:not(.folded) { transform: none; }
-  .skyclock .sc-btn { width: 36px; height: 36px; padding: 8px; }
-  .skyclock .sc-row button { height: 34px; }
-  .skyclock .sc-row { gap: 5px; }
+  /* the compass and the sky: a smaller dial; its seals fold away behind one (a tap opens them, the map folds them) */
+  .hud { right: 8px; bottom: 8px; --d: 92px; --rs: 92px; --rf: 146px; --seal: 38px; --fan: 34px; }
+  .hud.folded .hud-seal, .hud.folded .hud-fan { display: none; }
+  .hud.folded .hud-more { display: block; left: calc(50% - 72px); top: 50%; }
+  /* (the words above the dial: beside it they would meet the scale on a narrow phone) */
+  .hud-words { right: 0; bottom: calc(100% + 6px); }
+  .hud:not(.folded) .hud-words { display: none; }
+  .hud-hour { font-size: 13px; }
+  .hud-line { font-size: 12px; }
+  body:has(.journey-bar:not([hidden])) .hud, body:has(#panel:not([hidden])) .hud { display: none; }
   .panel-close { width: 40px; height: 40px; }
 }
 
