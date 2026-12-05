@@ -47,7 +47,7 @@ export async function loadAtlas(atlasId, slug, padsFor = null, { terrainStride =
     metaReady.then((m) => tex(`${base}/sdf.png`, false, false, halfMaps && m.width * m.height > 12e6)),
     tex(`${base}/m7-masks.png`, false, false, halfMaps),
     tex(`${base}/m7-masks2.png`, false, false, halfMaps),
-    pixels(`${base}/m7-biome.png`),
+    redPixels(`${base}/m7-biome.png`),
   ]);
   lap("atlas fetched", true);
   forgetBuffer(fetchedHalf ? halfUrl : fullUrl);
@@ -78,11 +78,11 @@ export async function loadAtlas(atlasId, slug, padsFor = null, { terrainStride =
   const wetAt = (x, z) => {
     const c = Math.min(Math.max(Math.floor((x + meta.size_km[0] / 2) / meta.res_km), 0), meta.width - 1);
     const r = Math.min(Math.max(Math.floor((z + meta.size_km[1] / 2) / meta.res_km), 0), meta.height - 1);
-    return wetNames.has((meta.biomes || [])[biomePx.data[(r * biomePx.width + c) * 4]]);
+    return wetNames.has((meta.biomes || [])[biomePx.data[r * biomePx.width + c]]);
   };
   levelPads(heightsM, T, pads, meta.exaggeration, wetAt, meta.rivers || []);
   lap("level pads", true);
-  const padTex = padGroundTexture(meta, pads);
+  const padTex = padGroundTexture(meta, pads, halfMaps);
   releaseAfterUpload(padTex);
   const realm = realmTexture(meta);
   lap("pad texture", true);
@@ -116,11 +116,11 @@ export async function loadAtlas(atlasId, slug, padsFor = null, { terrainStride =
   function biomeAt(x, z) {
     const c = Math.min(Math.max(Math.floor((x + sizeX / 2) / meta.res_km), 0), meta.width - 1);
     const r = Math.min(Math.max(Math.floor((z + sizeZ / 2) / meta.res_km), 0), meta.height - 1);
-    return biomePx.data[(r * biomePx.width + c) * 4];
+    return biomePx.data[r * biomePx.width + c];
   }
   return {
     meta, base, heightTex, normalCurvTex, padTex, heightsM, heightAt, biomeAt, biomeNames, sizeX, sizeZ, EX,
-    biomeGrid: biomePx,                       // (the land-type map itself, RGBA: R is the type, for whole-map scans)
+    biomeGrid: biomePx,                       // (the land-type map itself, one byte a cell: the type, for whole-map scans)
     realmTex: realm?.tex ?? null,             // (Mordor, Gorgoroth, Nurn: see realmTexture)
     realmAt: realm?.at ?? (() => 0),
     realmNearAt: realm?.nearAt ?? (() => 0),
@@ -238,20 +238,33 @@ function realmTexture(meta) {
   // ~1.2 s of the page's thread at full size)
   const W = Math.ceil(meta.width / 2), H = Math.ceil(meta.height / 2), res = meta.res_km * 2, [sx, sz] = meta.size_km;
   const out = new Uint8Array(W * H * 4);
-  const cv = new OffscreenCanvas(W, H), ctx = cv.getContext("2d", { willReadFrequently: true });
+  // (drawn and blurred only over the outlines' box and the widest blur's reach, three times its 14 px: on the widest
+  // sheet the four blurs of the whole map took 0.7 s of the opening for a land that fills a corner of it)
+  let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+  for (const key of Object.keys(O)) for (const poly of O[key]) for (const [x, z] of poly) {
+    const px = (x + sx / 2) / res, py = (z + sz / 2) / res;
+    bx0 = Math.min(bx0, px); by0 = Math.min(by0, py); bx1 = Math.max(bx1, px); by1 = Math.max(by1, py);
+  }
+  if (!(bx1 >= bx0)) return null;
+  const M = 48;
+  bx0 = Math.max(0, Math.floor(bx0) - M); by0 = Math.max(0, Math.floor(by0) - M);
+  bx1 = Math.min(W, Math.ceil(bx1) + M); by1 = Math.min(H, Math.ceil(by1) + M);
+  const BW = bx1 - bx0, BH = by1 - by0;
+  if (BW <= 0 || BH <= 0) return null;
+  const cv = new OffscreenCanvas(BW, BH), ctx = cv.getContext("2d", { willReadFrequently: true });
   ["mordor", "gorgoroth", "nurn", "mordor"].forEach((key, ch) => {
     if (!O[key]) return;
-    ctx.clearRect(0, 0, W, H);
+    ctx.clearRect(0, 0, BW, BH);
     ctx.filter = ch === 3 ? "blur(14px)" : "blur(4.5px)";
     ctx.fillStyle = "#fff";
     for (const poly of O[key]) {
       ctx.beginPath();
-      poly.forEach(([x, z], i) => { const px = (x + sx / 2) / res, py = (z + sz / 2) / res; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
+      poly.forEach(([x, z], i) => { const px = (x + sx / 2) / res - bx0, py = (z + sz / 2) / res - by0; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
       ctx.closePath();
       ctx.fill();
     }
-    const a = ctx.getImageData(0, 0, W, H).data;
-    for (let i = 0; i < W * H; i++) out[i * 4 + ch] = a[i * 4 + 3];
+    const a = ctx.getImageData(0, 0, BW, BH).data;
+    for (let r = 0; r < BH; r++) for (let c = 0; c < BW; c++) out[((r + by0) * W + c + bx0) * 4 + ch] = a[(r * BW + c) * 4 + 3];
   });
   const mordor = new Uint8Array(W * H), near = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) { mordor[i] = out[i * 4]; near[i] = out[i * 4 + 3]; }
@@ -268,8 +281,12 @@ function realmTexture(meta) {
 /** RGBA8 map on the 1.2 km land grid: how much a pad lays grass over the painted land (R), how much it
  * blights it (G: the drained, deathly ground of Morgul Vale and the like), and how much it lays the
  * ash of Mordor (B: the ash texture of Gorgoroth, for plains of ash the data paints like steppe). */
-function padGroundTexture(meta, pads) {
-  const W = meta.width, H = meta.height, res = meta.res_km, [sx, sz] = meta.size_km;
+// `half` (the "low" tier): at half the grid, each cell the most of its four (a small pad still lays its ground). The map
+// is mostly empty, and whole it was the largest texture of the widest sheet (87 MB).
+function padGroundTexture(meta, pads, half = false) {
+  const k = half ? 2 : 1;
+  const W = Math.ceil(meta.width / k), H = Math.ceil(meta.height / k), res = meta.res_km * k;
+  const [sx, sz] = meta.size_km, sub = half ? [0.25, 0.75] : [0.5];
   const out = new Uint8Array(W * H * 4);
   for (const p of pads) {
     const ch = p.ground === "grass" ? 0 : p.ground === "blight" ? 1 : p.ground === "ash" ? 2 : -1;
@@ -277,16 +294,20 @@ function padGroundTexture(meta, pads) {
     const r1 = p.rOut * 0.95, r0 = p.rIn, rb = r1 * 1.45;   // (rb: the ragged margin's reach)
     const c0 = Math.max(0, Math.floor((p.x - rb + sx / 2) / res)), c1 = Math.min(W - 1, Math.ceil((p.x + rb + sx / 2) / res));
     const q0 = Math.max(0, Math.floor((p.z - rb + sz / 2) / res)), q1 = Math.min(H - 1, Math.ceil((p.z + rb + sz / 2) / res));
-    for (let r = q0; r <= q1; r++) for (let c = c0; c <= c1; c++) {
-      const dx = -sx / 2 + (c + 0.5) * res - p.x, dz = -sz / 2 + (r + 0.5) * res - p.z;
+    for (let r = q0; r <= q1; r++) for (let c = c0; c <= c1; c++) for (const fr of sub) for (const fc of sub) {
+      const dx = -sx / 2 + (c + fc) * res - p.x, dz = -sz / 2 + (r + fr) * res - p.z;
       const d = p.across && p.front
         ? Math.hypot((dx * p.front[0] + dz * p.front[1]), (-dx * p.front[1] + dz * p.front[0]) / p.across)
         : Math.hypot(dx, dz);
+      const i = (r * W + c) * 4 + ch;
+      // (the margin's wobble lies between 1 and 1.37: beyond r1 × 1.37 nothing is laid, within r0 all of it; only the
+      // ring between needs the angle and its sines, most of the opening's 0.8 s here)
+      if (r1 > r0 && d >= r1 * 1.37) continue;
+      if (r1 > r0 && d <= r0) { out[i] = 255; continue; }
       // (a ragged margin, the laid ground reaching out in bays and tongues, not a drawn disc)
       const a = Math.atan2(dz, dx), k = p.x * 0.53 + p.z * 0.29;
       const wob = 1 + Math.max(0, 0.16 + 0.1 * Math.sin(3 * a + k) + 0.07 * Math.sin(5 * a + 1.9 * k) + 0.04 * Math.sin(8 * a + 2.6 * k));
       const t = Math.min(Math.max((d / wob - r0) / (r1 - r0), 0), 1);
-      const i = (r * W + c) * 4 + ch;
       out[i] = Math.max(out[i], Math.round(255 * (1 - t * t * (3 - 2 * t))));
     }
   }
@@ -328,12 +349,22 @@ export async function tex(url, srgb = false, repeat = false, half = false) {
   return t;
 }
 
-async function pixels(url) {
+/** An image's red channel, one byte a pixel (the land-type map: kept whole as RGBA it was 87 MB of the page on the
+ * widest sheet, three quarters of it never read). */
+async function redPixels(url) {
   const bmp = await createImageBitmap(await fetchCounted(url).then((r) => r.blob()), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-  const cv = new OffscreenCanvas(bmp.width, bmp.height);
+  const W = bmp.width, H = bmp.height, out = new Uint8Array(W * H);
+  const cv = new OffscreenCanvas(W, Math.min(H, 512));
   const ctx = cv.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(bmp, 0, 0);
-  return { width: bmp.width, height: bmp.height, data: ctx.getImageData(0, 0, bmp.width, bmp.height).data };
+  for (let y0 = 0; y0 < H; y0 += 512) {                   // (in bands: never the whole RGBA copy at once)
+    const h = Math.min(512, H - y0);
+    ctx.clearRect(0, 0, W, h);
+    ctx.drawImage(bmp, 0, y0, W, h, 0, 0, W, h);
+    const d = ctx.getImageData(0, 0, W, h).data;
+    for (let i = 0, o = y0 * W, n = W * h; i < n; i++) out[o + i] = d[i * 4];
+  }
+  bmp.close();
+  return { width: W, height: H, data: out };
 }
 
 /** Let go of a data texture's CPU copy once it is on the GPU (only for textures never updated again: three.js would

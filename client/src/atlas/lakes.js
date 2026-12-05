@@ -23,9 +23,19 @@ export function buildLakes(atlas, { opening = false } = {}) {
   const isLake = new Uint8Array(W * H), isSea = new Uint8Array(W * H);
   // (the land-type map is on this very grid: each cell read straight from it, not through biomeAt)
   const bg = atlas.biomeGrid;
+  // (most wet cells are open sea: where the four terrain samples heightAt would blend are all at or below sea level,
+  // so is the blend, and the cell is sea without it. Half the widest sheet is sea: 0.5 s of the opening)
+  const T = atlas.terrain, hs = atlas.heightsM, tW = T.sizeX, tH = T.sizeZ;
+  const deep = (x, z) => {
+    const cc = Math.min(Math.max((x - T.offset_km[0] + tW / 2) / T.res_km - 0.5, 0), T.width - 1.001);
+    const rr = Math.min(Math.max((z - T.offset_km[1] + tH / 2) / T.res_km - 0.5, 0), T.height - 1.001);
+    const i = Math.floor(rr) * T.width + Math.floor(cc);
+    return hs[i] <= 0 && hs[i + 1] <= 0 && hs[i + T.width] <= 0 && hs[i + T.width + 1] <= 0;
+  };
   for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
     const x = x0 + (c + 0.5) * res, z = z0 + (r + 0.5) * res;
-    if (!wet[bg ? bg.data[(r * bg.width + c) * 4] : atlas.biomeAt(x, z)]) continue;
+    if (!wet[bg ? bg.data[r * bg.width + c] : atlas.biomeAt(x, z)]) continue;
+    if (hs && T.sizeX && deep(x, z)) { isSea[r * W + c] = 1; continue; }
     if (atlas.heightAt(x, z) > 0.005) isLake[r * W + c] = 1; else isSea[r * W + c] = 1;
   }
   // Each lake: its cells (4-connected), drawn with a margin of two cells so the sheet runs under the shore.

@@ -133,6 +133,11 @@ windows), Rauros (lake cut), **Mordor's ash plains** (`?view=600,70,440,650,0,38
     for its shadow pass, ~1 s for each miniature material. Opaque materials cast their shape only (`main.js`
     patches `_getShadowNodes`); the map opens on a lighter ground (`groundMaterial(..., { flat: true })`) while the
     full one builds behind it.
+17. **A whole-sheet map is paid for on the widest sheet.** Anything sized by the land grid (a texture, a canvas, a
+    scan) costs four times the Third Age's on the all-ages map. Draw or scan only where the thing is (Mordor's box, the
+    coast's cells), keep one byte where one is read, and halve it on Light.
+18. **Pack vertex data four wide.** Normals and colours of the miniatures go through `compactGeometry`; a 3-wide
+    8/16-bit attribute is padded by three.js on upload, a vertex at a time.
 
 ## The second round (3 December 2026, later)
 
@@ -294,6 +299,62 @@ Page's thread per frame, Fine: 13.6 → 8.4 ms from afar, 8.5 → 6.4 ms low.
 "stale screenshots" and shipped: the frames were going into the warm-up's 4×4 target (three.js's background compile
 had left it set), so the screen kept its last picture while only the names moved. Move the camera, screenshot, and
 check `renderer.getRenderTarget()` is `null` before blaming the tab. The frame loop now resets it every frame.
+
+## The wide sheets (5 December 2026)
+
+The Years of the Trees and the map of all the Ages are sheets 8,300 km wide (6,791 × 3,199 cells at 1.2 km) with
+every Age's miniatures on them (410 hero meshes on the all-ages map, twice the Third Age's). On the Light tier the
+all-ages map held 771 MB of GPU memory, far past what a phone allows. Laptop, Chrome, Light, counted after the
+background build (`renderer.info.memory`; counted earlier, it misses what the warm-up uploads):
+
+| Light | GPU textures | Vertex buffers | Together |
+|---|---|---|---|
+| All the Ages, before | 373 MB | 398 MB | 771 MB |
+| All the Ages, after | 308 MB | 269 MB | 577 MB |
+| Third Age, before | 273 MB | 217 MB | 490 MB |
+| Third Age, after | 253 MB | 155 MB | 408 MB |
+
+- **The merged miniatures simplified** (`clustered` in `settlements.js`). The merged copy (drawn only beyond 800 km,
+  where a piece is a few dozen pixels across) held every triangle of every hero: 1.19 million on the all-ages map,
+  159 MB, on top of the originals. Vertex clustering on a 48-cell grid across each piece: 0.55 million (the Third
+  Age's 565k → 272k), no difference to see from afar; the triangles drawn a frame from afar 2.07 → 1.41 million.
+  `?lod=0` merges them whole.
+- **Miniatures' normals and colours packed** (`compactGeometry` in `gltf-shared.js`): normals in a signed byte a
+  component, colours in 16 bits, 44 bytes a vertex → 32. Written four wide by us: three.js pads 3-wide 8/16-bit
+  attributes on upload one vertex at a time (`createAttribute`, a third of a second). `?pack=0` keeps the floats.
+- **The pad ground's map at half size on Light** (`padGroundTexture`, each cell the most of its four), RGBA8 on the
+  whole land grid: 87 MB on the widest sheet, nearly all of it empty.
+- **The land-type map kept as one byte a cell** (`redPixels` in `data.js`): it was the decoded RGBA image, 87 MB of
+  the page's memory on the widest sheet, three quarters never read.
+
+The page's thread at the opening, all-ages map (on a phone several times longer):
+
+| Step | Before | After |
+|---|---|---|
+| Pad ground and Mordor's map | 734 ms | 65 ms |
+| Sea rocks | 1,245 ms | 146 ms |
+| Lakes' scan | 482 ms | 251 ms |
+| (new) packing, simplifying | | 119, 154 ms |
+
+- Mordor's map is drawn and blurred over its outlines' box only, not the whole sheet four times.
+- The pads' ragged margin works out its angle and sines only in the ring where they matter.
+- The sea rocks visit only the grid columns of the coast field's near cells. Each point keeps its number, so the same
+  1,378 rocks come out.
+- The lakes' scan calls a cell sea without the bilinear height where all four samples are at or below sea level.
+
+**Leaving the page lets go of the GPU** (`pagehide` in `main.js` destroys the device). Before that, a page that followed
+another atlas page from the same site opened ~3 s later and built its background shaders in ~7 s, against
+~0.6 s: the old page's device was still being torn down. Reloading the same sheet is now fast every time (3 runs of
+3, against 0 of 3).
+
+**Measuring traps found:** the first-frame and background times are bimodal (~0.6 s or ~7 s) with the page before
+in the same tab: compare versions on the same sheet, each loaded twice, and read the second. A switch to another
+sheet is still slow in both versions, most likely Chrome's shader cache not holding two sheets' pipelines.
+`performance.memory` only falls when the garbage is collected, which a page cannot force: count what the code holds
+instead.
+
+**Still open:** the hero originals (154 MB on the all-ages map) are on the GPU wherever the view is; the first frame
+after the labels (~3-4 s on the wide sheets: node graphs, pipelines); the switch between sheets.
 
 ## Where it stood (3 December 2026)
 

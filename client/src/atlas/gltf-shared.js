@@ -4,6 +4,7 @@
 // fifty-odd files): loaded as they are, the 107 pieces made 501 textures of 79 distinct images, some 700 MB of GPU
 // memory. Here a texture is keyed by the bytes of its image and its sampler, and every file asking for the same one
 // gets the same THREE.Texture: decoded once, uploaded once, and its materials can share compiled shaders.
+import * as THREE from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { quality } from "./quality.js";
@@ -28,6 +29,43 @@ async function shrink(t) {
     t.needsUpdate = true;
   } catch { /* keep it whole */ }
   return t;
+}
+
+/** A miniature's vertices packed for the GPU: normals in a signed byte a component, colours in 16 bits, both read back
+ * as floats by the shader and by `getX`. Written four wide (the normal's w 0, the colour's alpha 1): a vertex buffer's
+ * stride is a multiple of 4 bytes, and three.js would otherwise pad each one on upload, a vertex at a time. The files
+ * hold them as 32-bit floats: 44 bytes a vertex became 32, ~45 MB of the widest sheet's miniatures. */
+const PACK = new URLSearchParams(location.search).get("pack") !== "0";      // (?pack=0: the files' floats as they are)
+export function compactGeometry(g) {
+  if (!PACK) return g;
+  // (one pass each, rounding by the typed array's truncation of v ± 0.5; a value out of range keeps the floats: a
+  // normal not of unit length, a colour above 1 for a glow)
+  const n = g.attributes.normal;
+  if (n && n.array instanceof Float32Array && n.itemSize === 3 && !n.isInterleavedBufferAttribute) {
+    const a = n.array, cnt = n.count, out = new Int8Array(cnt * 4);
+    let ok = true;
+    for (let i = 0, j = 0, o = 0; i < cnt; i++, j += 3, o += 4) {
+      const x = a[j], y = a[j + 1], z = a[j + 2];
+      if (x > 1.003 || x < -1.003 || y > 1.003 || y < -1.003 || z > 1.003 || z < -1.003) { ok = false; break; }
+      out[o] = x * 127 + (x < 0 ? -0.5 : 0.5); out[o + 1] = y * 127 + (y < 0 ? -0.5 : 0.5); out[o + 2] = z * 127 + (z < 0 ? -0.5 : 0.5);
+    }
+    if (ok) g.setAttribute("normal", new THREE.BufferAttribute(out, 4, true));
+  }
+  const c = g.attributes.color;
+  if (c && c.array instanceof Float32Array && (c.itemSize === 3 || c.itemSize === 4) && !c.isInterleavedBufferAttribute) {
+    const a = c.array, w = c.itemSize, cnt = c.count, out = new Uint16Array(cnt * 4);
+    let ok = true;
+    for (let i = 0, j = 0, o = 0; i < cnt && ok; i++, j += w, o += 4) {
+      for (let k = 0; k < w; k++) {
+        const v = a[j + k];
+        if (!(v >= 0 && v <= 1)) { ok = false; break; }
+        out[o + k] = v * 65535 + 0.5;
+      }
+      if (w === 3) out[o + 3] = 65535;
+    }
+    if (ok) g.setAttribute("color", new THREE.BufferAttribute(out, 4, true));
+  }
+  return g;
 }
 
 export function sharedLoader() {

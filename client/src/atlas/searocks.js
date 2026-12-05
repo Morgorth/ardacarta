@@ -75,28 +75,46 @@ export function buildSeaRocks(atlas) {
     const r = Math.min(Math.max(Math.round((z / atlas.sizeZ + 0.5) * cf.SH - 0.5), 0), cf.SH - 1);
     return r * cf.SW + c;
   };
-  let n = 0;
-  for (let z = -atlas.sizeZ / 2 + 4; z < atlas.sizeZ / 2 - 4; z += STEP) {
-    for (let x = -atlas.sizeX / 2 + 4; x < atlas.sizeX / 2 - 4; x += STEP) {
-      const k = n++;
-      if (near && !near[cellOf(x, z)]) continue;
+  // (the grid's columns, as the loop over the whole map made them, and which coast-field column each falls in: a row
+  // then visits only the columns of its near cells, ~66 million grid points on the widest sheet, 1.2 s, not looked at.
+  // Each point keeps its number k = row × columns + column, so the hashes and the rocks are the same)
+  const xs = [];
+  for (let x = -atlas.sizeX / 2 + 4; x < atlas.sizeX / 2 - 4; x += STEP) xs.push(x);
+  const nx = xs.length, cols = [];
+  if (near) {
+    for (let i = 0; i < nx; i++) {
+      const c = cellOf(xs[i], 0) % cf.SW;
+      if (!cols[c]) cols[c] = [i, i + 1]; else cols[c][1] = i + 1;
+    }
+  }
+  const visit = (row, z, fn) => {
+    if (!near) { for (let i = 0; i < nx; i++) fn(row * nx + i, xs[i]); return; }
+    const r0 = cellOf(0, z) - (cellOf(0, z) % cf.SW);
+    for (let c = 0; c < cf.SW; c++) {
+      if (!near[r0 + c] || !cols[c]) continue;
+      for (let i = cols[c][0]; i < cols[c][1]; i++) fn(row * nx + i, xs[i]);
+    }
+  };
+  let row = 0;
+  for (let z = -atlas.sizeZ / 2 + 4; z < atlas.sizeZ / 2 - 4; z += STEP, row++) {
+    visit(row, z, (k, x) => {
       const px = x + (hash(k, 1) - 0.5) * STEP, pz = z + (hash(k, 2) - 0.5) * STEP;
       const off = atlas.coastAt ? -atlas.coastAt(px, pz) : -hM(px, pz) / 20;
-      if (off < 0.12 || off > 0.8 || hM(px, pz) > -0.8) continue;          // in the water, just off the coastline
+      if (off < 0.12 || off > 0.8 || hM(px, pz) > -0.8) return;           // in the water, just off the coastline
       // the shore close by, and how high and steep it stands
       let land = -Infinity;
       for (let a = 0; a < 8; a++) {
         const ax = Math.cos(a * 0.785), az = Math.sin(a * 0.785);
         for (const t of [0.6, 1.2, 2.0]) land = Math.max(land, hM(px + ax * t, pz + az * t));
       }
-      if (land < 2) continue;
+      if (land < 2) return;
       // Steep shores (high ground within 2 km) are rocky; low shores only along the odd stretch.
       const stretch = hash(Math.round(px / 12) * 7919 + Math.round(pz / 12) * 104729, 3);
       const p = land > 45 ? 0.35 : stretch > 0.7 ? 0.14 : 0;
-      if (hash(k, 4) > p) continue;
-      if (avoid.some((pl) => (pl.x - px) ** 2 + (pl.z - pz) ** 2 < 8 * 8)) continue;
+      if (hash(k, 4) > p) return;
+      if (avoid.some((pl) => (pl.x - px) ** 2 + (pl.z - pz) ** 2 < 8 * 8)) return;
       spots.push({ x: px, z: pz, s: 0.2 + hash(k, 5) * 0.28, h: 0.7 + hash(k, 6) * 0.9, rot: hash(k, 7) * 6.283, v: Math.floor(hash(k, 8) * VARIANTS) });
-    }
+    });
   }
   const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);

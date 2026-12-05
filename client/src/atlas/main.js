@@ -149,6 +149,12 @@ renderer.shadowMap.enabled = Q.shadows > 0;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 await renderer.init();
 lap("renderer init", true);
+// Leaving the page (another Age from the menu, a reload) lets go of the GPU at once. Left to the browser, the old
+// page's device and its hundreds of MB were torn down while the next page opened: on the laptop its first frame came
+// ~3 s later and its background shaders took ~6 s more (7 s against 1 s). A page shown again from the back/forward
+// cache has no device left, and loads afresh.
+addEventListener("pagehide", () => { try { renderer.backend.device?.destroy(); } catch { /* gone already */ } });
+addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
 // Opaque materials flagged userData.plainShadow (the miniatures) cast a plain shadow: three.js otherwise wraps every
 // material's colour graph into a shadow graph of its own (to read its alpha), one more shader build per material.
 // Any other opaque material (no cut-out, no mask) casts its shape alone: the ground's shadow pass carried its whole

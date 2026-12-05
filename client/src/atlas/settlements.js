@@ -1,7 +1,7 @@
 // Campaign-map settlements: a hand-crafted hero piece where one exists for the
 // place, otherwise the town kit of the place's culture, scaled up as miniatures.
 import * as THREE from "three/webgpu";
-import { sharedLoader } from "./gltf-shared.js";
+import { compactGeometry, sharedLoader } from "./gltf-shared.js";
 import { fetchBuffer, forgetBuffer } from "../packed.js";
 import { SCALE, heroScale } from "./heroes.js";
 import { placePriority, NO_MODEL } from "./heroes.js";
@@ -445,6 +445,56 @@ const SLOT = {              // key -> [texel, component] in a row (see writeRow)
   falls: [4, 3], D: [5, "xy"], P: [5, "zw"], tint: [6, "xyz"], hideWater: [6, 3], groundMat: [7, 0], groundAll: [7, 1],
   lawnY: [7, 2], lowCut: [7, 3], coreR: [8, 0], lakeCut: [8, 1],
 };
+// The merged copy is drawn from beyond 800 km only, where a piece is a few dozen pixels across: each piece is simplified
+// for it by clustering its corners on a grid of LOD_CELLS cells across its largest extent. A triangle with two corners
+// in one cell goes; the rest close up on their cells' mean corners (the classic vertex clustering), so a finely cut
+// surface keeps no holes. The originals, drawn close in, keep every triangle. `?lod=0` merges them whole.
+const LOD_CELLS = new URLSearchParams(location.search).get("lod") === "0" ? 0 : 48;
+const lodStats = { before: 0, after: 0 };
+function clustered(gg, s3, q) {
+  const P = gg.attributes.position, nV = P.count, I = gg.index, nI = I ? I.count : nV;
+  const pos = new Float32Array(nV * 3), v = new THREE.Vector3();
+  const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < nV; i++) {
+    v.fromBufferAttribute(P, i).multiply(s3).applyQuaternion(q);
+    pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z;
+    for (let k = 0; k < 3; k++) { const c = pos[i * 3 + k]; if (c < mn[k]) mn[k] = c; if (c > mx[k]) mx[k] = c; }
+  }
+  const corner = (t) => (I ? I.getX(t) : t);
+  const cell = Math.max(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) / LOD_CELLS;
+  let cellOf = null, mean = null;
+  const kept = new Uint32Array(nI);
+  let nk = 0;
+  if (!(cell > 0)) {                                       // (whole: ?lod=0, or a piece with no size)
+    for (let t = 0; t < nI; t++) kept[nk++] = corner(t);
+  } else {
+    const D = LOD_CELLS + 2;
+    cellOf = new Int32Array(nV);
+    const sums = new Map();
+    for (let i = 0; i < nV; i++) {
+      const key = ((Math.floor((pos[i * 3] - mn[0]) / cell) * D) + Math.floor((pos[i * 3 + 1] - mn[1]) / cell)) * D
+        + Math.floor((pos[i * 3 + 2] - mn[2]) / cell);
+      cellOf[i] = key;
+      const s = sums.get(key);
+      if (s) { s[0] += pos[i * 3]; s[1] += pos[i * 3 + 1]; s[2] += pos[i * 3 + 2]; s[3]++; }
+      else sums.set(key, [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], 1]);
+    }
+    mean = sums;
+    for (let t = 0; t + 2 < nI; t += 3) {
+      const a = corner(t), b = corner(t + 1), c = corner(t + 2), ka = cellOf[a], kb = cellOf[b], kc = cellOf[c];
+      if (ka === kb || kb === kc || ka === kc) continue;
+      kept[nk++] = a; kept[nk++] = b; kept[nk++] = c;
+    }
+  }
+  const remap = new Int32Array(nV).fill(-1), verts = [];
+  for (let t = 0; t < nk; t++) { const i = kept[t]; if (remap[i] < 0) { remap[i] = verts.length; verts.push(i); } }
+  const at = (i) => {
+    if (!mean) return [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+    const s = mean.get(cellOf[i]);
+    return [s[0] / s[3], s[1] / s[3], s[2] / s[3]];
+  };
+  return { kept: kept.subarray(0, nk), remap, verts, at };
+}
 function mergeHeroes(scalable, group) {
   const members = [];                                   // { im, it, values }
   for (const sc of scalable) {
@@ -504,42 +554,44 @@ function mergeHeroes(scalable, group) {
     const names = Object.keys(list[0].im.geometry.attributes).filter((n) => n !== "position" && n !== "normal");
     const ok = list.filter((m) => {
       const a = m.im.geometry.attributes;
-      return a.position && a.normal && names.every((n) => a[n]) && Object.keys(a).length === names.length + 2;
+      return a.position && a.normal && names.every((n) => a[n] && a[n].itemSize === list[0].im.geometry.attributes[n].itemSize)
+        && Object.keys(a).length === names.length + 2;
     });
     if (ok.length < 2) continue;
+    const lods = ok.map((m) => clustered(m.im.geometry, m.it.s, m.it.q));
     let nv = 0, ni = 0;
-    for (const m of ok) { const gg = m.im.geometry; nv += gg.attributes.position.count; ni += gg.index ? gg.index.count : gg.attributes.position.count; }
+    for (const L of lods) { nv += L.verts.length; ni += L.kept.length; }
     const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), pidA = new Float32Array(nv), idx = new Uint32Array(ni);
     const extra = Object.fromEntries(names.map((n) => {
       const a = list[0].im.geometry.attributes[n];
       return [n, { size: a.itemSize, arr: new Float32Array(nv * a.itemSize), norm: a.normalized }];
     }));
     let vo = 0, io = 0;
-    for (const m of ok) {
-      const gg = m.im.geometry, P = gg.attributes.position, Nn = gg.attributes.normal;
-      const q = m.it.q, s3 = m.it.s;
-      for (let i = 0; i < P.count; i++) {
-        v3.fromBufferAttribute(P, i).multiply(s3).applyQuaternion(q);
-        pos.set([v3.x, v3.y, v3.z], (vo + i) * 3);
+    ok.forEach((m, mi) => {
+      const gg = m.im.geometry, Nn = gg.attributes.normal, q = m.it.q, L = lods[mi];
+      L.verts.forEach((i, j) => {
+        pos.set(L.at(i), (vo + j) * 3);
         v3.fromBufferAttribute(Nn, i).applyQuaternion(q);
-        nrm.set([v3.x, v3.y, v3.z], (vo + i) * 3);
-        pidA[vo + i] = m.row;
+        nrm.set([v3.x, v3.y, v3.z], (vo + j) * 3);
+        pidA[vo + j] = m.row;
         for (const n of names) {
           const a = gg.attributes[n], e = extra[n];
-          for (let k = 0; k < e.size; k++) e.arr[(vo + i) * e.size + k] = a.getComponent(i, k);
+          for (let k = 0; k < e.size; k++) e.arr[(vo + j) * e.size + k] = a.getComponent(i, k);
         }
-      }
-      if (gg.index) for (let i = 0; i < gg.index.count; i++) idx[io + i] = gg.index.getX(i) + vo;
-      else for (let i = 0; i < P.count; i++) idx[io + i] = vo + i;
-      vo += P.count;
-      io += gg.index ? gg.index.count : P.count;
-    }
+      });
+      for (let t = 0; t < L.kept.length; t++) idx[io + t] = L.remap[L.kept[t]] + vo;
+      vo += L.verts.length;
+      io += L.kept.length;
+    });
+    lodStats.before += ok.reduce((s, m) => s + (m.im.geometry.index ? m.im.geometry.index.count : m.im.geometry.attributes.position.count), 0) / 3;
+    lodStats.after += ni / 3;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     geo.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
     geo.setAttribute("pid", new THREE.BufferAttribute(pidA, 1));
     for (const n of names) geo.setAttribute(n, new THREE.BufferAttribute(extra[n].arr, extra[n].size));
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    compactGeometry(geo);
     const mm = mat.clone();
     Object.assign(mm, edgeGraph(mat.userData.edgeKind, edgeAtlas, M));
     mm.userData.plainShadow = true;
@@ -551,7 +603,7 @@ function mergeHeroes(scalable, group) {
     group.add(mesh);
   }
   const live = members.filter((m) => m.merged);
-  console.info(`[Ardacarta] merged ${live.length} hero meshes into ${meshes.length} draws`);
+  console.info(`[Ardacarta] merged ${live.length} hero meshes into ${meshes.length} draws, ${Math.round(lodStats.after / 1000)}k of their ${Math.round(lodStats.before / 1000)}k triangles`);
   let active = null;
   return {
     meshes,
@@ -599,6 +651,7 @@ export async function buildSettlements(atlas, catalog) {
     let gltf;
     try { gltf = await loader.parseAsync(await fetchBuffer(modelUrl(e)), ""); forgetBuffer(modelUrl(e)); }
     catch (err) { console.warn("[Ardacarta] could not load", id, err); return; }
+    gltf.scene.traverse((o) => { if (o.isMesh) compactGeometry(o.geometry); });      // (normals and colours packed)
     const hero = !!e.hero_for;
     // The plate's real extent (plates need not be centred on the origin): the union of the meshes' bounds.
     const bb = new THREE.Box3();
