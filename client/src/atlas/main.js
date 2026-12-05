@@ -1240,6 +1240,10 @@ renderer.setAnimationLoop(() => {
     lastDraw = t;
   }
   const loopT0 = performance.now();
+  // (the frame is drawn to the screen: three.js's background compile sets its own render target for each shader it
+  // gathers, the warm-up's copy of the scene pass's target, and left it set between them and after, so the frames
+  // went into that copy and the screen kept its last picture while only the names moved: see compileForMap)
+  if (renderer.getRenderTarget() !== null) renderer.setRenderTarget(null);
   if (window.__prof) window.__prof.frames = (window.__prof.frames || 0) + 1;
   const now = performance.now(), dt = Math.min((now - lastT) / 1000, 0.1);
   lastT = now;
@@ -1441,6 +1445,7 @@ async function warmUp() {
   try { compiling = compileForMap(scene); } catch (e) { console.warn("[Ardacarta] warm-up", e); }
   for (const [o, k, v] of undo.reverse()) o[k] = v;
   try { await compiling; } catch (e) { console.warn("[Ardacarta] warm-up", e); }
+  renderer.setRenderTarget(null);
   // the whole ground and water in place of the opening's (?ground=flat keeps the opening's)
   if (params.get("ground") !== "flat") for (const u of ups) for (const o of u.meshes) if (o.material === u.from) o.material = u.full;
   console.info(`[Ardacarta] whole ground and water, and the rest, compiled in the background in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
