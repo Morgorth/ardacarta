@@ -49,10 +49,9 @@ Next for the atlas:
 - [ ] Roads, journeys (Thorin's company, the Fellowship) and battles drawn as inked dotted routes.
 - [x] More years and lands: FA 450 (Beleriand), SA 1600 and 3300 (Númenor), YT 1490 (Valinor and all of Aman, with Middle-earth under the stars as far as Cuiviénen: the first sheet that holds two continents).
 - [ ] TA 1640 (the North-kingdoms).
-- [ ] **One map of every age.** The four lands already share one grid and one domain (`data/reference/crs.json`), so
-  they sit in their true places beside each other. What is missing is a build that draws features whatever their
-  dates (Beleriand beside Númenor beside the Westlands, which were never there together), and a client that can hold
-  a map that wide.
+- [ ] **One map of every age.** Started 2026-12-05 (`data/atlas/all-ages.json`, date `ALL`): every land at its best-known
+  moment on one sheet, Beleriand whole. Still to come: Harad and the south, the East Sea and the Dark Land, the Lamps
+  and Almaren, the Enchanted Isles, and the light of the Trees in Valinor while the Sun shines elsewhere.
 - [ ] A seamless zoom from atlas to region in one scene, instead of the fly-down hand-over (needs the streaming terrain).
 
 Next, by visual impact:

@@ -1,0 +1,47 @@
+{
+  "$comment": "The map of all the Ages: every Age at once on one sheet, from the Outer Sea to the Orocarni and south to the borders of Harad. One date, ALL: each part of the world is shown at the moment it is best known (data/reference/all-ages.json, pipeline/arda/composite.py): Aman under the Two Trees, Beleriand in the Siege of Angband, whole to the Blue Mountains, Númenor before the Downfall, Middle-earth in the War of the Ring, the far north and east under the stars. Every place that ever stood is on it, and every journey told. Same Arda Grid and settings as years-of-the-trees.json (docs/TERRAIN.md); the relief at the map's own grain (terrain_zoom 7), as so wide a sheet must.",
+  "id": "all-ages",
+  "label": "Arda",
+  "subtitle": "through all the Ages",
+  "age": "All the Ages",
+  "dates": [
+    "ALL"
+  ],
+  "default": "ALL",
+  "eras": {
+    "ALL": "Every Age at once"
+  },
+  "start": "place/hobbiton",
+  "bounds_miles": [
+    -3420,
+    -1250,
+    1740,
+    1180
+  ],
+  "zoom": 7,
+  "exaggeration": 9,
+  "regions": [],
+  "terrain_zoom": 7,
+  "tree_step_km": 3.5,
+  "erosion": {
+    "droplets_per_px": 0.5,
+    "strength": 0.05,
+    "batch": 1000000
+  },
+  "plains": 0.4,
+  "tarns": {
+    "min_m": 1800,
+    "max_m": 3400,
+    "min_depth_m": 4,
+    "max_cells": 30
+  },
+  "carve": {
+    "k": 0.06,
+    "iterations": 30,
+    "diffusion": 0.03,
+    "talus_deg": 11,
+    "talus_steps": 6,
+    "crest_km": 8,
+    "lift_max": 1.15
+  }
+}

@@ -8,7 +8,7 @@ import {
 } from "three/tsl";
 import { loadModel } from "./creatures.js";
 import { shine, glowUniforms } from "./tree-shine.js";
-import { heroScale } from "./heroes.js";
+import { heroScale, yearsOf } from "./heroes.js";
 
 const PLUMES = [
   // place, from YS-date text, colour, height (scene units), width, rate, count
@@ -436,9 +436,12 @@ function flock(f, centre, groundAt) {
 export function buildEffects(atlas, ys, heroCatalog = null, low = false) {
   const group = new THREE.Group();
   const byId = Object.fromEntries([...atlas.meta.places, ...(atlas.meta.areas || [])].map((p) => [p.id, p]));
+  // (on the map of all the Ages each place keeps its own date: Orodruin's fires as in the War of the Ring, beside
+  // Beleriand in the Siege)
+  const at = (pl) => (pl?.when ? yearsOf(pl.when) : ys);
   for (const p of PLUMES) {
     const pl = byId[p.place];
-    if (!pl || !p.when(ys)) continue;
+    if (!pl || !p.when(at(pl))) continue;
     // (offset: km east and south of the place, where a piece's summit stands off its origin; dy then lifts the
     // plume from the ground there to the summit)
     const x = pl.x + (p.offset?.[0] ?? 0), z = pl.z + (p.offset?.[1] ?? 0);
@@ -454,13 +457,13 @@ export function buildEffects(atlas, ys, heroCatalog = null, low = false) {
   }
   for (const p of WISPS) {
     const pl = byId[p.place];
-    if (!pl || !p.when(ys)) continue;
+    if (!pl || !p.when(at(pl))) continue;
     group.add(wisps(p, { x: pl.x, y: atlas.heightAt(pl.x, pl.z), z: pl.z }));
   }
   const flocks = [];
   for (const f of FLOCKS) {
     const pl = byId[f.near];
-    if (!pl || !f.when(ys)) continue;
+    if (!pl || !f.when(at(pl))) continue;
     const x = pl.x + f.offset[0], z = pl.z + f.offset[1];
     const fl = flock(f, { x, y: atlas.heightAt(x, z), z }, atlas.heightAt);
     flocks.push(fl);
@@ -468,7 +471,7 @@ export function buildEffects(atlas, ys, heroCatalog = null, low = false) {
   }
   for (const f of FLEETS) {
     const pl = byId[f.near];
-    if (!pl || !f.when(ys)) continue;
+    if (!pl || !f.when(at(pl))) continue;
     const c = waterRing(atlas, pl, f.radius, f.from ?? 0);
     if (!c) continue;
     const fl = fleet(f, c, Math.max(0, atlas.heightAt(c.x, c.z)));

@@ -41,6 +41,8 @@ export const weatherUniforms = {
   near: uniform(0),                // how close in the view is (winter's snow is the season's: it reads from afar too)
   altK: uniform(1000 / 30),        // metres per scene unit of height (1000 / the vertical exaggeration)
   mild: uniform(0),                // °C added to the season's cold: the First Age's Beleriand (main.js)
+  mildWest: uniform(0),            // °C added west of `mildEdge` only: Beleriand on the map of all the Ages (main.js)
+  mildEdge: uniform(-1e9),         // (scene x, km: the Blue Mountains)
   light: uniform(new THREE.Color(1, 1, 1)),   // the light falling on clouds and smoke
   autumn: uniform(0),              // the woods' autumn colours (0..1), from the season
   winter: uniform(0),              // the broadleaf woods dull and bare-looking in midwinter (0..1)
@@ -51,8 +53,9 @@ export const weatherUniforms = {
  * as weatherAt's), and the snow fallen of late where it is cold enough to stay. Not one value for the whole view: from
  * a peak of the Misty Mountains in midsummer, the vales below stay green. `cold`: °C colder still (the ice, the tundra).
  */
-export function snowAt(latDeg, altM, cold = float(0)) {
+export function snowAt(latDeg, altM, cold = float(0), x = null) {
   const U = weatherUniforms;
+  if (x) cold = cold.sub(U.mildWest.mul(float(1).sub(smoothstep(U.mildEdge.sub(40), U.mildEdge.add(40), x))));
   // (a gentler lapse with height, and the south warmer still below 46°: the White Mountains and the ranges south of
   // them lay white from September at the plain lapse rate)
   const t = U.seasonC.add(U.mild).sub(latDeg.sub(38).mul(0.75)).add(max(float(46).sub(latDeg), 0).mul(1.5))
@@ -69,7 +72,7 @@ let groundHeightM = null;
 export function setSnowGround(heightM) { groundHeightM = heightM; }
 /** snowAt for a point in the scene (km; y the exaggerated height), worked out per vertex. */
 export const snowAtWorld = (pw = positionWorld) => varying(snowAt(latitudeNode(pw.z),
-  groundHeightM ? max(groundHeightM(pw.xz), 0) : max(pw.y, 0).mul(weatherUniforms.altK)));
+  groundHeightM ? max(groundHeightM(pw.xz), 0) : max(pw.y, 0).mul(weatherUniforms.altK), float(0), pw.x));
 
 /**
  * Snow lying on the tops of things, and autumn in the broadleaf woods, as a factor for a material's colour (it is

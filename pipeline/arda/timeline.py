@@ -65,6 +65,8 @@ def exists_at(valid: dict | list | None, when: str | float) -> bool:
     A list covers places abandoned and later re-occupied, e.g. Erebor."""
     if not valid:
         return True
+    if isinstance(when, str) and when.strip().upper() == "ALL":
+        return True                        # the map of all the Ages: whatever ever stood (composite.py decides where)
     if isinstance(valid, list):
         return any(exists_at(v, when) for v in valid)
     t = to_ys(when) if isinstance(when, str) else when
@@ -74,6 +76,9 @@ def exists_at(valid: dict | list | None, when: str | float) -> bool:
 
 def terrain_epoch_at(when: str) -> dict:
     """The terrain epoch (beleriand / numenor / middle-earth) that contains 'when'."""
+    if when.strip().upper() == "ALL":
+        from .composite import epoch
+        return epoch()
     t = to_ys(when)
     for ep in epochs()["terrain"]:
         if exists_at({"from": ep["from"], "to": ep["to"]}, t):

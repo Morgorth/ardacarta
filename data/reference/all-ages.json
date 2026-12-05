@@ -1,0 +1,57 @@
+{
+  "$comment": "The map of all the Ages (pipeline/arda/composite.py, docs/TERRAIN.md). One date, 'ALL', stands for every Age at once. Each part of the world is shown at the moment it is best known: the region's 'when'. A place that ever stood is always shown, named and built as it was at its region's moment. Land, woods, hills and water are shown where they stood at that moment: a polygon is clipped to the regions where it existed, a line (a river, a range, a road) is kept whole if it existed in the region holding its middle. The first region a point falls in wins; anything in none is the Third Age. Regions are polygons in miles from Hobbiton (x east, y north), drawn along mountains and open sea so their edges cross nothing that changed. 'omit' lists features left out by hand, each with its reason.",
+  "label": "Arda",
+  "subtitle": "through all the Ages",
+  "regions": [
+    {
+      "id": "aman",
+      "when": "YT 1490",
+      "label": "Aman, the Outer Sea and the Helcaraxë, under the Two Trees",
+      "polygon": [[-4600, -2300], [-1950, -2300], [-1950, 700], [-1500, 1000], [-1500, 1600], [-4600, 1600]]
+    },
+    {
+      "id": "numenor",
+      "when": "SA 3300",
+      "label": "The Great Sea and Númenor before the Downfall",
+      "polygon": [[-1950, -2300], [-1000, -2300], [-1000, 100], [-1950, 100]]
+    },
+    {
+      "id": "beleriand",
+      "when": "FA 450",
+      "label": "Beleriand in the Siege of Angband, whole to the Blue Mountains",
+      "polygon": [[-1950, 100], [-1000, 100], [-1000, -420], [-320, -420], [-290, -225], [-262, -150], [-240, -70], [-215, -40], [-215, 30], [-185, 45], [-185, 1600], [-1500, 1600], [-1500, 1000], [-1950, 700]]
+    },
+    {
+      "id": "north",
+      "when": "YT 1490",
+      "label": "The far north under the stars: the Iron Mountains unbroken, the ruin of Utumno",
+      "polygon": [[-185, 380], [300, 380], [300, 600], [1900, 600], [1900, 1600], [-185, 1600]]
+    },
+    {
+      "id": "east",
+      "when": "YT 1490",
+      "label": "The far east beyond Rhûn: the Sea of Helcar, Cuiviénen and the Orocarni",
+      "polygon": [[1000, -500], [1900, -500], [1900, 600], [1000, 600]]
+    }
+  ],
+  "default": {
+    "id": "middle-earth",
+    "when": "TA 3018",
+    "label": "Middle-earth in the War of the Ring"
+  },
+  "omit": {
+    "relief/ered-luin-unbroken": "The Blue Mountains before the breach of Lhûn. Beleriand is shown whole, but the Gulf of Lhûn keeps its eastern half through the mountains, to the Grey Havens (the user's choice, 2026-12-05).",
+    "place/osgiliath": "Osgiliath before its fall; the map of the War of the Ring shows its ruins (place/osgiliath-ruins) on the same spot.",
+    "place/barad-dur-ruins": "Barad-dûr in ruin after the Last Alliance; it stands rebuilt in the War of the Ring (place/barad-dur).",
+    "place/dale-ruins": "Dale in ruin under the Dragon; it stands rebuilt in the War of the Ring (place/dale).",
+    "place/forochel": "The Icebay of Forochel: the far north is shown in the Elder Days, before the bay was made (land/forochel-elder).",
+    "place/forlindon": "North Lindon: west of the Blue Mountains the map shows Beleriand whole, where Ossiriand lay; Lindon keeps one name."
+  },
+  "move": {
+    "$comment": "Places shown somewhere else than their own position on this map only, in miles from Hobbiton.",
+    "place/gulf-of-lhun": {
+      "at": [-172, -13],
+      "why": "The western half of the gulf is Beleriand's land on this map; its name sits in the half that is water, between Forlond and Harlond."
+    }
+  }
+}

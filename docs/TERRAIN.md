@@ -284,6 +284,46 @@ to end. Settings are the Third Age's.
 - **Memory.** The domain grid is now 8192 × 6144 at z7. The snapshot arrays are loaded memory-mapped and cropped to
   the atlas window (`atlas.py`); a full build still wants some 8 GB free.
 
+### The map of all the Ages (`data/atlas/all-ages.json`)
+
+Started on 2026-12-05: every Age on one sheet, the end the project aims at. The user's picture of it is a published
+composite map of Arda through the Ages; the arrangement of the world follows Tolkien's own sketch first (the
+Ambarkanta's map V). The sheet is the Years of the Trees' window carried south to the borders of Harad
+(`bounds_miles` [-3420, -1250, 1740, 1180]), with the same settings.
+
+- **One date, `ALL`, for every Age at once** (`pipeline/arda/composite.py`). Every part of the pipeline asks for its
+  features through `sources.at(features, when)`, so the composite is decided there and nowhere else.
+- **Each part of the world at the moment it is best known** (`data/reference/all-ages.json`): Aman, the far north and
+  the far east at YT 1490, Beleriand at FA 450, the Great Sea and Númenor at SA 3300, the rest of Middle-earth at
+  TA 3018. A place that ever stood is always shown, named and built as it was at its region's moment (or at the end of
+  its days nearest to it: Arnor, Angmar, Ost-in-Edhil keep their names). A polygon is clipped to the regions where it
+  existed; a line is kept whole if it existed in the region holding its middle. So the region borders are drawn along
+  mountains and open sea, where nothing that changed is cut.
+- **Beleriand is whole, and the Gulf of Lhûn keeps its eastern half** (the user's choice, 2026-12-05). The two cannot
+  both be true: the gulf's mouth opens on the sea that drowned Beleriand. West of the Blue Mountains the First Age
+  stands; the breach of Lhûn stays open (`relief/ered-luin-unbroken` is omitted), so the gulf runs through the
+  mountains to the Grey Havens as a sea-inlet with no way west. The Icebay of Forochel is not made yet: the far north
+  is the Elder Days', with the Iron Mountains unbroken.
+- **Twins.** Where a place has a second entry for another state on the same spot (Osgiliath and its ruins, Barad-dûr
+  and Dale in ruin and rebuilt), the one standing at the region's moment is kept; `omit` names the others, each with
+  its reason. `move` puts a name where its water still is (the Gulf of Lhûn).
+- **The client** reads each place's own date (`place.when` in the meta) for its piece, its smoke and its walls. The Sun
+  shines on every land; the Two Trees light Valinor about them by their own hours as well. Every journey is told.
+- **Beleriand keeps its milder airs.** The climate is one model for every Age, with the cold of Morgoth in the north;
+  it puts Dor-lómin at some -20 °C. The First Age's atlas warms its snow line by 5 °C (`weatherUniforms.mild`); here the
+  same warmth applies west of the Blue Mountains only (`mildWest`, fading over 40 km at `mildEdge`), so north Eriador
+  stays as cold as the Third Age has it.
+- **Hand-placed points belong to a sheet.** The client's own points (Cirith Ungol's tower and cleft, the Morannon's
+  Harad Road, the Morgul Pass, the Stairs, Sauron's Road, the Eagles' Eyrie in `heroes.js`; the Rammas Echor in
+  `walls.js`; the Leaguer of Angband) are scene km measured on the Third Age's sheet, or the First Age's. On another
+  sheet they landed hundreds of miles off: here the Harad Road and the Morgul roads drew a long thin line in the sea
+  south of Beleriand. `onSheet(meta, from)` moves them by the difference of the two sheets' origins
+  (`meta.origin_km`): a sheet's x is km east of its origin and z km south of it, so this is a plain shift. A new
+  hand-placed point is written in one sheet's km and goes through `onSheet`.
+- **Not yet:** Harad and the south (nothing is drawn south of Umbar but the land's edge), the East Sea and the Dark
+  Land of Tolkien's sketch (past the grid's east edge), the Lamps and Almaren of the Spring of Arda, the Enchanted
+  Isles.
+
 ### In the client: a land with no Sun
 
 - **The light is the Trees'.** No Sun or Moon rises in a `YT` atlas (`sky-cycle.js`, `treesLook`). The clock's 24

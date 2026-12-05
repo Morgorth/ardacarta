@@ -28,6 +28,9 @@ def load_layer(layer: str) -> list[dict]:
 
 
 def at(features: list[dict], when: str) -> list[dict]:
+    from .composite import at_all, is_all
+    if is_all(when):                       # the map of all the Ages (composite.py)
+        return at_all(features)
     return [f for f in features if exists_at(f["properties"].get("valid"), when)]
 
 

@@ -114,12 +114,22 @@ const ERA_START = { YT: -1499, FA: 1, SA: 591, TA: 4032, FoA: 7053 };
 export const yearsOf = (when) => { const [e, y] = String(when).split(" "); return (ERA_START[e] ?? 4032) + Number(y) - 1; };
 /** Set the catalogue's pieces for the date shown. */
 export function datedHeroes(catalog, when) {
-  if (!when) return;
+  if (!when || when === "ALL") return;       // (all the Ages: each place by its own date, datedPlaces)
   const ys = yearsOf(when);
   for (const [place, steps] of Object.entries(DATED)) {
     for (const [from, id] of steps) if (ys >= from && catalog.byId[id]) catalog.heroFor[place] = id;
   }
   for (const [place, from] of Object.entries(SINCE)) if (ys < from) delete catalog.heroFor[place];
+}
+
+/** The map of all the Ages: each place's piece as it was at the date that place is shown at (`place.when`). */
+export function datedPlaces(catalog, places) {
+  const whenOf = Object.fromEntries(places.filter((p) => p.when).map((p) => [p.id, yearsOf(p.when)]));
+  for (const [place, steps] of Object.entries(DATED)) {
+    if (whenOf[place] === undefined) continue;
+    for (const [from, id] of steps) if (whenOf[place] >= from && catalog.byId[id]) catalog.heroFor[place] = id;
+  }
+  for (const [place, from] of Object.entries(SINCE)) if (whenOf[place] !== undefined && whenOf[place] < from) delete catalog.heroFor[place];
 }
 
 // Heroes that sit in a hollow of their own (a hidden valley): the pad is sunk by this
@@ -291,8 +301,19 @@ const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [206, 4.53
 // ...or to a point: Cirith Ungol's tower and Shelob's Lair stood ~20 km east of the crest, low on the Mordor side.
 // The Stairs climb the Morgul Vale's northern side to the tunnel near the top of the range; the cleft is at the
 // crest above it, and the tower on the eastern shoulder just below the cleft, looking into Mordor (TT IV-8 to IV-10).
+// (Points written by hand in this file and in walls.js are scene km on the sheet they were measured on: the Third
+// Age's unless said; onSheet moves them onto the sheet shown.)
 const MOVED_TO = { "place/cirith-ungol": [539.4, 458.6], "place/shelobs-lair": [530.3, 457.6] };
-const CLEFT = [534.9, 458.1];
+const CLEFT = [-4.5, -0.5];                               // (km from Cirith Ungol's tower, once moved)
+// The origins (meta.origin_km) of the sheets hand-written points were measured on. A sheet's scene x is km east of
+// its origin, z km south of it, so a point moves from one sheet to another by the difference of their origins.
+const SHEET_ORIGIN = { "third-age": [440.27728292261435, 493.4774546090965], "first-age": [-605.992760244878, 1322.0548412204068] };
+export function onSheet(meta, from = "third-age") {
+  const o = SHEET_ORIGIN[from], m = meta.origin_km;
+  if (!o || !m) return (p) => p;
+  const dx = o[0] - m[0], dz = m[1] - o[1];
+  return ([x, z]) => [x + dx, z + dz];
+}
 const MOVED = { "place/morannon": [22.8, 22.7],
   // Menegroth in Region, on the south bank where the Esgalduin turns west (Silm ch. 10): its hill set back from the
   // river so the gates and bridge look north-north-west across it. Nargothrond in the cliff on the Narog's west bank
@@ -346,7 +367,7 @@ const OVER_PAD = { "place/bree": (pl, sample) => breeHill({ x: pl.x, z: pl.z, be
 const LANDFORM = { "place/morannon": (pl, sample) => cirithGorgor({ x: pl.x, z: pl.z, bearing: MORANNON_FACING, sample }),
   "place/minas-morgul": (pl, sample, meta) => imladMorgul({ x: pl.x, z: pl.z, bearing: MORGUL_FACING, sample,
     pass: ((p) => p && [p.x, p.z])(meta.places.find((q) => q.id === "place/morgul-pass")) }),
-  "place/cirith-ungol": (pl, sample) => spiderCleft({ x: CLEFT[0], z: CLEFT[1], bearing: 92, sample }),
+  "place/cirith-ungol": (pl, sample) => spiderCleft({ x: pl.x + CLEFT[0], z: pl.z + CLEFT[1], bearing: 92, sample }),
   "place/front-gate": (pl, sample) => ereborArms({ x: pl.x, z: pl.z, sample }),
   "place/west-gate": (pl, sample) => cliffBehind({ x: pl.x, z: pl.z, bearing: 270, sample }),
   "place/dol-guldur": (pl, sample) => amonLanc({ x: pl.x, z: pl.z, sample }),
@@ -369,8 +390,9 @@ const ROAD_STOP = { "place/minas-morgul": { road: "route/morgul-road", km: 7.4, 
 /** Move river-crossing heroes onto the nearest point of their river, and havens onto their shore (before pads
  * and pieces are laid). */
 export function snapToRivers(meta, catalog) {
+  const T = onSheet(meta);
   for (const pl of meta.places) {
-    if (MOVED_TO[pl.id] && catalog.heroFor[pl.id]) [pl.x, pl.z] = MOVED_TO[pl.id];
+    if (MOVED_TO[pl.id] && catalog.heroFor[pl.id]) [pl.x, pl.z] = T(MOVED_TO[pl.id]);
     const sh = TO_SHORE[pl.id] || MOVED[pl.id];
     if (sh && (catalog.heroFor[pl.id] || TO_SHORE[pl.id])) {         // (havens move whether hero or common piece)
       const ox = pl.x, oz = pl.z;
@@ -379,7 +401,7 @@ export function snapToRivers(meta, catalog) {
       const rv = ROAD_VIA[pl.id];
       const road = rv && (meta.roads || []).find((r) => r.id === rv.road);
       if (road && Math.hypot(road.points[0][0] - ox, road.points[0][1] - oz) < 1) {
-        road.points = [[pl.x, pl.z], ...rv.via, ...road.points.slice(rv.rejoin)];
+        road.points = [[pl.x, pl.z], ...rv.via.map(T), ...road.points.slice(rv.rejoin)];
       }
       // (otherwise roads through or to the old point go through or to the new one: the West Road to Edoras's gate)
       if (!rv) {
@@ -583,7 +605,7 @@ function editJourneys(meta) {
 }
 export function extraJourneys(meta) {
   editJourneys(meta);
-  if (!String(meta.when || "").startsWith("TA 3018")) return;
+  if (!String(meta.when || "").startsWith("TA 3018") && meta.when !== "ALL") return;
   const has = new Set(meta.places.map((p) => p.id));
   for (const j of JOURNEYS) {
     if ((meta.journeys || []).some((q) => q.id === j.id) || !j.stops.every((st) => has.has(st.place))) continue;
@@ -607,14 +629,18 @@ const EXTRA_POINTS = [{ id: "relief/eagles-eyrie", label: "The Eagles' Eyrie", k
 export function extraPoints(meta, catalog) {
   for (const a of EXTRA_POINTS) {
     if (a.age && !(meta.areas || []).some((q) => /ard-galen$/.test(q.id))) continue;     // (the First Age's points)
-    if (catalog.heroFor[a.id] && !(meta.areas || []).some((q) => q.id === a.id)) (meta.areas ||= []).push({ ...a });
+    if (catalog.heroFor[a.id] && !(meta.areas || []).some((q) => q.id === a.id)) {
+      const [x, z] = onSheet(meta, a.age || "third-age")([a.x, a.z]);           // (measured on its own Age's sheet)
+      (meta.areas ||= []).push({ ...a, x, z });
+    }
   }
 }
 
 export function extraRoutes(meta, catalog) {
+  const T = onSheet(meta);
   for (const r of ROUTES) {
     if (!catalog.heroFor[r.needs || "place/minas-morgul"]) continue;
-    if (!(meta.roads || []).some((q) => q.id === r.id)) (meta.roads ||= []).push({ ...r });
+    if (!(meta.roads || []).some((q) => q.id === r.id)) (meta.roads ||= []).push({ ...r, points: r.points.map(T) });
   }
 }
 

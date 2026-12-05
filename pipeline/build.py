@@ -82,7 +82,7 @@ def build_snapshot(when: str, zoom: int | None, tiles: bool, seed: int) -> dict:
     west, south = xy_to_lonlat(grid.x0, grid.y1 - grid.height * grid.res)
     east, north = xy_to_lonlat(grid.x0 + grid.width * grid.res, grid.y1)
     manifest = {
-        "when": when, "ys": to_ys(when), "slug": slug(when), "epoch": epoch,
+        "when": when, "ys": None if when == "ALL" else to_ys(when), "slug": slug(when), "epoch": epoch,
         "bounds": [float(west), float(south), float(east), float(north)],
         "minzoom": zooms.start, "maxzoom": zooms.stop - 1,
         "layers": ["terrain", "natural", "biome"], "places": len(places),
@@ -116,7 +116,7 @@ def write_index() -> None:
     snaps = []
     for m in sorted(BUILD.glob("*/manifest.json")):
         snaps.append(json.loads(m.read_text(encoding="utf-8")))
-    snaps.sort(key=lambda s: s["ys"])
+    snaps.sort(key=lambda s: (s["ys"] is None, s["ys"] or 0))      # (all the Ages, with no year, last)
     (BUILD / "index.json").write_text(json.dumps({"snapshots": snaps}, indent=2, ensure_ascii=False),
                                       encoding="utf-8")
 

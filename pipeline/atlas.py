@@ -27,6 +27,7 @@ from .arda.climate import BIOME_INDEX, BIOMES
 from .arda.grid import Grid, domain_grid, geom_to_px, lonlat_to_xy, xy_to_lonlat
 from .arda.raster import line_mask, polygon_mask
 from .arda.sources import SOURCES, at, load_layer, of_kind
+from .arda.composite import is_all, shown_when
 from .arda.timeline import exists_at
 from .build import BUILD, build_snapshot, slug
 
@@ -251,7 +252,9 @@ def build_atlas(aid: str, only: str | None = None) -> None:
                 continue
             p = f["properties"]
             names = p.get("names", [])
-            cur = [nm for nm in names if exists_at(nm.get("valid"), when)] or names
+            # (on the map of all the Ages each place is named and built as it was at its own region's moment)
+            pwhen = shown_when(f) if is_all(when) else when
+            cur = [nm for nm in names if exists_at(nm.get("valid"), pwhen)] or names
             # The map uses the name children know from the books: one flagged "common", else the
             # first not given in an Elvish or Dwarvish tongue (Rivendell, not Imladris).
             pick = next((nm for nm in cur if nm.get("common")), None) or next((nm for nm in cur if not nm.get("lang")), cur[0])
@@ -259,7 +262,8 @@ def build_atlas(aid: str, only: str | None = None) -> None:
                            "featured": bool(p.get("featured")), "culture": p.get("culture"),
                            "names": [nm["name"] for nm in names],
                            "links": p.get("links", {}), "sources": p.get("sources", []),
-                           "confidence": p.get("confidence", {})})
+                           "confidence": p.get("confidence", {}),
+                           **({"when": pwhen} if is_all(when) else {})})
 
         areas = _named_areas(when, local, W * km, H * km, {pl["label"] for pl in places})
 
@@ -311,7 +315,7 @@ def build_atlas(aid: str, only: str | None = None) -> None:
         ids = {p["id"] for p in places} | {a["id"] for a in areas}      # (a stop may be a named land: the Emyn Muil)
         for jf in sorted((SOURCES.parent / "journeys").glob("*.json")):
             for j in json.loads(jf.read_text(encoding="utf-8")).get("journeys", []):
-                if when not in j.get("when", []):
+                if when not in j.get("when", []) and not is_all(when):     # (all the Ages: every journey told)
                     continue
                 # A stop is a place, or a point on the road that has no name (`at`: miles from Hobbiton, with a
                 # `label`); `via` (miles) bends the way to it round a sea or a forest.

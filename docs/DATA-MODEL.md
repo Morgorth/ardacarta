@@ -30,6 +30,9 @@ Dates in sources are written the way the books write them: `"TA 3019"`, `"SA 169
 | Third Age (TA) | 4032 | 3021 |
 | Fourth Age (FoA) | 7053 | — |
 
+One more date stands outside the count: `"ALL"`, every Age at once, for the map of all the Ages. Each part of the
+world is then shown at its own moment (`data/reference/all-ages.json`, `pipeline/arda/composite.py`, docs/TERRAIN.md).
+
 A Year of the Trees is counted here as one year, so YT 1500 is the year before FA 1. (A Valian year was far longer than a year of the Sun; the count only has to keep the order of events.)
 
 Every time-aware feature has a `valid` range, inclusive, where `null` means open-ended:

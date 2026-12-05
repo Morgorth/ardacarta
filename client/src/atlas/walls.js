@@ -1,6 +1,7 @@
 // Great walls the text describes across open country, drawn on the land: the Rammas Echor, the out-wall
 // of the Pelennor (RotK V-1). A stone wall following the ground, towers along it, forts at its gates.
 import * as THREE from "three/webgpu";
+import { onSheet, yearsOf } from "./heroes.js";
 
 const WALLS = [
   {
@@ -26,8 +27,12 @@ export function buildWalls(atlas, ys) {
   const mat = new THREE.MeshStandardNodeMaterial({ color: 0xcbc3b0, roughness: 0.92 });
   const towerMat = new THREE.MeshStandardNodeMaterial({ color: 0xc2baa6, roughness: 0.9 });
   const towers = [];
-  for (const wall of WALLS) {
-    if (!byId[wall.near] || !wall.when(ys)) continue;
+  const T = onSheet(atlas.meta);                          // (the runs were drawn on the Third Age's sheet)
+  for (const wall0 of WALLS) {
+    const wall = { ...wall0, runs: wall0.runs.map((run) => run.map(T)),
+      gates: wall0.gates.map(([x, z, k]) => [...T([x, z]), k]) };
+    const near = byId[wall.near];
+    if (!near || !wall.when(near.when ? yearsOf(near.when) : ys)) continue;     // (all the Ages: the place's own date)
     const pos = [], idx = [];
     for (const run of wall.runs) {
       // resample every ~0.2 km so the wall follows the ground

@@ -18,7 +18,7 @@ import { buildClouds, cloudUniforms } from "./clouds.js";
 import { buildForest } from "./forest.js";
 import { buildSettlements, facingOf, calmWaters, prefetchModels } from "./settlements.js";
 import { buildHills } from "./hills.js";
-import { placePriority as priority, heroScale } from "./heroes.js";
+import { placePriority as priority, heroScale, datedPlaces, yearsOf } from "./heroes.js";
 import { buildRoads, roadUniforms } from "./roads.js";
 import { buildEffects } from "./effects.js";
 import { shine } from "./tree-shine.js";
@@ -63,7 +63,7 @@ const params = new URLSearchParams(location.search);
 // (start-up timing: one line in the console when the map opens, to keep the opening fast)
 const ATLAS = params.get("atlas") || "third-age";
 // Every age's atlas, oldest first. They share the Arda Grid, so the seals can cross between them.
-const ATLASES = ["years-of-the-trees", "first-age", "second-age", "third-age"];
+const ATLASES = ["years-of-the-trees", "first-age", "second-age", "third-age", "all-ages"];
 const indexes = (await Promise.all(ATLASES.map((id) => fetch(`/atlas/${id}/index.json`)
   .then((r) => (r.ok ? r.json() : null)).catch(() => null)))).filter(Boolean);
 const index = indexes.find((ix) => ix.id === ATLAS) ?? await fetch(`/atlas/${ATLAS}/index.json`).then((r) => r.json());
@@ -81,6 +81,7 @@ lap("hero catalog", true);
 const setsReady = loadTextureSets(download, Q.setSize);
 let pads = [];
 const atlas = await loadAtlas(ATLAS, slug, (meta) => {
+  if (meta.when === "ALL") datedPlaces(heroCatalog, meta.places);     // (all the Ages: each place's piece at its own date)
   snapToRivers(meta, heroCatalog);
   extraRoutes(meta, heroCatalog);
   extraPoints(meta, heroCatalog);
@@ -99,8 +100,9 @@ const { meta } = atlas;
 { const rh = meta.places.find((p) => p.id === "place/caradhras"); if (rh) groundUniforms.redhorn.value.set(rh.x, rh.z, 10); }
 document.getElementById("atlas-title").textContent = meta.label.replace(/ of Middle-earth$/, "");
 document.title = `Ardacarta · ${meta.label} · ${meta.age ?? "Third Age"}`;
-document.getElementById("atlas-sub").textContent =
-  `${meta.subtitle ?? "of Middle-earth"} · ${meta.age ?? "Third Age"} ${meta.when.split(" ")[1]}`;
+const ALL_AGES = meta.when === "ALL";     // the map of all the Ages (data/reference/all-ages.json)
+document.getElementById("atlas-sub").textContent = ALL_AGES ? `${meta.subtitle}`
+  : `${meta.subtitle ?? "of Middle-earth"} · ${meta.age ?? "Third Age"} ${meta.when.split(" ")[1]}`;
 const seals = document.getElementById("eras");
 for (const ix of indexes.length ? indexes : [index]) {
   for (const d of ix.dates) {
@@ -108,7 +110,7 @@ for (const ix of indexes.length ? indexes : [index]) {
     const b = document.createElement("button");
     b.className = "seal";
     b.setAttribute("aria-pressed", String(here));
-    b.innerHTML = `<b>${d.when}</b><small>${d.era}</small>`;
+    b.innerHTML = `<b>${d.when === "ALL" ? "All Ages" : d.when}</b><small>${d.era}</small>`;
     b.onclick = () => {
       if (here) return;
       const u = new URL(location.href);
@@ -219,6 +221,9 @@ if (TREES) {
   if (tt && pass) setTreesLight({ x: tt.x, z: tt.z, passX: pass.x, passZ: pass.z, dark });
   shine.on = !!tt && !dark;       // (the light they shed on the land about them: tree-shine.js; before any material is built)
 }
+// On the map of all the Ages the Sun shines on every land, and the Two Trees, alive in Valinor, light the land about
+// them by their own hours as well.
+if (ALL_AGES) shine.on = !!meta.places.find((p) => p.id === "place/two-trees");
 const cycle = buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, sun, hemi, params });
 // The season of the date shown: The Hobbit at Midsummer (Rivendell, Hobbit ch. 3); The Lord of the Rings on the
 // 23rd of September 3018, the day Frodo leaves Bag End (RotK Appendix B). A journey's stops set their own dates.
@@ -241,6 +246,11 @@ setSnowGround(sampler.heightMNearest);   // (one read a vertex: the trees are ma
 // cold of Morgoth" in the north) buried its uplands in snow by September. Its airs were milder: the Edain tilled
 // Dorthonion's slopes and the Dwarves' roads ran over the Blue Mountains (Silm ch. 10, 14, 17).
 weatherUniforms.mild.value = ATLAS === "first-age" ? 5 : 0;
+// (on the map of all the Ages the same mildness, west of the Blue Mountains only)
+if (ALL_AGES) {
+  const luin = meta.places.find((p) => p.id === "place/blue-mountains");
+  if (luin) { weatherUniforms.mildWest.value = 5; weatherUniforms.mildEdge.value = luin.x + 25; }
+}
 lap("sampler", true);
 const clouds = buildClouds();
 lap("clouds", true);
@@ -293,7 +303,7 @@ function riverFalls(places) {
 // The date shown, in years since the First Age began (FA 1 = 1, SA 1 = 591, TA 1 = 4032, FoA 1 = 7053).
 const ERA_START = { YT: -1499, FA: 1, SA: 591, TA: 4032, FoA: 7053 };
 const [eraKey, eraYear] = String(meta.when).split(" ");
-const ys = (ERA_START[eraKey] ?? 4032) + Number(eraYear) - 1;
+const ys = ALL_AGES ? yearsOf("TA 3018") : (ERA_START[eraKey] ?? 4032) + Number(eraYear) - 1;   // (all the Ages: Middle-earth's)
 const effects = buildEffects(atlas, ys, heroCatalog, Q.tier === "low");
 // Orodruin burst into flame again in TA 2954 (Appendix B): before then its fires only smoulder in Gorgoroth's cracks.
 groundUniforms.fires.value = ys >= ERA_START.TA + 2954 - 1 ? 1 : 0.25;
@@ -1343,7 +1353,8 @@ renderer.setAnimationLoop(() => {
   // (unlit smoke and cloud stood out pale against the moonlit land: dimmer by night)
   cloudUniforms.light.value.copy(weatherUniforms.light.value).multiplyScalar(1 - 0.55 * L.night);
   effectUniforms.light.value.copy(cloudUniforms.light.value);
-  effectUniforms.gold.value = L.gold; effectUniforms.silver.value = L.silver;   // (the Two Trees' own glow, by their hours)
+  if (ALL_AGES) { const th = treeHours(cycle.clock.hour); effectUniforms.gold.value = th.gold; effectUniforms.silver.value = th.silver; }
+  else { effectUniforms.gold.value = L.gold; effectUniforms.silver.value = L.silver; }   // (the Two Trees' own glow, by their hours)
   const lamps = Math.max(1 - THREE.MathUtils.smoothstep(L.rawSunY, -0.06, 0.08), wx.cloudCover * 0.35 * (1 - THREE.MathUtils.smoothstep(L.rawSunY, 0.1, 0.3))) * L.live;
   const h = cycle.clock.hour, late = TREES ? 0 : h >= 22 || h < 5 ? THREE.MathUtils.smoothstep(h < 12 ? h + 24 : h, 22, 26.5) * (1 - THREE.MathUtils.smoothstep(h < 12 ? h : -1, 3.5, 5)) : 0;
   nightLights.update(lamps, late, camera, settlements.group.visible);

@@ -838,7 +838,7 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
   albedo = albedo.mul(float(1).sub(wetG.mul(0.3)));
   // Fresh snow lies over the land, patchy where it is thin (not on water)
   // (by each point's own height and latitude: weather.js snowAt; the ice and the tundra colder still)
-  const snowG = snowAt(latitudeNode(p.y), hM, iceW.mul(18).add(tundraW.mul(10))).mul(noSnowMordor).mul(float(1).sub(far)).mul(float(1).sub(clamp(stillW.add(wetSand), 0, 1)));
+  const snowG = snowAt(latitudeNode(p.y), hM, iceW.mul(18).add(tundraW.mul(10)), p.x).mul(noSnowMordor).mul(float(1).sub(far)).mul(float(1).sub(clamp(stillW.add(wetSand), 0, 1)));
   const snowPatch = Fn(() => {
     const v = float(0).toVar();
     If(snowG.greaterThan(0.0005), () => {
