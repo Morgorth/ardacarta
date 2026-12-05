@@ -181,5 +181,25 @@ export function buildTerrain(atlas, material, sampler) {
     nodeAttr.clearUpdateRanges(); morphAttr.clearUpdateRanges();
     nodeAttr.addUpdateRange(0, count * 4); morphAttr.addUpdateRange(0, count * 2);
   }
-  return { mesh, update, stats: () => ({ nodes: count }) };
+  /** The height of the ground as drawn at (x, z) seen from `cam` (scene units), where it is not the land's own: from
+   * afar the patches' vertices are kilometres apart (1.2 km at the finest, ~20 km from the opening's height), and a
+   * valley between hills fills in. A miniature placed on the land's own height was buried there: Minas Tirith under
+   * Mindolluin 3 km deep from 1000 km, Helm's Deep 11 km, Rivendell, Edoras and Isengard ~2 km. The level as visit()
+   * picks it by distance, and the morph toward the next one up, as the vertex shader does. */
+  const hAt = atlas.heightAt;
+  function gridHeight(x, z, s) {
+    const fi = (x - ox) / s, fj = (z - oz) / s, i = Math.floor(fi), j = Math.floor(fj), fx = fi - i, fz = fj - j;
+    const x0 = ox + i * s, z0 = oz + j * s;
+    return (hAt(x0, z0) * (1 - fx) + hAt(x0 + s, z0) * fx) * (1 - fz) + (hAt(x0, z0 + s) * (1 - fx) + hAt(x0 + s, z0 + s) * fx) * fz;
+  }
+  function surfaceAt(x, z, cam, h0 = hAt(x, z)) {
+    const d = Math.hypot(x - cam.x, h0 - cam.y, z - cam.z);
+    let l = 0;
+    while (l < LMAX && d > ranges[l]) l++;
+    if (l === 0 && d < ranges[0] * 0.62) return h0;               // (the finest grid: the land's own height)
+    const s = S0 * 2 ** l / N, k = Math.min(1, Math.max(0, (d - ranges[l] * 0.62) / (ranges[l] * 0.36)));
+    const a = gridHeight(x, z, s);
+    return k > 0 ? a + (gridHeight(x, z, s * 2) - a) * k : a;
+  }
+  return { mesh, update, surfaceAt, stats: () => ({ nodes: count }) };
 }

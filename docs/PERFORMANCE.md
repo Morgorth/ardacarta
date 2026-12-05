@@ -138,6 +138,9 @@ windows), Rauros (lake cut), **Mordor's ash plains** (`?view=600,70,440,650,0,38
     coast's cells), keep one byte where one is read, and halve it on Light.
 18. **Pack vertex data four wide.** Normals and colours of the miniatures go through `compactGeometry`; a 3-wide
     8/16-bit attribute is padded by three.js on upload, a vertex at a time.
+19. **Look at a cheaper path from afar, moving, before calling it the same.** The Light ground's one read blended
+    the photo's scale and drew swimming fans of stripes; the pieces stood on the land's own height while the coarse
+    ground from afar buried them. Neither shows in a still close-up.
 
 ## The second round (3 December 2026, later)
 
@@ -355,6 +358,36 @@ instead.
 
 **Still open:** the hero originals (154 MB on the all-ages map) are on the GPU wherever the view is; the first frame
 after the labels (~3-4 s on the wide sheets: node graphs, pipelines); the switch between sheets.
+
+## The phone report (5 December 2026, night)
+
+On a phone, in production, the ground showed fans of stripes that swam as the view moved, and the miniatures were
+missing (Minas Tirith, Pelargir, Angband). Neither was the phone's own fault.
+
+- **The stripes: the Light ground blended the photo's scale, not two reads.** `layer()`'s one-read path laid the photo
+  at `mix(sA, sB, f)`: a scale that changes across the screen stretches `p / scale` into fans, worse with the distance
+  from the origin, moving with the camera. Each rung now keeps its own scale, and the second is read only where the two
+  cross-fade (`guarded`): most pixels still read once.
+- **The pieces: buried by the ground as drawn from afar.** The terrain's patches put their vertices `res * 2^level`
+  apart: 1.2 km close in, ~20 km from the opening's height. A valley between hills fills in, and a piece on the
+  land's own height is under it: Minas Tirith 3 km deep from 1000 km, Helm's Deep 11, Rivendell, Edoras and Isengard
+  ~2. On every tier and every device, since the pieces stand on `heightAt`. `terrain.surfaceAt(x, z, camera)` gives the
+  height the ground is drawn at there (the level `visit()` picks by distance, morphed toward the next as the vertex
+  shader does), and each piece is raised to it (`settlements.update`; the merged copies through their data texture's
+  row). Read again when the camera has moved by a hundredth of its distance: ~0.04 ms for 100 pieces on the laptop.
+  *Still open:* the forests' raised canopy from afar (`forestLift`) can still cover a piece inside a wood.
+- **A miniature whose shader will not build is drawn plain.** three.js logs a failed pipeline and leaves its object
+  out of every frame, silently. `pipelineFailed` (`main.js`) gives the piece its file's own material
+  (`settlements.fallBack`), and turns the merged copies off for the originals.
+
+**On a device you cannot reach: `?diag`.** A panel over the map (`diag.js`): the browser, WebGPU or three.js's WebGL 2
+fallback, the GPU and its limits, the tier, the pieces placed and those drawn plain, and every three.js warning and
+error, GPU error, lost device and (WebGL) shader that would not link, with a Copy button. Ask for a screenshot of it.
+
+**Seeing the map as other devices draw it:** `?webgl` (three.js's WebGL 2 fallback, a browser without WebGPU),
+`?maxtex=16` (the texture slots most phones allow), `?nofeature=float32-filterable` (a GPU without these features).
+On WebGL the opening can wait the full minute for one pipeline: three.js polls each compile once a frame until the
+driver is done.
 
 ## Where it stood (3 December 2026)
 

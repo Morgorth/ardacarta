@@ -332,6 +332,7 @@ function edgeGraph(kind, atlas, M = null) {
  * textures and colours), and `values` go on the piece's mesh as userData.ac.
  */
 const sharedMats = new Map();
+const plainOf = new WeakMap();             // piece material -> the file's own, drawn if the piece's will not build
 function edgeFaded(src, box, { atlas, id }) {
   const name = src.name || "";
   const kind = !src.vertexColors ? "plain" : /paint/.test(name) ? "vc-paint" : /water/.test(name) ? "vc-water"
@@ -356,6 +357,7 @@ function edgeFaded(src, box, { atlas, id }) {
     m.alphaHash = true;
     m.userData.plainShadow = true;        // (opaque: its shadow needs none of the graph; see main.js)
     sharedMats.set(key, m);
+    plainOf.set(m, src);
   }
   return { material: m, values: pieceValues(src, box, id) };
 }
@@ -610,7 +612,7 @@ function mergeHeroes(scalable, group) {
     /** From afar (all the map's pieces in view) the merged meshes are drawn; close in, the originals, which the
      * frustum culls: merged, every hero's triangles are drawn wherever it is (~550,000 against ~30,000 close in). */
     use(dist, scalable) {
-      const on = dist > 800;
+      const on = dist > 800 && !this.off;              // (off: their shader would not build, see fallBack)
       if (on === active) return;
       active = on;
       for (const mesh of meshes) mesh.visible = on;
@@ -621,6 +623,7 @@ function mergeHeroes(scalable, group) {
     write(tall) {
       for (const m of live) {
         const pc = m.it.piece, o = m.row * COLS * 4;
+        data[o + 1] = m.it.p.y + pc.lift;                // (raised onto the ground as drawn from afar: see update)
         data[o + 3] = pc.f;
         data[o + 6] = pc.f > 1.01 && !pc.land ? 1 + (tall - 1) * Math.min(1, (pc.f - 1) / 0.5) : 1;
       }
@@ -662,7 +665,8 @@ export async function buildSettlements(atlas, catalog) {
     const over = SCALE_OVERRIDE[list[0].id];
     const R0 = Math.max(...(e.size_m || [400, 400])) / 2 * (over ? over[0] : hero ? heroScale(list[0].id) : SCALE);
     const own = list.map((pl) => {
-      const pc = { id: pl.id, x: pl.x, z: pl.z, R0: Math.max(R0, 0.1), hero, pri: placePriority(pl) - (hero ? 0.5 : 0), f: 1,
+      const pc = { id: pl.id, x: pl.x, z: pl.z, h0: atlas.heightAt(pl.x, pl.z), lift: 0,
+        R0: Math.max(R0, 0.1), hero, pri: placePriority(pl) - (hero ? 0.5 : 0), f: 1,
         land: LANDFORM.has(pl.id) || !!over, noClash: !!over, type: pl.type, culture: pl.culture };
       pieces.push(pc);                                 // (Mount Doom grows a little from afar, as a land piece)
       return pc;
@@ -725,9 +729,23 @@ export async function buildSettlements(atlas, catalog) {
     castKey = key;
     for (const c of casters) c.im.castShadow = (c.p.x - focus.x) ** 2 + (c.p.z - focus.z) ** 2 < r * r;
   }
-  function update(dist, kmPerPx = dist * 0.0011, focus = null) {
+  // (`ground(x, z, cam, h0)`: the height the ground is drawn at there, seen from cam; terrain-cdlod.js surfaceAt. Read
+  // again when the camera has moved by a hundredth of its distance)
+  let groundKey = "";
+  function update(dist, kmPerPx = dist * 0.0011, focus = null, ground = null, cam = null) {
     shadows(dist, focus);
     merged?.use(dist, scalable);
+    let lifted = false;
+    if (ground && cam) {
+      const q = Math.max(dist * 0.01, 0.05), key = `${Math.round(cam.x / q)}|${Math.round(cam.y / q)}|${Math.round(cam.z / q)}`;
+      if (key !== groundKey) {
+        groundKey = key;
+        for (const pc of pieces) {
+          const l = Math.max(0, ground(pc.x, pc.z, cam, pc.h0) - pc.h0);
+          if (Math.abs(l - pc.lift) > 0.004) { pc.lift = l; lifted = true; }
+        }
+      }
+    }
     const t = THREE.MathUtils.smoothstep(dist, 150, 700);
     const key = `${t.toFixed(3)}|${kmPerPx.toPrecision(3)}|${pieces.filter((pc) => pc.off).length}`;
     if (key !== lastKey) {
@@ -748,7 +766,7 @@ export async function buildSettlements(atlas, catalog) {
         }
       }
     }
-    let moved = false;
+    let moved = lifted;
     for (const pc of pieces) {
       const d = pc.fT - pc.f;
       if (Math.abs(d) < 0.002 * Math.max(pc.fT, 1)) { if (pc.f !== pc.fT) { pc.f = pc.fT; moved = true; } continue; }
@@ -758,10 +776,10 @@ export async function buildSettlements(atlas, catalog) {
     if (!moved) return;
     version++;
     merged?.write(tall);
-    const sc = new THREE.Vector3(), sc2 = new THREE.Vector3();
+    const sc = new THREE.Vector3(), sc2 = new THREE.Vector3(), at = new THREE.Vector3();
     for (const { im, items } of scalable) {
       items.forEach(({ p: pp, q: qq, s: ss, piece }, k) => {
-        m4.compose(pp, qq, sc.copy(ss).multiplyScalar(Math.max(piece.f, 1e-4)).multiply(sc2.set(1, piece.f > 1.01 && !piece.land ? 1 + (tall - 1) * Math.min(1, (piece.f - 1) / 0.5) : 1, 1)));
+        m4.compose(at.copy(pp).setY(pp.y + piece.lift), qq, sc.copy(ss).multiplyScalar(Math.max(piece.f, 1e-4)).multiply(sc2.set(1, piece.f > 1.01 && !piece.land ? 1 + (tall - 1) * Math.min(1, (piece.f - 1) / 0.5) : 1, 1)));
         im.setMatrixAt(k, m4);
       });
       im.instanceMatrix.needsUpdate = true;
@@ -813,7 +831,24 @@ export async function buildSettlements(atlas, catalog) {
       if (g.index) g.index.array = g.index.array.slice();
     }
   }
-  return { group, count: placed, update, pieceFor: (id) => byPlace[id], pickAt, releaseCpu,
+  /** A piece material whose shader would not build on this GPU (main.js): its meshes are drawn with the file's own
+   * material instead, and the merged copies (their shader as much the map's) give way to the originals at every
+   * distance. Returns how many meshes changed. */
+  let failed = 0;
+  function fallBack(material) {
+    if (merged && merged.meshes.some((mesh) => mesh.material === material) && !merged.off) {
+      merged.off = true;
+      merged.use(0, scalable);                          // (the originals shown, the merged hidden, from now on)
+      lastKey = "";
+    }
+    const src = plainOf.get(material);
+    if (!src) return 0;
+    let n = 0;
+    for (const { im } of scalable) if (im.material === material) { im.material = src; n++; }
+    failed += n;
+    return n;
+  }
+  return { group, count: placed, update, pieceFor: (id) => byPlace[id], pickAt, releaseCpu, fallBack, failed: () => failed,
     // (for the lights in the windows by night: each model's meshes and where its pieces stand; `version` changes as they grow)
     instances: scalable, get version() { return version; }, get tall() { return tall; } };
 }

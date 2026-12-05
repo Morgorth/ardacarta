@@ -7,6 +7,7 @@ import "@fontsource/im-fell-english/400-italic.css";
 import "@fontsource/im-fell-english-sc/400.css";
 import "./atlas.css";
 import * as THREE from "three/webgpu";
+import { note, watchDevice, showDiag } from "./diag.js";
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { SkyMesh } from "three/addons/objects/SkyMesh.js";
 import { CSMShadowNode } from "three/addons/csm/CSMShadowNode.js";
@@ -133,12 +134,22 @@ for (const ix of indexes.length ? indexes : [index]) {
 const canvas = document.getElementById("view");
 // The ground shader blends many texture sets: ask the GPU for more texture slots than the
 // WebGPU default of 16 (most desktop GPUs allow 48+). TODO: texture arrays for small GPUs.
+// (?nofeature=float32-filterable,...: a device without these features, as many phones' GPUs are)
+if (params.get("nofeature") && typeof GPUAdapter !== "undefined") {
+  const drop = new Set(params.get("nofeature").split(","));
+  const rd = GPUAdapter.prototype.requestDevice;
+  GPUAdapter.prototype.requestDevice = function (d = {}) {
+    return rd.call(this, { ...d, requiredFeatures: [...(d.requiredFeatures || [])].filter((f) => !drop.has(f)) });
+  };
+}
 const adapter = await navigator.gpu?.requestAdapter();
-const maxTex = adapter?.limits?.maxSampledTexturesPerShaderStage ?? 16;
+// (?maxtex=16 asks for what most phones allow, to see the map as they draw it)
+const maxTex = Math.min(adapter?.limits?.maxSampledTexturesPerShaderStage ?? 16, Number(params.get("maxtex")) || Infinity);
 const renderer = new THREE.WebGPURenderer({
   canvas, antialias: false, logarithmicDepthBuffer: true,
   requiredLimits: { maxSampledTexturesPerShaderStage: Math.min(maxTex, 64) },
   trackTimestamp: params.has("gputime"),           // dev: ?gputime measures GPU time per frame
+  forceWebGL: params.has("webgl"),                 // (?webgl: three.js's WebGL 2 fallback, what a browser without WebGPU draws with)
 });
 renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pixelRatio));
 renderer.setSize(innerWidth, innerHeight);
@@ -149,6 +160,7 @@ renderer.shadowMap.enabled = Q.shadows > 0;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 await renderer.init();
 lap("renderer init", true);
+watchDevice(renderer);
 // Leaving the page (another Age from the menu, a reload) lets go of the GPU at once. Left to the browser, the old
 // page's device and its hundreds of MB were torn down while the next page opened: on the laptop its first frame came
 // ~3 s later and its background shaders took ~6 s more (7 s against 1 s). A page shown again from the back/forward
@@ -1391,7 +1403,7 @@ renderer.setAnimationLoop(() => {
   journeys.update();
   settlements.group.visible = far < 0.6;
   walls.group.visible = dist < 900;
-  prof("settlements", () => settlements.update(dist, kmPerPx, controls.target));
+  prof("settlements", () => settlements.update(dist, kmPerPx, controls.target, terrain.surfaceAt, camera.position));
   prof("labels", () => updateLabels(dist, kmPerPx));
   updateHover();
   updateHud(dist);
@@ -1495,12 +1507,24 @@ function asyncPipelines() {
   if (params.has("syncpipes") || typeof be.createRenderPipeline !== "function") return;
   const make = be.createRenderPipeline.bind(be);
   be.createRenderPipeline = (renderObject, promises) => {
-    if (promises) return make(renderObject, promises);          // (compileAsync's own, awaited by it)
     const mine = [];
     make(renderObject, mine);
+    Promise.all(mine).then(() => { if (be.get(renderObject.pipeline)?.error) pipelineFailed(renderObject); });
+    if (promises) { promises.push(...mine); return; }          // (compileAsync's own, awaited by it)
     if (opened || !essential(renderObject.object)) return;
     for (const p of mine) { pendingPipes++; p.finally(() => { pendingPipes--; }); }
   };
+}
+// A shader that will not build on this GPU leaves its object out of every frame, silently (three.js logs it). On a
+// phone in December 2026 every miniature was missing, the land and woods drawn round their labels. A piece's own
+// material, without the map's graph (the plate fading into the land, the water, the snow), is drawn instead: a plainer
+// piece, not none. (diag.js keeps three.js's message, for ?diag)
+function pipelineFailed(renderObject) {
+  const o = renderObject.object, m = renderObject.material;
+  let inPieces = false;
+  for (let q = o; q; q = q.parent) if (q === settlements.group) { inPieces = true; break; }
+  note("shader", `${inPieces ? "miniature" : o?.name || o?.type || "object"} (${m?.name || m?.type}) did not build${inPieces ? ": drawn plain" : ""}`);
+  if (inPieces) settlements.fallBack(m);
 }
 
 function onFirstFrame() {
@@ -1517,3 +1541,16 @@ function onFirstFrame() {
 }
 window.atlas = { pipeline, quality: Q, creatures, sounds, cycle, weather, scene, camera, controls, steer, meta, atlas, terrain, forest, settlements, hills, effects, renderer, groundUniforms, cloudUniforms, weatherUniforms, seaRocks, journeys };
 if (params.has("dev")) import("./devsheet.js").then((m) => m.installDevSheet(window.atlas));
+// (?diag: what this device draws with, and what went wrong, in a panel over the map: see diag.js)
+if (params.has("diag")) {
+  const be = renderer.backend, info = adapter?.info ?? {}, lim = be.device?.limits ?? {};
+  showDiag(() => [
+    navigator.userAgent,
+    `${be.isWebGPUBackend ? "WebGPU" : "WebGL 2 (no WebGPU here)"} · ${[info.vendor, info.architecture, info.device, info.description].filter(Boolean).join(" ") || "GPU unnamed"}`,
+    `tier ${Q.tier} · ${innerWidth}x${innerHeight} @${renderer.getPixelRatio()} · pieces ${settlements.count} placed, ${settlements.failed()} on the plain material`,
+    be.isWebGPUBackend ? `textures ${lim.maxSampledTexturesPerShaderStage}, samplers ${lim.maxSamplersPerShaderStage}, varyings ${lim.maxInterStageShaderVariables}, ` +
+      `vertex attributes ${lim.maxVertexAttributes}, 2D ${lim.maxTextureDimension2D}, buffer ${Math.round((lim.maxBufferSize ?? 0) / 1048576)} MB · ` +
+      `${[...(be.device?.features ?? [])].filter((f) => /float32|texture-compression|shader-f16/.test(f)).join(", ")}` : "",
+    `open: ${opened ? "yes" : "no"} · shaders waiting ${pendingPipes} · ${(renderer.info.memory?.geometries ?? "?")} geometries, ${(renderer.info.memory?.textures ?? "?")} textures`,
+  ].filter(Boolean));
+}

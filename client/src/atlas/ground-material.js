@@ -108,13 +108,21 @@ function layer(arrays, set, id, p, gx, gy, maxRung = 9, lite = false) {
     const cb = texture(arrays.albedo, q.add(ob)).depth(li).grad(qx, qy);
     return mix(ca, cb, smoothstep(0.25, 0.75, fb));
   };
-  // (the "low" tier: one rung, one copy; a quarter of the texture reads, repeats a little more visible)
-  const liteRung = () => {
-    const ang = k.mul(1.13).add(0.3), sc = mix(sA, sB, smoothstep(0.5, 0.9, f));
+  // (the "low" tier: one copy a rung, and the second rung read only where the two cross-fade; most pixels read once,
+  // repeats a little more visible. Each rung keeps its own fixed scale: blending the scale itself instead, to save
+  // the read, stretched the photo across the screen into fans of stripes that swam as the camera moved, the phones'
+  // chevrons of December 2026)
+  const once = (sc, kk) => {
+    const ang = kk.mul(1.13).add(0.3);
     return texture(arrays.albedo, turn(p, ang).div(sc)).depth(li).grad(turn(gx, ang).div(sc), turn(gy, ang).div(sc));
   };
   let c;
-  if (lite) c = liteRung();
+  if (lite) {
+    const wB = smoothstep(0.5, 0.9, f);
+    const A = guarded(wB.lessThan(0.999), vec4(0), () => once(sA, k));
+    const B = guarded(wB.greaterThan(0.001), vec4(0), () => once(sB, k.add(1)));
+    c = mix(A, B, wB);
+  }
   else {
     // Close in, the next rung up still shows through a little: large-scale variety under the detail.
     const wB = max(smoothstep(0.15, 0.85, f), float(0.3).mul(float(1).sub(smoothstep(0.0, 1.0, lv))));
