@@ -45,7 +45,7 @@ The list form covers places that were abandoned and later re-occupied (Erebor, D
 
 ## 3. Source layers (`data/sources/<layer>/*.geojson`)
 
-One feature per line, sorted by id, so diffs stay readable. A layer may have several files: `v0-sketch.geojson` holds the first sketch of every age, `beleriand.geojson` holds the First Age's second pass (`tools/seed_beleriand.py`), `third-age.geojson` the Third Age's second pass (the delta of the Ethir Anduin, its land, mouths and fens; the Shire's woods), `numenor.geojson` the Second Age's island (`tools/seed_numenor.py`), and `aman.geojson` the Blessed Realm of the Years of the Trees (`tools/seed_aman.py`). Common properties:
+One feature per line, sorted by id, so diffs stay readable. A layer may have several files: `v0-sketch.geojson` holds the first sketch of every age, `beleriand.geojson` holds the First Age's second pass (`tools/seed_beleriand.py`), `third-age.geojson` the Third Age's second pass (the delta of the Ethir Anduin, its land, mouths and fens; the Shire's woods), `numenor.geojson` the Second Age's island (`tools/seed_numenor.py`), `aman.geojson` the Blessed Realm of the Years of the Trees (`tools/seed_aman.py`), and `elder-days.geojson` the east and north of Middle-earth in those years: the Sea of Helcar and Cuiviénen, the Orocarni, the Iron Mountains' eastern run and Utumno (`tools/seed_elder_days.py`). Common properties:
 
 | Property | Meaning |
 |---|---|
@@ -81,7 +81,9 @@ Journeys through the stories are not geometry but ordered stops:
   "stops": [ { "place": "place/hobbiton", "caption": "…", "sources": ["Hobbit: ch. 1"] }, … ] }
 ```
 
-- `place` refers to an id in the `places` layer. A stop whose place doesn't exist on that date is skipped.
+- `place` refers to an id in the `places` layer (or a named land, wood or range). A stop whose place doesn't exist on that date is skipped.
+- Or the stop is a point on the road with no name of its own: `at: [x, y]` (miles from Hobbiton, x east, y north) and a `label`. The Great Journey crosses lands with hardly a name on them yet.
+- `via: [[x, y], …]` (miles, optional) bends the way to a stop; `by` and `who` (optional) say how that leg is travelled and by whom (`docs/JOURNEYS.md`).
 - `caption` is a short sentence **in our own words**: never quoted text.
 - `sources` cite the chapters, as everywhere else.
 - `date` (optional) is the day from the Tale of Years (Appendix B), shown with the caption.

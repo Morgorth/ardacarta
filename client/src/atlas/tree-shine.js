@@ -15,6 +15,7 @@ export const shine = {
   silverAt: uniform(new THREE.Vector3()), goldAt: uniform(new THREE.Vector3()),   // the hearts of the crowns (scene km)
   silver: uniform(0), gold: uniform(0),      // how far Telperion and Laurelin are in flower, 0..1
   reach: uniform(1),                         // the pieces' size at this zoom (they grow as the view draws back)
+  star: uniform(0),                          // 1 where the view is under the stars alone (Middle-earth, the dark shores)
 };
 /** The light of a piece's "glow" material: its warm colours follow `warm`, its cool ones `cool` (1: fully lit). Under
  * the Trees these are Laurelin's and Telperion's hours; any other lamp of the kind is simply lit. */
@@ -55,4 +56,14 @@ export function treeShine(pw, n = null, { noise = mx_noise_float, dapple = true 
 export function shineOn(albedo, pw, n = null, { sheen = 0.36, ...opts } = {}) {
   const grey = dot(albedo, vec3(0.3, 0.55, 0.15)).mul(1.2);
   return mix(albedo, vec3(grey), sheen).mul(treeShine(pw, n, opts));
+}
+
+/**
+ * Starlight on the pieces and the woods of the lands the Trees do not reach. The scene's one light is dim there, and
+ * dark rock under it went black (Utumno, Menegroth's hill, the cliffs of Cuiviénen): a surface gives back a little
+ * more of its own colour, cool, most on what faces the sky. Nothing where the Trees shine (`shine.star` is 0 there).
+ */
+export function starLift(albedo, n = null) {
+  const up = n ? clamp(n.y.mul(0.5).add(0.5), 0, 1) : float(0.7);
+  return albedo.mul(vec3(0.62, 0.76, 1.0)).mul(mix(float(0.14), float(0.4), up)).mul(shine.star);
 }

@@ -223,6 +223,25 @@ Akallabêth (cited in the catalog notes):
 colour near its threshold flips face by face with the noise, a camouflage of two greens. Use the photo grass
 (`GRASSP`) for ground, or a PAINT green well clear of the threshold (g/r under 1.1).
 
+## The Elder Days of Middle-earth: Cuiviénen and Utumno
+
+Two pieces stand on the map of the Years of the Trees east of the Great Sea (`tools/blender/elder_days.py`, listed in
+`make_map_aman.py`'s catalog and exported beside Aman's pieces):
+
+- **Cuiviénen** (`place/cuivienen`): a horseshoe of red cliffs about a dark pool, a white fall coming down the great
+  cliff at the back, three vales, a birch grove by a brook, a firwood on the hill-side, the Wild Wood on the heights,
+  and stars on the water (the `GLOW` material, as for the Trees). From the text: the bay under the Orocarni, the cliff
+  and its waterfall, the valleys, the birches and the firwood (Silm ch. 3; NoME). Its front (+Z, the bay's mouth)
+  faces west to the Sea of Helcar (`FACING` 270); its fall is in `FALLS`, so it moves.
+- **Utumno** (`place/utumno`): what was left four centuries after the Valar broke it. A ring of black crags thrown
+  down in two places, a broken gate with one door flat on the ramp, two shattered towers, the unroofed nave with a
+  few pillars and one rib still standing, three pits (a few embers deep in two, ice in the third), snow on every
+  ledge. From the text: delved under the Iron Mountains, vast and cold, its gates broken and its halls unroofed
+  (Silm ch. 1, 3). Its gate looks south.
+
+Every shape and measure of both is ours. They are drawn larger than the common scale (`HERO_SIZE`), since they are
+looked at from as far off as a continent is.
+
 ## Pieces made of light
 
 The Two Trees (`tools/blender/aman_trees.py`) are the first pieces that shine. Lessons from building them twice:

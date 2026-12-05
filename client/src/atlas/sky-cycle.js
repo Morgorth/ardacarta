@@ -60,7 +60,7 @@ const TREE = {
   gold: { col: C(0xffdc9c), I: 3.7, hemiSky: C(0xe8dfc4), hemiGround: C(0x6f6048), hemiI: 0.56, fog: C(0xdccb9c), env: 0.42, exposure: 0.94 },
   silver: { col: C(0xc6d6ff), I: 2.6, hemiSky: C(0x9db0e0), hemiGround: C(0x3c4254), hemiI: 0.9, fog: C(0x8494bc), env: 0.2, exposure: 1.04 },
   // (starlight: brighter than the other Ages' moonless night, since here it is the whole of the day)
-  dark: { col: C(0xb4c4ff), I: 1.0, hemiSky: C(0x6a82c8), hemiGround: C(0x303850), hemiI: 1.9, fog: C(0x2a3856), env: 0.0, exposure: 1.3 },
+  dark: { col: C(0xb4c4ff), I: 1.0, hemiSky: C(0x6a82c8), hemiGround: C(0x303850), hemiI: 2.4, fog: C(0x2a3856), env: 0.0, exposure: 1.6 },
 };
 /** Set by main.js for an atlas of the Years of the Trees: where the Trees stand and where the Calacirya opens (km, scene
  * axes), and `dark` once they are dead (the Darkening of Valinor, YT 1495). `wide` (0..1, each frame): how far the view
@@ -83,7 +83,8 @@ export function treeLightAt(x, z) {
   const ax = T.passX - T.x, az = T.passZ - T.z, al = Math.hypot(ax, az) || 1;
   const along = ((x - T.passX) * ax + (z - T.passZ) * az) / al, across = Math.abs((x - T.passX) * az - (z - T.passZ) * ax) / al;
   const w = 30 + 0.45 * Math.max(along, 0);
-  const beam = (1 - sm(across, w * 0.6, w * 1.4)) * (1 - 0.9 * sm(along, 200, 430));
+  // (it fails wholly over the Great Sea: none of it comes to Middle-earth)
+  const beam = (1 - sm(across, w * 0.6, w * 1.4)) * (1 - 0.9 * sm(along, 200, 430)) * (1 - sm(along, 430, 1100));
   // (and a twilight round the pass's mouth: the shores of Eldamar lay on the edge of the light)
   const spill = 0.3 * (1 - sm(Math.hypot(x - T.passX, z - T.passZ), 150, 420));
   return THREE.MathUtils.lerp(west, Math.max(beam * 0.9, spill), sm(x - T.passX, -40, 60));

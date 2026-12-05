@@ -1,0 +1,637 @@
+{
+ "comment": "The Great Journey of the Eldar from Cuiviénen to Aman (YT 1105 to 1162), one journey for each of the three hosts. A stop is a place id, or a point on the road that is no named place: `at` (miles from Hobbiton, x east, y north) with a `label`. `via` (miles) bends the way to a stop round a sea or a forest; `by` and `who` say how that leg is travelled and by whom (client/src/atlas/travel.js). Captions are in our own words (never quoted text). The facts are in docs/research/2026-12-great-journey.md.",
+ "journeys": [
+  {
+   "id": "journey/the-march-of-the-vanyar",
+   "title": "The March of the Vanyar",
+   "subtitle": "The Great Journey: Ingwë's host, first on the road",
+   "when": [
+    "YT 1490"
+   ],
+   "colour": "#d9b84a",
+   "stops": [
+    {
+     "place": "place/cuivienen",
+     "caption": "By this bay, under the stars, the Elves awoke. The hunter Oromë found them and took three of them to see Valinor. Ingwë was the first. He came back and told of the light of the Trees, and all his people chose to go: the smallest host, and the first to set out.",
+     "sources": [
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor",
+      "HoMe X: The Annals of Aman"
+     ],
+     "date": "YT 1105"
+    },
+    {
+     "at": [
+      1270,
+      -228
+     ],
+     "label": "North of the Sea of Helcar",
+     "caption": "The road goes north about the inland sea, Oromë riding ahead on his white horse Nahar. Far in the north black clouds hang over the ruin of Utumno, where the Valar made war on Melkor, and they hide the stars. Some Elves take fright and turn back.",
+     "sources": [
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor"
+     ],
+     "via": [
+      [
+       1388,
+       -310
+      ],
+      [
+       1362,
+       -260
+      ]
+     ]
+    },
+    {
+     "at": [
+      1016,
+      -128
+     ],
+     "label": "By the Sea of Rhûn",
+     "caption": "After a year and some 450 miles the hosts come to the shores of Rhûn, a fair country then. They stay for many years, until the children born here are old enough to walk on.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ],
+     "via": [
+      [
+       1150,
+       -180
+      ]
+     ]
+    },
+    {
+     "at": [
+      806,
+      -176
+     ],
+     "label": "The grasslands",
+     "caption": "Wide plains of grass and wild grain lie before the Great Forest. Oromë teaches the Elves to sow and to reap. Evil things of Melkor still lurk in the wood, and the hosts wait here until he has hunted them out.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ],
+     "via": [
+      [
+       930,
+       -152
+      ]
+     ]
+    },
+    {
+     "at": [
+      668,
+      -168
+     ],
+     "label": "Through the Great Forest",
+     "caption": "Ingwë's people follow Oromë straight through the forest that will one day be called Greenwood, and come out at its southern end into the vale of the Great River.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ]
+    },
+    {
+     "place": "place/atyamar",
+     "caption": "Between the wood and the water the land is so fair that the Elves will go no farther. They call it Atyamar, the second home, and stay through long years, however Ingwë urges them on. Then the winters grow hard.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ],
+     "date": "YT 1115"
+    },
+    {
+     "at": [
+      442,
+      -182
+     ],
+     "label": "The pass under the Red Mountain",
+     "caption": "The Misty Mountains are taller and more terrible than they will be later: Melkor raised them to hinder Oromë's riding. After a long search the Vanyar cross by the pass under Caradhras.",
+     "sources": [
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor",
+      "NoME: The March of the Quendi"
+     ]
+    },
+    {
+     "at": [
+      192,
+      -204
+     ],
+     "label": "The Greyflood",
+     "caption": "Eriador is crossed quickly. At the river Gwathló the first hosts wait for the foremost of the Teleri to come up, for the Teleri have boats and help them over.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ]
+    },
+    {
+     "at": [
+      14,
+      -172
+     ],
+     "label": "The Baranduin",
+     "caption": "A year later they reach the Baranduin. Ahead the Blue Mountains stand along the sky.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ]
+    },
+    {
+     "at": [
+      -204,
+      184
+     ],
+     "label": "Over the Blue Mountains",
+     "caption": "The Vanyar come over the Blue Mountains into the land that will be named Beleriand, and go on westward across the Vale of Sirion.",
+     "sources": [
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor"
+     ]
+    },
+    {
+     "place": "place/falas",
+     "caption": "The foremost come down to the shore of the Great Sea. They have never seen such water, and a great fear falls on them. Oromë rides away to Valinor to ask what should be done.",
+     "sources": [
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor"
+     ],
+     "date": "YT 1125"
+    },
+    {
+     "at": [
+      -640,
+      -34
+     ],
+     "label": "The Bay of Balar",
+     "caption": "Ulmo, lord of waters, comes to the shore and plays on his horns of shell until fear of the sea turns to longing. He tears an island from the midst of the sea and brings it to the bay, and the Vanyar and the Noldor go aboard.",
+     "sources": [
+      "Silm: Of Eldamar and the Princes of the Eldalië"
+     ],
+     "date": "YT 1132",
+     "who": "vanyar"
+    },
+    {
+     "at": [
+      -2588,
+      -332
+     ],
+     "label": "The shores of Eldamar",
+     "caption": "The island is drawn over the Great Sea like a mighty ship. Its eastern horn ran aground as it left and broke away: that is the Isle of Balar. So the first of the Elves come to Aman.",
+     "sources": [
+      "Silm: Of Eldamar and the Princes of the Eldalië"
+     ],
+     "date": "YT 1133",
+     "by": "isle",
+     "via": [
+      [
+       -650,
+       -74
+      ],
+      [
+       -790,
+       -92
+      ],
+      [
+       -2440,
+       -430
+      ],
+      [
+       -2552,
+       -398
+      ],
+      [
+       -2572,
+       -345
+      ]
+     ]
+    },
+    {
+     "place": "place/tirion",
+     "caption": "The Valar open a pass in the mountains so that the light of the Trees streams out to the sea. On the green hill of Túna in the pass the Vanyar and the Noldor build Tirion together, and Ingwë's tower, the Mindon, at its top.",
+     "sources": [
+      "Silm: Of Eldamar and the Princes of the Eldalië"
+     ],
+     "date": "YT 1140"
+    },
+    {
+     "place": "place/house-of-ingwe",
+     "caption": "In later years the Vanyar leave Tirion for the full light of the Trees. Ingwë, High King of all the Elves, dwells on Taniquetil at the feet of Manwë, and his people on the mountain and in the fields of Valinor.",
+     "sources": [
+      "Silm: Of Eldamar and the Princes of the Eldalië"
+     ],
+     "date": "YT 1165",
+     "via": [
+      [
+       -2712,
+       -336
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "journey/the-march-of-the-noldor",
+   "title": "The March of the Noldor",
+   "subtitle": "The Great Journey: Finwë's host, second on the road",
+   "when": [
+    "YT 1490"
+   ],
+   "colour": "#4f74b8",
+   "stops": [
+    {
+     "place": "place/cuivienen",
+     "caption": "Finwë was the second of the three who saw Valinor, and his people follow him gladly: the Noldor, who will be the great makers. Not all the Elves go. Those who stay by the waters where they woke are called the Avari, the Unwilling.",
+     "sources": [
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor",
+      "HoMe X: The Annals of Aman"
+     ],
+     "date": "YT 1105"
+    },
+    {
+     "at": [
+      1270,
+      -228
+     ],
+     "label": "North of the Sea of Helcar",
+     "caption": "The Elves march in three hosts, each behind its lord. They go slowly: the leagues are long and there is no road, and at every new land and river they stop to wonder.",
+     "sources": [
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor"
+     ],
+     "via": [
+      [
+       1388,
+       -310
+      ],
+      [
+       1362,
+       -260
+      ]
+     ]
+    },
+    {
+     "at": [
+      1016,
+      -128
+     ],
+     "label": "By the Sea of Rhûn",
+     "caption": "The first long halt, by the Sea of Rhûn. At every halt on the road the Noldor look for metal in the hills, and make tools and weapons.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ],
+     "via": [
+      [
+       1150,
+       -180
+      ]
+     ]
+    },
+    {
+     "at": [
+      806,
+      -176
+     ],
+     "label": "The grasslands",
+     "caption": "On the plains before the Great Forest the hosts learn from Oromë to grow grain, and stay for some years.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ],
+     "via": [
+      [
+       930,
+       -152
+      ]
+     ]
+    },
+    {
+     "at": [
+      668,
+      -168
+     ],
+     "label": "Through the Great Forest",
+     "caption": "The Noldor follow Oromë and the Vanyar through the forest, the trees dark and tall under the stars.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ]
+    },
+    {
+     "place": "place/atyamar",
+     "caption": "At Atyamar on the Great River the Noldor dwell beside the Vanyar while two generations of children are born and grow. Finwë cannot make them go on until hard winters come.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ],
+     "date": "YT 1115"
+    },
+    {
+     "at": [
+      442,
+      -182
+     ],
+     "label": "The pass under the Red Mountain",
+     "caption": "Finwë's host climbs the high pass under Caradhras behind Ingwë's and comes down into the wide lands of Eriador.",
+     "sources": [
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor",
+      "NoME: The March of the Quendi"
+     ]
+    },
+    {
+     "at": [
+      192,
+      -204
+     ],
+     "label": "The Greyflood",
+     "caption": "Four years across Eriador to the Gwathló, where the Teleri's boats carry the Noldor over.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ]
+    },
+    {
+     "at": [
+      14,
+      -172
+     ],
+     "label": "The Baranduin",
+     "caption": "One year more to the Baranduin, under the Blue Mountains.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ]
+    },
+    {
+     "at": [
+      -204,
+      184
+     ],
+     "label": "Over the Blue Mountains",
+     "caption": "Over the mountains and down into the east of Beleriand.",
+     "sources": [
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor"
+     ]
+    },
+    {
+     "place": "cover/region",
+     "caption": "The sea frightens the Noldor too, and many draw back into the woods that will be named Neldoreth and Region. Finwë's friend Elwë of the Teleri often walks here to visit him.",
+     "sources": [
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor"
+     ],
+     "date": "YT 1125"
+    },
+    {
+     "at": [
+      -640,
+      -34
+     ],
+     "label": "The Bay of Balar",
+     "caption": "When Ulmo has taken away their fear with his music, the Noldor go down to the Bay of Balar and aboard the island with the Vanyar. The Teleri are far inland and do not hear the call.",
+     "sources": [
+      "Silm: Of Eldamar and the Princes of the Eldalië"
+     ],
+     "date": "YT 1132",
+     "who": "noldor"
+    },
+    {
+     "at": [
+      -2588,
+      -332
+     ],
+     "label": "The shores of Eldamar",
+     "caption": "Ulmo and his people draw the island across the Great Sea to the long shores under the mountains of Aman.",
+     "sources": [
+      "Silm: Of Eldamar and the Princes of the Eldalië"
+     ],
+     "date": "YT 1133",
+     "by": "isle",
+     "via": [
+      [
+       -650,
+       -74
+      ],
+      [
+       -790,
+       -92
+      ],
+      [
+       -2440,
+       -430
+      ],
+      [
+       -2552,
+       -398
+      ],
+      [
+       -2572,
+       -345
+      ]
+     ]
+    },
+    {
+     "place": "place/tirion",
+     "caption": "Tirion upon Túna, white walls and crystal stairs: the city of the Noldor, and Finwë their king. Aulë and his people come often among them, and they become the greatest of craftsmen, the first to find gems in the earth and to carve them.",
+     "sources": [
+      "Silm: Of Eldamar and the Princes of the Eldalië"
+     ],
+     "date": "YT 1140"
+    }
+   ]
+  },
+  {
+   "id": "journey/the-march-of-the-teleri",
+   "title": "The March of the Teleri",
+   "subtitle": "The Great Journey: the last host, under Elwë and Olwë",
+   "when": [
+    "YT 1490"
+   ],
+   "colour": "#5fa8bd",
+   "stops": [
+    {
+     "place": "place/cuivienen",
+     "caption": "Elwë was the third who saw Valinor. His people are the greatest host, so many that they have two lords, Elwë and his brother Olwë. They love the water and are slow to leave it. On the road they are named the Teleri, the Hindmost.",
+     "sources": [
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor",
+      "HoMe X: The Annals of Aman"
+     ],
+     "date": "YT 1105"
+    },
+    {
+     "at": [
+      1270,
+      -228
+     ],
+     "label": "North of the Sea of Helcar",
+     "caption": "The Teleri follow the others north about the inland sea, always last, and often far behind.",
+     "sources": [
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor"
+     ],
+     "via": [
+      [
+       1388,
+       -310
+      ],
+      [
+       1362,
+       -260
+      ]
+     ]
+    },
+    {
+     "at": [
+      1016,
+      -128
+     ],
+     "label": "By the Sea of Rhûn",
+     "caption": "By the Sea of Rhûn the Teleri build better boats than they had at Cuiviénen, larger and stronger.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ],
+     "via": [
+      [
+       1150,
+       -180
+      ]
+     ]
+    },
+    {
+     "at": [
+      806,
+      -176
+     ],
+     "label": "The grasslands",
+     "caption": "The plains before the Great Forest. When Oromë leads the first two hosts into the wood, not all the Teleri have even come this far.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ],
+     "via": [
+      [
+       930,
+       -152
+      ]
+     ]
+    },
+    {
+     "at": [
+      640,
+      -262
+     ],
+     "label": "Round the Great Forest",
+     "caption": "None of the Teleri follow Oromë through the forest. They go the long way round its southern end.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ],
+     "via": [
+      [
+       728,
+       -218
+      ]
+     ]
+    },
+    {
+     "place": "place/atyamar",
+     "caption": "At last the Teleri reach Atyamar, and like it as well as the others did. When the order comes to cross the river, wide and wild with snow-water, many refuse. Lenwë leads them away down the Great River. They are the Nandor, from whom the wood-elves of later days come.",
+     "sources": [
+      "NoME: The March of the Quendi",
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor"
+     ],
+     "date": "YT 1115",
+     "via": [
+      [
+       566,
+       -252
+      ]
+     ]
+    },
+    {
+     "at": [
+      442,
+      -182
+     ],
+     "label": "The pass under the Red Mountain",
+     "caption": "The rest cross Anduin on rafts and in boats and come under the mountains. Oromë has gone ahead, and the dark heights frighten them. But Elwë urges them on: he longs for the light he has seen, and for his friend Finwë.",
+     "sources": [
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor",
+      "NoME: The March of the Quendi"
+     ]
+    },
+    {
+     "at": [
+      192,
+      -204
+     ],
+     "label": "The Greyflood",
+     "caption": "The foremost Teleri catch up with the others at the Gwathló and ferry them across. The most of the host comes years behind.",
+     "sources": [
+      "NoME: The March of the Quendi"
+     ]
+    },
+    {
+     "at": [
+      -204,
+      184
+     ],
+     "label": "Over the Blue Mountains",
+     "caption": "Across Eriador and over the Blue Mountains, last of the three hosts.",
+     "sources": [
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor"
+     ],
+     "via": [
+      [
+       14,
+       -172
+      ]
+     ]
+    },
+    {
+     "place": "place/ossiriand",
+     "caption": "The Teleri stay a while beyond the River Gelion, far from the sea. They are still there when Ulmo calls the others to the shore.",
+     "sources": [
+      "Silm: Of the Coming of the Elves and the Captivity of Melkor"
+     ],
+     "date": "YT 1128"
+    },
+    {
+     "place": "cover/nan-elmoth",
+     "caption": "Walking alone under the stars to visit Finwë, Elwë hears nightingales in the wood of Nan Elmoth, and there he meets Melian the Maia. He takes her hand, and they stand so while the trees grow tall about them. His people search for him and cannot find him.",
+     "sources": [
+      "Silm: Of Thingol and Melian"
+     ],
+     "date": "YT 1130"
+    },
+    {
+     "place": "place/mouths-of-sirion",
+     "caption": "The island has gone without them. The Teleri take Olwë for their king and live long by the mouths of Sirion, where Ossë and Uinen of the sea teach them its lore and its music.",
+     "sources": [
+      "Silm: Of Eldamar and the Princes of the Eldalië"
+     ]
+    },
+    {
+     "at": [
+      -2466,
+      -338
+     ],
+     "label": "Tol Eressëa",
+     "caption": "Ulmo comes back with the island. Some stay for love of these shores: Círdan's people of the Falas. Others will not leave without Elwë. The rest sail with Olwë. Within sight of Aman Ossë calls to them, and at their asking Ulmo roots the island in the bay: Tol Eressëa, the Lonely Isle.",
+     "sources": [
+      "Silm: Of Eldamar and the Princes of the Eldalië"
+     ],
+     "date": "YT 1151",
+     "by": "isle",
+     "via": [
+      [
+       -640,
+       -74
+      ],
+      [
+       -790,
+       -92
+      ],
+      [
+       -2400,
+       -360
+      ]
+     ]
+    },
+    {
+     "place": "place/alqualonde",
+     "caption": "For long years the Teleri live on the isle, under the stars but in sight of the light through the pass. Then Ossë teaches them to build ships, and swans draw the ships to the shore. There they build Alqualondë, the Haven of the Swans, lit with many lamps.",
+     "sources": [
+      "Silm: Of Eldamar and the Princes of the Eldalië"
+     ],
+     "date": "YT 1161",
+     "by": "sail",
+     "via": [
+      [
+       -2462,
+       -268
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

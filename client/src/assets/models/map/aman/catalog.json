@@ -264,5 +264,173 @@
   "height_m": 79.0,
   "tris": 5422,
   "notes": "Silm: Valaquenta: the halls of Nienna, west of West upon the borders of the world; she comes seldom to Valimar, and the windows of her house look outward from the walls of the world: a quiet hall of mist-grey stone on the last shore, tall narrow windows all along its front toward the Outer Sea (+Z), a grey cloister, a plain tower, dark yews and cypresses. Original design."
+ },
+ {
+  "id": "cuivienen",
+  "file": "cuivienen.glb",
+  "culture": "elf",
+  "kind": "landmark",
+  "hero_for": "place/cuivienen",
+  "size_m": [
+   665,
+   683
+  ],
+  "height_m": 257.3,
+  "tris": 20361,
+  "notes": "Silm 'Of the Coming of the Elves and the Captivity of Melkor'; The War of the Jewels, 'Quendi and Eldar' (the legend of the Awakening): Cuivi\u00e9nen, the Water of Awakening, a bay of the inland Sea of Helcar under the Orocarni, where the first Elves awoke beneath the stars. A horseshoe of red-brown cliffs open to the front (+Z, the sea); at its head the great cliff and its waterfall, falling into a dark still pool; three green vales opening on the water, the first small, the second larger with a stream and a grove of birches, the third the deepest and widest with a firwood on its hillside; the Wild Wood on the heights. No buildings: the text names none. The stream above the fall, the stars mirrored on the water and three small boats on the strand are ours. Original design.",
+  "extra": {
+   "fall": {
+    "top": [
+     2.6,
+     160.5,
+     -138.0
+    ],
+    "foot": [
+     2.6,
+     2.0,
+     -87.7
+    ],
+    "width": 30.0
+   },
+   "pool": {
+    "centre": [
+     0.0,
+     2.0,
+     20.0
+    ],
+    "radii": [
+     102.0,
+     135.0
+    ]
+   },
+   "stars": [
+    [
+     -81.6,
+     2.0,
+     215.5
+    ],
+    [
+     55.9,
+     2.0,
+     127.4
+    ],
+    [
+     32.7,
+     2.0,
+     38.7
+    ],
+    [
+     -7.9,
+     2.0,
+     74.2
+    ],
+    [
+     67.7,
+     2.0,
+     246.9
+    ],
+    [
+     -26.6,
+     2.0,
+     -9.1
+    ],
+    [
+     -37.2,
+     2.0,
+     128.2
+    ],
+    [
+     58.5,
+     2.0,
+     191.5
+    ],
+    [
+     78.6,
+     2.0,
+     45.4
+    ],
+    [
+     -57.8,
+     2.0,
+     43.4
+    ],
+    [
+     18.2,
+     2.0,
+     172.3
+    ]
+   ]
+  }
+ },
+ {
+  "id": "utumno",
+  "file": "utumno.glb",
+  "culture": "dark",
+  "kind": "ruin",
+  "hero_for": "place/utumno",
+  "size_m": [
+   782,
+   773
+  ],
+  "height_m": 323.4,
+  "tris": 18466,
+  "notes": "Silm 'Of the Beginning of Days'; Silm 'Of the Coming of the Elves and the Captivity of Melkor': Utumno, Melkor's first and greatest fortress, delved under the Iron Mountains in the far north, vast and very cold, its pits going deep, fires in its deeps; the Valar broke its gates and unroofed its halls, and many of its vaults and caverns they never found. Drawn in ruin, four centuries after: a broken ring of black iron-grey crags; at the front (+Z) the great gate between two shattered towers, its iron doors thrown down, huge blocks fallen before it; within, roofless halls: broken pillars, the last ribs of the vaults, the floor split by a chasm running to the great pit, lesser pits, dark mouths of vaults in the cliffs' feet; a dull glow of embers deep in two pits; snow and ice in the hollows and on the north (-Z) sides. The towers, the pillars and every shape are ours. Original design.",
+  "extra": {
+   "gate": [
+    0.0,
+    45.2,
+    228.0
+   ],
+   "towers": [
+    [
+     -106.0,
+     260.6,
+     232.0
+    ],
+    [
+     106.0,
+     206.6,
+     232.0
+    ]
+   ],
+   "pits": [
+    [
+     18.0,
+     4.0,
+     -92.0,
+     66.0,
+     56.0
+    ],
+    [
+     -124.0,
+     10.0,
+     -6.0,
+     33.0,
+     37.0
+    ],
+    [
+     116.0,
+     14.0,
+     74.0,
+     25.0,
+     40.0
+    ]
+   ],
+   "embers": [
+    [
+     23.3,
+     5.6,
+     -101.0,
+     26.4
+    ],
+    [
+     -121.4,
+     11.6,
+     -11.9,
+     13.2
+    ]
+   ],
+   "floor": 60.0
+  }
  }
 ]

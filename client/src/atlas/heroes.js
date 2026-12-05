@@ -25,7 +25,9 @@ const HERO_SIZE = { "place/isengard": 0.55, "place/osgiliath-ruins": 0.65, "plac
   // Aman: Manwë's halls on the greatest mountain of the world, Estë's isle in a lake ten leagues across, and the
   // smaller marks (Nienna's house, Celeborn, the spider's cleft) read at the scale Valinor is looked at from
   "place/ilmarin": 2.2, "place/lorellin": 1.8, "place/halls-of-nienna": 1.4, "place/white-tree-of-eressea": 1.5,
-  "place/ungoliants-ravine": 1.6, "place/doom-of-mandos": 1.8 };
+  "place/ungoliants-ravine": 1.6, "place/doom-of-mandos": 1.8,
+  // the Elder Days: the bay where the Elves woke and Melkor's first stronghold, read from as far off as a continent is
+  "place/cuivienen": 1.7, "place/utumno": 2.0 };
 /** Scene units (km) per model metre for a place's hero piece. */
 export const heroScale = (placeId) => HERO_SCALE * (HERO_SIZE[placeId] ?? 1);
 
@@ -58,6 +60,7 @@ export const PADDED = new Set([
   // the Years of the Trees: Aman's cities, halls and landmarks (tools/blender/aman_valar.py, aman_eldar.py)
   "place/two-trees", "place/valmar", "place/mahanaxar", "place/mansions-of-aule", "place/halls-of-mandos",
   "place/halls-of-nienna", "place/tirion", "place/alqualonde", "place/formenos", "place/white-tree-of-eressea",
+  "place/cuivienen", "place/utumno",   // (tools/blender/elder_days.py)
   "place/doom-of-mandos",
 ]);
 // Pads levelled after all others, so their ground wins where another piece's pad reaches over it: Osgiliath's
@@ -103,6 +106,9 @@ export async function loadHeroCatalog() {
 // The Two Trees after the Darkening of Valinor (YT 1495: Silm, Of the Darkening of Valinor): dead and dark on Ezellohar.
 const DATED = { "place/armenelos": [[591 + 3262 - 1, "armenelos-temple"]],
   "place/two-trees": [[-1499 + 1495 - 1, "two-trees-dead"]] };
+// Pieces that belong to a later day than their place does: the spiders came to Greenwood with the Shadow (TA 1050,
+// Appendix B). Before it the forest has no piece. [from year (years since FA 1)]
+const SINCE = { "place/mirkwood": 4032 + 1050 - 1 };
 const ERA_START = { YT: -1499, FA: 1, SA: 591, TA: 4032, FoA: 7053 };
 /** The date `when` ("SA 3300") in years since the First Age began. */
 export const yearsOf = (when) => { const [e, y] = String(when).split(" "); return (ERA_START[e] ?? 4032) + Number(y) - 1; };
@@ -113,6 +119,7 @@ export function datedHeroes(catalog, when) {
   for (const [place, steps] of Object.entries(DATED)) {
     for (const [from, id] of steps) if (ys >= from && catalog.byId[id]) catalog.heroFor[place] = id;
   }
+  for (const [place, from] of Object.entries(SINCE)) if (ys < from) delete catalog.heroFor[place];
 }
 
 // Heroes that sit in a hollow of their own (a hidden valley): the pad is sunk by this

@@ -308,6 +308,26 @@
    "tol": 0.1,
    "source": "UT, map of Númenor (via Tolkien Gateway): some 200 miles from the Mittalmar's border (85 miles north of its centre) to the Cape",
    "age": "SA"
-  }
- ]
+  },
+ {
+  "label": "Cuiviénen some 450 miles east or south-east of the Sea of Rhûn",
+  "kind": "point-line",
+  "a": "place/cuivienen",
+  "b": "hydro/sea-of-rhun",
+  "miles": 450,
+  "tol": 0.1,
+  "source": "NoME, The March of the Quendi (via Tolkien Gateway): about 450 miles' march",
+  "age": "YT"
+ },
+ {
+  "label": "Cuiviénen some 2,000 miles from Eglarest as the crow flies",
+  "kind": "point-point",
+  "a": "place/cuivienen",
+  "b": "place/eglarest",
+  "miles": 2000,
+  "tol": 0.12,
+  "source": "NoME (via Tolkien Gateway): about 2,000 miles; a tenth long here, since the 450 miles from Rhûn are kept (docs/research/2026-12-great-journey.md)",
+  "age": "YT"
+ }
+]
 }

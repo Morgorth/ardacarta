@@ -226,9 +226,37 @@ temple in Armenelos, the Eagles gone). Settings are the Third Age's.
 
 ### The Years of the Trees atlas (`data/atlas/years-of-the-trees.json`)
 
-Started on 2026-12-05. The window is all of Aman, from the Outer Sea to the Sundering Seas, with the western capes
-of Middle-earth in the north-east corner so the Helcaraxë has both its shores. Two dates: YT 1450 (the Noontide of
-Valinor) and YT 1495 (the Darkening). Settings are the Third Age's.
+Started on 2026-12-05. It began as Aman alone with two dates (YT 1450 and YT 1495); the same day it became one sheet
+of the whole world at one date, YT 1490: Aman from the Outer Sea, the Sundering Seas, Beleriand, and Middle-earth
+under the stars as far as Cuiviénen and the Orocarni, so that the Great Journey of the Elves can be followed from end
+to end. Settings are the Third Age's.
+
+- **The wide sheet** is `bounds_miles` [-3420, -1000, 1740, 1180]: 6,791 × 2,870 cells at z7. `terrain_zoom` is 7 for
+  this atlas alone: at z8 the sheet would be some 13,600 cells wide, past the 8,192 a texture may be and five times
+  the download. Mountains are therefore a little softer here than in the other atlases, which is the price of
+  seeing the whole march. A full build takes some 23 minutes (the snapshot 13, the carving 9).
+- **One date, so one question for every feature: was it there at YT 1490?** The Third Age sketch had been drawn
+  undated, and the wide window showed it: Rammas Echor, the roads of Gondor, Dunharrow, the Entwives' gardens, the
+  Icebay of Forochel as a channel sawn through the Iron Mountains. What Men, Dwarves or Sauron made now carries a
+  `valid.from`; what is a mountain, a river or a ford stays. The Icebay is filled by `land/forochel-elder` until the
+  end of the First Age (an interpretation, and marked so).
+- **East of Beleriand the texts give relations, not a map** (`data/sources/<layer>/elder-days.geojson`, from
+  `tools/seed_elder_days.py`; facts in `docs/research/2026-12-great-journey.md`): Cuiviénen a bay of the Sea of Helcar
+  under the Orocarni, some 450 miles east of the Sea of Rhûn's shores as they then were; Utumno in the north behind
+  the Iron Mountains. `data/checks/distances.json` holds the two distances the texts give.
+- **A lake drawn as a smooth oval reads as a stamp.** The Sea of Helcar was first an ellipse with a set `surface_m`:
+  a blue coin. It is now a hand-set outline (capes, bays, the notch of Cuiviénen) and takes the level of its own rim.
+- **For the shape of the whole world, Tolkien's own sketch comes first** (HoMe IV, the Ambarkanta, map V): the West
+  Land down the western rim, Beleriand in the north-west corner of the Hither Lands, the Inland Sea a broad oval
+  longer from west to east with the Red Mountains behind its eastern end. Helcar was first drawn long from north to
+  south, and was turned to agree. The sketch has no scale and is older than the map of *The Lord of the Rings*: it
+  gives relations and rough proportions, the later map gives the positions of what it shows. Relations are redrawn,
+  never traced.
+- **A piece that is a hollow needs the land to hold it.** Cuiviénen's miniature is a cliff-ringed bay; set on open
+  ground it stood like a mesa with bare outer walls. A low horseshoe ridge (`relief/cuivienen-cliffs`, open to the
+  water) now stands round its back, and the piece sits in it.
+- **The Misty Mountains have no pass in the terrain.** The march crosses at the lowest saddle found (about 3,000 m);
+  a true pass would be a `cleft`, as the Calacirya is. Not done: the text gives the Eldar no named pass.
 
 - **Sources** are in `data/sources/<layer>/aman.geojson`, written by `tools/seed_aman.py`; the facts are in
   `docs/research/2026-12-aman.md`. Positions are miles from Túna.
@@ -261,11 +289,18 @@ Valinor) and YT 1495 (the Darkening). Settings are the Third Age's.
 - **The light is the Trees'.** No Sun or Moon rises in a `YT` atlas (`sky-cycle.js`, `treesLook`). The clock's 24
   hours are the Valar's day of twelve: Laurelin full at the clock's noon, Telperion at its midnight, the minglings at 6
   and 18. How much light a place has is `treeLightAt`: all of it west of the Pelóri, a beam through the Calacirya that
-  widens and fails over the bay, a twilight round the pass's mouth, starlight elsewhere. From YT 1495 the Trees are
-  dead and it is starlight everywhere. The scene has one light, so its direction is from the Trees toward the place
+  widens and fails over the bay, a twilight round the pass's mouth, starlight elsewhere (and in an atlas dated after
+  YT 1495, when the Trees are dead, starlight everywhere). The scene has one light, so its direction is from the Trees toward the place
   in view: the Pelóri then shadow Eldamar on either side of the pass by themselves, as the text has it.
 - **One light, many places.** A view drawn far back holds Valinor and the dark sea together; it is lit as Valinor
-  (`treesLight.wide`), or the whole realm went dark whenever the middle of the screen was over water.
+  (`treesLight.wide`), or the whole realm went dark whenever the middle of the screen was over water. But only while
+  the view is still about Aman: `wide` fails between 900 and 1,900 km east of the pass, or Middle-earth at mid zoom
+  was lit as Valinor is. The beam through the Calacirya likewise ends over the sea (1,100 km), not at the map's edge.
+- **Under starlight, dark things want a little light of their own.** The ground reads well by starlight; dark rock
+  and dark leaves on the pieces did not (Utumno, Menegroth's hill and every wood were black shapes). `starLift`
+  (`tree-shine.js`) gives pieces and trees back a share of their own colour, cool, most on what faces the sky, only
+  where the Trees' light does not reach (`shine.star`). Raising the scene's ambient light instead washed out the
+  ground long before the pieces could be read.
 - **Starlight must be readable.** It is the whole of the day in Araman, Avathar and after the Darkening: brighter
   than the other Ages' moonless night, or the pieces there were black on black.
 - **A shader's `pow` of a number a hair under zero is NaN**, and bloom spreads one NaN pixel over the frame (the

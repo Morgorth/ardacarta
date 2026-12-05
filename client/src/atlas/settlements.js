@@ -8,7 +8,7 @@ import { placePriority, NO_MODEL } from "./heroes.js";
 import { positionGeometry, positionWorld, normalGeometry, texture, attribute, materialColor, materialRoughness, color,
   uniform, reference, vec2, vec3, vec4, abs, pow, smoothstep, step, mix, float, select, materialNormal, transformNormalToView, normalize,
   mx_noise_float, time, textureLoad, ivec2, normalWorld } from "three/tsl";
-import { shine, shineOn, glowUniforms } from "./tree-shine.js";
+import { shine, shineOn, starLift, glowUniforms } from "./tree-shine.js";
 import { quality } from "./quality.js";
 import { flowWaves, waterColour, grazing } from "./water-look.js";
 import { lampUniforms } from "./night-lights.js";
@@ -50,7 +50,7 @@ const LAKE_CUT = new Set(["place/rauros"]);
 const LAKE_CUT_Y = 52.0;
 const LAKE_CUT_BELOW_Z = 70.0;
 // Lawn height (model metres) below which a piece's flat grass gives way to the map (default 12).
-const LAWN_Y = { "place/pelargir": 2.5, "place/three-farthing-stone": 1.2, "place/fornost": 80, "place/bree": 80, "place/brandy-hall": 4, "place/crickhollow": 4, "place/bywater": 4, "place/fords-of-isen": 3.2, "place/ford-of-bruinen": 3.6, "place/caras-galadhon": 54, "place/rauros": 95, "place/gondolin": 3, "place/menegroth": 8, "place/nargothrond": 8, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8 };
+const LAWN_Y = { "place/cuivienen": 3, "place/pelargir": 2.5, "place/three-farthing-stone": 1.2, "place/fornost": 80, "place/bree": 80, "place/brandy-hall": 4, "place/crickhollow": 4, "place/bywater": 4, "place/fords-of-isen": 3.2, "place/ford-of-bruinen": 3.6, "place/caras-galadhon": 54, "place/rauros": 95, "place/gondolin": 3, "place/menegroth": 8, "place/nargothrond": 8, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8 };
 // Grass and heath tinted toward the land around a piece (Fornost stands on the green North Downs).
 const TINT = { "place/fornost": [0.92, 0.98, 0.62], "place/east-gate": [0.66, 0.74, 0.6],
   "place/umbar": [1.45, 1.08, 0.55],
@@ -69,7 +69,7 @@ const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-hal
   "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry", "place/iant-iaur"]);   // bridges and fords: the map's river
 // Pieces whose pale blue-white sheets are falling water (and near-white flats below them churning foam):
 // Rauros's broad cascade (FR II-9), the curtain before Henneth Annun (TT IV-5), Rivendell's falls (FR II-1).
-const FALLS = new Set(["place/rauros", "place/henneth-annun", "place/rivendell"]);
+const FALLS = new Set(["place/rauros", "place/henneth-annun", "place/rivendell", "place/cuivienen"]);   // (Cuiviénen: water falling over stone, Silm ch. 3)
 // Pieces kept only within this radius (model metres) of their centre: the rest (a pool and its banks
 // drawn as a square) is the map's to draw. The Carrock stands alone in the map's Anduin.
 const CORE_ONLY = { "place/carrock": 110, "place/ravenhill": 104 };
@@ -137,7 +137,10 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/valmar": 270, "place/two-trees": 180, "place/mahanaxar": 90, "place/ilmarin": 90, "place/mansions-of-aule": 180,
   "place/lorellin": 180, "place/halls-of-mandos": 90, "place/halls-of-nienna": 270, "place/tirion": 90,
   "place/alqualonde": 120, "place/formenos": 180, "place/house-of-ingwe": 270, "place/white-tree-of-eressea": 180,
-  "place/ungoliants-ravine": 90, "place/doom-of-mandos": 100 };   // its gate and the highroad east toward the West-gate of Moria (Silm, Of the Rings of Power)   // the doors look east over the Narog (Silm ch. 13)   // the stair and gate toward the south-west, where the Orfalch Echor comes in (UT Tuor)
+  "place/ungoliants-ravine": 90, "place/doom-of-mandos": 100,
+  // the Elder Days of Middle-earth: Cuiviénen's bay opens west on the Sea of Helcar, the cliff and its fall in the east
+  // (NoME); Utumno's broken gate looks south, the Iron Mountains at its back (Silm ch. 3)
+  "place/cuivienen": 270, "place/utumno": 180 };   // its gate and the highroad east toward the West-gate of Moria (Silm, Of the Rings of Power)   // the doors look east over the Narog (Silm ch. 13)   // the stair and gate toward the south-west, where the Orfalch Echor comes in (UT Tuor)
 
 // Every number that differs between pieces or materials is read at draw time from the mesh being drawn (its
 // userData.ac, set by pieceValues), never baked into the node graph: one graph then serves every piece of a kind.
@@ -304,7 +307,7 @@ function edgeGraph(kind, atlas, M = null) {
   if (shine.on) {
     // (a surface's own colour: its texture's times its vertex colour)
     const own = vcol ? materialColor.rgb.mul(attribute("color", "vec3")) : materialColor.rgb;
-    const lit = shineOn(own, positionWorld, normalWorld).mul(kind === "vc-glow" ? 0.3 : 1.0);
+    const lit = shineOn(own, positionWorld, normalWorld).mul(kind === "vc-glow" ? 0.3 : 1.0).add(starLift(own, normalWorld));
     G.emissiveNode = G.emissiveNode ? G.emissiveNode.add(lit) : lit;
   }
   G.opacityNode = op;

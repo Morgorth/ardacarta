@@ -95,6 +95,8 @@ export function buildJourneys(atlas, { goTo, rig }) {
   const list = atlas.meta.journeys || [];
   const group = new THREE.Group();
   const byId = Object.fromEntries([...atlas.meta.places, ...(atlas.meta.areas || [])].map((p) => [p.id, p]));   // (the Eagles' Eyrie is a named point)
+  // (a stop on the road that is no named place: a point of its own, with the words the journey gives it)
+  for (const j of atlas.meta.journeys || []) for (const s of j.stops) if (s.x !== undefined) byId[s.place] = { id: s.place, label: s.label || "", x: s.x, z: s.z };
   const host = document.querySelector(".cartouche-inner");
   const bar = document.createElement("div");
   bar.className = "journey-bar parchment";
@@ -186,7 +188,8 @@ export function buildJourneys(atlas, { goTo, rig }) {
     bar.hidden = true;
     menu.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
   }
-  const BY_WORD = { walk: "on foot", wild: "on foot, off the road", ride: "riding", boat: "by boat", barrels: "in barrels", eagles: "borne by the Eagles" };
+  const BY_WORD = { walk: "on foot", wild: "on foot, off the road", ride: "riding", boat: "by boat", barrels: "in barrels", eagles: "borne by the Eagles",
+    isle: "on the island Ulmo drew over the sea", sail: "in the swan-ships" };
   function show() {
     const { j, i } = active;
     const s = j.stops[i];
@@ -223,7 +226,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
     active.plan = legPlan(j);
     active.legs = j.stops.map((s, i) => {
       if (i === 0 || !P[i] || !P[i - 1]) return null;
-      const via = active.plan[i].via.map((id) => byId[id]).filter(Boolean).map((p) => [p.x, p.z]);
+      const via = [...(s.via || []), ...active.plan[i].via.map((id) => byId[id]).filter(Boolean).map((p) => [p.x, p.z])];
       const pts = route(P[i - 1], P[i], active.plan[i].by, via);
       const cum = [0];
       for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
@@ -453,7 +456,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
     const way = along(leg);
     if (active.playing && active.moving && active.following) {
       // ~25 s a leg at the first speed (long legs faster, short ones slower), easing in and out
-      const v = THREE.MathUtils.clamp(leg.L / 25, 2.5, 30) * SPEEDS[speedK];
+      const v = THREE.MathUtils.clamp(leg.L / 25, 2.5, Math.max(30, leg.L / 45)) * SPEEDS[speedK];   // (a sea crossing: 45 s at most)
       const ease = Math.min(1, 0.25 + Math.min(active.s, leg.L - active.s) / Math.max(4, leg.L * 0.06));
       active.s = Math.min(leg.L, active.s + v * ease * dt);
       if (active.s >= leg.L) { arriveTravel(i + 1, false); return; }

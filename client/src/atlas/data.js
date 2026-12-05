@@ -24,7 +24,7 @@ async function fetchMaybeSplit(base, name, meta) {
 /** `terrainStride` 2 keeps a quarter of the terrain's samples (each the mean of four): the "low" tier's terrain, 27 MB
  * of heights instead of 108 (quality.js). */
 // `halfMaps`: the painted colour map and the land masks decoded at half size (the "low" tier: 81 MB less GPU memory;
-// the coast field stays whole, the coasts and lakes are read from it).
+// the coast field stays whole, the coasts and lakes are read from it, but for the widest sheet: see below).
 export async function loadAtlas(atlasId, slug, padsFor = null, { terrainStride = 1, onMeta = null, halfMaps = false } = {}) {
   const base = `/atlas/${atlasId}/${slug}`;
   const metaReady = fetch(`${base}/meta.json`).then((r) => r.json());
@@ -42,7 +42,10 @@ export async function loadAtlas(atlasId, slug, padsFor = null, { terrainStride =
       return half ? fetchBuffer(halfUrl) : fetchBuffer(fullUrl, () => fetchMaybeSplit(base, "terrain.u16", m));
     }),
     fetchCounted(`${base}/trees.bin`).then((r) => r.arrayBuffer()),
-    tex(`${base}/paint.png`, true, false, halfMaps), tex(`${base}/sdf.png`), tex(`${base}/m7-masks.png`, false, false, halfMaps),
+    tex(`${base}/paint.png`, true, false, halfMaps),
+    // (a sheet as wide as Aman and Middle-earth together: the coast field too at half size on the "low" tier, 78 MB whole)
+    metaReady.then((m) => tex(`${base}/sdf.png`, false, false, halfMaps && m.width * m.height > 12e6)),
+    tex(`${base}/m7-masks.png`, false, false, halfMaps),
     tex(`${base}/m7-masks2.png`, false, false, halfMaps),
     pixels(`${base}/m7-biome.png`),
   ]);

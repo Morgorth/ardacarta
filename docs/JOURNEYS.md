@@ -56,7 +56,7 @@ A leg may also name places it goes `via`, where the text does: the ride home in 
 and Rivendell (ch. 18, 19), not straight across Mirkwood and the Misty Mountains. Each stretch is routed on its own.
 
 `LEGS` maps each journey's stops to how the leg arriving there was travelled (`walk`, `ride`, `boat`, `barrels`,
-`eagles`) and who travelled it. Each entry cites its chapter. Examples:
+`eagles`, and over the sea `isle` and `sail`: see below) and who travelled it. Each entry cites its chapter. Examples:
 
 - Thorin's company goes by eagles to the Carrock (Hobbit ch. 6–7) and in barrels down the Forest River (ch. 9–10).
 - The Fellowship goes in elven boats down the Anduin (FR II-9).
@@ -71,6 +71,31 @@ A journey's entry may give a `by` for all its legs, and may be a `tour`: a round
 travelled (the Light of Valinor goes from the Trees to Taniquetil's summit and over the bay to Eressëa; the Darkening
 follows the tale from Formenos to Avathar and back). A tour has no "Company" way of following it: it is flown over,
 or gone along alone, and the reader's remembered choice is kept for the other journeys.
+
+## Stops that are no named place, and the sea (the Great Journey)
+
+The three marches of the Eldar (`data/journeys/great-journey.json`: the Vanyar, the Noldor, the Teleri) cross a
+continent with hardly a name on it yet. So a stop may be a point on the road and not a place:
+
+- `"at": [x, y]` (miles from Hobbiton, x east, y north) with a `"label"` ("By the Sea of Rhûn"). The pipeline turns
+  it into a stop with its own id (`way/<journey>/<n>`) and position; the client treats it as a place with that name
+  and no miniature.
+- `"via": [[x, y], ...]` (miles) on any stop bends the way to it: north about the Sea of Helcar, round the Great
+  Forest's southern end, south of Tol Eressëa. Without roads a leg is a straight line, so every sea, lake and forest
+  to be gone round needs its bend. Check a new journey's legs against the built map (land or water under each).
+- `"by"` and `"who"` on a stop say how the leg arriving there is travelled and by whom, as `LEGS` does for the older
+  journeys.
+
+Two ways of going over the sea were added for it:
+
+- `isle`: the whole host stands on one island that is drawn across the sea (Ulmo's ferry, Silm ch. 5).
+- `sail`: white swan-ships, three figures in each (the Teleri coming from Tol Eressëa to Alqualondë).
+
+Both go in a straight line (bent by `via`) at the sea's level. A sea crossing may be thousands of kilometres: a leg
+takes 45 seconds at most at the first speed, however long.
+
+A member of a company may be `tall` (a lord, a Vala) and may have a `mount` while the rest walk: Oromë on Nahar rides
+before the first two hosts as far as the shores of Beleriand.
 
 ## Close-in details that make it work
 

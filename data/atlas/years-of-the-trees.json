@@ -1,28 +1,27 @@
 {
-  "$comment": "The atlas of the Years of the Trees: Aman, the Blessed Realm, from the Outer Sea to the Sundering Seas: Valinor behind the Pelóri, Eldamar and Tol Eressëa, Araman curving north-east to the Helcaraxë and the cape of Middle-earth beyond it, Avathar running off the sheet to the south. Same Arda Grid and settings as third-age.json (docs/TERRAIN.md); bounds are miles from Hobbiton (x east, y north). Where Aman lies and how large it is are speculative: tools/seed_aman.py.",
+  "$comment": "The atlas of the Years of the Trees: Aman and Middle-earth on one sheet, from the Outer Sea to the Orocarni. In the west Valinor behind the Pelóri, Eldamar and Tol Eressëa, Araman curving north-east to the Helcaraxë; over the Great Sea Beleriand and the lands the Great Journey crossed, to the Sea of Helcar and Cuiviénen in the far east, the Iron Mountains and the ruin of Utumno across the north. One date, YT 1490: the Trees in flower, Formenos built, the Eldar long come to Aman. Same Arda Grid as third-age.json (docs/TERRAIN.md); bounds are miles from Hobbiton (x east, y north). So wide a sheet keeps its relief at the map's own grain (terrain_zoom 7, 1.2 km): at zoom 8 it would be wider than a texture can be. Where Aman lies, and Helcar, are speculative: tools/seed_aman.py, tools/seed_elder_days.py.",
   "id": "years-of-the-trees",
   "label": "Valinor",
-  "subtitle": "and the Blessed Realm of Aman",
+  "subtitle": "and Middle-earth under the stars",
   "age": "Years of the Trees",
   "dates": [
-    "YT 1450",
-    "YT 1495"
+    "YT 1490"
   ],
-  "default": "YT 1450",
+  "default": "YT 1490",
   "eras": {
-    "YT 1450": "The Noontide of Valinor",
-    "YT 1495": "The Darkening of Valinor"
+    "YT 1490": "The light of the Two Trees"
   },
+  "start": "place/taniquetil",
   "bounds_miles": [
     -3420,
     -1000,
-    -1470,
+    1740,
     1180
   ],
   "zoom": 7,
   "exaggeration": 9,
   "regions": [],
-  "terrain_zoom": 8,
+  "terrain_zoom": 7,
   "tree_step_km": 3.5,
   "erosion": {
     "droplets_per_px": 0.5,

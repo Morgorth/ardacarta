@@ -6,7 +6,9 @@ import { roadUniforms } from "./roads.js";
 import { meshHeight } from "./rivers.js";
 
 // ------------------------------------------------------------------ how each leg is travelled, and by whom
-// Keyed by journey, then by the stop a leg arrives at. `by`: walk (default), ride, boat, barrels, eagles. `via`: places
+// Keyed by journey, then by the stop a leg arrives at. `by`: walk (default), ride, boat, barrels, eagles, and over the
+// sea `isle` (the island Ulmo drew across it) and `sail` (the Teleri's swan-ships). A journey whose stops are points on
+// the road and not named places (the Great Journey) gives `by` and `who` on the stops themselves. `via`: places
 // the leg passes through on the way, where the text names them. `dark`: the leg goes under the earth from its start
 // to the place `to` (followed alone, the view darkens there, with `words` to say where you are).
 // `by: "wild"`: on foot across country, keeping off the roads (Frodo and Sam through Ithilien's woods, TT IV-7).
@@ -65,6 +67,12 @@ const LEGS = {
   "journey/the-light-of-valinor": { who: "eldar", by: "ride", tour: true },
   "journey/the-darkening-of-valinor": { who: "eldar", tour: true },
   "journey/the-flight-of-the-noldor": { who: "noldor-host" },
+  // The Great Journey (Silm ch. 3, 5; NoME, The March of the Quendi): three hosts, the Vanyar first and fewest, the
+  // Noldor after them, the Teleri last and most. Oromë on Nahar goes before the first two as far as the shores of
+  // Beleriand. How each leg is travelled is in data/journeys/great-journey.json.
+  "journey/the-march-of-the-vanyar": { who: "vanyar-orome" },
+  "journey/the-march-of-the-noldor": { who: "noldor-orome" },
+  "journey/the-march-of-the-teleri": { who: "teleri" },
 };
 /** Whether a journey is a tour of scenes with no company on the road: followed from the air, or along the way alone. */
 export const isTour = (journey) => !!LEGS[journey.id]?.tour;
@@ -99,8 +107,17 @@ const COMPANIES = {
   "gandalf-pippin": [M("wizard", 0xf2f0ea, 0xe8e6e0), M("hobbit", 0x6e7d6a, 0x6a4a2c)],
   eldar: [M("elf", 0xf0ece0, 0xe6c860), M("elf", 0x3a5a9a, 0x2a2420), M("elf", 0xcfd8e4, 0xd8dce4)],     // a Vanya, a Noldo, a Teler
   "noldor-host": Array.from({ length: 12 }, (_, k) => M("elf", k < 4 ? 0x9a2a22 : k % 2 ? 0x3a5a9a : 0xb8c0cc, k === 0 ? 0x1a1614 : k % 5 === 4 ? 0xe6c860 : 0x2a2420)),
+  // The three hosts of the Great Journey. From the text: the Vanyar golden-haired (Silm ch. 5), Elwë the tallest of
+  // his people, his hair grey silver (ch. 4, 5), Oromë a mighty hunter on Nahar, white in the sun and shining silver at
+  // night (Valaquenta). The cloaks' colours are ours: white and gold, the blues of the Noldor, sea-greys of the Teleri.
+  vanyar: Array.from({ length: 8 }, (_, k) => M("elf", k === 0 ? 0xf6f2e6 : k % 2 ? 0xe9e2cc : 0xf0e8d2, k % 4 === 3 ? 0xd9b84a : 0xe6c860, k === 0 ? { tall: 1.12 } : {})),
+  noldor: Array.from({ length: 12 }, (_, k) => M("elf", k === 0 ? 0x2e4a8a : k % 3 === 1 ? 0x52689a : k % 3 ? 0x3a5a9a : 0x7a86a4, k % 6 === 5 ? 0x4a3628 : 0x2a2420, k === 0 ? { tall: 1.12 } : {})),
+  teleri: Array.from({ length: 16 }, (_, k) => M("elf", k < 2 ? 0xb9c4cf : k % 3 === 1 ? 0x8fb3b8 : k % 3 ? 0xcfd8e4 : 0xa9b7c4, k === 0 || k % 5 === 4 ? 0xd8dce4 : 0x3a322c, k === 0 ? { tall: 1.2 } : k === 1 ? { tall: 1.1 } : {})),
   "grey-company": Array.from({ length: 9 }, (_, k) => M(k === 1 ? "elf" : k === 2 ? "dwarf" : "ranger", 0x5e6458, k === 1 ? 0xd8c070 : 0x4e5448)),
 };
+const OROME = M("man", 0x2f5d36, 0xd9b84a, { tall: 1.5, mount: 0xf4f4f0 });
+COMPANIES["vanyar-orome"] = [OROME, ...COMPANIES.vanyar];
+COMPANIES["noldor-orome"] = [OROME, ...COMPANIES.noldor];
 
 // ------------------------------------------------------------------ figures (faceted, one colour per facet)
 const SKIN = 0xe2b48e;
@@ -150,7 +167,8 @@ function walkerGeometry(m) {
   const g = mergeGeometries(P);
   // dwarves short and broad, hobbits small, elves tall
   const s = { dwarf: [1.15, 0.78], hobbit: [0.85, 0.6], elf: [0.92, 1.06], wizard: [1, 1.02] }[k] || [1, 1];
-  return g.scale(s[0], s[1], s[0]);
+  const t = m.tall || 1;                                                       // (a lord taller than his people, a Vala than any)
+  return g.scale(s[0] * (1 + (t - 1) * 0.6), s[1] * t, s[0] * (1 + (t - 1) * 0.6));
 }
 /** A horse or pony (+Z ahead), 1 unit = a man's height. */
 function horseGeometry(col = 0x6a4a30, pony = false) {
@@ -167,6 +185,34 @@ function boatGeometry() {
   const hull = new THREE.CylinderGeometry(0.22, 0.22, 2.2, 6, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI).scale(1, 0.55, 1)
     .translate(0, 0.12, 0);
   return mergeGeometries([part(hull, 0x9aa49a), part(new THREE.BoxGeometry(0.4, 0.03, 1.7).translate(0, 0.12, 0), 0x6a5a44)]);
+}
+/** A swan-ship of the Teleri (Silm ch. 5: made in the likeness of swans, drawn to the shore by swans): a white hull,
+ * the prow a swan's neck with a golden beak, a small white sail. */
+function swanShipGeometry() {
+  // (riding high: the hull's round flank shows above the water, where a hull sunk to its deck read as a plank)
+  const hull = new THREE.CylinderGeometry(0.3, 0.3, 2.3, 6, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI).scale(1, 0.95, 1)
+    .translate(0, 0.3, 0);
+  const wing = (side) => new THREE.BoxGeometry(0.05, 0.34, 1.25).rotateX(-0.16).rotateZ(-side * 0.42).translate(side * 0.33, 0.44, -0.3);
+  return mergeGeometries([part(hull, 0xf2f2ee), part(new THREE.BoxGeometry(0.54, 0.03, 1.8).translate(0, 0.3, 0), 0xd8d2c0),
+    part(wing(1), 0xfafaf6), part(wing(-1), 0xfafaf6),                                              // the folded wings: its sides
+    part(cone(0.17, 0.5, 4, 0).rotateX(-1.05).translate(0, 0.36, -1.08), 0xf6f6f2),                 // the tail, lifted astern
+    part(cyl(0.055, 0.1, 0.78, 5, 0).rotateX(0.3).translate(0, 0.28, 1.0), 0xf6f6f2),               // the neck
+    part(ball(0.1, 1.04, 0, 1.27), 0xf6f6f2), part(cone(0.04, 0.16, 4, 0).rotateX(Math.PI / 2).translate(0, 1.02, 1.39), 0xd9a520),
+    part(cyl(0.016, 0.016, 1.05, 4, 0.3).translate(0, 0, -0.1), 0x8a7a5a),                          // mast and sail
+    part(new THREE.BoxGeometry(0.62, 0.6, 0.02).translate(0, 0.98, -0.07), 0xfaf8f0)]);
+}
+/** The island Ulmo drew over the sea with the Eldar upon it (Silm ch. 5), as a token: green on grey rock, a few trees
+ * (+Z ahead; 1 unit = a man's height, the figures stand on its top at y = `ISLE_TOP`). */
+const ISLE_TOP = 0.5;
+function isleGeometry() {
+  const P = [part(new THREE.CylinderGeometry(3.3, 4.1, 0.5, 9).translate(0, 0.02, 0), 0x8f8d84),
+    part(new THREE.CylinderGeometry(2.9, 3.3, 0.24, 9).translate(0, 0.38, 0), 0x7fa05a),
+    part(new THREE.ConeGeometry(1.5, 0.9, 7).translate(0.7, 0.9, -1.1), 0x6f9450),                 // a green hill astern
+    part(new THREE.ConeGeometry(0.9, 0.5, 6).translate(-1.6, 0.72, -0.2), 0x86a862)];
+  for (const [x, z, h] of [[1.9, -0.4, 0.9], [1.5, -1.9, 1.1], [-0.6, -2.2, 0.95], [-1.9, -1.4, 0.8], [2.3, 0.9, 0.7], [-2.4, 0.8, 0.85]]) {
+    P.push(part(cyl(0.05, 0.07, h * 0.4, 4, ISLE_TOP).translate(x, 0, z), 0x6a4a2c), part(new THREE.ConeGeometry(0.3, h, 6).translate(x, ISLE_TOP + h * 0.75, z), 0x3f6e3a));
+  }
+  return mergeGeometries(P);
 }
 const barrelGeometry = () => mergeGeometries([part(cyl(0.2, 0.2, 0.42, 8, -0.15).rotateX(Math.PI / 2), 0x8a6238),
   part(cyl(0.205, 0.205, 0.05, 8, -0.02).rotateX(Math.PI / 2).translate(0, 0, 0.12), 0x3a3a3a), part(ball(0.1, 0.12, 0, 0.05), 0xe2b48e)]);
@@ -258,7 +304,7 @@ export function makeRouter(meta) {
   const leg = (A, B, by) => {
     const straight = Math.hypot(B[0] - A[0], B[1] - A[1]);
     let pts = null;
-    if (by === "eagles" || by === "wild") pts = [A, B];        // (wild: on foot across country, off the roads)
+    if (by === "eagles" || by === "wild" || afloat(by)) pts = [A, B];   // (wild: on foot across country, off the roads)
     else if (by === "boat" || by === "barrels") {
       const r = viaGraph(rivers, A, B, 30, 2.5);
       pts = r && r.cost < straight * 2.6 + 30 ? r.pts : null;
@@ -278,7 +324,9 @@ export function makeRouter(meta) {
 
 // ------------------------------------------------------------------ the travelling band
 const SCALE = 0.09;                  // km per figure unit: a man ~90 m, to read among the miniatures from a mile off
-const GAP = { walk: 0.14, ride: 0.22, boat: 0.32, barrels: 0.09, eagles: 0.65 };
+const GAP = { walk: 0.14, ride: 0.22, boat: 0.32, sail: 0.36, barrels: 0.09, eagles: 0.65 };
+const SEA = 0.02;                    // the height a hull rides at on the open sea (the sea lies at 0)
+const afloat = (by) => by === "isle" || by === "sail";
 
 /** What the way lies on: the ground, or a river's surface. */
 function surfaces(atlas) {
@@ -306,6 +354,7 @@ export function wayHeight(atlas) {
   const { groundAt, waterAt } = surfaces(atlas);
   return (x, z, hx, hz, by, u, mid) => {
     if (by === "boat" || by === "barrels") return waterAt(x, z, hx, hz);
+    if (afloat(by)) return SEA;
     const y = groundAt(x, z);
     if (by === "eagles") return Math.max(y, ...mid) * 0.6 + y * 0.4 + 2.6 * Math.sin(Math.PI * u) + 0.4;
     return Math.max(y, atlas.heightAt(x, z) + roadUniforms.lift.value);
@@ -326,7 +375,8 @@ export function buildCompany(atlas) {
     who = ""; by = mode;                                      // (who is set once the band is built: a failed build is retried)
     const list = COMPANIES[company] || COMPANIES.hobbits;
     // eagles: a few great birds, each bearing some of the company
-    const count = mode === "eagles" ? Math.min(6, Math.max(3, Math.ceil(list.length / 3))) : mode === "boat" ? Math.ceil(list.length / 3) : list.length;
+    const count = mode === "eagles" ? Math.min(6, Math.max(3, Math.ceil(list.length / 3))) : mode === "boat" || mode === "sail" ? Math.ceil(list.length / 3)
+      : mode === "isle" ? 1 : list.length;
     for (let k = 0; k < count; k++) {
       const obj = new THREE.Group();
       let wings = null;
@@ -338,24 +388,39 @@ export function buildCompany(atlas) {
         wings = [L, R];
         const rider = list[k * 3];
         if (rider) {                                           // a rider on its back, small against the great bird
-          const r = new THREE.Mesh(geo(`w:${rider.kind}:${rider.cloak}:${rider.hood}`, () => walkerGeometry(rider)), mat);
+          const r = new THREE.Mesh(geo(`w:${rider.kind}:${rider.cloak}:${rider.hood}:${rider.tall || 1}`, () => walkerGeometry(rider)), mat);
           r.position.set(0, 0.12, 0.15);
           r.scale.setScalar(0.45);
           obj.add(r);
         }
-      } else if (mode === "boat") {
-        obj.add(new THREE.Mesh(geo("boat", boatGeometry), mat));
+      } else if (mode === "isle") {                            // the whole host on the one island, standing about its green
+        obj.add(obj.userData.isle = new THREE.Mesh(geo("isle", isleGeometry), mat));
+        list.forEach((m, j) => {
+          const f = new THREE.Mesh(geo(`w:${m.kind}:${m.cloak}:${m.hood}:${m.tall || 1}`, () => walkerGeometry(m)), mat);
+          const a = j * 2.4, r = 0.5 + 0.48 * Math.sqrt(j);
+          f.position.set(Math.cos(a) * r - 0.3, ISLE_TOP, Math.sin(a) * r + 0.9);
+          obj.add(f);
+        });
+      } else if (mode === "boat" || mode === "sail") {
+        obj.add(new THREE.Mesh(mode === "sail" ? geo("swan-ship", swanShipGeometry) : geo("boat", boatGeometry), mat));
         list.slice(k * 3, k * 3 + 3).forEach((m, j) => {
-          const f = new THREE.Mesh(geo(`w:${m.kind}:${m.cloak}:${m.hood}`, () => walkerGeometry(m)), mat);
-          f.scale.setScalar(0.7); f.position.set(0, 0.05, 0.6 - j * 0.6);
+          const f = new THREE.Mesh(geo(`w:${m.kind}:${m.cloak}:${m.hood}:${m.tall || 1}`, () => walkerGeometry(m)), mat);
+          f.scale.setScalar(0.7); f.position.set(0, mode === "sail" ? 0.3 : 0.05, 0.6 - j * 0.6);
           obj.add(f);
         });
       } else if (mode === "barrels") {
         obj.add(new THREE.Mesh(geo("barrel", barrelGeometry), mat));
       } else {
         const m = list[k];
-        const fig = new THREE.Mesh(geo(`w:${m.kind}:${m.cloak}:${m.hood}`, () => walkerGeometry(m)), mat);
-        if (mode === "ride" && m.kind !== "ent" && m.kind !== "gollum") {
+        const fig = new THREE.Mesh(geo(`w:${m.kind}:${m.cloak}:${m.hood}:${m.tall || 1}`, () => walkerGeometry(m)), mat);
+        if (m.mount && mode === "walk") {                      // one rider before a host on foot: Oromë on Nahar
+          const hs = 1 + ((m.tall || 1) - 1) * 0.7;
+          const horse = new THREE.Mesh(geo(`horse:${m.mount}`, () => horseGeometry(m.mount)), mat);
+          horse.scale.setScalar(hs);
+          obj.add(horse);
+          fig.position.set(0, 0.82 * hs, -0.05);
+          fig.scale.setScalar(0.85);
+        } else if (mode === "ride" && m.kind !== "ent" && m.kind !== "gollum") {
           const small = m.kind === "hobbit" || m.kind === "dwarf";
           // (Shadowfax silver-grey; the Rohirrim's horses bay and brown; ponies for the small folk)
           const hc = small ? 0x7a5a3a : m.kind === "wizard" ? 0xe8e8e8 : [0x5a3e28, 0x6e4a2c, 0x4a3426][k % 3];
@@ -378,8 +443,9 @@ export function buildCompany(atlas) {
     const gap = (GAP[by] || 0.11) * grow;
     const air = by === "eagles";
     for (const m of members) {
-      const row = Math.floor(m.k / 2), side = by === "eagles" ? ((m.k % 3) - 1) * 1.1 : by === "boat" ? 0 : (m.k % 2 ? 0.06 : -0.06);
-      const sk = s - (row + 0.5) * gap * (by === "boat" || by === "eagles" ? 2 : 1);
+      const one = by === "boat" || by === "isle" || by === "sail";      // (in single file)
+      const row = Math.floor(m.k / 2), side = by === "eagles" ? ((m.k % 3) - 1) * 1.1 : by === "sail" ? (m.k % 2 ? 0.16 : -0.16) : one ? 0 : (m.k % 2 ? 0.06 : -0.06);
+      const sk = s - (row + 0.5) * gap * (one || by === "eagles" ? 2 : 1);
       let x, z, hx, hz;
       if (sk >= 0) {
         [x, z] = at(Math.min(sk, L));
@@ -394,6 +460,13 @@ export function buildCompany(atlas) {
       x += ox; z += oz;
       let y = groundAt(x, z);
       if (by === "boat" || by === "barrels") y = waterAt(x, z, hx / hd, hz / hd) + 0.01 + Math.sin(t * 1.7 + m.k) * 0.006;   // (afloat)
+      else if (by === "isle" && !moving && s < 0.05 && y > SEA) {   // (gathered on the shore: the island is not come yet)
+        m.obj.userData.isle.visible = false;
+        y = Math.max(y, SEA) - ISLE_TOP * SCALE * grow;
+      } else if (afloat(by)) {
+        if (m.obj.userData.isle) m.obj.userData.isle.visible = true;
+        y = SEA + (by === "sail" ? Math.sin(t * 1.5 + m.k) * 0.006 : 0);
+      }
       else if (air) {
         const u = Math.min(1, Math.max(0, sk / Math.max(L, 1e-6)));
         y = Math.max(y, ...[0.25, 0.5, 0.75].map((f) => atlas.heightAt(...at(L * f)))) * 0.6 + y * 0.4 + 2.6 * Math.sin(Math.PI * u) + 0.4;
@@ -417,7 +490,7 @@ export function legPlan(journey) {
   let who = J.who;
   return journey.stops.map((s, i) => {
     if (i === 0) return { by: "walk", who };
-    const l = legs[s.place] || {};
+    const l = { ...(legs[s.place] || {}), ...(s.by ? { by: s.by } : {}), ...(s.who ? { who: s.who } : {}) };   // (or as the stop itself says)
     if (l.who) who = l.who;
     return { by: l.by || J.by || "walk", who, via: l.via || [], dark: l.dark || null };
   });

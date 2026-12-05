@@ -360,10 +360,12 @@ const controls = new MapControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.09;
 controls.minDistance = 7;      // close enough to see Bag End's door
-controls.maxDistance = 4200;
+controls.maxDistance = Math.max(4200, atlas.sizeX * 0.6);      // (a sheet with Aman and Middle-earth on it is seen whole from farther)
 controls.maxPolarAngle = THREE.MathUtils.degToRad(78);
 controls.zoomSpeed = 1.25;
-const start = meta.places.find((p) => p.id === "place/mirkwood") || { x: 0, z: 0 };
+// (the map opens on the place its atlas names, `start`; else south-west of Greenwood, or on the middle of the sheet)
+const opensOn = meta.start && meta.places.find((p) => p.id === meta.start);
+const start = opensOn ? { x: opensOn.x + 330, z: opensOn.z - 330 } : meta.places.find((p) => p.id === "place/mirkwood") || { x: 0, z: 0 };
 controls.target.set(start.x - 330, 0, start.z + 330);
 camera.position.set(start.x - 330, 1400, start.z + 330 + 1250);     // ~42 degrees from straight down
 const view = params.get("view")?.split(",").map(Number);
@@ -1334,7 +1336,8 @@ renderer.setAnimationLoop(() => {
   scene.background = far > 0.5 ? PAPER : null;
   // The hour and the weather: lived close in; far out the map keeps its own steady light, and the weather is
   // felt only below ~450 km (from higher up the land is a map, not a place to stand in).
-  treesLight.wide = THREE.MathUtils.smoothstep(dist, 180, 650);
+  // (a view wide enough to hold Valinor is lit as Valinor is: not one over Middle-earth, an ocean away under the stars)
+  treesLight.wide = THREE.MathUtils.smoothstep(dist, 180, 650) * (1 - THREE.MathUtils.smoothstep(controls.target.x - treesLight.passX, 900, 1900));
   const L = cycle.update(dt, controls.target, 1 - THREE.MathUtils.smoothstep(dist, 1400, 2700));
   // the story's skies: the date, hour and weather of the journey's stop, and weather the books tie to places and dates
   const ja = journeys.active;
@@ -1383,6 +1386,7 @@ renderer.setAnimationLoop(() => {
     fireflies.update(L.night * L.live * summer * warm * dry * (1 - THREE.MathUtils.smoothstep(dist, 25, 90)), controls.target, dist);
   }
   postUniforms.night.value = L.night * L.live;
+  shine.star.value = treesLight.on ? THREE.MathUtils.smoothstep(L.night, 0.45, 0.95) * L.live : 0;   // (tree-shine.js: starLift)
   postUniforms.gloom.value = wx.gloom;
   skyCol.copy(L.fog);
   scene.fog.color.copy(skyCol).lerp(PAPER, far);

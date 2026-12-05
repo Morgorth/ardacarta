@@ -313,11 +313,28 @@ def build_atlas(aid: str, only: str | None = None) -> None:
             for j in json.loads(jf.read_text(encoding="utf-8")).get("journeys", []):
                 if when not in j.get("when", []):
                     continue
-                stops = [s for s in j["stops"] if s["place"] in ids]
+                # A stop is a place, or a point on the road that has no name (`at`: miles from Hobbiton, with a
+                # `label`); `via` (miles) bends the way to it round a sea or a forest.
+                def mi(q):
+                    return [round(v, 2) for v in ((HOBBITON[0] + q[0] * MI - cx) / 1000, (cy - (HOBBITON[1] + q[1] * MI)) / 1000)]
+                stops = []
+                for n, s in enumerate(j["stops"]):
+                    s = dict(s)
+                    if "at" in s:
+                        x, z = mi(s.pop("at"))
+                        if abs(x) > W * km / 2 or abs(z) > H * km / 2:
+                            continue
+                        s.update(place=f"way/{j['id'].split('/')[-1]}/{n}", x=x, z=z)
+                    elif s["place"] not in ids:
+                        continue
+                    if "via" in s:
+                        s["via"] = [mi(q) for q in s["via"]]
+                    stops.append(s)
                 if len(stops) >= 2:
                     journeys_out.append({**{k: j[k] for k in ("id", "title", "subtitle", "colour") if k in j}, "stops": stops})
         meta = {"id": aid, "label": spec["label"], "subtitle": spec.get("subtitle", "of Middle-earth"),
                 "age": spec.get("age", "Third Age"), "when": when, "era": spec["eras"].get(when, ""),
+                **({"start": spec["start"]} if spec.get("start") else {}),      # (the place the map opens on)
                 "origin_km": [cx / 1000, cy / 1000],
                 "rivers": rivers_out, "roads": roads_out, "journeys": journeys_out,
                 "width": W, "height": H, "res_km": km, "size_km": [W * km, H * km], "hmax": hmax,
