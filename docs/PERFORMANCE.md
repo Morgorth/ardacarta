@@ -290,9 +290,10 @@ What changed:
 
 Page's thread per frame, Fine: 13.6 → 8.4 ms from afar, 8.5 → 6.4 ms low.
 
-**Measuring tip:** screenshots of the tab go stale after a long console command (the window's image stops updating
-while the page goes on drawing): read a render target back (`renderer.readRenderTargetPixelsAsync`) before
-believing a black or frozen picture.
+**Measuring tip:** a frozen picture in a screenshot is real until proved otherwise. On 2026-12-04 it was put down to
+"stale screenshots" and shipped: the frames were going into the warm-up's 4×4 target (three.js's background compile
+had left it set), so the screen kept its last picture while only the names moved. Move the camera, screenshot, and
+check `renderer.getRenderTarget()` is `null` before blaming the tab. The frame loop now resets it every frame.
 
 ## Where it stood (3 December 2026)
 
