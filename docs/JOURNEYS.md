@@ -2,7 +2,7 @@
 
 A journey is a list of stops (`data/journeys/*.json`, plus the TA 3018 journeys and stop edits in
 `client/src/atlas/heroes.js`). Each stop has a place, a caption in our own words, and the chapters it comes from.
-The atlas follows a journey in one of three ways (the buttons at the left of the journey bar), and remembers which
+The atlas follows a journey in one of three ways (the row of buttons on the story card, bottom left), and remembers which
 one you chose:
 
 - **Company** (travel with them) is the default. A small band of figures goes from stop to stop along the way, and

@@ -1,7 +1,7 @@
 // How much the map draws: one place where every system reads its budget (docs/PERFORMANCE.md).
 //
 // Phones and small-memory devices start on "low": a phone's browser gives a page a few hundred MB before it kills
-// the tab, and "high" uses ~1 GB of GPU memory. The choice is kept (the button in the sky clock) and ?quality=
+// the tab, and "high" uses ~1 GB of GPU memory. The choice is kept (the Detail row in the menu) and ?quality=
 // low|medium|high overrides it. Single features can be forced for testing: ?shadows=0|1|2|3, ?bloom=0|1, ?pr=1.25,
 // ?fps=30, ?idlefps=60, ?terrain=1|2, ?weather=off.
 const params = new URLSearchParams(location.search);
