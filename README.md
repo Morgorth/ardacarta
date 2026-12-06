@@ -61,6 +61,13 @@ three.js r187 with WebGPU:
 - Habitat-driven vegetation and ruined or intact buildings that follow the era switch (The Hobbit, TA 2941, or The Lord of the Rings, TA 3018).
 - Place labels that open Tolkien Gateway text.
 
+### The website (ardacarta.com)
+
+`cd client && npm run deploy` builds the client, stages `client/site/` (`scripts/stage-site.mjs`) and uploads it to Cloudflare Pages.
+Staging also writes the site's own pages (`scripts/build-pages.mjs`): the home page and one page about each map, in English (`/`, `/maps/<atlas>/`) and French (`/fr/`, `/fr/cartes/<slug>/`). These pages are plain HTML for readers and search engines, with `sitemap.xml` and `robots.txt`. Their text is in `client/pages/content.mjs`; their lists of places, dates and journeys come from the maps' data.
+Their pictures (`client/pages/img/`) are taken from the running map with `node scripts/shoot-pages.mjs http://127.0.0.1:<port>`. Retake them when a map changes a lot.
+The 3D map is at `/atlas` (`?atlas=first-age&when=fa-450&place=gondolin&lang=fr` opens a map, a date and a place's card), and the Lonely Mountain close-up is at `/region.html`.
+
 Every 3D model is generated procedurally in Blender, with no downloaded assets:
 
 ```bash

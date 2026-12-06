@@ -965,8 +965,10 @@ const panelEl = document.getElementById("panel");      // (the place's card: see
     credits.className = "menu-credits";
     credits.innerHTML = foot.innerHTML;
     document.querySelector(".cartouche-inner").append(credits);
-    const notice = foot.querySelector("a");
+    // ("Ardacarta" leads to the site's home page, /; then the notice)
+    const home = foot.querySelector('a[href^="/"]'), notice = foot.querySelector('a[href*="NOTICE"]');
     foot.textContent = t("Ardacarta · unofficial fan project · ");
+    if (home && foot.firstChild) { foot.firstChild.textContent = foot.firstChild.textContent.replace(/^Ardacarta/, ""); foot.prepend(home); }
     if (notice) foot.append(notice);
   }
   const setOpen = (open) => {
@@ -1044,7 +1046,7 @@ function flyTo(x, z, dist, dur = 1800, then, pitch = null, arc = 0, heading = nu
 function dive(pt) {
   flyTo(pt.x, pt.z, 35, 2600, () => {
     message(t("Descending to {place}…", { place: pt.label }));
-    setTimeout(() => { location.href = `/index.html?region=${pt.region}&when=${pt.when_slug}`; }, 700);
+    setTimeout(() => { location.href = `/region.html?region=${pt.region}&when=${pt.when_slug}`; }, 700);
   });
 }
 
@@ -1595,6 +1597,9 @@ function onFirstFrame() {
   opened = true;
   lap("first frame");
   finish();
+  // (?place=minas-tirith: the map opens on that place and its card, as the site's pages about each map link to it)
+  const asked = params.get("place") && meta.places.find((p) => p.id === `place/${params.get("place")}`);
+  if (asked) setTimeout(() => openPlace(asked), 500);
   console.info(`[Ardacarta] map open: ${lapsLine()}`);
   // (the whole ground and water first: they are what the eye misses; the rest of the warm-up alongside them)
   setTimeout(warmUp, 400);

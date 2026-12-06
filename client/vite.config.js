@@ -8,6 +8,6 @@ export default defineConfig({
   server: { port: 5173, host: "127.0.0.1", headers: { "Document-Policy": "js-profiling" }, watch: { ignored: ["**/assets/models/**", "**/assets/textures/**"] } },
   build: {
     target: "es2022",
-    rollupOptions: { input: { main: fileURLToPath(new URL("index.html", import.meta.url)), atlas: fileURLToPath(new URL("atlas.html", import.meta.url)) } },
+    rollupOptions: { input: { region: fileURLToPath(new URL("region.html", import.meta.url)), atlas: fileURLToPath(new URL("atlas.html", import.meta.url)) } },
   },
 });

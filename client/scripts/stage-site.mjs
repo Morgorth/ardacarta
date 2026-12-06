@@ -13,13 +13,14 @@ import { dirname, join, relative, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { packGlb, imageName } from "./pack-glb.mjs";
+import { buildPages } from "./build-pages.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const dist = join(root, "dist"), site = join(root, "site");
 const MAX = 24 * 1024 * 1024;           // under Cloudflare's 25 MiB, with headroom
 const MAX_FILES = 20000;
 
-if (!existsSync(join(dist, "index.html"))) throw new Error("dist/ is empty: run `vite build` first");
+if (!existsSync(join(dist, "atlas.html"))) throw new Error("dist/ is empty: run `vite build` first");
 rmSync(site, { recursive: true, force: true });
 mkdirSync(site);
 
@@ -31,7 +32,8 @@ for (const name of readdirSync(dist)) {
 
 // Without a 404.html, Pages answers unknown paths with index.html and status 200, which turns
 // a missing data file into a confusing JSON parse error instead of a plain 404.
-writeFileSync(join(site, "404.html"), "<!doctype html><meta charset=utf-8><title>Not found</title><p>Not found. <a href=\"/atlas.html\">Open the atlas</a></p>\n");
+writeFileSync(join(site, "404.html"), "<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>Not found · Ardacarta</title>"
+  + "<p>Not found. <a href=\"/\">Ardacarta</a> · <a href=\"/atlas\">Open the map</a></p>\n");
 
 // Packed copies of the big binaries (src/packed.js reads them): Pages compresses text but serves binaries as they are,
 // and the terrain and the miniatures were ~140 MB of the ~145 MB the atlas downloaded. Each gets name.pk beside it
@@ -101,6 +103,10 @@ console.log(`packed ${Object.keys(packed).length} files: ${(rawBytes / 1048576).
 // The built client's files carry a hash of their content in their name: browsers may keep them for good. (Without
 // this, Pages asks every browser to re-check every file on every visit.)
 writeFileSync(join(site, "_headers"), ["/assets/*", "  Cache-Control: public, max-age=31536000, immutable", ""].join("\n"));
+
+// The website's own pages (the home page and a page about each map, in English and French; sitemap.xml, robots.txt),
+// written from the maps' data just copied: scripts/build-pages.mjs.
+buildPages(site);
 
 let files = 0, bytes = 0;
 const walk = (dir) => {

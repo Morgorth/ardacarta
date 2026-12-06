@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-i18n>Ardacarta · Atlas of the Third Age</title>
+  <!-- (for search engines and shared links: the site's own pages, /maps/..., say more; scripts/build-pages.mjs) -->
+  <meta name="description" content="Ardacarta: an interactive 3D map of Middle-earth and all of Arda through the Ages, drawn from Tolkien's books. Free, unofficial fan project.">
+  <link rel="canonical" href="https://ardacarta.com/atlas">
+  <meta property="og:title" content="Ardacarta · an atlas of Tolkien's world in 3D">
+  <meta property="og:image" content="https://ardacarta.com/pages/img/third-age-en.jpg">
+  <link rel="icon" href="/pages/favicon.svg" type="image/svg+xml">
 </head>
 <body class="atlas">
   <canvas id="view"></canvas>
@@ -76,7 +82,7 @@
     @media (prefers-reduced-motion: reduce) { .ld-rose, .ld-music { animation: none; } }
   </style>
   <footer class="foot" data-i18n-html>
-    Ardacarta by Nathan Rudman · unofficial, free, non-commercial fan project, not affiliated with the Tolkien Estate or Middle-earth Enterprises ·
+    <a href="/">Ardacarta</a> by Nathan Rudman · unofficial, free, non-commercial fan project, not affiliated with the Tolkien Estate or Middle-earth Enterprises ·
     map drawn from the texts, not traced from any published map · place summaries from Tolkien Gateway (CC BY-SA 4.0) ·
     <a href="https://github.com/Morgorth/ardacarta/blob/main/NOTICE.md" target="_blank" rel="noopener">Notice &amp; credits</a>
   </footer>

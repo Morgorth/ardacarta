@@ -1,0 +1,78 @@
+/* The website's own pages (scripts/build-pages.mjs): parchment and ink, as the atlas's cartouche. */
+@font-face { font-family: Cinzel; font-weight: 600; font-display: swap; src: url(/pages/fonts/cinzel-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "IM Fell English"; font-style: italic; font-display: swap; src: url(/pages/fonts/im-fell-english-latin-400-italic.woff2) format("woff2"); }
+
+:root { --ink: #2e2116; --soft: #6b5236; --red: #8c2f1c; --paper: #f4e9cf; --line: #cdb88e; }
+* { box-sizing: border-box; }
+html { background: #e9dbb9; }
+body { margin: 0; color: var(--ink); font: 1.06rem/1.65 Georgia, "Times New Roman", serif;
+  background: radial-gradient(ellipse at top, #f6edd6 0%, #efe2c4 60%, #e6d4ae 100%) fixed; }
+a { color: var(--red); }
+a:hover { color: #5e1d10; }
+h1, h2, h3, .brand { font-family: Cinzel, Georgia, serif; font-weight: 600; line-height: 1.25; letter-spacing: .02em; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); margin: .2em 0 .1em; }
+h2 { font-size: 1.45rem; margin: 2.2em 0 .7em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+h3 { font-size: 1.05rem; margin: 1.2em 0 .3em; }
+.small { font-size: .9rem; color: var(--soft); }
+
+/* the bar along the top: the name, the maps, the other language */
+.top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 1.2rem; padding: .6rem 1.2rem;
+  background: rgba(244, 233, 207, .94); border-bottom: 1px solid var(--line); backdrop-filter: blur(4px); }
+.brand { font-size: 1.25rem; color: var(--ink); text-decoration: none; letter-spacing: .08em; }
+.maps-nav { display: flex; gap: 1rem; flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; font-size: .95rem; }
+.maps-nav a { color: var(--soft); text-decoration: none; }
+.maps-nav a:hover, .maps-nav a[aria-current] { color: var(--red); text-decoration: underline; text-underline-offset: 4px; }
+.lang { font-size: .9rem; border: 1px solid var(--line); border-radius: 4px; padding: .1rem .5rem; text-decoration: none; }
+
+main { max-width: 64rem; margin: 0 auto; padding: 1rem 1.4rem 3rem; }
+.intro { text-align: center; margin: 1.5rem 0 1.2rem; }
+.lead { font-family: "IM Fell English", Georgia, serif; font-style: italic; font-size: 1.3rem; color: var(--soft); margin: 0; }
+main > p { max-width: 46rem; }
+
+.hero { margin: 0; }
+.hero img { display: block; width: 100%; height: auto; border: 6px solid var(--paper); outline: 1px solid var(--line);
+  border-radius: 3px; box-shadow: 0 8px 28px rgba(59, 42, 26, .28); }
+.cta { text-align: center; margin: 1.4rem 0; }
+.button { display: inline-block; padding: .7rem 1.6rem; border-radius: 4px; background: var(--red); color: #fbf3e0;
+  font-family: Cinzel, Georgia, serif; font-weight: 600; letter-spacing: .05em; text-decoration: none;
+  box-shadow: 0 3px 10px rgba(140, 47, 28, .35); }
+.button:hover { background: #6e2213; color: #fff; }
+
+/* the home page's maps */
+.map-cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.4rem; }
+.map-card { background: rgba(255, 250, 238, .55); border: 1px solid var(--line); border-radius: 4px; padding: .7rem .9rem 1rem; }
+.map-card img { display: block; width: 100%; height: auto; border-radius: 2px; }
+.map-card h3 { margin-top: .7rem; }
+.map-card h3 a { color: var(--ink); text-decoration: none; }
+.map-card p { margin: .3em 0; }
+
+.can-do ul { padding-left: 1.2rem; }
+.can-do li { margin: .35em 0; }
+.cols { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; }
+.cols h3 { margin-top: 0; }
+.cols ul { padding-left: 1.1rem; margin: 0; }
+.cols li { margin: .3em 0; }
+
+/* the places to visit */
+.places { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1rem 1.6rem; }
+.place { border-left: 3px solid var(--line); padding-left: .9rem; }
+.place h3 { margin: .2em 0; }
+.place p { margin: .3em 0; }
+
+/* every place on the map */
+.names { list-style: none; padding: 0; columns: 4 11rem; column-gap: 1.5rem; font-size: .95rem; }
+.names li { break-inside: avoid; margin: .12em 0; }
+.names a { color: var(--ink); text-decoration-color: var(--line); }
+.names a:hover { color: var(--red); }
+.faq h3 { font-size: 1rem; }
+
+.foot { border-top: 1px solid var(--line); padding: 1.2rem; text-align: center; font-size: .85rem; color: var(--soft); }
+.foot p { margin: .3em auto; max-width: 52rem; }
+
+@media (max-width: 40rem) {
+  .top { flex-wrap: wrap; gap: .4rem 1rem; }
+  .maps-nav { order: 3; flex-basis: 100%; flex-wrap: wrap; gap: .2rem 1rem; white-space: normal; }
+  .lang { margin-left: auto; }
+  .cols { grid-template-columns: 1fr; gap: .5rem; }
+  h2 { font-size: 1.25rem; }
+}
