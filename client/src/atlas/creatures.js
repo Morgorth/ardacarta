@@ -13,6 +13,7 @@ import * as THREE from "three/webgpu";
 import { attribute, positionGeometry, vec3, float, sin, cos, time, max, select, uniform } from "three/tsl";
 import { latitudeAt } from "./sky-cycle.js";
 import { sharedLoader } from "./gltf-shared.js";
+import { tName, FR } from "../i18n.js";
 
 function rng(seed) {
   let s = (seed * 2654435761) >>> 0 || 1;
@@ -215,6 +216,15 @@ const KINDS = [
       sources: ["UT: A Description of Númenor", "UT: Aldarion and Erendis"] },
   },
 ];
+// The cards in the page's language (as i18n.js's translateMeta does for the places): the name looked up, the English
+// names kept among the others so the place finder finds a herd by either.
+if (FR) {
+  for (const { card } of KINDS) {
+    const fr = tName(card.label);
+    card.names = [...new Set([fr, ...card.names.map(tName), ...card.names])];
+    card.label = fr;
+  }
+}
 
 /** Whether (x, z) lies within `r` km of a named place or point (and passes `side`, given dx = x - its x). */
 // (the place or area an id names, looked up once: the herds' search asks some 40,000 times a kind)

@@ -32,6 +32,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
 .cartouche.open .menu-toggle span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
 .cartouche.open .menu-toggle span:nth-child(2) { opacity: 0; }
 .cartouche.open .menu-toggle span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+/* The page's language, FR | EN, beside the menu's button (main.js; the one shown is inked, as the Detail row's) */
+.lang-switch { display: inline-flex; align-items: center; gap: 1px; flex: none; margin: 0 -6px 0 auto; color: var(--ink-soft);
+  font-family: Cinzel, serif; font-size: 11.5px; letter-spacing: .06em; }
+.lang-switch span { opacity: .55; padding: 0 1px; }
+.lang-switch button { font: inherit; letter-spacing: inherit; line-height: 1; padding: 4px 6px; cursor: pointer; color: var(--ink-soft);
+  background: transparent; border: 1px solid transparent; border-radius: 6px; }
+.lang-switch button:hover { color: var(--red); border-color: rgba(140, 47, 28, .45); }
+.lang-switch button[aria-pressed="true"] { background: var(--ink); color: #fbeedd; border-color: var(--ink); cursor: default; }
 /* folded: the name and the date only */
 .cartouche:not(.open) .cartouche-inner > :not(.cartouche-head):not(#atlas-sub) { display: none; }
 /* open: a menu under the bar, scrolling if the screen is short */
@@ -237,6 +245,10 @@ body.night .al { text-shadow: 0 0 3px rgba(239, 226, 196, .75), 0 0 7px rgba(239
   .cartouche h1 { font-size: 16px; }
   .cartouche:not(.open) #atlas-sub { display: none; }
   .menu-toggle { width: 38px; height: 34px; }
+  /* (the language in the open menu only: the folded bar stays small; fingers get bigger buttons) */
+  .cartouche:not(.open) .lang-switch { display: none; }
+  .lang-switch { font-size: 13px; }
+  .lang-switch button { padding: 9px 9px; }
   .cartouche.open .cartouche-inner { width: min(330px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); }
   .seal { padding: 8px 12px; }
   .seal.journey { padding: 9px 12px; }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ardacarta · Atlas of the Third Age</title>
+  <title data-i18n>Ardacarta · Atlas of the Third Age</title>
 </head>
 <body class="atlas">
   <canvas id="view"></canvas>
@@ -14,24 +14,26 @@
     <div class="cartouche-inner">
       <div class="cartouche-head">
         <h1 id="atlas-title">The Westlands</h1>
+        <!-- (the page's language, i18n.js; main.js marks the one shown and switches) -->
+        <div class="lang-switch" role="group" aria-label="Language" data-i18n-attr="aria-label"><button type="button" data-lang="fr" lang="fr" title="Français" aria-pressed="false">FR</button><span aria-hidden="true">|</span><button type="button" data-lang="en" lang="en" title="English" aria-pressed="false">EN</button></div>
         <!-- (small screens: the dates, journeys and search fold away behind this button) -->
-        <button id="menu-toggle" class="menu-toggle" aria-expanded="false" aria-label="Open the menu"><span></span><span></span><span></span></button>
+        <button id="menu-toggle" class="menu-toggle" aria-expanded="false" aria-label="Open the menu" data-i18n-attr="aria-label"><span></span><span></span><span></span></button>
       </div>
       <p id="atlas-sub">of Middle-earth</p>
-      <nav id="eras" class="seals" aria-label="Choose a time in the story"></nav>
+      <nav id="eras" class="seals" aria-label="Choose a time in the story" data-i18n-attr="aria-label"></nav>
     </div>
   </header>
 
   <div class="scale"><div id="scale-bar"></div><span id="scale-label">100 leagues</span></div>
 
   <aside id="panel" class="panel parchment" hidden>
-    <button id="panel-close" class="panel-close" aria-label="Close">×</button>
+    <button id="panel-close" class="panel-close" aria-label="Close" data-i18n-attr="aria-label">×</button>
     <div id="panel-body"></div>
   </aside>
 
   <!-- The opening screen (src/atlas/progress.js drives it). Styled here, not in atlas.css, so it shows at once,
        before the scripts arrive. The rose swings on the compositor: it keeps moving while the page is busy. -->
-  <div id="loading" class="loading" role="progressbar" aria-label="Loading the map">
+  <div id="loading" class="loading" role="progressbar" aria-label="Loading the map" data-i18n-attr="aria-label">
     <div class="ld-card">
       <div class="ld-rose"><svg viewBox="-60 -60 120 120" aria-hidden="true">
         <circle r="44" fill="none" stroke="#3b2a1a" stroke-width="1.2"/><circle r="38" fill="none" stroke="#3b2a1a" stroke-width="0.6"/>
@@ -41,10 +43,10 @@
         <path d="M-54,0 L-7,7 L0,0 Z" fill="#6b5236"/><path d="M-54,0 L-7,-7 L0,0 Z" fill="#3b2a1a"/>
       </svg></div>
       <div class="ld-title">Eä</div>
-      <div class="ld-line">The World that Is, sung into being by the Ainur</div>
+      <div class="ld-line" data-i18n>The World that Is, sung into being by the Ainur</div>
       <div class="ld-bar"><i></i></div>
       <div class="ld-row"><span class="ld-step">Fetching the map…</span><span class="ld-pct">0%</span></div>
-      <button class="ld-music" type="button" hidden>♪ Touch to hear the Music of the Ainur</button>
+      <button class="ld-music" type="button" hidden data-i18n>♪ Touch to hear the Music of the Ainur</button>
     </div>
   </div>
   <style>
@@ -73,7 +75,7 @@
     .loading.plain .ld-bar, .loading.plain .ld-row { visibility: hidden; }
     @media (prefers-reduced-motion: reduce) { .ld-rose, .ld-music { animation: none; } }
   </style>
-  <footer class="foot">
+  <footer class="foot" data-i18n-html>
     Ardacarta by Nathan Rudman · unofficial, free, non-commercial fan project, not affiliated with the Tolkien Estate or Middle-earth Enterprises ·
     map drawn from the texts, not traced from any published map · place summaries from Tolkien Gateway (CC BY-SA 4.0) ·
     <a href="https://github.com/Morgorth/ardacarta/blob/main/NOTICE.md" target="_blank" rel="noopener">Notice &amp; credits</a>

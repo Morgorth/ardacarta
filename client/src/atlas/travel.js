@@ -4,6 +4,7 @@ import * as THREE from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { roadUniforms } from "./roads.js";
 import { meshHeight } from "./rivers.js";
+import { t } from "../i18n.js";
 
 // ------------------------------------------------------------------ how each leg is travelled, and by whom
 // Keyed by journey, then by the stop a leg arrives at. `by`: walk (default), ride, boat, barrels, eagles, and over the
@@ -31,7 +32,7 @@ const LEGS = {
     "place/west-gate": { who: "fellowship" },                   // FR II-3: the nine walkers
     // FR II-4, II-5: through the Mines of Moria from the West-gate to the East-gate, in the dark under the mountains
     // (Gandalf falls on the Bridge), then down the Dimrill Dale to Lórien
-    "place/caras-galadhon": { who: "fellowship-eight", via: ["place/east-gate"], dark: { to: "place/east-gate", words: "Under the mountains, in the dark of Moria" } },
+    "place/caras-galadhon": { who: "fellowship-eight", via: ["place/east-gate"], dark: { to: "place/east-gate", words: t("Under the mountains, in the dark of Moria") } },
     "place/argonath": { by: "boat" },                           // FR II-9: in three elven boats down the Great River
     "place/rauros": { by: "boat" },                             // FR II-9, II-10
   } },

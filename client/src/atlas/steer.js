@@ -9,6 +9,7 @@
 //    X watches the sun, Y puts north at the top, B closes the panel. (The browser sees a controller only once a
 //    button has been pressed on it.)
 import * as THREE from "three/webgpu";
+import { t } from "../i18n.js";
 
 const Y = new THREE.Vector3(0, 1, 0);
 const KEYS = {
@@ -84,7 +85,7 @@ export function buildSteer({ camera, controls, busy, onUser, pad = {} }) {
   const btn = document.createElement("button");
   btn.className = "motion-toggle";
   btn.setAttribute("aria-pressed", "false");
-  btn.title = "Move the phone to look around";
+  btn.title = t("Move the phone to look around");
   btn.setAttribute("aria-label", btn.title);
   btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
     '<path d="M3.5 8.5c-1.4 2-1.4 5 0 7M20.5 8.5c1.4 2 1.4 5 0 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
@@ -112,12 +113,12 @@ export function buildSteer({ camera, controls, busy, onUser, pad = {} }) {
     const ask = window.DeviceOrientationEvent?.requestPermission;
     if (ask) {
       try {
-        if (await ask.call(window.DeviceOrientationEvent) !== "granted") { say("The phone's motion was not allowed."); return; }
-      } catch { say("The phone's motion is not available here."); return; }
+        if (await ask.call(window.DeviceOrientationEvent) !== "granted") { say(t("The phone's motion was not allowed.")); return; }
+      } catch { say(t("The phone's motion is not available here.")); return; }
     }
     setMotion(true);
-    say("Hold the phone flat to look down, raise it to look across the land, turn to look round.", 4200);
-    setTimeout(() => { if (motionOn && !reading) { setMotion(false); say("This device does not tell its motion."); } }, 1500);
+    say(t("Hold the phone flat to look down, raise it to look across the land, turn to look round."), 4200);
+    setTimeout(() => { if (motionOn && !reading) { setMotion(false); say(t("This device does not tell its motion.")); } }, 1500);
   };
   if (canMotion) document.body.append(btn);
   document.body.append(hint);
@@ -127,7 +128,7 @@ export function buildSteer({ camera, controls, busy, onUser, pad = {} }) {
   const padMove = new THREE.Vector2(), padLook = new THREE.Vector2();
   let padZoom = 0, padIndex = -1, padClock = 0;
   addEventListener("gamepadconnected", (e) => {
-    say("Controller ready: left stick to travel, right stick to look round, triggers to zoom, the cross pad for the weather and the season.", 6000);
+    say(t("Controller ready: left stick to travel, right stick to look round, triggers to zoom, the cross pad for the weather and the season."), 6000);
     pad.connected?.(e.gamepad.id);
   });
   addEventListener("gamepaddisconnected", (e) => { if (e.gamepad.index === padIndex) padIndex = -1; });

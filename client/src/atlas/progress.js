@@ -6,6 +6,8 @@
 // browser animates that on its compositor, so the bar keeps creeping forward even while the page's own thread is busy
 // building (the long first frame compiles every shader at once). The percentage is read back from the bar whenever
 // the page's thread is free, so the two always agree.
+import { t } from "../i18n.js";
+
 const root = document.getElementById("loading");
 const bar = root?.querySelector(".ld-bar i");
 const pctEl = root?.querySelector(".ld-pct");
@@ -20,13 +22,13 @@ try { remembered = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch 
 
 // Each step: its words, where it ends on the bar (%), and how long it takes (ms) when nothing is remembered yet.
 const STEPS = {
-  fetch: ["Fetching the map", 40, 2500],
-  land: ["Raising the mountains", 52, 1200],
-  inks: ["Grinding the inks", 58, 800],
-  water: ["Laying rivers, lakes and roads", 66, 900],
-  woods: ["Planting the forests and building the towns", 76, 1200],
-  names: ["Writing the names", 80, 200],
-  light: ["Lighting the world", 99, 4000],
+  fetch: [t("Fetching the map"), 40, 2500],
+  land: [t("Raising the mountains"), 52, 1200],
+  inks: [t("Grinding the inks"), 58, 800],
+  water: [t("Laying rivers, lakes and roads"), 66, 900],
+  woods: [t("Planting the forests and building the towns"), 76, 1200],
+  names: [t("Writing the names"), 80, 200],
+  light: [t("Lighting the world"), 99, 4000],
 };
 const ORDER = Object.keys(STEPS);
 const took = {};

@@ -14,28 +14,28 @@
 
   <header class="hud">
     <div class="title">
-      <h1 id="region-title">Loading…</h1>
+      <h1 id="region-title" data-i18n>Loading…</h1>
       <p id="region-sub"></p>
     </div>
   </header>
-  <nav id="eras" class="eras" aria-label="Choose a time in the story"></nav>
-  <a id="to-atlas" class="to-atlas" href="/atlas.html">◂ Atlas</a>
+  <nav id="eras" class="eras" aria-label="Choose a time in the story" data-i18n-attr="aria-label"></nav>
+  <a id="to-atlas" class="to-atlas" href="/atlas.html" data-i18n>◂ Atlas</a>
 
   <div class="sunbar">
-    <label for="sun">Time of day</label>
+    <label for="sun" data-i18n>Time of day</label>
     <input id="sun" type="range" min="5" max="20.5" step="0.05" value="17.2">
     <span id="sun-time">17:12</span>
   </div>
 
   <aside id="panel" class="panel" hidden>
-    <button id="panel-close" class="panel-close" aria-label="Close">×</button>
+    <button id="panel-close" class="panel-close" aria-label="Close" data-i18n-attr="aria-label">×</button>
     <div id="panel-body"></div>
   </aside>
 
-  <div id="loading" class="loading">Raising the mountain…</div>
-  <div id="nogpu" class="loading" hidden>This view needs WebGPU (a recent Chrome or Edge).</div>
+  <div id="loading" class="loading" data-i18n>Raising the mountain…</div>
+  <div id="nogpu" class="loading" hidden data-i18n>This view needs WebGPU (a recent Chrome or Edge).</div>
 
-  <footer class="foot">
+  <footer class="foot" data-i18n-html>
     Ardacarta by Nathan Rudman · unofficial, free, non-commercial fan project, not affiliated with the Tolkien Estate or Middle-earth Enterprises ·
     terrain is a sketch built from the texts, not traced from any map · place summaries from Tolkien Gateway (CC BY-SA 4.0) ·
     <a href="https://github.com/Morgorth/ardacarta/blob/main/NOTICE.md" target="_blank" rel="noopener">Notice &amp; credits</a>

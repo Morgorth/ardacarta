@@ -8,13 +8,15 @@ import { color, float, attribute, uniform, smoothstep, abs, fract, mix, time, po
 import { makeRouter, buildCompany, legPlan, wayHeight, isTour } from "./travel.js";
 import { buildWayMap } from "./waymap.js";
 import { canopyAt } from "./forest.js";
+import { localDate } from "./sky-cycle.js";
+import { t, tName, FR } from "../i18n.js";
 
 const DWELL = 9000;          // ms at each stop after arriving (auto-play)
 const SPEEDS = [1, 2, 4];    // travel speed steps
 // The three ways of following a journey (the choice remembered).
-const MODES = [["travel", "Company", "Travel along the way with the company"],
-  ["follow", "Along the way", "Go along the way yourself, low over the land, and look about as you go"],
-  ["fly", "Fly over", "Fly from place to place"]];
+const MODES = [["travel", t("Company"), t("Travel along the way with the company")],
+  ["follow", t("Along the way"), t("Go along the way yourself, low over the land, and look about as you go")],
+  ["fly", t("Fly over"), t("Fly from place to place")]];
 // Along the way: the pace in the books' leagues (three miles, 4.8 km) a second, chosen with - and + and remembered;
 // the view looks at a point LIFT km above the way, from this far (km) behind it and this many degrees above it
 // (raised over the treetops): the land ahead and the horizon both in the frame.
@@ -96,7 +98,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
   const group = new THREE.Group();
   const byId = Object.fromEntries([...atlas.meta.places, ...(atlas.meta.areas || [])].map((p) => [p.id, p]));   // (the Eagles' Eyrie is a named point)
   // (a stop on the road that is no named place: a point of its own, with the words the journey gives it)
-  for (const j of atlas.meta.journeys || []) for (const s of j.stops) if (s.x !== undefined) byId[s.place] = { id: s.place, label: s.label || "", x: s.x, z: s.z };
+  for (const j of atlas.meta.journeys || []) for (const s of j.stops) if (s.x !== undefined) byId[s.place] = { id: s.place, label: tName(s.label) || "", x: s.x, z: s.z };
   const host = document.querySelector(".cartouche-inner");
   const bar = document.createElement("div");
   bar.className = "journey-bar parchment";
@@ -106,7 +108,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
 
   const menu = document.createElement("div");
   menu.className = "journeys";
-  menu.innerHTML = `<span class="jl">Journeys</span>`;
+  menu.innerHTML = `<span class="jl">${t("Journeys")}</span>`;
   host.append(menu);
 
   // Travel: the company goes along the way (travel.js), the camera following low behind it. Fly over: the guided
@@ -188,16 +190,19 @@ export function buildJourneys(atlas, { goTo, rig }) {
     bar.hidden = true;
     menu.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
   }
-  const BY_WORD = { walk: "on foot", wild: "on foot, off the road", ride: "riding", boat: "by boat", barrels: "in barrels", eagles: "borne by the Eagles",
-    isle: "on the island Ulmo drew over the sea", sail: "in the swan-ships" };
+  const BY_WORD = { walk: t("on foot"), wild: t("on foot, off the road"), ride: t("riding"), boat: t("by boat"), barrels: t("in barrels"),
+    eagles: t("borne by the Eagles"), isle: t("on the island Ulmo drew over the sea"), sail: t("in the swan-ships") };
+  // (the pace: "⅛ league a second"; in French a fraction of a league is "⅛ de lieue")
+  const paceWords = (k) => (FR && k < 3 ? t("{n} of a league a second", { n: PACES[k][1] })
+    : t(k > 3 ? "{n} leagues a second" : "{n} league a second", { n: PACES[k][1] }));
   function show() {
     const { j, i } = active;
     const s = j.stops[i];
     const pl = byId[s.place];
     const onWay = mode !== "fly" && active.moving && i + 1 < j.stops.length;
     const next = onWay ? byId[j.stops[i + 1].place] : null;
-    const where = onWay ? `on the way to ${next ? next.label : "the next stop"}, ${BY_WORD[active.plan[i + 1].by] || ""}`
-      : `${pl ? pl.label : ""}${s.date ? " · " + s.date : ""}`;
+    const where = onWay ? t("on the way to {place}, {how}", { place: next ? next.label : t("the next stop"), how: BY_WORD[active.plan[i + 1].by] || "" })
+      : `${pl ? pl.label : ""}${s.date ? " · " + localDate(s.date) : ""}`;
     // (along the way, the caption folds away while going on, so more of the land shows; it opens at each stop)
     bar.classList.toggle("folded", mode === "follow" && onWay);
     bar.innerHTML = `
@@ -206,14 +211,14 @@ export function buildJourneys(atlas, { goTo, rig }) {
       <div class="jsrc">${(s.sources || []).join(" · ")}</div>
       <div class="jbtn">
         <span class="modes">${MODES.filter(([m]) => m !== "travel" || !isTour(j)).map(([m, label, title]) => `<button data-a="mode:${m}" aria-pressed="${mode === m}" title="${title}">${label}</button>`).join("")}</span>
-        ${mode === "travel" ? `<button data-a="speed" title="Travel faster">×${SPEEDS[speedK]}</button>` : ""}
-        ${mode === "follow" ? `<span class="pace"><button data-a="slower" title="Slower" ${paceK === 0 ? "disabled" : ""}>−</button><span title="The pace along the way">${PACES[paceK][1]} league${paceK > 3 ? "s" : ""} a second</span><button data-a="faster" title="Faster" ${paceK === PACES.length - 1 ? "disabled" : ""}>+</button></span>
-        <button data-a="view" title="Look along the way again">◎</button>` : ""}
+        ${mode === "travel" ? `<button data-a="speed" title="${t("Travel faster")}">×${SPEEDS[speedK]}</button>` : ""}
+        ${mode === "follow" ? `<span class="pace"><button data-a="slower" title="${t("Slower")}" ${paceK === 0 ? "disabled" : ""}>−</button><span title="${t("The pace along the way")}">${paceWords(paceK)}</span><button data-a="faster" title="${t("Faster")}" ${paceK === PACES.length - 1 ? "disabled" : ""}>+</button></span>
+        <button data-a="view" title="${t("Look along the way again")}">◎</button>` : ""}
         <button data-a="prev" ${i === 0 ? "disabled" : ""}>◂</button>
         <button data-a="play">${active.playing ? "❚❚" : "▶"}</button>
         <button data-a="next" ${i === j.stops.length - 1 ? "disabled" : ""}>▸</button>
-        ${canSpeak ? `<button data-a="voice" aria-pressed="${voiceOn}" title="${voiceOn ? "Stop reading aloud" : "Read aloud"}">${voiceOn ? "🔊" : "🔈"}</button>` : ""}
-        <button data-a="stop" title="End the journey">×</button>
+        ${canSpeak ? `<button data-a="voice" aria-pressed="${voiceOn}" title="${voiceOn ? t("Stop reading aloud") : t("Read aloud")}">${voiceOn ? "🔊" : "🔈"}</button>` : ""}
+        <button data-a="stop" title="${t("End the journey")}">×</button>
       </div>`;
     bar.hidden = false;
     bar.querySelectorAll("button").forEach((b) => (b.onclick = () => act(b.dataset.a)));
@@ -543,8 +548,9 @@ export function buildJourneys(atlas, { goTo, rig }) {
     if (now - (active.hudAt || 0) > 250) {
       active.hudAt = now;
       const next = byId[active.j.stops[i + 1].place], left = Math.round((leg.L - active.s) / LEAGUE), by_ = inDark > 0.5 ? null : passing(x, z);
-      const text = `${BY_WORD[by] || ""}, ${left < 1 ? "under a league" : `${left} league${left === 1 ? "" : "s"}`} to ${next ? next.label : "the next stop"}`
-        + (by_ && by_ !== next?.label ? ` · passing ${by_}` : "");
+      const text = t("{how}, {far} to {place}", { how: BY_WORD[by] || "", far: left < 1 ? t("under a league") : t(left === 1 ? "{n} league" : "{n} leagues", { n: left }),
+        place: next ? next.label : t("the next stop") })
+        + (by_ && by_ !== next?.label ? t(" · passing {place}", { place: by_ }) : "");
       const w = bar.querySelector(".jwhere");
       if (w && active.moving && w.textContent !== text) w.textContent = text;
       const travelled = [];

@@ -10,6 +10,8 @@
 // Browsers let a page make sound only after a touch, a click or a key: the opening screen invites one. It plays once
 // per visit (a browser tab; ?music plays it again), and not at all while the sound is off.
 
+import { t } from "../i18n.js";
+
 const KEY = "ardacarta.sound", HEARD = "ardacarta.music.heard";
 
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -69,15 +71,15 @@ T.end = T.cut + 4.5;                             // the hall's echo dying away
 
 /** The words under "Eä" on the opening screen, as the Music goes (our own telling, after the Ainulindalë). */
 export const CAPTIONS = [
-  [0, "Before all things there was Ilúvatar, the One"],
-  [T.one, "He gave the Ainur a theme"],
-  [T.one + 4 * B1, "and one by one they began to sing"],
-  [T.ainur, "Their voices joined in a great Music"],
-  [T.discord, "But Melkor sang thoughts of his own, and discord arose"],
-  [T.two, "Ilúvatar raised a second theme"],
-  [T.three, "and a third, deep and sorrowful, that took the discord into itself"],
-  [T.chord, "The Music ended in one great chord"],
-  [T.cut + 0.6, "Eä! Let it be: and the World was"],
+  [0, t("Before all things there was Ilúvatar, the One")],
+  [T.one, t("He gave the Ainur a theme")],
+  [T.one + 4 * B1, t("and one by one they began to sing")],
+  [T.ainur, t("Their voices joined in a great Music")],
+  [T.discord, t("But Melkor sang thoughts of his own, and discord arose")],
+  [T.two, t("Ilúvatar raised a second theme")],
+  [T.three, t("and a third, deep and sorrowful, that took the discord into itself")],
+  [T.chord, t("The Music ended in one great chord")],
+  [T.cut + 0.6, t("Eä! Let it be: and the World was")],
 ];
 
 /** A tiny seeded random, so the Music is the same each time. */

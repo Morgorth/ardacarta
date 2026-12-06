@@ -14,7 +14,10 @@ import { buildStructures } from "./structures.js";
 import { patchSpecs, patchHoles, buildPatches } from "./patches.js";
 import { loadGroundKit } from "./ground-kit.js";
 import { buildLabels, showPlace } from "./labels.js";
+import { loadLang, translateMeta, tName } from "./i18n.js";
+import { localDate } from "./atlas/sky-cycle.js";
 
+loadLang();                // (the page's own words in its language: i18n.js)
 const params = new URLSearchParams(location.search);
 const REGION = params.get("region") || "erebor";
 const LATITUDE = 55.1;     // Letter 294 anchoring puts Erebor near 55° N
@@ -39,8 +42,10 @@ const index = await loadIndex(REGION);
 const dateSlug = params.get("when") || index.dates.find((d) => d.when === index.default)?.slug || index.dates[0].slug;
 const region = await loadRegion(REGION, dateSlug);
 const { meta } = region;
+translateMeta(meta);       // (the region's names in the page's language)
 document.getElementById("region-title").textContent = meta.label;
-document.getElementById("region-sub").textContent = `${meta.when} · ${meta.era || ""}`;
+document.title = `Ardacarta · ${meta.label}`;
+document.getElementById("region-sub").textContent = `${localDate(meta.when)} · ${meta.era || ""}`;
 document.getElementById("to-atlas").href = `/atlas.html?when=${dateSlug}`;
 // Era switch: the same land in different years of the story.
 const eras = document.getElementById("eras");
@@ -48,8 +53,9 @@ for (const d of index.dates) {
   const b = document.createElement("button");
   b.className = "era";
   b.setAttribute("aria-pressed", String(d.slug === dateSlug));
-  b.innerHTML = `<b>${d.when}</b><small>${(d.era || "").split(":")[0]}</small>`;
-  b.title = d.era;
+  const era = tName(d.era || "");
+  b.innerHTML = `<b>${localDate(d.when)}</b><small>${era.split(":")[0].trim()}</small>`;
+  b.title = era;
   b.onclick = () => {
     if (d.slug === dateSlug) return;
     const u = new URL(location.href);

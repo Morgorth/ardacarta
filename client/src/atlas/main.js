@@ -53,6 +53,8 @@ import { lap, lapsLine } from "./timing.js";
 import { quality as Q, tier, TIER_NAMES, chooseTier, autoTier, weatherOn, keepWeather } from "./quality.js";
 import { step, breathe, finish, message, download, caption, musicHint } from "./progress.js";
 import { setDownloadTracker } from "../packed.js";
+import { loadLang, translateMeta, t, tName, FR, LANG, setLang } from "../i18n.js";
+loadLang();                  // (the page's own HTML in its language; the dictionaries are loaded by then)
 
 // The opening screen counts the bytes of the big files as they arrive (progress.js).
 setDownloadTracker(download);
@@ -97,13 +99,38 @@ lap("coasts", true);
 // Normals and curvature of the final heights, in workers while the rest is built (awaited before the first frame).
 const normalsReady = computeNormals(atlas);
 const { meta } = atlas;
+translateMeta(meta);         // (in the page's language: the names, the journeys' words; i18n.js)
 { const lo = meta.places.find((p) => p.id === "place/lothlorien"); if (lo) groundUniforms.lorien.value.set(lo.x, lo.z); }
 { const rh = meta.places.find((p) => p.id === "place/caradhras"); if (rh) groundUniforms.redhorn.value.set(rh.x, rh.z, 10); }
-document.getElementById("atlas-title").textContent = meta.label.replace(/ of Middle-earth$/, "");
-document.title = `Ardacarta · ${meta.label} · ${meta.age ?? "Third Age"}`;
+// (in French the names come with their article, "les Terres de l'Ouest", "le Troisième Âge": a title starts with a
+// capital, and the age before its year goes without its article, "Troisième Âge 2941")
+const cap = (s) => (FR && s ? s[0].toUpperCase() + s.slice(1) : s);
+const bare = (s) => (FR && s ? cap(s.replace(/^(?:le |la |les |l['’])/i, "")) : s);
+const ageName = meta.age ?? tName("Third Age"), subName = meta.subtitle ?? tName("of Middle-earth");
+document.getElementById("atlas-title").textContent = !FR ? meta.label.replace(/ of Middle-earth$/, "")
+  : cap(meta.label.endsWith(` ${subName}`) ? meta.label.slice(0, -subName.length - 1) : meta.label.replace(/ de la Terre du Milieu$/, ""));
+document.title = `Ardacarta · ${cap(meta.label)} · ${cap(ageName)}`;
 const ALL_AGES = meta.when === "ALL";     // the map of all the Ages (data/reference/all-ages.json)
 document.getElementById("atlas-sub").textContent = ALL_AGES ? `${meta.subtitle}`
-  : `${meta.subtitle ?? "of Middle-earth"} · ${meta.age ?? "Third Age"} ${meta.when.split(" ")[1]}`;
+  : `${subName} · ${bare(ageName)} ${meta.when.split(" ")[1]}`;
+/** A date of the story, "TA 2941", as the seals write it (French: "T.A. 2941"). */
+function whenName(when) {
+  if (when === "ALL") return t("All Ages");
+  const [era, year] = String(when).split(" ");
+  switch (era) {
+    case "YT": return t("YT {year}", { year });
+    case "FA": return t("FA {year}", { year });
+    case "SA": return t("SA {year}", { year });
+    case "TA": return t("TA {year}", { year });
+    case "FoA": return t("FoA {year}", { year });
+    default: return when;
+  }
+}
+// The page's language (i18n.js): FR | EN in the cartouche's bar; the page opens again in the other.
+for (const b of document.querySelectorAll(".lang-switch button[data-lang]")) {
+  b.setAttribute("aria-pressed", String(b.dataset.lang === LANG));
+  b.onclick = () => { if (b.dataset.lang !== LANG) setLang(b.dataset.lang); };
+}
 const seals = document.getElementById("eras");
 for (const ix of indexes.length ? indexes : [index]) {
   for (const d of ix.dates) {
@@ -111,7 +138,7 @@ for (const ix of indexes.length ? indexes : [index]) {
     const b = document.createElement("button");
     b.className = "seal";
     b.setAttribute("aria-pressed", String(here));
-    b.innerHTML = `<b>${d.when === "ALL" ? "All Ages" : d.when}</b><small>${d.era}</small>`;
+    b.innerHTML = `<b>${whenName(d.when)}</b><small>${cap(tName(d.era))}</small>`;
     b.onclick = () => {
       if (here) return;
       const u = new URL(location.href);
@@ -510,11 +537,11 @@ lap("label elements", true);
   }
   const box = document.createElement("div");
   box.className = "finder";
-  box.innerHTML = `<input type="search" placeholder="Find a place…" aria-label="Find a place" autocomplete="off" spellcheck="false"><ul role="listbox" hidden></ul>`;
+  box.innerHTML = `<input type="search" placeholder="${t("Find a place…")}" aria-label="${t("Find a place")}" autocomplete="off" spellcheck="false"><ul role="listbox" hidden></ul>`;
   document.querySelector(".cartouche-inner").append(box);
   const input = box.querySelector("input"), list = box.querySelector("ul");
   let hits = [], sel = 0;
-  const KIND_WORD = { realm: "land", range: "mountains", forest: "forest", water: "water", land: "land", peak: "peak" };
+  const KIND_WORD = { realm: t("land"), range: t("mountains"), forest: t("forest"), water: t("water"), land: t("land"), peak: t("peak") };
   function render() {
     list.innerHTML = hits.map((h, i) => `<li role="option" aria-selected="${i === sel}" data-i="${i}">${svg(h.kind)}<span>${esc(h.name)}</span>` +
       `${KIND_WORD[h.kind] ? `<small>${KIND_WORD[h.kind]}</small>` : ""}</li>`).join("");
@@ -862,7 +889,7 @@ addEventListener("pointermove", (e) => {
 const tiltCtl = document.createElement("div");
 tiltCtl.className = "tilt-ctl";
 tiltCtl.setAttribute("role", "slider");
-tiltCtl.setAttribute("aria-label", "Tilt the view");
+tiltCtl.setAttribute("aria-label", t("Tilt the view"));
 tiltCtl.innerHTML = '<span class="tilt-ico tilt-up" aria-hidden="true"></span><div class="tilt-track"><div class="tilt-thumb"></div></div>'
   + '<span class="tilt-ico tilt-down" aria-hidden="true"></span>';
 document.body.append(tiltCtl);
@@ -922,14 +949,14 @@ const panelEl = document.getElementById("panel");      // (the place's card: see
   const cart = document.querySelector(".cartouche"), toggle = document.getElementById("menu-toggle");
   const foot = document.querySelector(".foot");
   // How much the map draws (quality.js): the page reloads to apply it, since the terrain and textures are sized on load.
-  const DETAIL = [["low", "Light", "Lighter to run: for phones and small laptops"], ["medium", "Medium", "Fewer shadows and effects"],
-    ["high", "Fine", "Every shadow and effect"]];
+  const DETAIL = [["low", t("Light"), t("Lighter to run: for phones and small laptops")], ["medium", t("Medium"), t("Fewer shadows and effects")],
+    ["high", t("Fine"), t("Every shadow and effect")]];
   const detail = document.createElement("div");
   detail.className = "menu-detail";
   detail.setAttribute("role", "group");
-  detail.setAttribute("aria-label", "Detail");
-  detail.innerHTML = `<span class="jl">Detail</span>${DETAIL.map(([t, n, tip]) =>
-    `<button data-t="${t}" title="${tip}${t === autoTier ? " (this device's default)" : ""}" aria-pressed="${t === tier}">${n}</button>`).join("")}`;
+  detail.setAttribute("aria-label", t("Detail"));
+  detail.innerHTML = `<span class="jl">${t("Detail")}</span>${DETAIL.map(([k, n, tip]) =>
+    `<button data-t="${k}" title="${k === autoTier ? t("{tip} (this device's default)", { tip }) : tip}" aria-pressed="${k === tier}">${n}</button>`).join("")}`;
   detail.querySelectorAll("button").forEach((b) => { b.onclick = () => { if (b.dataset.t !== tier) chooseTier(b.dataset.t); }; });
   document.querySelector(".cartouche-inner").append(detail);
   if (foot) {
@@ -939,13 +966,13 @@ const panelEl = document.getElementById("panel");      // (the place's card: see
     credits.innerHTML = foot.innerHTML;
     document.querySelector(".cartouche-inner").append(credits);
     const notice = foot.querySelector("a");
-    foot.textContent = "Ardacarta · unofficial fan project · ";
+    foot.textContent = t("Ardacarta · unofficial fan project · ");
     if (notice) foot.append(notice);
   }
   const setOpen = (open) => {
     cart.classList.toggle("open", open);
     toggle.setAttribute("aria-expanded", String(open));
-    toggle.setAttribute("aria-label", open ? "Close the menu" : "Open the menu");
+    toggle.setAttribute("aria-label", open ? t("Close the menu") : t("Open the menu"));
   };
   toggle.addEventListener("click", () => {
     const open = !cart.classList.contains("open");
@@ -966,7 +993,7 @@ const panelEl = document.getElementById("panel");      // (the place's card: see
     setOpen(true);
     cart.querySelector(".finder input")?.focus();
   });
-  if (matchMedia("(pointer: fine)").matches) cart.querySelector(".finder input")?.setAttribute("placeholder", "Find a place…   ( / )");
+  if (matchMedia("(pointer: fine)").matches) cart.querySelector(".finder input")?.setAttribute("placeholder", t("Find a place…   ( / )"));
 }
 
 // ------------------------------------------------------------ place panel
@@ -993,7 +1020,7 @@ async function openPlace(pl) {
     // The real-scale region stays available, but the atlas close-up is the main view.
     const btn = document.createElement("button");
     btn.className = "enter";
-    btn.textContent = "Explore in 3D ▸";
+    btn.textContent = t("Explore in 3D ▸");
     btn.onclick = () => dive(pt);
     document.getElementById("panel-body").querySelector("h2").after(btn);
   }
@@ -1016,21 +1043,25 @@ function flyTo(x, z, dist, dur = 1800, then, pitch = null, arc = 0, heading = nu
 }
 function dive(pt) {
   flyTo(pt.x, pt.z, 35, 2600, () => {
-    message(`Descending to ${pt.label}…`);
+    message(t("Descending to {place}…", { place: pt.label }));
     setTimeout(() => { location.href = `/index.html?region=${pt.region}&when=${pt.when_slug}`; }, 700);
   });
 }
 
 // ------------------------------------------------------------ compass/scale
 const bar = document.getElementById("scale-bar"), barLabel = document.getElementById("scale-label");
+// In the books' own measures: furlongs and miles close in, then leagues (three miles each).
+const SCALE_STEPS = (() => {
+  const mileKm = 1.609, leagueKm = 4.828;
+  const furlongKm = 0.2012;                                  // (an eighth of a mile, a measure the books use)
+  return [[furlongKm / 2, t("½ furlong")], [furlongKm, t("1 furlong")], [mileKm / 4, t("2 furlongs")], [mileKm / 2, t("½ mile")], [mileKm, t("1 mile")],
+    ...[1, 2, 5, 10, 20, 50, 100, 200, 500].map((l) => [l * leagueKm, l > 1 ? t("{n} leagues", { n: l }) : t("1 league")])];
+})();
 function updateHud(dist) {
   const d = camera.position.clone().sub(controls.target);
   hud.setHeading(THREE.MathUtils.radToDeg(Math.atan2(d.x, d.z)));
   const kmPerPx = (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / innerHeight;
-  // In the books' own measures: furlongs and miles close in, then leagues (three miles each).
-  const mileKm = 1.609, leagueKm = 4.828;
-  const furlongKm = 0.2012;                                  // (an eighth of a mile, a measure the books use)
-  const steps = [[furlongKm / 2, "½ furlong"], [furlongKm, "1 furlong"], [mileKm / 4, "2 furlongs"], [mileKm / 2, "½ mile"], [mileKm, "1 mile"], ...[1, 2, 5, 10, 20, 50, 100, 200, 500].map((l) => [l * leagueKm, `${l} league${l > 1 ? "s" : ""}`])];
+  const steps = SCALE_STEPS;
   const [km, label] = steps.find(([k]) => k / kmPerPx > 90) || steps[steps.length - 1];
   const w = `${(km / kmPerPx).toFixed(0)}px`;
   if (bar.style.width !== w) bar.style.width = w;
@@ -1042,7 +1073,7 @@ function updateHud(dist) {
 // north at the top), drag the ring of the day to change the hour; the seals round it give the sounds, stop or start
 // the day, and fan out the weather and the season.
 // the seasons, the day each one picks (1 January = 0: late April, Midsummer, mid-October, Midwinter), and its span
-const SEASONS = [["Spring", 110, 60, 152], ["Summer", 171, 152, 244], ["Autumn", 285, 244, 335], ["Winter", 355, 335, 425]];
+const SEASONS = [[t("Spring"), 110, 60, 152], [t("Summer"), 171, 152, 244], [t("Autumn"), 285, 244, 335], [t("Winter"), 355, 335, 425]];
 const skyActions = {
   trees: TREES,
   soundOn: sounds.on,
@@ -1090,10 +1121,10 @@ function padPress(b) {
     const d = cycle.clock.day % 365, dd = d < 60 ? d + 365 : d, now = SEASONS.findIndex((x) => dd >= x[2] && dd < x[3]);
     const i = ((now < 0 ? 0 : now) + (b === "up" ? 1 : 3)) % 4;
     cycle.clock.day = SEASONS[i][1];
-    hud.peek("season", SEASONS[i][0]);
+    hud.peek("season", t(SEASONS[i][0]));
   } else if (b === "a") {
     cycle.clock.playing = !cycle.clock.playing;
-    hud.peek(null, cycle.clock.playing ? "The day goes on" : "The day stands still");
+    hud.peek(null, cycle.clock.playing ? t("The day goes on") : t("The day stands still"));
   } else if (b === "x" && !TREES) setWatch(!watch.on);
   else if (b === "y") skyActions.onNorth();
   else if (b === "b") { hud.close(); if (watch.on) setWatch(false); }
@@ -1168,7 +1199,7 @@ function updateSkyClock(S) {
   const h = cycle.clock.hour;
   const near = camera.position.distanceTo(controls.target) < 480;
   const auto = weather.mode === "auto";
-  const wName = !weather.enabled ? "No weather" : !near && !auto ? "Come closer to see it" : auto ? weatherName(weather.W) : MODE_WORD[weather.mode];
+  const wName = !weather.enabled ? t("No weather") : !near && !auto ? t("Come closer to see it") : auto ? weatherName(weather.W) : MODE_WORD[weather.mode];
   const day = cycle.clock.day;
   const [hName, hPhase] = TREES ? treeHourName(h) : [hourName(h, S.rawSunY)];
   const lat = TREES ? 0 : latitudeAt(controls.target.z);
@@ -1177,7 +1208,7 @@ function updateSkyClock(S) {
   scLast = key;
   // the date beside the weather; under the Trees, the Valar's day of twelve hours, ending with the second mingling
   // (Silm: Of the Beginning of Days)
-  const when = TREES ? (treesLight.dark ? hPhase : `${hPhase} · hour ${Math.floor(treeHours(h).th) + 1} of 12`) : dateName(day, true);
+  const when = TREES ? (treesLight.dark ? hPhase : `${hPhase} · ${t("hour {n} of 12", { n: Math.floor(treeHours(h).th) + 1 })}`) : dateName(day, true);
   const set = TREES ? 18 : sunsetHour(day, lat);
   const dd = day < 60 ? day + 365 : day;
   hud.update({

@@ -10,6 +10,7 @@ import {
   Fn, uniform, vec3, float, mix, smoothstep, normalize, positionLocal, dot, clamp, floor, fract, hash, sin, time,
   length, max, pow, cross, sqrt, exp, abs, mx_fractal_noise_float, If,
 } from "three/tsl";
+import { t, FR } from "../i18n.js";
 
 const LAT_HOBBITON = 51.75, Z_HOBBITON = -506, DEG_PER_KM = (51.75 - 43.8) / (456 + 506);
 // The latitudes are anchored in the Third Age atlas's frame (Hobbiton at Oxford's, Minas Tirith at Florence's: Letter
@@ -395,22 +396,22 @@ export function buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, s
 
 /** Names for the hour under the Trees (clock hours: gold at 12, silver at 0): [whose hour it is, how far in flower]. */
 export function treeHourName(hour) {
-  if (treesLight.dark) return ["Long Night", "the Trees are dead"];
+  if (treesLight.dark) return [t("Long Night"), t("the Trees are dead")];
   const h = ((hour % 24) + 24) % 24;
-  if ((h >= 5 && h < 7) || (h >= 17 && h < 19)) return ["The Mingling", "of the lights"];
-  if (h >= 7 && h < 17) return ["Laurelin", h < 10 ? "waxing" : h < 14 ? "in full flower" : "waning"];
-  return ["Telperion", h >= 19 && h < 22 ? "waxing" : h >= 22 || h < 2 ? "in full flower" : "waning"];
+  if ((h >= 5 && h < 7) || (h >= 17 && h < 19)) return [t("The Mingling"), t("of the lights")];
+  if (h >= 7 && h < 17) return ["Laurelin", h < 10 ? t("waxing") : h < 14 ? t("in full flower") : t("waning")];
+  return ["Telperion", h >= 19 && h < 22 ? t("waxing") : h >= 22 || h < 2 ? t("in full flower") : t("waning")];
 }
 
 /** A name for the hour, by the sun's height (so it matches what is seen) and by morning or afternoon. */
 export function hourName(hour, sunY) {
   const am = hour < 12;
-  if (Math.abs(hour - 12) < 1.0 && sunY > 0.3) return "Midday";
-  if (sunY < -0.22) return hour > 22.5 || hour < 1.5 ? "Midnight" : "Night";
-  if (sunY < -0.05) return am ? "Before dawn" : "Dusk";
-  if (sunY < 0.1) return am ? "Sunrise" : "Sunset";
-  if (sunY < 0.35) return am ? "Morning" : hour < 15 ? "Afternoon" : "Evening";
-  return am ? "Morning" : "Afternoon";
+  if (Math.abs(hour - 12) < 1.0 && sunY > 0.3) return t("Midday");
+  if (sunY < -0.22) return hour > 22.5 || hour < 1.5 ? t("Midnight") : t("Night");
+  if (sunY < -0.05) return am ? t("Before dawn") : t("Dusk");
+  if (sunY < 0.1) return am ? t("Sunrise") : t("Sunset");
+  if (sunY < 0.35) return am ? t("Morning") : hour < 15 ? t("Afternoon") : t("Evening");
+  return am ? t("Morning") : t("Afternoon");
 }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -419,9 +420,31 @@ const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 export function dateName(day, short = false) {
   let d = ((Math.round(day) % 365) + 365) % 365, m = 0;
   while (d >= MDAYS[m]) { d -= MDAYS[m]; m++; }
-  if (m === 5 && d >= 20 && d <= 22) return "Midsummer";
-  if (m === 11 && d >= 20 && d <= 22) return "Midwinter";
-  return `${d + 1} ${short ? MONTHS[m].slice(0, 3) : MONTHS[m]}`;
+  if (m === 5 && d >= 20 && d <= 22) return t("Midsummer");
+  if (m === 11 && d >= 20 && d <= 22) return t("Midwinter");
+  return dayMonth(d + 1, m, short);
+}
+// (the months' words, looked up in the page's language; MONTHS itself stays English: parseDate reads the data with it)
+const MONTH_WORDS = [t("January"), t("February"), t("March"), t("April"), t("May"), t("June"), t("July"), t("August"),
+  t("September"), t("October"), t("November"), t("December")];
+const MONTH_SHORT = [t("Jan"), t("Feb"), t("Mar"), t("Apr"), t("May"), t("Jun"), t("Jul"), t("Aug"), t("Sep"), t("Oct"),
+  t("Nov"), t("Dec")];
+/** "23 September" ("1er septembre" in French: the first of the month is "premier"). */
+const dayMonth = (n, m, short) => `${FR && n === 1 ? "1er" : n} ${(short ? MONTH_SHORT : MONTH_WORDS)[m]}`;
+// (the ages as the data writes them, before a year: "TA 3018")
+const AGES = { YT: t("YT {year}"), FA: t("FA {year}"), SA: t("SA {year}"), TA: t("TA {year}") };
+/**
+ * A date as the data writes it ("TA 3018, 23 September", "YT 1105") in the page's language ("T.A. 3018, 23 septembre").
+ * Anything else comes back as it is.
+ */
+export function localDate(text) {
+  if (!FR || !text) return text;
+  const m = /^(YT|FA|SA|TA)\s*(\d+)(?:\s*,\s*(\d+)\s+([A-Za-z]+))?$/.exec(String(text).trim());
+  if (!m) return text;
+  const year = AGES[m[1]].replace("{year}", m[2]);
+  if (!m[3]) return year;
+  const mi = MONTHS.findIndex((n) => n.toLowerCase().startsWith(m[4].toLowerCase().slice(0, 3)));
+  return mi < 0 ? text : `${year}, ${dayMonth(Number(m[3]), mi, false)}`;
 }
 /** The day of the year of a date such as "TA 3018, 23 September" (and the year), or null. */
 export function parseDate(text) {

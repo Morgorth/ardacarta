@@ -6,27 +6,28 @@
 //    the season fan out into their choices;
 //  - two lines of words beside it: the hour, then the weather and the date (or what the seal under the pointer does).
 // It knows nothing of the map: main.js gives it what to show (update) and is told what was asked (the callbacks).
+import { t } from "../i18n.js";
 
 const ICON = (body) => `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 const CLOUD = '<path d="M4.5 11.5h7a2.5 2.5 0 0 0 .2-5 3.5 3.5 0 0 0-6.6-.6A2.8 2.8 0 0 0 4.5 11.5z"/>';
 const CLOUD_HI = '<path d="M4.5 8.5h7a2.3 2.3 0 0 0 .2-4.6 3.3 3.3 0 0 0-6.3-.5A2.5 2.5 0 0 0 4.5 8.5z"/>';
 /** The weathers that can be chosen: [mode, name, icon]. "auto" is the land's own; "off" draws none (lighter to run). */
 export const WEATHERS = [
-  ["auto", "As the land has it", ICON('<circle cx="5.6" cy="5.4" r="2.2" fill="currentColor"/><path d="M5.6 1.2v1.1M1.4 5.4h1.1M2.6 2.4l.8.8M8.6 2.4l-.8.8"/><path d="M6.2 13h5.6a2.3 2.3 0 0 0 .2-4.6 3.2 3.2 0 0 0-6-.4A2.5 2.5 0 0 0 6.2 13z" style="fill:var(--hud-fill, #efe2c4)"/>')],
-  ["clear", "Sunny", ICON('<circle cx="8" cy="8" r="2.8" fill="currentColor"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>')],
-  ["cloud", "Cloudy", ICON(CLOUD)],
-  ["rain", "Rain", ICON(CLOUD_HI + '<path d="M5.5 10.5l-1 2.5M8.5 10.5l-1 2.5M11.5 10.5l-1 2.5"/>')],
-  ["storm", "Thunderstorm", ICON(CLOUD_HI + '<path d="M8.8 9 6.8 12h2.4l-1.6 3" stroke-width="1.5"/>')],
-  ["snow", "Snow", ICON(CLOUD_HI + '<path d="M5 11.2v.1M8 11.2v.1M11 11.2v.1M6.5 13.6v.1M9.5 13.6v.1" stroke-width="1.9"/>')],
-  ["mist", "Mist", ICON('<path d="M2 5c2-1.2 4-1.2 6 0s4 1.2 6 0M2 8.5c2-1.2 4-1.2 6 0s4 1.2 6 0M2 12c2-1.2 4-1.2 6 0s4 1.2 6 0"/>')],
-  ["off", "No weather (lighter to run)", ICON('<circle cx="8" cy="8" r="6"/><path d="M3.8 12.2 12.2 3.8"/>')],
+  ["auto", t("As the land has it"), ICON('<circle cx="5.6" cy="5.4" r="2.2" fill="currentColor"/><path d="M5.6 1.2v1.1M1.4 5.4h1.1M2.6 2.4l.8.8M8.6 2.4l-.8.8"/><path d="M6.2 13h5.6a2.3 2.3 0 0 0 .2-4.6 3.2 3.2 0 0 0-6-.4A2.5 2.5 0 0 0 6.2 13z" style="fill:var(--hud-fill, #efe2c4)"/>')],
+  ["clear", t("Sunny"), ICON('<circle cx="8" cy="8" r="2.8" fill="currentColor"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>')],
+  ["cloud", t("Cloudy"), ICON(CLOUD)],
+  ["rain", t("Rain"), ICON(CLOUD_HI + '<path d="M5.5 10.5l-1 2.5M8.5 10.5l-1 2.5M11.5 10.5l-1 2.5"/>')],
+  ["storm", t("Thunderstorm"), ICON(CLOUD_HI + '<path d="M8.8 9 6.8 12h2.4l-1.6 3" stroke-width="1.5"/>')],
+  ["snow", t("Snow"), ICON(CLOUD_HI + '<path d="M5 11.2v.1M8 11.2v.1M11 11.2v.1M6.5 13.6v.1M9.5 13.6v.1" stroke-width="1.9"/>')],
+  ["mist", t("Mist"), ICON('<path d="M2 5c2-1.2 4-1.2 6 0s4 1.2 6 0M2 8.5c2-1.2 4-1.2 6 0s4 1.2 6 0M2 12c2-1.2 4-1.2 6 0s4 1.2 6 0"/>')],
+  ["off", t("No weather (lighter to run)"), ICON('<circle cx="8" cy="8" r="6"/><path d="M3.8 12.2 12.2 3.8"/>')],
 ];
 /** The seasons: [name, icon]. */
 export const SEASON_ICONS = [
-  ["Spring", ICON('<path d="M8 14.5V8.5"/><path d="M8 9.5C8 6.6 6.2 5 3 5c0 3 1.8 4.5 5 4.5z" fill="currentColor"/><path d="M8 7.5C8 4.6 9.8 3 13 3c0 3-1.8 4.5-5 4.5z"/>')],
-  ["Summer", ICON('<circle cx="8" cy="8" r="3.6" fill="currentColor" fill-opacity=".35"/><circle cx="8" cy="8" r="3.6"/><path d="M8 .8v2M8 13.2v2M.8 8h2M13.2 8h2M2.9 2.9l1.4 1.4M11.7 11.7l1.4 1.4M2.9 13.1l1.4-1.4M11.7 4.3l1.4-1.4"/>')],
-  ["Autumn", ICON('<path d="M3 13.5C3 7 6.5 3 13 2.5 13 9 9.5 13 3 13.5z" fill="currentColor" fill-opacity=".35"/><path d="M2.2 14.3 9.5 6.5M6.3 10V7.3M6.3 10H9"/>')],
-  ["Winter", ICON('<path d="M8 1.5v13M2.4 4.75l11.2 6.5M2.4 11.25l11.2-6.5M6.5 2.5 8 4l1.5-1.5M6.5 13.5 8 12l1.5 1.5"/>')],
+  [t("Spring"), ICON('<path d="M8 14.5V8.5"/><path d="M8 9.5C8 6.6 6.2 5 3 5c0 3 1.8 4.5 5 4.5z" fill="currentColor"/><path d="M8 7.5C8 4.6 9.8 3 13 3c0 3-1.8 4.5-5 4.5z"/>')],
+  [t("Summer"), ICON('<circle cx="8" cy="8" r="3.6" fill="currentColor" fill-opacity=".35"/><circle cx="8" cy="8" r="3.6"/><path d="M8 .8v2M8 13.2v2M.8 8h2M13.2 8h2M2.9 2.9l1.4 1.4M11.7 11.7l1.4 1.4M2.9 13.1l1.4-1.4M11.7 4.3l1.4-1.4"/>')],
+  [t("Autumn"), ICON('<path d="M3 13.5C3 7 6.5 3 13 2.5 13 9 9.5 13 3 13.5z" fill="currentColor" fill-opacity=".35"/><path d="M2.2 14.3 9.5 6.5M6.3 10V7.3M6.3 10H9"/>')],
+  [t("Winter"), ICON('<path d="M8 1.5v13M2.4 4.75l11.2 6.5M2.4 11.25l11.2-6.5M6.5 2.5 8 4l1.5-1.5M6.5 13.5 8 12l1.5 1.5"/>')],
 ];
 const PLAY = ICON('<path d="M5 3.2v9.6L12.5 8z" fill="currentColor"/>'), PAUSE = ICON('<path d="M5.5 3.5v9M10.5 3.5v9" stroke-width="2.2"/>');
 const SPEAKER = (on) => ICON(`<path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor" stroke="none"/>${on
@@ -63,10 +64,10 @@ export function buildSkyCompass(o) {
   el.id = "compass";
   // The seals, from the left of the dial round to its top; the weather's and the season's choices fan out beyond them.
   const seals = [
-    ["sound", "Sounds of the land", SPEAKER(o.soundOn)],
-    ["play", o.trees ? "Stop or start the hours" : "Stop or start the day", PAUSE],
-    ["weather", "The weather", SKY],
-    ...(o.trees ? [] : [["season", "The season", SEASON_ICONS[1][1]], ["watch", "Watch the sun cross the sky", SUNRISE]]),
+    ["sound", t("Sounds of the land"), SPEAKER(o.soundOn)],
+    ["play", o.trees ? t("Stop or start the hours") : t("Stop or start the day"), PAUSE],
+    ["weather", t("The weather"), SKY],
+    ...(o.trees ? [] : [["season", t("The season"), SEASON_ICONS[1][1]], ["watch", t("Watch the sun cross the sky"), SUNRISE]]),
   ];
   const STEP = 22.5, first = 45 - (seals.length - 1) * STEP / 2;          // (degrees up from the left; evenly about 45)
   const unit = (deg) => { const a = deg * Math.PI / 180; return `--ux:${(-Math.cos(a)).toFixed(4)};--uy:${(-Math.sin(a)).toFixed(4)}`; };
@@ -75,11 +76,11 @@ export function buildSkyCompass(o) {
   const fan = (key, items) => {
     const FSTEP = items.length > 5 ? 13 : 16, span = (items.length - 1) * FSTEP;
     const from = Math.min(Math.max(angleOf[key] - span / 2, 0), 92 - span);
-    return `<div class="hud-fan" data-for="${key}" role="group" aria-label="${key === "weather" ? "Weather" : "Season"}">${items.map(([v, name, icon], i) =>
+    return `<div class="hud-fan" data-for="${key}" role="group" aria-label="${key === "weather" ? t("Weather") : t("Season")}">${items.map(([v, name, icon], i) =>
       `<button class="hud-btn" data-v="${v}" title="${name}" aria-label="${name}" tabindex="-1" style="${unit(from + i * FSTEP)};--i:${i}">${icon}</button>`).join("")}</div>`;
   };
   el.innerHTML = `
-    <svg class="hud-dial" viewBox="-70 -70 140 140" role="img" aria-label="Compass and hour of the day">
+    <svg class="hud-dial" viewBox="-70 -70 140 140" role="img" aria-label="${t("Compass and hour of the day")}">
       <circle class="hud-plate" r="68"/>
       <circle class="hud-night" r="${RING}"/>
       <path class="hud-day" d=""/>
@@ -94,14 +95,14 @@ export function buildSkyCompass(o) {
         <path d="M-40,0 L-5.2,5.2 L0,0 Z" fill="#6b5236"/><path d="M-40,0 L-5.2,-5.2 L0,0 Z" fill="#3b2a1a"/>
         <text y="-40.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#8c2f1c" font-family="Cinzel">N</text>
       </g>
-      <circle class="hud-zone hud-zone-rose" r="48.5"><title>Drag to turn the map · click for north at the top</title></circle>
-      <circle class="hud-zone hud-zone-ring" r="${RING}"><title>${o.trees ? "Drag to turn the hours of the Trees" : "Drag to change the hour of the day"}</title></circle>
+      <circle class="hud-zone hud-zone-rose" r="48.5"><title>${t("Drag to turn the map · click for north at the top")}</title></circle>
+      <circle class="hud-zone hud-zone-ring" r="${RING}"><title>${o.trees ? t("Drag to turn the hours of the Trees") : t("Drag to change the hour of the day")}</title></circle>
       <circle class="hud-body sun" r="6.2"/>
     </svg>
     ${seals.map(([k, title, icon]) => `<button class="hud-btn hud-seal" data-k="${k}" title="${title}" aria-label="${title}" style="${unit(angleOf[k])}">${icon}</button>`).join("")}
     ${fan("weather", WEATHERS)}
     ${o.trees ? "" : fan("season", SEASON_ICONS.map(([n, ic], i) => [i, n, ic]))}
-    <button class="hud-btn hud-more" title="The hour, the weather and the season" aria-label="The hour, the weather and the season" aria-expanded="false" style="${unit(45)}">${SKY}</button>
+    <button class="hud-btn hud-more" title="${t("The hour, the weather and the season")}" aria-label="${t("The hour, the weather and the season")}" aria-expanded="false" style="${unit(45)}">${SKY}</button>
     <div class="hud-words" aria-live="off"><b class="hud-hour"></b><span class="hud-line"></span></div>`;
 
   const $ = (q) => el.querySelector(q);
@@ -116,7 +117,7 @@ export function buildSkyCompass(o) {
   el.addEventListener("pointerover", (e) => {
     if (e.pointerType === "touch") return;
     const b = e.target.closest(".hud-btn"), z = e.target.closest(".hud-zone");
-    hint = b ? b.getAttribute("aria-label") : z ? (z.classList.contains("hud-zone-rose") ? "Drag to turn · click for north" : o.trees ? "Drag to turn the hours" : "Drag to change the hour") : null;
+    hint = b ? b.getAttribute("aria-label") : z ? (z.classList.contains("hud-zone-rose") ? t("Drag to turn · click for north") : o.trees ? t("Drag to turn the hours") : t("Drag to change the hour")) : null;
     showLine();
   });
   el.addEventListener("pointerleave", () => { hint = null; showLine(); });

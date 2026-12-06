@@ -1,13 +1,15 @@
 // A small map of the journey in the corner, while going along the way alone: the land as painted (paint.png), the
 // rivers, the way (the part travelled drawn solid), the stops, and where you are, with a wedge for the way you are
 // looking. A click on the way takes you there.
+import { t } from "../i18n.js";
+
 const LONG = 250, SHORT = 130;   // CSS px: the long side, and the least the short side may be (shaped to the journey)
 
 export function buildWayMap(atlas, onPick) {
   const el = document.createElement("div");
   el.className = "waymap parchment";
   el.hidden = true;
-  el.title = "Where you are on the journey (click the way to go there)";
+  el.title = t("Where you are on the journey (click the way to go there)");
   const cv = document.createElement("canvas");
   el.append(cv);
   document.body.append(el);

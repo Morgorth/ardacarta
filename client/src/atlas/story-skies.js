@@ -2,6 +2,7 @@
 // to a place and a time in the story. Dates in the journeys' data come from RotK Appendix B; the Hobbit's stops carry no
 // dates, so only the seasons its text names are used, and the stops between take the season between them.
 import { parseDate } from "./sky-cycle.js";
+import { t } from "../i18n.js";
 
 // Days of the year (1 January = 0).
 const MIDSUMMER = 171;
@@ -79,9 +80,9 @@ function givenHour(journey, k) {
 }
 
 const STORY_WEATHER = {
-  storm: { cloud: 1, rain: 1, snow: 0, storm: 1, mist: 0.1, reek: 0, name: "Thunderstorm" },
-  snowstorm: { cloud: 1, rain: 0, snow: 1, storm: 0.8, mist: 0.2, reek: 0, name: "Snowstorm" },
-  dark: { cloud: 1, rain: 0, snow: 0, storm: 0, mist: 0, reek: 0.9, name: "The Darkness out of Mordor" },
+  storm: { cloud: 1, rain: 1, snow: 0, storm: 1, mist: 0.1, reek: 0, name: t("Thunderstorm") },
+  snowstorm: { cloud: 1, rain: 0, snow: 1, storm: 0.8, mist: 0.2, reek: 0, name: t("Snowstorm") },
+  dark: { cloud: 1, rain: 0, snow: 0, storm: 0, mist: 0, reek: 0.9, name: t("The Darkness out of Mordor") },
 };
 
 /**
@@ -97,7 +98,7 @@ export function storyWeather(meta, focus, clock, stopWeather) {
   if (rh && winter) {
     const d = Math.hypot(focus.x - rh.x, focus.z - rh.z);
     const w = 1 - smooth(d, 22, 45);
-    if (w > 0) return { w, ...STORY_WEATHER.snowstorm, name: "Snowstorm on Caradhras" };
+    if (w > 0) return { w, ...STORY_WEATHER.snowstorm, name: t("Snowstorm on Caradhras") };
   }
   // The Dawnless Day: from 10 March 3019 a darkness out of Mordor covers Gondor and Rohan, lifting on the 15th, when the
   // wind turns at the Pelennor (RotK V-1 to V-6, Appendix B).

@@ -10,6 +10,7 @@ import {
   instanceIndex, hash, time, fract, vec2, vec3, float, mix, smoothstep, uniform, sin, cos, uv, length, color, max,
   positionWorld, varying,
 } from "three/tsl";
+import { t } from "../i18n.js";
 import { latitudeAt, latitudeNode, treeLightAt } from "./sky-cycle.js";
 import { weatherMap, cloudUniforms } from "./clouds.js";
 
@@ -160,18 +161,18 @@ const FORCED = {
 /** A name for the weather, as a traveller would say it. */
 export function weatherName(W) {
   if (W.storyName) return W.storyName;
-  if (W.reek > 0.5) return "The reek of Mordor";
-  if (W.storm > 0.45) return W.snow > W.rain ? "Blizzard" : "Thunderstorm";
-  if (W.snow > 0.4) return "Snow";
-  if (W.snow > 0.12) return "Light snow";
-  if (W.rain > 0.5) return "Rain";
-  if (W.rain > 0.12) return "Showers";
-  if (W.mist > 0.45) return "Mist";
-  if (W.cloud > 0.75) return "Overcast";
-  if (W.cloud > 0.35) return "Clouds";
-  if (W.bright > 0.4) return "Clearing after rain";
-  if (W.cloud > 0.1) return "Fair";
-  return "Clear";
+  if (W.reek > 0.5) return t("The reek of Mordor");
+  if (W.storm > 0.45) return W.snow > W.rain ? t("Blizzard") : t("Thunderstorm");
+  if (W.snow > 0.4) return t("Snow");
+  if (W.snow > 0.12) return t("Light snow");
+  if (W.rain > 0.5) return t("Rain");
+  if (W.rain > 0.12) return t("Showers");
+  if (W.mist > 0.45) return t("Mist");
+  if (W.cloud > 0.75) return t("Overcast");
+  if (W.cloud > 0.35) return t("Clouds");
+  if (W.bright > 0.4) return t("Clearing after rain");
+  if (W.cloud > 0.1) return t("Fair");
+  return t("Clear");
 }
 
 // ------------------------------------------------------------- falling things
