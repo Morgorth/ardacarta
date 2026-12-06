@@ -122,8 +122,9 @@ export function buildSkyCompass(o) {
   el.addEventListener("pointerleave", () => { hint = null; showLine(); });
 
   // ---- the fans
-  let open = null;
+  let open = null, peekTimer = 0;
   function setOpen(key) {
+    clearTimeout(peekTimer);
     open = key;
     for (const [k, f] of Object.entries(fans)) {
       f.classList.toggle("open", k === key);
@@ -207,6 +208,21 @@ export function buildSkyCompass(o) {
     el,
     /** Any fan or (on a phone) the seals themselves are open. */
     get busy() { return open !== null; },
+    /**
+     * A controller changed the weather or the season: its fan opens for a moment, with the choice's name in the words.
+     * @param {"weather"|"season"|null} key  the fan to show (null: none, just the words)
+     * @param {string} text
+     */
+    peek(key, text) {
+      if (el.classList.contains("folded")) setFolded(false);
+      if (key && fans[key]) setOpen(key);
+      hint = text;
+      showLine();
+      clearTimeout(peekTimer);
+      peekTimer = setTimeout(() => { if (key) setOpen(null); hint = null; showLine(); }, 2600);
+    },
+    /** Closes the fans (a controller's B). */
+    close() { if (open) setOpen(null); },
     /** The map was touched: the fans close, and on a phone the seals fold away. */
     dismiss() { if (open) setOpen(null); if (small.matches && !el.classList.contains("folded")) setFolded(true); },
     /** Each frame: the rose points where north is (degrees, clockwise). */

@@ -400,8 +400,13 @@ camera.position.set(start.x - 330, 1400, start.z + 330 + 1250);     // ~42 degre
 const view = params.get("view")?.split(",").map(Number);
 if (view?.length === 6) { camera.position.set(view[0], view[1], view[2]); controls.target.set(view[3], view[4], view[5]); }
 controls.update();
-// The keyboard (ZQSD / WASD, arrows) and, on a phone, the phone's own motion.
-const steer = buildSteer({ camera, controls, busy: () => !!flight, onUser: () => { zoomGoal = null; journeys.userMoved(); } });
+// The keyboard (ZQSD / WASD, arrows), a game controller (sticks; its cross pad works the weather panel, padPress)
+// and, on a phone, the phone's own motion.
+const steer = buildSteer({
+  camera, controls, busy: () => !!flight,
+  onUser: (by) => { zoomGoal = null; journeys.userMoved(); if (by === "pad" && watch.on) setWatch(false); },
+  pad: { press: (b) => padPress(b), hour: (dh) => { cycle.clock.hour = (((cycle.clock.hour + dh) % 24) + 24) % 24; } },
+});
 
 // ------------------------------------------------------------------ labels
 const ICONS = {
@@ -1038,7 +1043,7 @@ function updateHud(dist) {
 // the day, and fan out the weather and the season.
 // the seasons, the day each one picks (1 January = 0: late April, Midsummer, mid-October, Midwinter), and its span
 const SEASONS = [["Spring", 110, 60, 152], ["Summer", 171, 152, 244], ["Autumn", 285, 244, 335], ["Winter", 355, 335, 425]];
-const hud = buildSkyCompass({
+const skyActions = {
   trees: TREES,
   soundOn: sounds.on,
   onTurn: (ang) => {
@@ -1065,10 +1070,34 @@ const hud = buildSkyCompass({
   onPlay: () => { cycle.clock.playing = !cycle.clock.playing; },
   onWatch: () => setWatch(!watch.on),
   onSound: () => { const on = sounds.toggle(); if (!on) music.stop(); return on; },
-});
+};
+const hud = buildSkyCompass(skyActions);
 document.body.append(hud.el);
 canvas.addEventListener("pointerdown", () => hud.dismiss());
 const MODE_WORD = Object.fromEntries(WEATHERS.map(([m, t]) => [m, t]));
+
+// A game controller's buttons (steer.js reads the sticks): the cross pad steps through the weathers (left / right)
+// and the seasons (up / down; under the Trees, with no seasons, it winds the hour), and the panel shows each choice.
+function padPress(b) {
+  if (b === "left" || b === "right") {
+    const modes = WEATHERS.map(([m]) => m);
+    const now = modes.indexOf(weather.enabled ? weather.mode : "off");
+    const m = modes[(Math.max(0, now) + (b === "right" ? 1 : modes.length - 1)) % modes.length];
+    skyActions.onWeather(m);
+    hud.peek("weather", MODE_WORD[m]);
+  } else if (b === "up" || b === "down") {
+    if (TREES) { cycle.clock.hour = (cycle.clock.hour + (b === "up" ? 1 : 23)) % 24; return; }
+    const d = cycle.clock.day % 365, dd = d < 60 ? d + 365 : d, now = SEASONS.findIndex((x) => dd >= x[2] && dd < x[3]);
+    const i = ((now < 0 ? 0 : now) + (b === "up" ? 1 : 3)) % 4;
+    cycle.clock.day = SEASONS[i][1];
+    hud.peek("season", SEASONS[i][0]);
+  } else if (b === "a") {
+    cycle.clock.playing = !cycle.clock.playing;
+    hud.peek(null, cycle.clock.playing ? "The day goes on" : "The day stands still");
+  } else if (b === "x" && !TREES) setWatch(!watch.on);
+  else if (b === "y") skyActions.onNorth();
+  else if (b === "b") { hud.close(); if (watch.on) setWatch(false); }
+}
 
 // Watching the sun: the view goes down near the land and turns to the sun (or, by night, the moon), looks up to keep
 // it in sight with a wider eye, and the day runs faster, so it rises in the east, climbs and sets in the west in a
