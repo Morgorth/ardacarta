@@ -1590,29 +1590,80 @@ def erebor_gate(M):
 
 
 def moria_gate(M):
+    """FR II-4: the Walls of Moria, sheer cliffs in the mountains' flank, the dark still lake of the dammed Sirannon
+    before them, two great holly trees at the cliff's foot where the Doors stand: a smooth face of grey stone without
+    mark or line until it is named, then the silver tracery of ithildin, an arch of letters over two pillars, two trees
+    with crescent moons, a crown of seven stars, the star of the House of Fëanor (drawn faint and simple here). Out of
+    the water the Watcher's pale arms reach for the Doors."""
     b = A.Builder(210)
-    rock_shell(b, 0, -14, 560, 320, 220, 120, 41.0, "mountain_rock", nx=34, wall=True)
-    obox(b, (0, 30, -12), (40, 62, 4), "dwarf_stone", 0.92)                  # a tall plain frame
-    obox(b, (0, 28, -9.8), (28, 52, 0.8), "dwarf_stone", 0.4)                # the closed leaves
-    b.face([(-20, 61, -9.9), (20, 61, -9.9), (0, 78, -9.9)], "dwarf_stone", 0.95, d=(0, 0, 1))
-    obox(b, (0, 28, -9.2), (0.8, 52, 0.8), "dwarf_stone", 0.25)
-    for k in range(7):
-        obox(b, (0, 1.4 * k - 4, -4 + 6 * (7 - k)), (36 - k * 2, 3, 6), "dwarf_stone", 0.85)
-    obox(b, (0, 5.5, -4), (52, 3, 16), "dwarf_stone", 0.9)
-    for x in (-30, 30):                                                     # the two holly trees
-        tube(b, (x, 4, 2), (x, 14, 2), 1.4, 1.0, 5, "holly", 0.45)
-        for k, (r, y) in enumerate([(9, 13), (7, 21), (4.5, 28)]):
-            pyramid(b, ngon(x, 2, r, 7, k * 0.4), y, (x, y + 11, 2), "holly", 0.8 + 0.1 * k)
+    rng = random.Random(210)
+    FZ = -14.0                                                               # the cliff's foot, where the Doors are
+
+    def front(x):                                                            # the face, ribbed, dressed flat at the Doors
+        rib = 5.5 * abs(math.sin(x / 10.0 + 2.2 * nz(x, 0, 0.02, 41.3))) + 6 * nz(x, 0, 0.012, 41.9)
+        return FZ - rib * smooth(30, 46, abs(x))
+
+    def cliff(x, z):
+        dz = front(x) - z
+        if dz < -2.5:
+            return 0.0
+        H = 128 * (0.86 + 0.28 * nz(x, 0, 0.011, 42.4)) * (1 - smooth(90, 250, abs(x)) ** 0.8)
+        sheer = smooth(-2.5, 2.5, dz)
+        y = H * (0.78 * sheer + 0.6 * smooth(6, 170, dz))                     # sheer, then climbing on into the mountain
+        y += (14 * nz(x, z, 0.03, 43.1) + 22 * (1 - abs(nz(x, z, 0.012, 43.7)))) * smooth(4, 30, dz)   # crags on top
+        return max(0.0, y)
+    xs = lin(-260, 260, 104)
+    zs = sorted(set([round(z, 3) for z in lin(-190, -50, 14) + lin(-50, -24, 8) + lin(-24, -6, 12) + lin(-6, 30, 6)]))
+    field(b, xs, zs, cliff, lambda c, n: "mountain_rock",
+          # (tops no brighter than the map's own grey mountains about it: lit full, they stood out as a pale mound)
+          shade_fn=lambda c, n: (0.6 + 0.22 * max(n.y, 0) ** 1.4) * (0.88 + 0.24 * nz(c.x, c.y, 0.05, 44.0)))
+    # The Doors: a smooth face (no frame: they cannot be seen until named), and on it the ithildin, faint.
+    obox(b, (0, 30, FZ + 0.4), (34, 60, 1.0), "dwarf_stone", 0.62)
+    SIL = "dwarf_stone"                                                     # (pale against the darker face)
+
+    def line(p0, p1, w=0.7):
+        tube(b, (p0[0], p0[1], FZ + 1.05), (p1[0], p1[1], FZ + 1.05), w * 0.5, w * 0.5, 4, SIL, 1.25)
+    for s in (-1, 1):                                                        # two pillars with capitals
+        line((s * 11, 2), (s * 11, 38))
+        line((s * 13.5, 38.5), (s * 8.5, 38.5))
+    arc = [(14 * math.cos(math.pi * k / 10), 40 + 16 * math.sin(math.pi * k / 10)) for k in range(11)]
+    for p0, p1 in zip(arc[:-1], arc[1:]):                                    # the arch of letters
+        line(p0, p1)
+    arc2 = [(11.5 * math.cos(math.pi * k / 10), 40 + 13 * math.sin(math.pi * k / 10)) for k in range(11)]
+    for p0, p1 in zip(arc2[:-1], arc2[1:]):
+        line(p0, p1, 0.4)
+    for s in (-1, 1):                                                        # the two trees, their boughs
+        line((s * 7, 2), (s * 7, 30), 0.6)
+        for k in range(4):
+            y = 14 + k * 5
+            line((s * 7, y), (s * 7 + s * (3.6 - k * 0.6), y + 3), 0.45)
+            line((s * 7, y), (s * 7 - s * (3.6 - k * 0.6), y + 3), 0.45)
+    for k in range(8):                                                       # the star
+        a = math.tau * k / 8
+        line((0, 31), (4.2 * math.cos(a), 31 + 4.2 * math.sin(a)), 0.45)
+    for k in range(7):                                                       # the crown of seven stars
+        a = math.pi * (0.2 + 0.6 * k / 6)
+        obox(b, (8.5 * math.cos(a), 41 + 5.5 * math.sin(a), FZ + 1.05), (0.9, 0.9, 0.3), SIL, 0.85)
+    line((-2.4, 19), (2.4, 19), 1.0)                                         # the anvil and hammer
+    line((0, 17), (0, 19))
+    # the shelf before the Doors, a few broken steps down to the water
+    obox(b, (0, 1.2, FZ + 9), (56, 2.4, 18), "dwarf_stone", 0.78)
+    for k in range(4):
+        obox(b, (0, 0.6 - k * 0.7, FZ + 19 + k * 3.2), (30 - k * 3, 1.4, 3.4), "dwarf_stone", 0.72 - k * 0.03)
+    for x in (-34, 34):                                                      # the two holly trees, their roots in the lake
+        tube(b, (x, 0, FZ + 12), (x, 16, FZ + 12), 1.6, 1.1, 6, "holly", 0.4)
+        for k, (r, y) in enumerate([(11, 8), (9.5, 15), (7.5, 22), (5, 29)]):
+            pyramid(b, ngon(x, FZ + 12, r, 8, k * 0.45, jitter=0.12, rng=rng), y, (x, y + 10, FZ + 12), "holly",
+                    0.72 + 0.09 * k)
     # The dark still lake before the Doors where the Sirannon was dammed (FR II-4): a rough-edged black water, and out
     # of it the Watcher's arms, long and sinuous, pale-green and glowing, reaching for the Doors.
-    rng = random.Random(210)
     rim = []
-    for k in range(28):
-        a = TAU * k / 28
-        r = 74 * (1 + 0.13 * math.sin(3 * a + 1.0) + 0.08 * math.sin(5 * a + 2.2) + 0.05 * math.sin(9 * a + 0.4))
-        rim.append((10 + r * 1.15 * math.cos(a), 0.7, 122 + r * 0.82 * math.sin(a)))
+    for k in range(32):
+        a = TAU * k / 32
+        r = 80 * (1 + 0.13 * math.sin(3 * a + 1.0) + 0.08 * math.sin(5 * a + 2.2) + 0.05 * math.sin(9 * a + 0.4))
+        rim.append((6 + r * 1.5 * math.cos(a), 0.7, 112 + r * 0.92 * math.sin(a)))
     for k in range(len(rim)):
-        b.face([(10, 0.7, 122), rim[(k + 1) % len(rim)], rim[k]], "mountain_rock", 0.07, d=(0, 1, 0))
+        b.face([(6, 0.7, 112), rim[(k + 1) % len(rim)], rim[k]], "mountain_rock", 0.07, d=(0, 1, 0))
     for q in range(9):
         x0, z0 = rng.uniform(-50, 60), rng.uniform(70, 140)
         h = rng.uniform(18, 34)
@@ -1626,39 +1677,113 @@ def moria_gate(M):
         for k in range(8):
             r0, r1 = 2.0 * (1 - k / 9) + 0.35, 2.0 * (1 - (k + 1) / 9) + 0.35
             tube(b, pts[k], pts[k + 1], r0, r1, 6, "morgul_glow", 0.42)
+    # boulders fallen from the walls along the strip of land at their foot
+    for _ in range(26):
+        x = rng.uniform(-220, 220)
+        if abs(x) < 50:
+            continue
+        z = front(x) + rng.uniform(4, 22)
+        b.boulder(Vector((x, 1, z)), rng.uniform(2.5, 6.5), "mountain_rock", rng.uniform(0.55, 0.8))
     return b, [520, 380], 250
 
 
 def iron_hills_hall(M):
-    """The Hobbit ch. 17, LotR Appendix A III: Dain's halls in the Iron Hills. A gate cut into the
-    southern face of worn grey hills (original design): rounded rocky ridges rise behind it (-Z) and
-    fall away to the plate's edges, so the hall sits in the hills rather than on a lone rock."""
-    b = A.Builder(211)
+    """The Hobbit ch. 17, LotR Appendix A III: Dáin's halls in the Iron Hills, where the Dwarves mined and smithed
+    iron. A gate cut into a bay of the hills' southern face (original design): pilasters and a heavy lintel, the forge-
+    light within; a stair down to a walled terrace with two forges and their smoking chimneys; mine-adits in the hill-
+    sides above rust-red spoil heaps; a road going south. Worn grey hills behind, heath on their gentler slopes."""
+    b = TintBuilder(211)
+    rng = random.Random(211)
+    ROCK = RGB(0.86, 0.82, 0.76)
+    HEATH = RGB(0.5, 0.62, 0.36)                                            # (the map's own green about it)
+    STONE = RGB(0.92, 0.88, 0.82)
+    FZ = -30.0                                                               # the cliff's foot behind the terrace
+
+    def bay(x):                                                              # the face swinging forward either side
+        return FZ + 0.0016 * x * x + 6 * nz(x, 0, 0.03, 21.5)
 
     def hills(x, z):
-        behind = smooth(10, -150, z)
-        crest = 118 + 34 * nz(x, z, 0.006, 21.0) + 16 * nz(x, z, 0.02, 22.0)
-        y = crest * behind ** 1.5
-        face = (1 - smooth(50, 120, abs(x))) * smooth(-12, -32, z)          # the steep face over the gate
-        y = max(y, 112 * face + 0.35 * y)
-        y *= (1 - smooth(130, 345, abs(x)) ** 0.8) * (1 - smooth(-200, -295, z))
-        return max(0.0, y + 5 * nz(x, z, 0.05, 23.0) * smooth(0, 30, y))
-    field(b, lin(-350, 350, 72), lin(-300, 160, 48), hills,
-          lambda c, n: "mountain_rock", shade_fn=lambda c, n: 0.62 + 0.5 * max(n.y, 0) ** 1.5)
-    obox(b, (0, 38, -16), (110, 84, 12), "dwarf_stone", 0.9)
-    obox(b, (0, 28, -9.6), (36, 50, 1.2), "fire_glow", 0.55)
-    for x in (-44, -22, 22, 44):
-        obox(b, (x, 40, -9), (9, 80, 7), "dwarf_stone", 1.0)
-    obox(b, (0, 82, -9), (118, 10, 10), "dwarf_stone", 0.95)
-    obox(b, (0, 1.6, 50), (260, 3.2, 110), "dwarf_stone", 0.8)
-    for k, (x, z) in enumerate([(-100, 50), (-50, 86), (50, 86), (100, 50)]):
-        obox(b, (x, 11, z), (32, 22, 24), "dwarf_stone", 0.85)
-        pyramid(b, [(x - 17, z - 13), (x + 17, z - 13), (x + 17, z + 13), (x - 17, z + 13)], 22, (x, 33, z),
-                "dwarf_stone", 0.72)
-        obox(b, (x, 6, z + 12.2), (10, 11, 0.6), "fire_glow", 0.95)
-        obox(b, (x + 8, 36, z - 5), (5, 30, 5), "dwarf_stone", 0.9)
-        for q in range(3):
-            b.boulder(Vector((x + 8 + q * 4, 60 + q * 15, z - 5 - q * 3)), 7 + q * 4, "smoke", 0.9 - q * 0.12)
+        dz = bay(x) - z
+        crest = 132 + 34 * nz(x, z, 0.006, 21.0) + 18 * (1 - abs(nz(x, z, 0.018, 22.0)))
+        y = crest * smooth(-4, 150, dz) ** 0.75
+        face = (1 - smooth(60, 150, abs(x))) * smooth(-3, 3, dz)             # the steep face over the gate
+        y = max(y, (96 + 10 * nz(x, 0, 0.05, 22.5)) * face + 0.3 * y)
+        # (fading wide at the sides and back into the map's own low green hills: cut short, the piece stood as a loaf)
+        y *= (1 - smooth(90, 348, abs(x))) * (1 - smooth(-170, -298, z))
+        y += 4 * nz(x, z, 0.05, 23.0) * smooth(0, 30, y)
+        return max(0.0, y)
+
+    def shade(c, n):
+        up = max(n.y, 0.0)
+        var = 0.86 + 0.24 * nz(c.x, c.z, 0.02, 24.0)
+        if up > 0.6 + 0.1 * nz(c.x, c.z, 0.03, 24.5) and c.y > 2:
+            return HEATH * (0.85 * var)
+        return ROCK * ((0.6 + 0.4 * up ** 1.3) * var)
+    xs = lin(-350, 350, 96)
+    zs = sorted(set([round(z, 3) for z in lin(-300, -60, 18) + lin(-60, -20, 10) + lin(-20, 160, 12)]))
+    field(b, xs, zs, hills, lambda c, n: "erebor_rock", shade_fn=shade)
+
+    # The gate: a dark doorway with the forge-light deep inside, square pilasters, a heavy lintel and a stepped gable.
+    T0, DW, DH = 8.0, 13.0, 40.0
+    obox(b, (0, T0 + 30, FZ + 1), (84, 64, 6), "dwarf_stone", STONE * 0.8)                 # the dressed face
+    obox(b, (0, T0 + DH / 2, FZ + 4.1), (2 * DW, DH, 0.6), "map_paint", DARK_C)
+    obox(b, (0, T0 + DH * 0.3, FZ + 4.3), (2 * DW - 8, DH * 0.5, 0.4), "fire_glow", 0.5)    # the forges' light within
+    for sx in (-1, 1):
+        obox(b, (sx * (DW + 4.5), T0 + 22, FZ + 5.5), (9, 44, 5), "dwarf_stone", STONE)
+        obox(b, (sx * (DW + 4.5), T0 + 45.5, FZ + 6), (12, 3.5, 6), "dwarf_stone", STONE * 1.03)
+        obox(b, (sx * 32, T0 + 26, FZ + 4.3), (2.4, 20, 0.6), "map_paint", DARK_C)          # slit windows
+        obox(b, (sx * 32, T0 + 50, FZ + 4.3), (2.4, 8, 0.6), "fire_glow", 0.45)
+    obox(b, (0, T0 + 49, FZ + 6), (50, 7, 6.5), "dwarf_stone", STONE * 1.04)                # the lintel
+    for k, w in enumerate((40, 28, 16)):                                                     # a stepped gable
+        obox(b, (0, T0 + 55.5 + k * 6, FZ + 5), (w, 6, 4.5), "dwarf_stone", STONE * (1.0 - 0.04 * k))
+    for k in range(9):                                                                       # runes on the lintel
+        obox(b, (-18 + k * 4.5, T0 + 49, FZ + 9.3), (1.6, 3.2, 0.3), "map_paint", DARK_C * 3)
+    # The stair down and the terrace with its parapet; two forges either side, chimneys smoking.
+    ZT0, ZT1, XT = FZ + 6, FZ + 96, 108.0
+    for k in range(6):
+        obox(b, (0, T0 - 1 - k * 1.2, FZ + 9 + k * 3), (34 + k * 2, 2.4, 3.2), "dwarf_stone", STONE * (0.9 - 0.02 * k))
+    prism(b, [(-XT, ZT0), (XT, ZT0), (XT, ZT1), (-XT, ZT1)], FOUND, 1.2, "dwarf_stone", STONE * 0.72,
+          top_shade=STONE * 0.86)
+    for (x0, z0, x1, z1) in ((-XT, ZT1, -14, ZT1), (14, ZT1, XT, ZT1), (-XT, ZT0, -XT, ZT1), (XT, ZT0, XT, ZT1)):
+        L = math.hypot(x1 - x0, z1 - z0)
+        obox(b, ((x0 + x1) / 2, 2.8, (z0 + z1) / 2), (L + 2.6 if z0 == z1 else 2.6, 3.2, 2.6 if z0 == z1 else L),
+             "dwarf_stone", STONE * 0.94)
+    for sx in (-1, 1):
+        x, z = sx * 70, FZ + 50
+        obox(b, (x, 9, z), (38, 16, 28), "dwarf_stone", STONE * 0.86)
+        prism(b, [(x - 21, z - 16), (x + 21, z - 16), (x + 21, z + 16), (x - 21, z + 16)], 17, 18, "map_paint",
+              RGB(0.3, 0.29, 0.3), top=False)
+        for s2 in (-1, 1):                                                                   # a pitched roof of slate
+            b.face([(x - 21, 17, z + s2 * 16), (x + 21, 17, z + s2 * 16), (x + 21, 28, z), (x - 21, 28, z)], "map_paint",
+                   RGB(0.34, 0.33, 0.34) * (0.85 if s2 < 0 else 1.0), d=(0, 0.8, s2))
+        for s2 in (-1, 1):
+            b.face([(x + s2 * 21, 17, z - 16), (x + s2 * 21, 17, z + 16), (x + s2 * 21, 28, z)], "dwarf_stone",
+                   STONE * 0.8, d=(s2, 0, 0))
+        obox(b, (x - sx * 6, 6, z + 14.2), (10, 11, 0.6), "fire_glow", 0.95)                 # the forge's open door
+        obox(b, (x + sx * 9, 6.5, z + 14.2), (4, 4, 0.6), "fire_glow", 0.7)
+        cx = x + sx * 12
+        obox(b, (cx, 26, z - 6), (6, 30, 6), "dwarf_stone", STONE * 0.9)                     # the chimney
+        for q in range(4):
+            b.boulder(Vector((cx + q * 3.5 * sx, 46 + q * 12, z - 6 - q * 3)), 5 + q * 3, "map_paint",
+                      RGB(0.42, 0.41, 0.41) * (1.05 - 0.08 * q))
+        for k in range(5):                                                                    # ingots and ore stacked
+            obox(b, (x - 14 + k * 7, 1.9, z + 22), (5, 1.4, 3), "map_paint", RGB(0.36, 0.33, 0.32))
+    # Mine-adits in the hills, each over a spoil heap of rust-red ore and waste, a track down from it.
+    for (x, h) in ((-190, 0.55), (172, 0.62), (-260, 0.4)):
+        z = bay(x) - 2
+        y = hills(x, z + 6)
+        fz = z + 4
+        obox(b, (x, y + 7, fz), (13, 15, 4), "dwarf_stone", STONE * 0.82)
+        obox(b, (x, y + 5, fz + 2.1), (7, 10, 0.4), "map_paint", DARK_C)
+        for k in range(5):
+            r = 10 - k * 1.3
+            b.boulder(Vector((x + rng.uniform(-4, 4), y - 2 + k * 0.2, fz + 10 + k * 7)), r, "erebor_rock",
+                      RGB(0.72, 0.42, 0.3) * rng.uniform(0.85, 1.05))
+        strip(b, resample([(x, fz + 40), (x * 0.8, fz + 110), (x * 0.45, ZT1 + 40), (0, ZT1 + 70)], 10), 5,
+              lambda a, c: max(hills(a, c), 0.0), "map_paint", RGB(0.5, 0.45, 0.38), lift=0.5)
+    # The road south from the terrace.
+    strip(b, resample([(0, ZT1), (0, ZT1 + 40), (-12, 150), (-6, 230)], 8), 11, lambda a, c: max(hills(a, c), 0.0),
+          "map_paint", RGB(0.55, 0.5, 0.42), lift=0.4)
     return b, [700, 460], 300
 
 
@@ -3382,10 +3507,14 @@ CAT = [
      "The Hobbit ch. 11 'On the Doorstep': the Front Gate at the head of the valley, the River Running pouring out "
      "of it, and the ruins of Dale in the valley below."),
     ("moria-gate", moria_gate, "dwarf", "delving", "place/moria", None,
-     "FR II-4 'A Journey in the Dark': a sheer cliff with tall plain doors (abstract, original design), two holly "
-     "trees beside them, a stair, and a stream and dark pool before the walls."),
+     "FR II-4 'A Journey in the Dark': the Walls of Moria, a sheer ribbed cliff climbing on into the mountain; the "
+     "Doors a smooth face with the ithildin drawn faint and simple (arch, pillars, two trees, crown of stars, the "
+     "star); two holly trees, a shelf and broken steps, the dark lake of the dammed Sirannon and the Watcher's arms. "
+     "Original design."),
     ("iron-hills-hall", iron_hills_hall, "dwarf", "delving", "place/iron-hills", None,
-     "LotR Appendix A III: a Dwarf mountain-hall of the Iron Hills with forges, chimneys and smoke."),
+     "The Hobbit ch. 17, LotR Appendix A III: Dain's halls in the Iron Hills: a carved gate with the forge-light "
+     "within in a cliff bay of worn heathy hills, a stair to a walled terrace with two forges and smoking chimneys, "
+     "mine-adits over rust-red spoil heaps, a road south. Original design."),
     ("front-gate", front_gate, "dwarf", "delving", "place/front-gate", None,
      "The Hobbit ch. 1 (Thror's map), ch. 11 'On the Doorstep', ch. 13 'Not at Home': at the head of the valley "
      "between the Mountain's southern arms, a great dark opening in the cliff-wall with the River Running issuing "

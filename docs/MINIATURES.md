@@ -131,6 +131,23 @@ the mouth. Put its floor on the piece's ground (`ground(0, 0)`), not at `LIFT`: 
 the lower half. A heavy `SINK` on a mountain pad leaves a rim in front that hides a low opening; a brow that juts
 forward hides the top from the map's high camera.
 
+**A gorge in a valley pad.** A valley pad (`PAD_SHAPE` with an `across` value) is far narrower than the piece's
+plate, and the map's own mountains stand beside it over the piece's flanks. Fade a gorge piece's mountains down at
+its sides and they disappear under the map's walls, leaving only the gorge's inner cliffs standing in the valley as
+two blades (Helm's Deep). Let the piece's mountains rise all the way to the plate's sides and back, so they run on
+into the map's walls, and fade only the open ground in front.
+
+**Cliff tops the colour of the map's mountains.** Shade a piece's mountain tops no brighter than the map's own grey
+rock about it (the West-gate: `0.6 + 0.22 * n.y`). Lit full from above, a cliff's top read as a pale mound standing
+in front of the map's darker walls. A flat-topped cliff with sheer sides reads as a box: let the face climb on into
+the mountain in crags and taper at the sides (the Dimrill Gate).
+
+**Finding a coast.** Measure a haven's way to the shore with `atlas.atlas.coastAt(x, z)`: the signed distance in km
+to the coast (positive inland), whose falling direction is the way to the sea. Do not measure by height: Sirion's
+delta marshes lie at the sea's own level, and a height test moved the Havens of Sirion 4 km inland. The elven haven
+kit's quay is its +Z edge: put the piece's centre about 0.3 km inland (`TO_SHORE`) and face it toward the sea
+(`FACING`), or its terrace stands as a square plate out in the water.
+
 **A lesson from Fornost.** A piece's own hill of faceted grass shows a checkerboard up close, and the lawn cut leaves
 a saw-tooth at its foot. Raise the hill in the terrain instead, with a landform. Then drop the piece's grass
 (`GROUND_ALL` with a high `LAWN_Y`) and lower the piece onto the terrain's crown (`Y_OFFSET`).

@@ -1219,57 +1219,139 @@ def hyarastorni():
 def vinyalonde():
     """UT 'Aldarion and Erendis'; 'The History of Galadriel and Celeborn', Appendix D: Vinyalondë, the haven Aldarion
     and the Venturers made at the mouth of the Gwathló, between great forests, to get timber for their ships; often
-    wrecked by storm-floods and by the hostile men of the coasts, and walled against them; later Lond Daer. Quays on the
-    river, slipways and great wood-stores, a stone fort with a tower, a palisade on the landward side, stumps where the
-    forest has been felled and the forest beyond. The river runs out along +Z. Original design."""
+    wrecked by storm-floods and by the hostile men of the coasts, and walled against them; later Lond Daer. A stone
+    quay on the river with ships at its jetties, a shipyard of slipways with hulls on the stocks, the great wood-stores
+    in neat stacks, a fort with corner towers and a keep, a street of houses, a palisade with its ditch round the
+    landward side, stumps where the forest has been felled and the forest beyond. The river runs along +Z on the east
+    (x > 56). Original design."""
     b = B(9721)
     rng = b.rng
     E = 300.0
     WL = 2.0
+    SC = (0.78, 0.76, 0.72)
+    WOOD = (0.52, 0.4, 0.27)
 
     def raw(x, z):
         y = 6 + 2 * fbm(x, z, 60, 3, 2.0)                                     # (low: the map's own ground shows)
         return y + (WL - 6 - y) * smooth(30, 70, x)                         # the river east of the haven (x > 50)
     ground = faded(raw, -E, E, -E, E, 30)
-    field(b, -E, E, -E, E, 48, 48, ground, _paint(grass=(0.56, 0.6, 0.36), steep=0.8, sand=(0.7, 0.64, 0.5), wl=WL,
-                                                  grass_mat=PAINT))
+
+    def pal_r(a):                                                            # the palisade's arc round the landward side
+        return 228 + 10 * math.sin(3 * a + 1.0)
+
+    def paint(x, z, y, n):
+        inside = math.hypot(x - 50, z) < pal_r(math.atan2(z, x - 50)) - 8 and x < 46
+        if y < WL + 1.2:
+            return PAINT, mul((0.62, 0.57, 0.44), 0.92 + 0.1 * fbm(x, z, 20))                   # mud of the shore
+        if inside:                                                                               # trodden, chip-strewn
+            return PAINT, mul((0.56, 0.54, 0.38), 0.88 + 0.16 * fbm(x, z, 25, 3, 6.0))
+        return PAINT, mul((0.5, 0.56, 0.33), 0.86 + 0.16 * fbm(x, z, 30, 3, 4.0))
+    field(b, -E, E, -E, E, 48, 48, ground, paint)
     b.face([(56, WL, -E), (E, WL, -E), (E, WL, E), (56, WL, E)], PAINT, (0.2, 0.36, 0.4), d=(0, 1, 0))
-    obox(b, Frame(48, 0, 0, 0), -6, 6, -6, 5, -220, 220, TIMBER, (0.52, 0.42, 0.3))            # the quay on the river
-    for z in (-150, -60, 40, 140):
-        obox(b, Frame(80, 0, z, 0), -30, 30, -6, 4.6, -4, 4, TIMBER, (0.5, 0.4, 0.28))
-    nship(b, 110, 0, -120, 0.0, 56, masts=2, sail=False)
-    nship(b, 100, 0, 90, 0.1, 48, masts=1, sail=True)
-    for k in range(3):                                                      # slipways with hulls on the stocks
-        z = -10 + 40 * k
-        prism(b, [(-40, z - 9), (48, z - 9), (48, z + 9), (-40, z + 9)], -6, ground(0, z) + 0.6, TIMBER, (0.5, 0.4, 0.28))
-        for j in range(8):
-            x = -30 + 9 * j
-            wdt = 7 * math.sin(math.pi * (j + 0.5) / 8)
-            for s in (-1, 1):
-                beam(b, (x, ground(x, z) + 2, z), (x, ground(x, z) + 10, z + s * wdt), 0.6, TIMBER, (0.46, 0.34, 0.22))
-    for _ in range(26):                                                     # the great wood-stores
-        x, z = rng.uniform(-200, -60), rng.uniform(-200, 200)
+    # The stone quay along the river, its jetties of timber, ships moored at them.
+    for z0, z1 in ((-225, 10), (114 - 40, 114 - 30), (154, 185)):           # (broken where the slips run down)
+        obox(b, Frame(49, 0, (z0 + z1) / 2, 0), -7, 7, -6, 4.2, -(z1 - z0) / 2, (z1 - z0) / 2, STONE, SC)
+        obox(b, Frame(49, 4.2, (z0 + z1) / 2, 0), -7, 7, 0, 0.6, -(z1 - z0) / 2, (z1 - z0) / 2, PAINT, (0.62, 0.6, 0.55))
+    for z in (-170, -80, 160):
+        obox(b, Frame(80, 0, z, 0), -24, 24, -6, 4.0, -4, 4, TIMBER, WOOD)
+        for s in (-1, 1):
+            for x in (64, 80, 96):
+                cyl(b, x, z + s * 4.6, 0.9, -4, 6, 5, TIMBER, mul(WOOD, 0.8))
+    nship(b, 106, 0, -152, 0.0, 58, masts=3, sail=False)
+    nship(b, 104, 0, -62, 0.03, 50, masts=2, sail=True)
+    nship(b, 100, 0, 178, -0.02, 42, masts=1, sail=False)
+    # The shipyard: slipways down to the river, hulls on the stocks with their ribs, props and staging.
+    for k in range(3):
+        z = 22 + 40 * k
+        ribbon(b, [(-46, z), (66, z)], 20, ground, PAINT, (0.4, 0.31, 0.21), lift=0.5, step=6)   # the slip, down into the river
+        for x in range(-40, 64, 8):
+            obox(b, Frame(x, ground(x, z) + LIFT + 0.5, z, 0), -0.6, 0.6, 0, 0.5, -10, 10, PAINT, (0.5, 0.39, 0.26))
+        y0 = ground(0, z) + 4
+        if k == 1:                                                           # one hull planked, nearly ready to launch
+            nship(b, 4, y0, z, math.pi / 2, 54, masts=0, sail=False)
+        else:                                                                # the others still bare ribs on the keel
+            beam(b, (-26, y0 - 1.5, z), (34, y0 - 1.5, z), 0.8, TIMBER, mul(WOOD, 0.85))
+            for j in range(9):
+                x = -22 + 6.5 * j
+                hw = 6.5 * math.sin(math.pi * (j + 0.6) / 9.2)
+                for s in (-1, 1):
+                    beam(b, (x, y0 - 1.5, z), (x, y0 + 2.5, z + s * hw), 0.45, TIMBER, (0.58, 0.45, 0.3))
+                    beam(b, (x, y0 + 2.5, z + s * hw), (x, y0 + 7.5, z + s * hw * 1.1), 0.45, TIMBER, (0.58, 0.45, 0.3))
+        for s in (-1, 1):                                                    # props along the sides
+            for x in (-16, 4, 24):
+                beam(b, (x, ground(x, z + s * 13) - 1, z + s * 13), (x, y0 + 3, z + s * 7.5), 0.5, TIMBER, mul(WOOD, 0.8))
+    # The wood-stores: stacks of squared logs, ends showing, in rows on the yard.
+    for i in range(4):
+        for j in range(6):
+            x, z = -150 + 26 * i, -10 + 30 * j + (8 if i % 2 else 0)
+            y = ground(x, z)
+            h = rng.uniform(4.5, 8.0)
+            fr = Frame(x, y, z, rng.uniform(-0.04, 0.04))
+            obox(b, fr, -9, 9, -1, h, -5, 5, PAINT, mul((0.55, 0.42, 0.28), rng.uniform(0.9, 1.1)))
+            for w in (-3.3, 0, 3.3):                                         # the top course of logs
+                p0, p1 = fr(-9, h + 0.6, w), fr(9, h + 0.6, w)
+                beam(b, tuple(p0), tuple(p1), 0.75, PAINT, mul((0.6, 0.46, 0.3), rng.uniform(0.9, 1.08)))
+            for s in (-1, 1):                                                # the log-ends, pale where they were sawn
+                obox(b, Frame(x, y, z, 0), s * 9 - 0.2, s * 9 + 0.2, 0, h - 0.4, -4.6, 4.6, PAINT, (0.78, 0.66, 0.46))
+    # The fort at the north end by the river: a curtain with corner towers, a keep, a gate to the town.
+    FX, FZ = -6, -214
+    fort = [(FX - 50, FZ - 40), (FX + 50, FZ - 40), (FX + 50, FZ + 40), (FX - 50, FZ + 40)]
+    path_wall(b, fort, lambda x, z: ground(x, z), 12, 4.5, STONE, SC, closed=True, merlon=5, skip={2})
+    path_wall(b, [(FX + 50, FZ + 40), (FX + 10, FZ + 40)], lambda x, z: ground(x, z), 12, 4.5, STONE, SC, merlon=5)
+    path_wall(b, [(FX - 10, FZ + 40), (FX - 50, FZ + 40)], lambda x, z: ground(x, z), 12, 4.5, STONE, SC, merlon=5)
+    for x, z in fort:
+        ntower(b, x, z, ground(x, z), 7, 20, roof=SLATE, wall=STONE, wall_col=SC, n=10)
+    for s in (-1, 1):
+        ntower(b, FX + s * 12, FZ + 40, ground(FX, FZ + 40), 5, 17, roof=SLATE, wall=STONE, wall_col=SC, n=8)
+    ntower(b, FX + 14, FZ - 12, ground(FX + 14, FZ - 12), 11, 42, roof=SLATE, wall=STONE, wall_col=SC, n=12)
+    house2(b, Frame(FX - 22, ground(FX - 22, FZ - 6), FZ - 6, 0), 22, 34, 9, 36, STONE, SLATE, SC, RC, hipped=True)
+    # The street from the fort's gate south toward the yard, houses either side; a few more by the quay.
+    street = [(FX, FZ + 44), (FX - 4, -110), (FX - 12, -40)]
+    ribbon(b, street, 9, ground, PAINT, (0.66, 0.62, 0.52), step=8)
+    for k in range(7):
+        z = FZ + 62 + k * 17
+        for s in (-1, 1):
+            if rng.random() < 0.15:
+                continue
+            x = FX - 2 - 0.08 * (z - FZ) * 0.6 + s * 14
+            house2(b, Frame(x, ground(x, z), z, math.pi / 2), 9, 14, 6, 40, STONE, SLATE,
+                   mul(SC, rng.uniform(0.92, 1.04)), mul(RC, rng.uniform(0.9, 1.05)))
+    for z in (-130, -110, -40, 0):
+        house2(b, Frame(28, ground(28, z), z, 0), 10, 16, 6, 40, STONE, SLATE, SC, mul(RC, 0.9))
+    # The palisade round the landward side with a ditch and a gate; stumps where the forest was cleared; trees beyond.
+    n = 64
+    pts = []
+    for k in range(n + 1):
+        a = math.pi / 2 + math.pi * k / n                                   # from the river south round to the north
+        r = pal_r(a)
+        pts.append((50 + r * math.cos(a), r * math.sin(a)))
+    for i, ((ax, az), (cx_, cz_)) in enumerate(zip(pts[:-1], pts[1:])):
+        if abs(i - n // 2) <= 1:
+            continue                                                         # the gate, west
+        for j in range(3):
+            t = j / 3
+            x, z = ax + (cx_ - ax) * t, az + (cz_ - az) * t
+            y = ground(x, z)
+            beam(b, (x, y - 2, z), (x, y + 8 + 0.8 * math.sin(i * 1.7 + j), z), 1.0, TIMBER, (0.42, 0.32, 0.2))
+    ribbon(b, [(50 + (pal_r(a) + 10) * math.cos(a), (pal_r(a) + 10) * math.sin(a))
+               for a in [math.pi / 2 + math.pi * k / 40 for k in range(41)]], 7, ground, PAINT, (0.36, 0.32, 0.22),
+           lift=0.3, step=8)
+    for s in (-1, 1):                                                        # the gate-towers of timber
+        a = math.pi + s * 0.06
+        x, z = 50 + pal_r(a) * math.cos(a), pal_r(a) * math.sin(a)
+        obox(b, Frame(x, ground(x, z), z, 0), -4, 4, -2, 14, -4, 4, TIMBER, mul(WOOD, 0.85))
+        hip(b, Frame(x, ground(x, z), z, 0), 9, 9, 14, 40, SLATE, RC)
+    for _ in range(140):
+        x, z = rng.uniform(-E + 10, 40), rng.uniform(-E + 10, E - 10)
+        d = math.hypot(x - 50, z) - pal_r(math.atan2(z, x - 50))
+        if d < 18:
+            continue
         y = ground(x, z)
-        for j in range(4):
-            beam(b, (x, y + 1.3 + 1.3 * j, z - 12), (x, y + 1.3 + 1.3 * j, z + 12), 0.65, TIMBER, (0.5, 0.36, 0.22))
-            beam(b, (x + 1.4, y + 1.3 + 1.3 * j, z - 12), (x + 1.4, y + 1.3 + 1.3 * j, z + 12), 0.65, TIMBER, (0.46, 0.34, 0.2))
-    fort = [(-40, -260), (40, -260), (40, -190), (-40, -190)]
-    path_wall(b, fort, lambda x, z: ground(x, z), 11, 4, STONE, (0.76, 0.74, 0.7), closed=True, merlon=5, skip={2})
-    ntower(b, 0, -235, ground(0, -235), 10, 38, roof=SLATE, wall=STONE, wall_col=(0.78, 0.76, 0.72))
-    for k in range(9):                                                      # the palisade on the landward side
-        x0, x1 = -240, -240
-        z0, z1 = -220 + 50 * k, -170 + 50 * k
-        for j in range(10):
-            zz = z0 + (z1 - z0) * j / 10
-            beam(b, (x0, ground(x0, zz) - 2, zz), (x0, ground(x0, zz) + 8, zz), 1.1, TIMBER, (0.42, 0.32, 0.2))
-    for _ in range(14):
-        x, z = rng.uniform(-200, 30), rng.uniform(-170, 200)
-        if -60 > x or x > 40 or abs(z) < 60:
-            gable(b, Frame(x, ground(x, z), z, rng.choice((0.0, math.pi / 2))), 12, 18, 6, 38, TIMBER, SLATE,
-                  (0.6, 0.5, 0.38), RC)
-    for _ in range(80):                                                     # stumps where the forest was felled
-        x, z = rng.uniform(-E + 10, -250), rng.uniform(-E + 10, E - 10)
-        cyl(b, x, z, 1.6, ground(x, z) - 1, ground(x, z) + 2.2, 5, TIMBER, (0.5, 0.4, 0.28))
+        if d < 60 or rng.random() < 0.35:
+            cyl(b, x, z, 1.6, y - 1, y + 2.2, 5, TIMBER, (0.5, 0.4, 0.28))   # stumps where the forest was felled
+        else:
+            tree(b, x, y, z, rng.uniform(12, 18), rng.uniform(4, 6.5), rng.choice(OAKS + PINES),
+                 kind=rng.choice(["round", "round", "cone"]))
     return b, (2 * E, 2 * E), 45
 
 

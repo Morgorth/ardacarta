@@ -188,12 +188,12 @@
   "kind": "haven",
   "hero_for": "place/vinyalonde",
   "size_m": [
-   591,
+   595,
    600
   ],
-  "height_m": 74.0,
-  "tris": 11032,
-  "notes": "UT 'Aldarion and Erendis'; UT 'The History of Galadriel and Celeborn', Appendix D: Vinyalond\u00eb, Aldarion's haven at the Gwathl\u00f3's mouth for timber: quays, slipways, wood-stores, a fort and a palisade against the hostile men of the coasts, stumps of the felled forest. Original design."
+  "height_m": 81.0,
+  "tris": 14887,
+  "notes": "UT 'Aldarion and Erendis'; UT 'The History of Galadriel and Celeborn', Appendix D: Vinyalond\u00eb, Aldarion's haven at the Gwathl\u00f3's mouth for timber: a stone quay with ships at its jetties, slipways with hulls on the stocks, the wood-stores in stacks, a fort with corner towers and a keep, a street of houses, a palisade and ditch round the landward side against the hostile men of the coasts, stumps of the felled forest. Original design."
  },
  {
   "id": "ost-in-edhil",

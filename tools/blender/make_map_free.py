@@ -1148,50 +1148,150 @@ def edoras():
 
 
 def helms_deep():
-    """TT III-7: the Hornburg on a spur of rock at the mouth of the gorge, the Deeping Wall
-    across the coomb, the Deeping-stream through a culvert, Helm's Dike further out."""
+    """TT III-7: the Hornburg on a spur of rock thrust out from the gorge's cliff at its mouth (Helm's Gate), the
+    Deeping Wall from it across to the other cliff, the Deeping-stream through a culvert under the wall, the gorge
+    running back into the mountains under the Thrihyrne's three horns to the Glittering Caves, the Deeping-coomb
+    before it and Helm's Dike, a ditch and rampart, across the coomb further out."""
     b = B(703)
     rng = b.rng
 
+    def cxz(z):                                                    # the gorge's middle line
+        return -14 + 7 * math.sin((z + 40) / 60)
+
+    def half(z):                                                   # its half-width: narrow at the caves, wider at the mouth
+        return 22 + 0.075 * max(0.0, z + 300) + 1.4 * max(0.0, z + 5)
+
+    HX, HZ = 34.0, 16.0                                            # the Hornburg's rock, at the end of the east cliff
+
     def raw(x, z):
-        gorge_w = 34 + max(0.0, z + 60) * 0.42                   # the gorge widens toward the coomb
-        side = smooth(gorge_w, gorge_w + 70, abs(x + 10))
-        cliff = (135 - max(0.0, z) * 0.34) * side
-        y = max(cliff, 0) + 5 * fbm(x, z, 60, 4, 1.0) + 14 * (1 - abs(fbm(x, z, 90, 3, 9.0))) * side
-        spur = 54 * math.exp(-(((x - 70) / 44) ** 2 + ((z - 4) / 38) ** 2))
-        y = max(y, spur + 1)
-        dike = 5 * math.exp(-((z - 230 - 0.0008 * x * x) / 6) ** 2)
-        return y + dike
-    ground = faded(raw, -300, 300, -380, 320, 150)
+        zf = -14 + 0.0017 * x * x + 26 * fbm(x, 0, 70, 2, 4.0) * smooth(50, 110, abs(x))   # the mountains' front, bowing round the coomb
+        rise = smooth(zf + 30, zf - 120, z)
+        crag = 1 - abs(fbm(x, z, 64, 3, 9.0))
+        H = 150 * (0.8 + 0.35 * crag) * (1 + 0.25 * smooth(110, 290, abs(x)))   # (rising on to the map's own walls)
+        y = H * rise
+        for px, pz, ph, pr in ((-100, -226, 205, 96), (-8, -322, 228, 100), (90, -236, 210, 92)):   # the Thrihyrne
+            q = math.hypot(x - px, z - pz) / pr
+            y = max(y, ph * max(0.0, 1 - q * q) ** 0.9 * (0.9 + 0.2 * crag))
+        d = abs(x - cxz(z)) - half(z)                              # the gorge cut back into it
+        cut = smooth(-2, 26, d) if z < 40 else 1.0
+        y = y * cut + 3 * fbm(x, z, 60, 3, 1.0)
+        y += 7 * smooth(260, -20, z) * (1 - smooth(-30, -60, z))    # the coomb rising gently to the Gate
+        y += 6 * smooth(-20, -300, z) * smooth(10, -10, d)          # the gorge's floor climbing to the caves
+        r = math.hypot((x - HX) * 1.0, (z - HZ) * 1.2)
+        y = max(y, 46 * smooth(34, 22, r) + 1.2 * fbm(x, z, 10, 2, 7.0) * smooth(24, 16, r))
+        u = z - 196 - 0.0009 * x * x                               # Helm's Dike: rampart, its ditch in front
+        dike = 5.5 * math.exp(-(u / 6) ** 2) - 3.2 * math.exp(-((u - 12) / 5) ** 2)
+        breach = smooth(9, 16, abs(x - cxz(z)))                    # the stream through a gap
+        return y + dike * breach
+
+    def ground(x, z):
+        # only the coomb fades out in front: at the sides and back the piece's mountains run on into the map's walls
+        # (faded there, its gorge walls stood alone in the map's valley as two blades)
+        return raw(x, z) * smooth(0, 150, 320 - z)
 
     def paint(x, z, y, nrm):
-        if nrm.y < 0.72:            # the gorge's grey rock, as dark and cool as the atlas's own rock about it (0.66
-            # linear stood out as pale slabs against the map's mountain walls)
-            # (0.38 cool read as black-blue slabs beside the map's warm grey walls: a middle, warmer grey)
-            return ROCK, mul((0.5, 0.48, 0.45), (0.62 + 0.38 * nrm.y) * (0.9 + 0.2 * fbm(x, z, 30, 2, 4.0)))
-        if y > 60:
-            return TURF, mul((0.78, 0.82, 0.68), 0.85 + 0.15 * fbm(x, z, 40))
-        return TURF, mul((0.95, 0.98, 0.82), 0.88 + 0.12 * fbm(x, z, 40))
-    field(b, -300, 300, -380, 320, 84, 92, ground, paint)            # fine cells: steep walls without steps
-    stream = [(-14 + 5 * math.sin(z / 40), z) for z in range(-380, 321, 20)]
-    ribbon(b, stream, 7, ground, PAINT, (0.34, 0.52, 0.64))
-    s_ = (0.86, 0.84, 0.8)
-    sy = ground(70, 4)
-    # The Hornburg: walls round the spur top, a lofty tower, a hall.
-    hp = circle(70, 4, 40, 10, 0.2)
-    path_wall(b, hp, lambda x, z: ground(x, z), 16, 5, STONE, s_, closed=True, merlon=6)
-    tower(b, 82, -10, 13, sy, 58, STONE, col=s_, crenel=True, n=14)
-    hf = Frame(56, sy, 14, 0.3)
-    obox(b, hf, -12, 12, -4, 18, -9, 9, STONE, mul(s_, 0.95), top=False)
-    hip(b, hf, 24, 18, 18, 35, STONE, (0.58, 0.58, 0.62))
-    # Causeway ramp to the Hornburg gate.
-    for k in range(9):
-        z = 50 + k * 9
-        obox(b, Frame(58, ground(58, z) - 1, z, 0.2), -5, 5, -2, 3 + (8 - k) * 2.2, -5, 5, STONE, mul(s_, 0.9))
-    # The Deeping Wall: twenty feet high, four men abreast, across the mouth of the coomb.
-    wall_pts = [(36, 8), (0, 2), (-40, 0), (-84, 4), (-118, 12)]
-    path_wall(b, wall_pts, lambda x, z: ground(x, z), 10, 7, STONE, s_, merlon=5)
-    obox(b, Frame(-14, ground(-14, 1) - 1, 1, 0), -4, 4, -1, 4.5, -4.5, 4.5, PAINT, (0.06, 0.05, 0.05), top=False)
+        if y > 172 + 10 * fbm(x, z, 30) and nrm.y > 0.4:
+            return PAINT, mul((0.95, 0.96, 0.96), 0.95 + 0.05 * fbm(x, z, 20))                # snow on the horns
+        if nrm.y < 0.74:
+            v = (0.64 + 0.36 * nrm.y) * (0.88 + 0.24 * fbm(x, z, 26, 2, 4.0))
+            band = 0.94 + 0.08 * math.sin(y / 7 + 2 * fbm(x, z, 50))                        # bedding in the rock
+            return ROCK, mul((0.56, 0.54, 0.5), v * band)
+        if y > 70:
+            return TURF, mul((0.74, 0.78, 0.6), 0.86 + 0.14 * fbm(x, z, 40))                # thin turf high up
+        dry = fbm(x, z, 90, 2, 3.0)
+        return TURF, mul((0.94 + 0.08 * dry, 0.97, 0.78 - 0.05 * dry), 0.88 + 0.12 * fbm(x, z, 40))
+    field(b, -300, 300, -380, 320, 88, 96, ground, paint)
+
+    # The Deeping-stream: out of the caves, down the gorge, under the wall, across the coomb.
+    stream = [(cxz(z) - 4 + 3 * math.sin(z / 23), z) for z in range(-300, 321, 10)]
+    ribbon(b, stream, 6, ground, PAINT, (0.36, 0.55, 0.66), step=5)
+    # The Glittering Caves: a dark mouth at the gorge's head, the stream coming out of it.
+    gx, gz = cxz(-318), -318
+    gy = ground(gx, gz + 4)
+    mouth = [(-11, 0), (11, 0), (10, 9), (6, 15), (0, 17), (-6, 15), (-10, 9)]
+    b.face([(gx + u, gy + v - 1, gz + 6 - 0.2 * v) for u, v in mouth], PAINT, (0.05, 0.05, 0.06), d=(0, 0.2, 1))
+    for u, v in ((-6, 4), (5, 7), (1, 11), (-3, 9)):                                         # a glint of the caves' stone
+        b.face([(gx + u - 0.9, gy + v, gz + 6.4), (gx + u + 0.9, gy + v, gz + 6.4), (gx + u, gy + v + 2.2, gz + 6.4)],
+               PAINT, (0.82, 0.78, 0.92), d=(0, 0, 1))
+
+    s_ = (0.84, 0.82, 0.77)
+    dark = (0.07, 0.06, 0.06)
+    hx, hz = HX, HZ
+    sy = ground(hx, hz)
+    # The Hornburg: a curtain round the rock's top, a great tower at its back against the cliff, a hall in the court.
+    hp = [(hx + 20.5 * math.cos(a), hz + 17 * math.sin(a)) for a in [math.tau * k / 12 + 0.1 for k in range(12)]]
+    path_wall(b, hp, lambda x, z: min(ground(x, z), sy) - 1, 9, 3.6, STONE, s_, closed=True, merlon=4)
+    for x, z in hp[1::3]:
+        tower(b, x, z, 3.8, min(ground(x, z), sy) - 3, 14, STONE, col=mul(s_, 0.97), crenel=True, n=10)
+    tx_, tz_ = hx + 7, hz - 6
+    tower(b, tx_, tz_, 7.5, sy - 2, 40, STONE, col=s_, crenel=True, n=14)                   # the Tower, Helm's own
+    cyl(b, tx_, tz_, 8.4, sy + 29, sy + 30.5, 14, STONE, mul(s_, 0.92))                    # a string course
+    for k in range(6):                                                                      # its high windows
+        a = math.tau * k / 6 + 0.3
+        wx, wz = tx_ + 7.55 * math.cos(a), tz_ + 7.55 * math.sin(a)
+        obox(b, Frame(wx, sy + 32, wz, math.atan2(math.cos(a), math.sin(a))), -0.8, 0.8, 0, 3.6, -0.1, 0.1, PAINT, dark)
+    hf = Frame(hx - 5, sy, hz + 3, 0.25)                                                    # the hall in the court
+    obox(b, hf, -5.5, 5.5, -4, 7, -8, 8, STONE, mul(s_, 0.95), top=False)
+    hip(b, hf, 11, 16, 7, 38, PAINT, (0.44, 0.42, 0.4))
+    # The gate looks out east, over the causeway; the causeway climbs to it along the rock's foot.
+    gx_, gz_ = hx - 9, hz + 15
+    gfr = Frame(gx_, sy - 1, gz_, math.radians(-20))
+    obox(b, gfr, -5.5, 5.5, -2, 13, -3.5, 3.5, STONE, s_)
+    obox(b, gfr, -2, 2, 0, 6, 3.45, 3.7, PAINT, dark, top=False)
+    for s in (-1, 1):
+        p_ = gfr(s * 5.5, 0, 0)
+        cyl(b, p_.x, p_.z, 2.8, sy - 3, sy + 15, 8, STONE, mul(s_, 0.95))
+    cw = [(gx_ - 2, gz_ + 4), (gx_ - 8, gz_ + 20), (gx_ - 8, gz_ + 42), (gx_ + 0, gz_ + 66)]
+    for (ax, az), (bx, bz) in zip(cw[:-1], cw[1:]):                                        # the causeway, walled
+        n_ = 6
+        for k in range(n_):
+            t0, t1 = k / n_, (k + 1) / n_
+            x0, z0 = ax + (bx - ax) * t0, az + (bz - az) * t0
+            x1, z1 = ax + (bx - ax) * t1, az + (bz - az) * t1
+            mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
+            top = max(ground(mx, mz), sy - 2 - (mz - gz_) * 0.66) + 0.5
+            L = math.hypot(x1 - x0, z1 - z0)
+            by = ground(mx, mz) - 2
+            fr = Frame(mx, by, mz, math.atan2(x1 - x0, z1 - z0))
+            hh = top - by + 2
+            obox(b, fr, -4.2, 4.2, 0, hh, -L / 2 - 0.3, L / 2 + 0.3, STONE, mul(s_, 0.9))
+            for s in (-1, 1):
+                obox(b, fr, s * 3.9 - 0.4, s * 3.9 + 0.4, hh, hh + 1.4, -L / 2, L / 2, STONE, s_)
+            b.face([fr(-3.5, hh + 0.05, -L / 2), fr(3.5, hh + 0.05, -L / 2),
+                    fr(3.5, hh + 0.05, L / 2), fr(-3.5, hh + 0.05, L / 2)], PAINT, (0.6, 0.57, 0.52),
+                   d=(0, 1, 0))
+    # The Deeping Wall: twenty feet high, four men abreast on its top, from the Hornburg's rock across to the
+    # southern cliff; the stream through a culvert under it; steps up to it from behind.
+    wall_pts = [(hx - 19, hz - 6), (cxz(6) + 12, 6), (cxz(4) - 14, 4), (cxz(0) - half(0) - 8, 0)]
+    path_wall(b, wall_pts, lambda x, z: ground(x, z) - 0.5, 11, 7, STONE, s_, merlon=4.5)
+    cx0 = cxz(3)
+    cfr = Frame(cx0 - 2, ground(cx0 - 2, 3) - 1, 3.2, math.atan2(-26, 2))
+    obox(b, cfr, -4.3, 4.3, -1, 5, -3.6, 3.6, PAINT, dark, top=False)                     # the culvert's mouth
+    for x in (-52, -30, 6):                                                                # stairs at the wall's back
+        z = -6
+        fr = Frame(x, ground(x, z) - 1, z, math.atan2(1, 0))
+        for j in range(5):
+            obox(b, fr, -2, 2, 0, 2.4 * (j + 1), -12 + j * 2.4, -9.6 + j * 2.4, STONE, mul(s_, 0.9))
+    # Helm's Dike: a rampart of earth along its ditch, broken where the stream goes through.
+    for x in range(-220, 221, 18):
+        if abs(x - cxz(196)) < 18:
+            continue
+        z = 196 + 0.0009 * x * x
+        if rng.random() < 0.4:
+            obox(b, Frame(x, ground(x, z) + 3.6, z, math.atan2(1, 0.0012 * x)), -1.2, 1.2, 0, 1.6, -0.8, 0.8,
+                 PAINT, (0.5, 0.4, 0.3))                                                    # stakes along its crest
+    # A little turf and scrub in the coomb, a few boulders under the cliffs.
+    for _ in range(60):
+        x, z = rng.uniform(-260, 260), rng.uniform(40, 300)
+        if abs(x - cxz(z)) < 14 or abs(z - 196 - 0.0009 * x * x) < 16:
+            continue
+        y = ground(x, z)
+        d = abs(x - cxz(z)) - half(z)
+        if d < 10 and y < 12 and rng.random() < 0.5:
+            ico(b, (x, y + 0.6, z), rng.uniform(1.4, 3.0), ROCK, (0.52, 0.5, 0.47), squash=(1.2, 0.7, 1))
+        elif y < 30 and rng.random() < 0.3:
+            ico(b, (x, y + 1.4, z), rng.uniform(2.2, 3.4), PAINT, mul((0.34, 0.42, 0.22), rng.uniform(0.85, 1.1)),
+                squash=(1, 0.7, 1))
     return b, (600, 700), 200
 
 
@@ -4688,10 +4788,18 @@ def dimrill_gate():
     LAKE = (0.16, 0.26, 0.4)
     WATER = (0.32, 0.5, 0.62)
 
+    def face_z(x):                                       # the cliff's foot, ribbed but for the gate's bay
+        rib = 6 * abs(math.sin(x / 11.0 + 2 * fbm(x, 0, 40, 2, 3.0))) + 5 * fbm(x, 0, 60, 2, 3.5)
+        return -38 - rib * smooth(26, 44, abs(x)) + 0.0016 * x * x
+
     def raw(x, z):
-        # a cliff over the gate, the mountain-side rising behind and falling away at the sides; the map's
-        # own mountains stand round it
-        mtn = (120 * smooth(-30, -110, z) * (1 - smooth(70, 190, abs(x))) + 40 * smooth(-30, -160, z)) * smooth(Z0, Z0 + 110, z)
+        # a cliff over the gate, the mountain-side climbing on behind it in crags and tapering at the sides into the
+        # map's own mountains (a flat-topped block with sheer sides, it stood in the dale like a box)
+        dz = face_z(x) - z
+        side = 1 - smooth(60, 205, abs(x)) ** 0.85
+        crag = 1 - abs(fbm(x, z, 46, 3, 7.0))
+        mtn = side * (86 * smooth(-3, 4, dz) + 110 * smooth(8, 170, dz) + 36 * crag * smooth(10, 50, dz))
+        mtn *= smooth(Z0, Z0 + 60, z)
         mtn += 36 * smooth(130, 215, abs(x)) * (1 - smooth(100, 260, z))
         dale = 46 * (1 - smooth(-30, 50, z))                                  # down from the gate, then level
         y = dale + mtn + 6 * fbm(x, z, 40, 3, 2.0)
@@ -4703,16 +4811,22 @@ def dimrill_gate():
         v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
         if n.y < 0.72:                                   # (dark rock, like the mountains': pale, it read as holes)
             return ROCKP, mul((0.36, 0.35, 0.33), (0.62 + 0.38 * n.y) * v)
+        if y > 100:                                      # thin mountain turf and scree above the cliff
+            return GRASSP, mul((0.5, 0.54, 0.42), v)
         return GRASSP, mul((0.72, 0.8, 0.56), v)
-    field(b, -W, W, Z0, Z1, 56, 64, ground, paint, jitter=0.2)
+    field(b, -W, W, Z0, Z1, 72, 72, ground, paint, jitter=0.2)
     # the Great Gates: a dark doorway between pillars under a lintel, cut in the cliff at the dale's head
-    gz = -36.0
-    gy = ground(0, gz + 18) + LIFT
+    gz = -31.0
+    gy = ground(0, gz + 19) + LIFT
     f = Frame(0, gy - 2, gz, 0)
-    obox(b, f, -14, 14, 0, 30, -10, 1, PAINT, (0.04, 0.04, 0.05))
+    obox(b, f, -26, 26, -2, 48, -6, 0.5, STONE, (0.6, 0.58, 0.55))                   # the dressed bay
+    obox(b, f, -14, 14, 0, 32, -10, 1.2, PAINT, (0.04, 0.04, 0.05))                  # the gates stand open, dark
     for s in (-1, 1):
-        obox(b, f, s * 14, s * 20, 0, 32, -2, 3, STONE, (0.74, 0.72, 0.68))
-    obox(b, f, -22, 22, 32, 37, -2, 3.5, STONE, (0.78, 0.76, 0.72))
+        obox(b, f, s * 14, s * 20, 0, 34, -2, 3, STONE, (0.74, 0.72, 0.68))          # pillars
+        obox(b, f, s * 13, s * 21, 34, 37, -2.5, 3.5, STONE, (0.78, 0.76, 0.72))
+    obox(b, f, -24, 24, 37, 43, -2, 3.8, STONE, (0.8, 0.78, 0.74))                   # the lintel
+    for k, w in enumerate((16, 10, 4)):                                              # a stepped gable over it
+        obox(b, f, -w, w, 43 + k * 3.5, 46.5 + k * 3.5, -1.5, 3, STONE, (0.76, 0.74, 0.7))
     # the stream from springs beside the gate, down the stair, through the lake and on east
     sxz = [(24, gz + 12), (26, 10), (22, 46), (-10, 60), (-12, 120), (-6, 200), (4, 260), (8, Z1 - 12)]
     ribbon(b, sxz, 7, ground, PAINT, WATER, step=6)
@@ -5823,21 +5937,37 @@ def beacon():
         r = (14.5 + k * 1.6) * K
         f = Frame(r * math.cos(0.6), (3.5 - (k + 1) * 0.75) * K, r * math.sin(0.6), -0.6)
         obox(b, f, -1.0 * K, 1.0 * K, -6 * K, 0, -3 * K, 3 * K, STONE, mul(STONE_C, 0.95))
-    # the crib of logs, layer upon layer crosswise, brushwood heaped on top
+    # the crib of logs, layer upon layer crosswise and narrowing as it climbs, a tall stack of brushwood and faggots
+    # on top: a pyre taller than it is wide, so it reads as a beacon on its hill from afar
     y = 3.5 * K
-    for layer in range(9):
+    LOGS = (0.58, 0.43, 0.28)                                               # (paint: timber's grain made them black)
+    for layer in range(10):
         along = layer % 2 == 0
+        L = (8.2 - layer * 0.22) * K
         for k in range(4):
-            o = (-6.6 + k * 4.4) * K
-            L = (9.0 - layer * 0.35) * K
+            o = -L * 0.8 + k * L * 0.533
             p0, p1 = ((-L, y + 0.8 * K, o), (L, y + 0.8 * K, o)) if along else ((o, y + 0.8 * K, -L), (o, y + 0.8 * K, L))
-            beam(b, p0, p1, 0.85 * K, TIMBER, mul(LOG, rng.uniform(0.85, 1.1)))
-        y += 1.55 * K
-    cone(b, 0, 0, 8.5 * K, y - 0.4 * K, y + 7.5 * K, 9, PAINT, (0.36, 0.27, 0.18))
-    for k in range(10):                                                    # loose brushwood
+            beam(b, p0, p1, 0.72 * K, PAINT, mul(LOGS, rng.uniform(0.8, 1.1)))
+        y += 1.45 * K
+    # the heap of brushwood and faggots on the crib, rough and tall
+    for (dx, dy, dz, r, sq) in ((0, 2.2, 0, 7.4, 0.7), (-2.4, 6.2, 1.2, 5.2, 0.9), (2.0, 7.0, -1.4, 4.6, 0.95),
+                                (0.2, 10.6, 0.3, 3.4, 1.15)):
+        ico(b, (dx * K, y + dy * K, dz * K), r * K, PAINT, mul((0.5, 0.39, 0.26), rng.uniform(0.88, 1.08)),
+            squash=(1, sq, 1), jitter=0.2)
+    for k in range(14):                                                    # brushwood bristling from the heap
         a = rng.uniform(0, math.tau)
-        beam(b, (2 * K * math.cos(a), y + K, 2 * K * math.sin(a)), (7 * K * math.cos(a), y - 1.5 * K, 7 * K * math.sin(a)),
-             0.35 * K, TIMBER, (0.38, 0.28, 0.18))
+        h0 = y + rng.uniform(1, 9) * K
+        r0 = max(1.5, 7.0 - (h0 - y) / K * 0.55) * K
+        beam(b, (r0 * 0.5 * math.cos(a), h0, r0 * 0.5 * math.sin(a)), (r0 * 1.2 * math.cos(a), h0 + rng.uniform(-1.5, 2.5) * K,
+             r0 * 1.2 * math.sin(a)), 0.28 * K, PAINT, (0.42, 0.32, 0.21))
+    # the hill's bare crown about the platform: rocks breaking through the turf
+    for k in range(18):
+        a = math.tau * k / 18 + rng.uniform(-0.1, 0.1)
+        r = rng.uniform(17, 30) * K
+        if abs(math.atan2(math.sin(a - 0.6), math.cos(a - 0.6))) < 0.35:
+            continue
+        ico(b, (r * math.cos(a), -1.5 * K, r * math.sin(a)), rng.uniform(2.2, 4.4) * K, STONE,
+            mul((0.6, 0.58, 0.54), rng.uniform(0.85, 1.05)), squash=(1.2, 0.6, 1.0))
     # the wardens' hut of stone and thatch, its door to the beacon; a stack of cut wood
     hf = Frame(25 * K, 0, 15 * K, -0.6 + math.pi)
     house2(b, hf, 12 * K, 9 * K, 5.5 * K, 40, STONE, THATCH, STONE_C, (0.72, 0.6, 0.4), base=-5 * K)
@@ -6551,8 +6681,11 @@ CATALOG = [
      "thatched with gold, gilded door-posts, carved gables. Terraced hill with house rows on the ledges. Grass from "
      "CC0 ambientCG Grass004 (re-toned). Original design."),
     ("helms-deep", helms_deep, "rohan", "fortress", "place/helms-deep",
-     "TT III-7: the Hornburg on a spur at the mouth of the gorge with a lofty tower, the Deeping Wall across the coomb "
-     "with the Deeping-stream culvert, Helm's Dike further out. Original design."),
+     "TT III-7: the gorge cut back into the mountains under the Thrihyrne's three horns to the Glittering Caves, the "
+     "Hornburg on its rock at the end of the east cliff (curtain, towers, the great tower, a hall, the gate and its "
+     "walled causeway), the Deeping Wall from it across the mouth with the stream's culvert and stairs behind, the "
+     "Deeping-coomb before it and Helm's Dike with its ditch. Its mountains run on into the map's walls at the sides "
+     "and back. Original design."),
     ("rivendell", rivendell, "elf", "town", "place/rivendell",
      "v3. FR II-1 'Many Meetings', Hobbit ch. 3 'A Short Rest': the Last Homely House in the deep hidden valley of "
      "the Bruinen, built from the elven kit: garden terraces with curving walls and arched windows stepping up the "
@@ -6766,8 +6899,9 @@ CATALOG = [
      "lies on the map's own river (+Z). Original design."),
     ("beacon", beacon, "gondor", "landmark", ["relief/amon-din", "relief/eilenach", "relief/nardol", "relief/erelas",
                                               "relief/min-rimmon", "relief/calenhad", "relief/halifirien"],
-     "RotK V-1, V-3: a beacon of Gondor on its hill-top: a round dry-stone platform, a great crib of logs and "
-     "brushwood ready to be kindled, the beacon-wardens' stone hut and its wood-stack. Original design."),
+     "RotK V-1, V-3: a beacon of Gondor on its hill-top: a round dry-stone platform on the hill's rocky crown, a "
+     "tall crib of logs with a heap of brushwood on it ready to be kindled, the beacon-wardens' stone hut and its "
+     "wood-stack. Original design."),
     ("barrow-downs", barrow_downs, "numenorean", "landmark", "relief/barrow-downs",
      "FR I-7, I-8 'Fog on the Barrow-downs': green barrows on the crown of the downs, the greater ringed with "
      "standing stones; the great barrow's dark door of stone; a lone stone like a finger; two great stones like the "

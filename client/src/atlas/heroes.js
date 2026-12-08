@@ -302,7 +302,13 @@ const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [206, 4.53
   // map), Andúnië under the cliffs at the head of its bay, Eldalondë at the Nunduinë's mouth, Nindamos at the Siril's;
   // Vinyalondë onto the Gwathló's bank at its mouth (UT)
   "place/romenna": [9, 7.0], "place/andunie": [315, 9.9], "place/eldalonde": [90, 2.9], "place/nindamos": [135, 4.7],
-  "place/vinyalonde": [108, 6.3] };
+  "place/vinyalonde": [108, 6.3],
+  // the Eldar's lesser havens (the haven kit, its quay on its +Z edge): Forlond and Harlond on the Gulf of Lhûn's
+  // northern and southern shores, the Havens of Sirion at the river's mouths, Avallónë on Tol Eressëa's eastern shore
+  // (the data's points lay out in the water, or inland: the kit's terrace stood as a square plate in the sea)
+  // (measure the shore by the coast, not by height: Sirion's delta marshes lie at the sea's own level)
+  "place/forlond": [320, 2.4], "place/harlond-lindon": [185, 6.0], "place/havens-of-sirion": [0, 1.2],
+  "place/avallone": [118, 6.2] };
 
 // Pieces that stand where the text puts them rather than at the data's sketched point: moved this far (km)
 // along this bearing. The Black Gate: the data's point lies on the Ephel Dúath's eastern slope, inside the

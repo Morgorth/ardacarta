@@ -133,6 +133,8 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/calmindon": 90, "place/nindamos": 150, "place/ondosto": 205, "place/oromet": 270, "place/tower-of-meneldur": 180,
   "place/emerie": 180, "place/hyarastorni": 180, "place/vinyalonde": 209,
   "place/ost-in-edhil": 90,
+  // the elven havens' quays toward their water (measured on the coast where TO_SHORE sets them)
+  "place/forlond": 138, "place/harlond-lindon": 27, "place/havens-of-sirion": 180, "place/avallone": 122,
   // the Years of the Trees. Valmar's golden gate looks west to Ezellohar (Silm: Of the Beginning of Days), Telperion
   // then stands west on the mound and Laurelin east; Ilmarin looks east over the world from Taniquetil; the Halls of
   // Mandos open inland and Nienna's windows look out west over the Outer Sea (Valaquenta); Tirion's stair and

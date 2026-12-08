@@ -34,12 +34,12 @@
   "kind": "fortress",
   "hero_for": "place/helms-deep",
   "size_m": [
-   586,
+   600,
    700
   ],
-  "height_m": 156.9,
-  "tris": 18044,
-  "notes": "TT III-7: the Hornburg on a spur at the mouth of the gorge with a lofty tower, the Deeping Wall across the coomb with the Deeping-stream culvert, Helm's Dike further out. Original design."
+  "height_m": 230.9,
+  "tris": 21173,
+  "notes": "TT III-7: the gorge cut back into the mountains under the Thrihyrne's three horns to the Glittering Caves, the Hornburg on its rock at the end of the east cliff (curtain, towers, the great tower, a hall, the gate and its walled causeway), the Deeping Wall from it across the mouth with the stream's culvert and stairs behind, the Deeping-coomb before it and Helm's Dike with its ditch. Its mountains run on into the map's walls at the sides and back. Original design."
  },
  {
   "id": "rivendell",
@@ -569,11 +569,11 @@
   "kind": "landmark",
   "hero_for": "place/east-gate",
   "size_m": [
-   427,
-   525
+   430,
+   527
   ],
-  "height_m": 196.4,
-  "tris": 10378,
+  "height_m": 254.6,
+  "tris": 13732,
   "notes": "FR II-6 'Lothlorien': the Great Gates of Moria opening east on the Dimrill Dale; the Dimrill Stair beside a falling stream; the long oval Mirrormere with Durin's Stone, a broken column, at its head; the Silverlode running on east. Gate faces +Z. Original design."
  },
  {
@@ -801,12 +801,12 @@
    "relief/halifirien"
   ],
   "size_m": [
-   94,
-   76
+   100,
+   78
   ],
-  "height_m": 39.9,
-  "tris": 922,
-  "notes": "RotK V-1, V-3: a beacon of Gondor on its hill-top: a round dry-stone platform, a great crib of logs and brushwood ready to be kindled, the beacon-wardens' stone hut and its wood-stack. Original design."
+  "height_m": 51.1,
+  "tris": 1386,
+  "notes": "RotK V-1, V-3: a beacon of Gondor on its hill-top: a round dry-stone platform on the hill's rocky crown, a tall crib of logs with a heap of brushwood on it ready to be kindled, the beacon-wardens' stone hut and its wood-stack. Original design."
  },
  {
   "id": "barrow-downs",

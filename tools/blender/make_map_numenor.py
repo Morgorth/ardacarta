@@ -78,8 +78,9 @@ CATALOG = [
      "hedgerows on the downs. Original design."),
     ("vinyalonde", N.vinyalonde, "numenor", "haven", "place/vinyalonde",
      f"{UTW}; UT 'The History of Galadriel and Celeborn', Appendix D: Vinyalondë, Aldarion's haven at the Gwathló's "
-     "mouth for timber: quays, slipways, wood-stores, a fort and a palisade against the hostile men of the coasts, "
-     "stumps of the felled forest. Original design."),
+     "mouth for timber: a stone quay with ships at its jetties, slipways with hulls on the stocks, the wood-stores in "
+     "stacks, a fort with corner towers and a keep, a street of houses, a palisade and ditch round the landward side "
+     "against the hostile men of the coasts, stumps of the felled forest. Original design."),
     ("ost-in-edhil", N.ost_in_edhil, "elf", "city", "place/ost-in-edhil",
      "Silm 'Of the Rings of Power'; UT 'Concerning Galadriel and Celeborn'; FR II-3, II-4: Ost-in-Edhil, the city of "
      "the Elven-smiths of Eregion, near the Sirannon below the West-gate of Moria, joined to it by a highroad; the House "
