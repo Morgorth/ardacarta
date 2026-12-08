@@ -219,8 +219,8 @@
    378,
    375
   ],
-  "height_m": 32.9,
-  "tris": 8712,
+  "height_m": 38.2,
+  "tris": 10024,
   "notes": "Silm ch. 17, 18; UT 'Narn i H\u00een H\u00farin': Dor-l\u00f3min, the land of Hador's house: a long timber hall with a carved gable, lesser halls and barns within a palisade, fields and oaks about. Original design."
  },
  {
@@ -234,7 +234,7 @@
    377
   ],
   "height_m": 26.1,
-  "tris": 14870,
+  "tris": 15108,
   "notes": "Silm ch. 17: the Haladin, the people of Haleth, in the forest of Brethil: a stockade in an oak-wood clearing, round thatched houses and a moot-hall. Original design."
  },
  {
@@ -247,8 +247,8 @@
    380,
    378
   ],
-  "height_m": 52.8,
-  "tris": 4344,
+  "height_m": 53.1,
+  "tris": 5930,
   "notes": "Silm ch. 17: Ladros in the north-east of Dorthonion, granted to B\u00ebor's house: a hill-village of timber houses on a pine-clad slope, the hall above, fields below. Original design."
  },
  {
@@ -258,12 +258,12 @@
   "kind": "landmark",
   "hero_for": "place/eithel-ivrin",
   "size_m": [
-   382,
-   392
+   389,
+   395
   ],
-  "height_m": 111.8,
-  "tris": 5878,
-  "notes": "Silm ch. 14, 21: the Eithel Ivrin, where the Narog fell from Ered Wethrin into the pool of Ivrin. A cliff and the falls into the map's lake, boulders and birches on the shore. Original design."
+  "height_m": 117.1,
+  "tris": 11113,
+  "notes": "Silm ch. 14, 21: the Eithel Ivrin, where the Narog fell from Ered Wethrin into the pool of Ivrin. A ragged grey cliff in two steps; the young Narog crossing the heights, pooling on the ledge and falling twice into the map's lake; crags, talus, spray, birches and pines. Original design."
  },
  {
   "id": "sarn-athrad",
@@ -272,12 +272,12 @@
   "kind": "crossing",
   "hero_for": "place/sarn-athrad",
   "size_m": [
-   346,
+   361,
    360
   ],
-  "height_m": 28.5,
-  "tris": 4972,
-  "notes": "Silm ch. 14, 22: Sarn Athrad, the Ford of Stones, where the Dwarf-road crossed the Gelion: great flat stones across the river, the road on both banks, standing stones. Original design."
+  "height_m": 28.8,
+  "tris": 5846,
+  "notes": "Silm ch. 14, 22: Sarn Athrad, the Ford of Stones, where the Dwarf-road crossed the Gelion: great squared stones laid across the river in two rows, the road paved down to the water on both banks, a carved way-stone of the Dwarves and a cairn at each end. Original design."
  },
  {
   "id": "brithiach",
@@ -286,12 +286,12 @@
   "kind": "crossing",
   "hero_for": "place/brithiach",
   "size_m": [
-   345,
+   361,
    360
   ],
-  "height_m": 28.2,
-  "tris": 5072,
-  "notes": "Silm ch. 16, 23; UT: the Brithiach, the ford of Sirion north of Brethil: a stony ford across the river. Original design."
+  "height_m": 33.6,
+  "tris": 6784,
+  "notes": "Silm ch. 16, 23; UT: the Brithiach (brith 'gravel'), the ford of Sirion north of Brethil, where Tuor and Voronw\u00eb crossed: the river spread wide over shingle bars, riffles, a worn track down each bank, Brethil's oaks close on the south bank. Original design."
  },
  {
   "id": "falls-of-sirion",
@@ -300,12 +300,12 @@
   "kind": "landmark",
   "hero_for": "place/falls-of-sirion",
   "size_m": [
-   366,
-   373
+   369,
+   375
   ],
-  "height_m": 56.6,
-  "tris": 5472,
-  "notes": "Silm ch. 14: the Falls of Sirion, where the river fell over a rock step and went under the earth for three leagues. Original design."
+  "height_m": 66.3,
+  "tris": 9214,
+  "notes": "Silm ch. 14: the Falls of Sirion, where the river fell over a ragged rock step in three sheets and went under the earth for three leagues. Original design."
  },
  {
   "id": "gates-of-sirion",
@@ -314,12 +314,12 @@
   "kind": "landmark",
   "hero_for": "place/gates-of-sirion",
   "size_m": [
-   366,
-   373
+   369,
+   375
   ],
-  "height_m": 102.0,
-  "tris": 5781,
-  "notes": "Silm ch. 14: the Gates of Sirion, where the river came forth again from the hills: a dark arch at a hill's foot, the river issuing from it. Original design."
+  "height_m": 103.5,
+  "tris": 9255,
+  "notes": "Silm ch. 14: the Gates of Sirion, where the river came forth again from the hills: a dark mouth under a brow of rock at a craggy hill's foot, two crags like gate-posts, the river issuing in white rapids. Original design."
  },
  {
   "id": "haudh-en-arwen",
@@ -342,11 +342,11 @@
   "kind": "landmark",
   "hero_for": "place/amon-ethir",
   "size_m": [
-   330,
-   330
+   360,
+   360
   ],
-  "height_m": 95.5,
-  "tris": 9122,
+  "height_m": 97.1,
+  "tris": 12494,
   "notes": "Silm ch. 21: Amon Ethir, the Hill of Spies Finrod raised a league east of Nargothrond's doors: a terraced built hill, a stair, a walled crown with a watch-post. Original design."
  },
  {

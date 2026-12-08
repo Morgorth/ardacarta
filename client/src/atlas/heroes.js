@@ -177,7 +177,7 @@ const PAD_SHAPE = {
   // the Morannon's pad lays only its ground: the Desolation's ash over the pass, its cliffs and the land before it
   "place/morannon": [2.2, 4.2],
   "place/dol-guldur": [1.5, 3.2],   // the hill's dead ground, fading into the forest
-  "place/cirith-ungol": [0.3, 0.62, 0.6], "place/shelobs-lair": [0.5, 0.95, 0.7],
+  "place/cirith-ungol": [0.5, 0.8, 0.62], "place/shelobs-lair": [0.5, 0.95, 0.7],
   "place/durthang": [0.55, 1.3],    // (ledges on the mountainside)
   "place/nargothrond": [0.5, 1.2, 0.8],   // the terrace and the river before the doors
   // Osgiliath: its ruins flat on both banks, the land rising gently away (west to the Pelennor, east to Ithilien)

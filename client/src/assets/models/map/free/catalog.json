@@ -597,11 +597,11 @@
   "kind": "landmark",
   "hero_for": "place/shelobs-lair",
   "size_m": [
-   290,
-   290
+   193,
+   193
   ],
-  "height_m": 113.6,
-  "tris": 5402,
+  "height_m": 118.4,
+  "tris": 5147,
   "notes": "TT IV-9 'Shelob's Lair': the dark tunnel mouth of Torech Ungol in a grey-black cliff at the head of the Stairs, webs across it, bones on the ledge. Face +Z. Original design."
  },
  {
@@ -642,8 +642,8 @@
    305,
    304
   ],
-  "height_m": 36.3,
-  "tris": 6044,
+  "height_m": 34.1,
+  "tris": 7696,
   "notes": "FR I-5 'A Conspiracy Unmasked': the flat ferry-raft between two lamp-lit landing stages on the Brandywine, Buckland rising on the east bank; a Black Rider on the far stage. River along +Z, Buckland +X. Original design."
  },
  {
@@ -656,8 +656,8 @@
    304,
    304
   ],
-  "height_m": 32.8,
-  "tris": 4998,
+  "height_m": 31.3,
+  "tris": 5552,
   "notes": "The Hobbit ch. 7; UT 'The Disaster of the Gladden Fields': the ford of the Old Forest Road over the Anduin, its line of stones beside the broken piers of the fallen bridge. River along +Z. Original design."
  },
  {
@@ -670,9 +670,9 @@
    225,
    225
   ],
-  "height_m": 25.0,
-  "tris": 2892,
-  "notes": "FR I-11: the last inn on the East Road, lonely in the Lone-lands: an old stone house with a walled yard and a well, a few wind-bent trees. Original design."
+  "height_m": 33.0,
+  "tris": 2994,
+  "notes": "v2. FR I-11: the last inn on the East Road, lonely in the Lone-lands: an old two-storey stone house under a long slate roof, a chimney at each gable, its windows lit at dusk, a porch over the door; a stable on the walled yard, a well, the sign by the Road, a few wind-bent trees. Original design."
  },
  {
   "id": "three-farthing-stone",
@@ -829,11 +829,11 @@
   "kind": "landmark",
   "hero_for": "place/old-forest",
   "size_m": [
-   260,
-   269
+   248,
+   271
   ],
-  "height_m": 216.9,
-  "tris": 7700,
+  "height_m": 193.2,
+  "tris": 8181,
   "notes": "FR I-6 'The Old Forest': the huge, hoary willow by the slow brown Withywindle, its limbs like reaching arms with long-fingered hands, its trunk split by wide fissures, its roots in the water; lesser willows along the banks. Drawn many times life to stand above the Forest's trees. Original design."
  },
  {

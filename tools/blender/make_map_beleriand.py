@@ -200,20 +200,23 @@ for _mid, _mod, _fn, _kind, _hero, _note in [
      "Silm ch. 17: Ladros in the north-east of Dorthonion, granted to Bëor's house: a hill-village of timber houses on "
      "a pine-clad slope, the hall above, fields below. Original design."),
     ("eithel-ivrin", "beleriand_realms", "eithel_ivrin", "landmark", "place/eithel-ivrin",
-     "Silm ch. 14, 21: the Eithel Ivrin, where the Narog fell from Ered Wethrin into the pool of Ivrin. A cliff and "
-     "the falls into the map's lake, boulders and birches on the shore. Original design."),
+     "Silm ch. 14, 21: the Eithel Ivrin, where the Narog fell from Ered Wethrin into the pool of Ivrin. A ragged "
+     "grey cliff in two steps; the young Narog crossing the heights, pooling on the ledge and falling twice into the "
+     "map's lake; crags, talus, spray, birches and pines. Original design."),
     ("sarn-athrad", "beleriand_realms", "sarn_athrad", "crossing", "place/sarn-athrad",
-     "Silm ch. 14, 22: Sarn Athrad, the Ford of Stones, where the Dwarf-road crossed the Gelion: great flat stones "
-     "across the river, the road on both banks, standing stones. Original design."),
+     "Silm ch. 14, 22: Sarn Athrad, the Ford of Stones, where the Dwarf-road crossed the Gelion: great squared "
+     "stones laid across the river in two rows, the road paved down to the water on both banks, a carved way-stone of "
+     "the Dwarves and a cairn at each end. Original design."),
     ("brithiach", "beleriand_realms", "brithiach", "crossing", "place/brithiach",
-     "Silm ch. 16, 23; UT: the Brithiach, the ford of Sirion north of Brethil: a stony ford across the river. "
-     "Original design."),
+     "Silm ch. 16, 23; UT: the Brithiach (brith 'gravel'), the ford of Sirion north of Brethil, where Tuor and "
+     "Voronwë crossed: the river spread wide over shingle bars, riffles, a worn track down each bank, Brethil's oaks "
+     "close on the south bank. Original design."),
     ("falls-of-sirion", "beleriand_realms", "falls_of_sirion", "landmark", "place/falls-of-sirion",
-     "Silm ch. 14: the Falls of Sirion, where the river fell over a rock step and went under the earth for three "
+     "Silm ch. 14: the Falls of Sirion, where the river fell over a ragged rock step in three sheets and went under the earth for three "
      "leagues. Original design."),
     ("gates-of-sirion", "beleriand_realms", "gates_of_sirion", "landmark", "place/gates-of-sirion",
-     "Silm ch. 14: the Gates of Sirion, where the river came forth again from the hills: a dark arch at a hill's "
-     "foot, the river issuing from it. Original design."),
+     "Silm ch. 14: the Gates of Sirion, where the river came forth again from the hills: a dark mouth under a "
+     "brow of rock at a craggy hill's foot, two crags like gate-posts, the river issuing in white rapids. Original design."),
     ("haudh-en-arwen", "beleriand_realms", "haudh_en_arwen", "landmark", "place/haudh-en-arwen",
      "Silm ch. 17: Haudh-en-Arwen, the Ladybarrow, Haleth's green mound in Brethil, ringed with standing stones. "
      "Original design."),

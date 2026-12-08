@@ -8,7 +8,7 @@ Every design is original and drawn from the text only (cited in each docstring a
 import math
 
 from make_map_free import (B, Elf, Frame, GOLD, GRASSP, LIFT, PAINT, ROCK, STONE, THATCH, TIMBER, TURF, WHITE, circle,
-                           cone, cyl, elf_arcade, elf_hall, elf_house, elf_pavilion, elf_tower, faded, fall, fbm, field,
+                           beam, cone, cyl, revolve, ribbon, elf_arcade, elf_hall, elf_house, elf_pavilion, elf_tower, faded, fall, fbm, field,
                            gable, ico, mul, obox, path_wall, prism, radial, ring_wall, smooth, swan_ship, tree)
 
 NOLDOR = dict(wall_col=(0.9, 0.89, 0.86), roof_col=(0.2, 0.25, 0.25), terrace_col=(0.74, 0.73, 0.7))
@@ -439,8 +439,92 @@ def _palisade(b, r, ground, gaps=((0.0, 10),)):
     ring_wall(b, 0, 0, r, -math.pi, math.pi, -2, 7, 1.4, TIMBER, (0.48, 0.36, 0.25), seg=6, gaps=list(gaps), merlon=0.9)
 
 
-def _longhouse(b, x, z, yaw, w, d, h, ground):
-    gable(b, Frame(x, ground(x, z), z, yaw), w, d, h, 50, TIMBER, THATCH, TIMBER_C, THATCH_C, over=1.2)
+DARKWOOD = (0.26, 0.18, 0.11)
+
+
+def _longhouse(b, x, z, yaw, w, d, h, ground, porch=True):
+    """A hall of the Edain (Silm ch. 17, 20: they dwelt in halls of timber): plank walls between proud posts, a steep
+    thatched roof with deep eaves, crossed carved boards at the gable peaks, a smoke-louvre on the ridge, a porch on
+    two posts before the door at the front gable (+Z), small shuttered windows."""
+    y = min(ground(x, z), ground(x + w / 2, z), ground(x - w / 2, z))
+    f = Frame(x, y, z, yaw)
+    pitch = 50
+    ry = gable(b, f, w, d, h, pitch, TIMBER, THATCH, TIMBER_C, THATCH_C, over=2.2)
+    pc = mul(TIMBER_C, 0.62)
+    n = max(2, int(d / 7))
+    for k in range(n + 1):                                                 # posts down the long walls
+        wz = -d / 2 + d * k / n
+        for s_ in (-1, 1):
+            obox(b, f, s_ * w / 2 - 0.7, s_ * w / 2 + 0.7, -2, h, wz - 0.7, wz + 0.7, TIMBER, pc, top=False)
+    for k in range(1, n, 2):                                               # shuttered windows between them
+        wz = -d / 2 + d * (k + 0.5) / n
+        for s_ in (-1, 1):
+            b.face([f(s_ * (w / 2 + 0.05), h * 0.45, wz - 1.2), f(s_ * (w / 2 + 0.05), h * 0.45, wz + 1.2),
+                    f(s_ * (w / 2 + 0.05), h * 0.75, wz + 1.2), f(s_ * (w / 2 + 0.05), h * 0.75, wz - 1.2)], PAINT,
+                   DARKWOOD, d=f.X * s_)
+    t = math.tan(math.radians(pitch))
+    for s_ in (-1, 1):                                                     # crossed boards at both gable peaks
+        zz = s_ * (d / 2 + 2.2)
+        for side in (-1, 1):
+            p0 = f(side * w * 0.2, ry - w * 0.2 * t - 0.4, zz)
+            p1 = f(-side * w * 0.12, ry + w * 0.12 * t + 0.8, zz)
+            beam(b, p0, p1, 0.45 + w * 0.012, PAINT, DARKWOOD)
+    lw = max(2.0, w * 0.12)                                                # the smoke-louvre
+    obox(b, f, -lw, lw, ry - 1.5, ry + lw * 0.9, -lw * 1.4, lw * 1.4, TIMBER, pc, top=False)
+    gable(b, Frame(*f(0, ry + lw * 0.9, 0), yaw), lw * 2, lw * 2.8, 0, 40, TIMBER, THATCH, pc, mul(THATCH_C, 0.9),
+          over=0.6, base=0)
+    b.face([f(-w * 0.14, 0.2, d / 2 + 0.06), f(w * 0.14, 0.2, d / 2 + 0.06), f(w * 0.14, h * 0.7, d / 2 + 0.06),
+            f(-w * 0.14, h * 0.7, d / 2 + 0.06)], PAINT, DARKWOOD, d=f.Z)  # the door
+    if porch and w > 12:
+        pw, pd = w * 0.42, max(5.0, w * 0.32)
+        for s_ in (-1, 1):
+            obox(b, f, s_ * pw / 2 - 0.6, s_ * pw / 2 + 0.6, -1, h * 0.72, d / 2 + pd - 1.2, d / 2 + pd, TIMBER, pc, top=False)
+        p = f(0, 0, d / 2 + pd / 2)
+        gable(b, Frame(p.x, y, p.z, yaw), pw + 1.5, pd, h * 0.72, 46, TIMBER, THATCH, TIMBER_C, mul(THATCH_C, 0.95),
+              over=0.8, base=h * 0.72)
+    return ry
+
+
+def _fields(b, rng, ground, cx, cz, yaw, n, sw, L, lift=2.4):
+    """Strips of tilled land, ploughed, green and ripe by turns, raised a little on the ground and banked about with a
+    low hedge (so the map's own ground does not cover them)."""
+    cols = [(0.5, 0.38, 0.24), (0.76, 0.66, 0.3), (0.46, 0.58, 0.28), (0.56, 0.44, 0.26), (0.8, 0.7, 0.36)]
+    hedge = (0.24, 0.32, 0.14)
+    f = Frame(cx, 0, cz, yaw)
+    segs = max(2, int(L / 14))
+
+    def top(u, w):
+        p = f(u, 0, w)
+        return (p.x, ground(p.x, p.z) + lift, p.z)
+
+    def foot(u, w):
+        p = f(u, 0, w)
+        return (p.x, ground(p.x, p.z) - 3, p.z)
+    for i in range(n):
+        u0, u1 = -n * sw / 2 + i * sw + 0.5, -n * sw / 2 + (i + 1) * sw - 0.5
+        c = cols[(i * 2 + rng.randrange(2)) % len(cols)]
+        for k in range(segs):
+            w0, w1 = -L / 2 + L * k / segs, -L / 2 + L * (k + 1) / segs
+            b.face([top(u0, w0), top(u1, w0), top(u1, w1), top(u0, w1)], PAINT, mul(c, 0.96 + 0.04 * (k % 2)), d=(0, 1, 0))
+        for u in (u0, u1):                                                 # a low hedge-bank between strips
+            for k in range(segs):
+                w0, w1 = -L / 2 + L * k / segs, -L / 2 + L * (k + 1) / segs
+                b.face([foot(u, w0), foot(u, w1), top(u, w1), top(u, w0)], PAINT, hedge, away=f(0, 0, 0) if u == 0 else
+                       f(u - (u1 - u0) * (1 if u == u1 else -1), 0, (w0 + w1) / 2))
+        for w in (-L / 2, L / 2):
+            b.face([foot(u0, w), foot(u1, w), top(u1, w), top(u0, w)], PAINT, hedge, away=f((u0 + u1) / 2, 0, -w))
+
+
+def _gate_towers(b, ground, a, r, gw=9.0):
+    """Two timber towers either side of a palisade's gate at angle a (radius r), with little thatched roofs."""
+    for s_ in (-1, 1):
+        aa = a + s_ * (gw + 3) / r
+        x, z = r * math.sin(aa), r * math.cos(aa)
+        y = ground(x, z)
+        f = Frame(x, y, z, aa)
+        obox(b, f, -3, 3, -2, 13, -3, 3, TIMBER, mul(TIMBER_C, 0.8), top=False)
+        obox(b, f, -3.6, 3.6, 10, 11, -3.6, 3.6, TIMBER, mul(TIMBER_C, 0.7))
+        cone(b, x, z, 5.2, y + 13, y + 20, 4, THATCH, THATCH_C)
 
 
 def house_of_hador():
@@ -460,15 +544,19 @@ def house_of_hador():
         return TURF, mul((0.6, 0.72, 0.46), v)
     radial(b, 0, 0, E, 10, 40, ground, paint)
     _palisade(b, 104, ground, gaps=((0.0, 9),))
+    _gate_towers(b, ground, 0.0, 104)
     _longhouse(b, 0, -18, 0, 26, 70, 11, ground)                       # Hador's hall
-    obox(b, Frame(0, ground(0, 18) + 11, 18, 0), -1, 1, 0, 9, -0.6, 0.6, TIMBER, (0.5, 0.36, 0.22))   # the carved gable post
+    FIELDS = ((-120, 60, 0.5, 6), (118, 70, -0.45, 5), (-60, 150, 0.1, 7), (70, -150, 0.2, 6), (-130, -90, -0.6, 5))
+    for (fx, fz, yaw, n) in FIELDS:
+        _fields(b, rng, ground, fx, fz, yaw, n, 9, 52)
+    ribbon(b, [(0, 104), (6, 140), (-4, 186)], 8, ground, PAINT, (0.56, 0.48, 0.34), step=8)
     _longhouse(b, -54, 20, 0.35, 16, 34, 8, ground)
     for (x, z, yaw) in ((52, 30, -0.3), (56, -40, 0.1), (-58, -50, -0.2), (24, 70, 1.4)):
         _longhouse(b, x, z, yaw, 12, 22, 6, ground)
-    for _ in range(26):
+    for _ in range(40):
         a, r = rng.uniform(0, math.tau), rng.uniform(125, 185)
         x, z = r * math.cos(a), r * math.sin(a)
-        if rng.random() < 0.5:
+        if rng.random() < 0.5 and abs(x) > 14 and min(math.hypot(x - fx, z - fz) for fx, fz, _, _ in FIELDS) > 42:
             tree(b, x, ground(x, z), z, rng.uniform(14, 20), rng.uniform(6, 8), rng.choice(OAKS))
     return b, (380, 380), 40
 
@@ -490,6 +578,7 @@ def haladin():
         return TURF, mul((0.5, 0.6, 0.38) if math.hypot(x, z) > 100 else (0.58, 0.68, 0.42), v)
     radial(b, 0, 0, E, 10, 40, ground, paint)
     ring_wall(b, 0, 0, 84, -math.pi, math.pi, -2, 10, 1.6, TIMBER, (0.42, 0.32, 0.22), seg=5, gaps=[(0.0, 8)], merlon=0.8)
+    _gate_towers(b, ground, 0.0, 84, gw=8.0)
     _longhouse(b, 0, -10, 0, 18, 40, 9, ground)                        # the moot-hall
     for k in range(9):
         a = math.tau * k / 9 + 0.3
@@ -521,13 +610,16 @@ def ladros():
         return TURF, mul((0.52, 0.62, 0.42), v)
     radial(b, 0, 0, E, 10, 40, ground, paint)
     _longhouse(b, 0, -60, 0, 20, 48, 10, ground)                       # the hall of Bëor's house
+    FIELDS = ((-90, 120, 0.15, 6), (40, 130, -0.1, 7), (130, 90, 0.4, 4))
+    for (fx, fz, yaw, n) in FIELDS:
+        _fields(b, rng, ground, fx, fz, yaw, n, 9, 40)                   # the tilled land below the village
     for k in range(12):
         x, z = rng.uniform(-110, 110), rng.uniform(-30, 70)
         _longhouse(b, x, z, rng.uniform(-0.3, 0.3) + (math.pi / 2 if rng.random() < 0.3 else 0), 11, 20, 6, ground)
     for _ in range(150):
         a, r = rng.uniform(0, math.tau), rng.uniform(110, 186)
         x, z = r * math.cos(a), r * math.sin(a)
-        if z > 80 and abs(x) < 120:
+        if z > 80 and abs(x) < 120 or min(math.hypot(x - fx, z - fz) for fx, fz, _, _ in FIELDS) < 40:
             continue
         tree(b, x, ground(x, z), z, rng.uniform(18, 26), rng.uniform(4, 6), rng.choice(PINES), kind="tall")
     return b, (380, 380), 60
@@ -537,154 +629,351 @@ def ladros():
 WATER = (0.28, 0.48, 0.55)
 
 
+def _crags(b, rng, pts, col, hmin, hmax):
+    """Tall faceted crags standing out of a cliff's face at the given (x, y, z) feet, and talus heaped below."""
+    for (x, y, z) in pts:
+        h = rng.uniform(hmin, hmax)
+        r = rng.uniform(5, 9)
+        ico(b, (x, y + h * 0.45, z), r, ROCK, mul(col, rng.uniform(0.86, 1.06)), squash=(1.0, h / r * 0.55, 0.8),
+            jitter=0.22)
+
+
 def eithel_ivrin():
     """Silm ch. 14, 21: 'the Eithel Ivrin ... from the southern face of Ered Wethrin the Narog rose, falling into the
     pool of Ivrin, a great basin of clear water'; Túrin was healed there by its waters. The mountain's face behind
-    (-Z), a rocky lip from which the falls drop in a white sheet into the pool (the map's own lake, +Z), boulders and
-    birches on the shore, spray where it lands. Original design."""
+    (-Z): a ragged grey cliff in two steps, a ledge between them; the young Narog running down from its springs across
+    the heights, leaping from the lip onto the ledge, where it pools, and again in a broad white fall into the pool of
+    Ivrin (the map's own lake, +Z); crags on the face, talus at its foot, spray where it lands, birches and pines on the
+    ledges and shore. Original design."""
     b = B(9320)
     rng = b.rng
     E = 200.0
     WL = 2.0
+    H = 92.0
+
+    def edge(x):                                                         # the cliff's lip, wandering
+        return -30 + 9 * math.sin(x / 37 + 0.8) + 6 * math.sin(x / 15 + 2.0) + 14 * smooth(40, 140, abs(x))
 
     def raw(x, z):
-        cliff = 95 * smooth(10, -40, z) * (1 - smooth(55, 135, abs(x))) * (1 - smooth(-110, -175, z))
-        shore = 10 * smooth(40, 0, z) * (1 - smooth(120, 180, abs(x)))
-        y = max(cliff, shore) + 3 * fbm(x, z, 25, 3, 2.0)
-        return y + (WL - 6 - y) * smooth(30, 60, z) * (1 - smooth(110, 170, abs(x)))
+        sd = z - edge(x)
+        side = 1 - smooth(80, 150, abs(x))
+        back = 1 - smooth(-130, -180, z)
+        y = 6 + (0.5 * H - 6) * smooth(40, 29, sd) + 0.5 * H * smooth(11, 0, sd)
+        y += 5 * fbm(x, z, 22, 3, 2.0) * smooth(30, 0, sd)
+        y = 6 + (y - 6) * side * back
+        shore = WL - 6 - 6
+        return y + (shore - y) * smooth(48, 74, sd) * (1 - smooth(120, 175, abs(x)))
     ground = faded(raw, -E, E, -E, E, 30)
-    field(b, -E, E, -E, E, 44, 44, ground, _paint(rock=(0.56, 0.55, 0.52), steep=0.7, rock_mat=ROCK), jitter=0.2)
-    b.face([(-150, WL, 40), (150, WL, 40), (150, WL, E), (-150, WL, E)], PAINT, WATER, d=(0, 1, 0))   # (the map's lake shows)
-    # the falls: a broad sheet from the lip, a second smaller beside it, spray below
-    fall(b, (0, ground(0, -6) - 2, -2), WL, 40, (0, 1))
-    fall(b, (-34, ground(-34, -8) - 2, -4), WL, 16, (0.2, 1))
-    for _ in range(26):                                                  # boulders on the shore
-        x, z = rng.uniform(-130, 130), rng.uniform(20, 46)
-        if abs(x) < 36:
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 20, 3, 4.0)
+        if n.y < 0.66:
+            return ROCK, mul((0.76, 0.74, 0.7), (0.62 + 0.38 * n.y) * v)    # the grey faces
+        if y < WL + 2:
+            return PAINT, mul((0.36, 0.34, 0.28), v)
+        return GRASSP, mul((0.66, 0.78, 0.48) if y < H * 0.4 else (0.6, 0.7, 0.44), v)
+    field(b, -E, E, -E, E, 60, 60, ground, paint, jitter=0.22)
+    b.face([(-150, WL, 60), (150, WL, 60), (150, WL, E), (-150, WL, E)], PAINT, WATER, d=(0, 1, 0))   # (the map's lake shows)
+    # the young Narog: down from its springs across the heights to the lip, a pool on the ledge, the two falls
+    e0 = edge(0)
+    src = [(-18, -170), (-8, -130), (6, -96), (-2, -64), (0, e0 - 3)]
+    ribbon(b, src, 9, ground, PAINT, WATER, lift=1.4, step=6)
+    b.face([(x, ground(*src[0]) + 1.6, z) for x, z in circle(src[0][0], src[0][1], 9, 9)], PAINT, mul(WATER, 1.15),
+           d=(0, 1, 0))                                                   # the springs
+    ytop = ground(0, e0 - 3)
+    yl = ground(0, e0 + 20)
+    fall(b, (0, ytop + 0.5, e0 - 1), yl + 0.5, 18, (0, 1))
+    b.face([(x, max(yl, ground(x, z)) + 1.2, z) for x, z in circle(0, e0 + 20, 13, 12)], PAINT, WATER, d=(0, 1, 0))   # the ledge's pool
+    fall(b, (0, yl + 0.8, e0 + 31), WL, 30, (0, 1))
+    fall(b, (-30, ground(-30, edge(-30) + 30) + 0.5, edge(-30) + 32), WL, 10, (0.15, 1))
+    for k in range(9):                                                    # spray where the great fall lands
+        ico(b, (rng.uniform(-18, 18), WL + rng.uniform(2, 7), e0 + 50 + rng.uniform(-4, 6)), rng.uniform(4, 7), PAINT,
+            (0.96, 0.98, 1.0), squash=(1.2, 0.7, 1.0), jitter=0.2)
+    # crags on the faces, and talus below
+    pts = []
+    for k in range(16):
+        x = -130 + 260 * k / 15 + rng.uniform(-6, 6)
+        if abs(x) < 26:
             continue
-        ico(b, (x, ground(x, z) + 1, z), rng.uniform(3, 7), ROCK, (0.6, 0.58, 0.55), squash=(1, 0.7, 1))
-    for _ in range(40):                                                  # birches and pines on the slopes
-        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, 30)
-        if abs(x) < 60 and z > -40:
+        lower = k % 2 == 0
+        sd = rng.uniform(30, 36) if lower else rng.uniform(3, 8)
+        z = edge(x) + sd
+        pts.append((x, ground(x, z) - 6, z))
+    _crags(b, rng, pts, (0.74, 0.72, 0.68), 14, 30)
+    for _ in range(40):
+        x = rng.uniform(-130, 130)
+        if abs(x) < 30:
             continue
-        tree(b, x, ground(x, z), z, rng.uniform(12, 17), rng.uniform(3.5, 5),
-             rng.choice([(0.6, 0.66, 0.3), (0.52, 0.6, 0.28)] + PINES[:1]), kind=rng.choice(["tall", "round"]))
+        z = edge(x) + rng.uniform(40, 52)
+        ico(b, (x, ground(x, z) + 1, z), rng.uniform(2.5, 6), ROCK, (0.7, 0.68, 0.64), squash=(1, 0.7, 1), jitter=0.2)
+    # birches on the ledge and the shore, pines on the heights
+    birch = [(0.6, 0.66, 0.3), (0.52, 0.6, 0.28), (0.64, 0.68, 0.34)]
+    for _ in range(90):
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, 60)
+        sd = z - edge(x)
+        if abs(x) < 30 and sd > -40 or ground(x, z) < WL + 3:
+            continue
+        if 0 < sd < 12 or 28 < sd < 42:
+            continue                                                      # (not on the faces)
+        if sd < 0:
+            tree(b, x, ground(x, z), z, rng.uniform(16, 24), rng.uniform(4, 5.5), rng.choice(PINES), kind="cone")
+        elif rng.random() < 0.7:
+            tree(b, x, ground(x, z), z, rng.uniform(12, 17), rng.uniform(3.5, 5), rng.choice(birch),
+                 trunk_col=(0.82, 0.8, 0.76), kind=rng.choice(["tall", "round"]))
     return b, (400, 400), 120
 
 
-def _ford(seed, stones=True, road=True):
-    """A stony ford (Silm ch. 14, 22: Sarn Athrad, 'the Ford of Stones', where the Dwarf-road crossed the Gelion; the
-    Brithiach, the ford of Sirion): the river runs along Z (+Z downstream), broad and shallow; a causeway of great
-    flat stones across it, foam where the water breaks over them; the road on both banks, paved at the ford's ends,
-    standing stones to mark it. The piece's own water gives way to the map's river. Original design."""
-    b = B(seed)
-    rng = b.rng
-    E = 180.0
-    WL = 2.0
-
+def _ford_ground(E, WL, wide=26.0):
     def raw(x, z):
         bank = 5 + 2 * fbm(x, z, 30, 3, 1.0) + 6 * smooth(60, 160, abs(x))
-        return bank + (WL - 3 - bank) * (1 - smooth(26, 40, abs(x - 6 * math.sin(z / 50))))
-    ground = faded(raw, -E, E, -E, E, 30)
-    field(b, -E, E, -E, E, 40, 40, ground, _paint(sand=(0.66, 0.62, 0.52), wl=WL, rock_mat=ROCK), jitter=0.15)
-    b.face([(-34, WL, -E), (34, WL, -E), (34, WL, E), (-34, WL, E)], PAINT, WATER, d=(0, 1, 0))
-    # the ford: great flat stones in two rows across the river
-    for row in (-5, 5):
-        x = -40.0
-        while x < 40:
-            w = rng.uniform(4.5, 7)
-            obox(b, Frame(x + w / 2, WL - 2, row + rng.uniform(-1, 1), rng.uniform(-0.15, 0.15)), -w / 2, w / 2, 0, 5.5,
-                 -4, 4, ROCK, (0.62, 0.6, 0.56))                # (well above the water: the map's river lies over it)
-            x += w + rng.uniform(0.6, 1.6)
-    for k in range(14):                                                   # the water breaking over them
-        b.face([(xx, WL + 0.15, zz) for xx, zz in circle(rng.uniform(-30, 30), rng.uniform(10, 16), rng.uniform(2, 4), 6)],
-               PAINT, (0.92, 0.95, 0.96), d=(0, 1, 0))
-    if road:
-        for s_ in (-1, 1):
-            x0, x1 = s_ * 40, s_ * E
-            b.face([(x0, ground(x0, -7) + 0.5, -7), (x1, ground(x1, -7) + 0.5, -7), (x1, ground(x1, 7) + 0.5, 7),
-                    (x0, ground(x0, 7) + 0.5, 7)], PAINT, (0.6, 0.55, 0.45), d=(0, 1, 0))
-    if stones:
-        for s_ in (-1, 1):                                                # standing stones at each end
-            for dz in (-12, 12):
-                x = s_ * 48
-                obox(b, Frame(x, ground(x, dz) - 2, dz, 0.2), -2, 2, 0, 12, -1.4, 1.4, ROCK, (0.58, 0.56, 0.52))
-    for _ in range(36):
+        return bank + (WL - 3 - bank) * (1 - smooth(wide, wide + 14, abs(x - 6 * math.sin(z / 50))))
+    return faded(raw, -E, E, -E, E, 30)
+
+
+def _ford_trees(b, rng, ground, E, n, cols, keep_x=60, keep_z=20):
+    for _ in range(n):
         x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
-        if abs(x) < 60 or abs(z) < 20:
+        if abs(x) < keep_x or abs(z) < keep_z:
             continue
-        tree(b, x, ground(x, z), z, rng.uniform(13, 18), rng.uniform(5, 7), rng.choice(OAKS))
-    return b, (360, 360), 30
+        tree(b, x, ground(x, z), z, rng.uniform(13, 19), rng.uniform(5, 7), rng.choice(cols))
 
 
 def sarn_athrad():
-    return _ford(9321)
+    """Silm ch. 14, 22: Sarn Athrad, 'the Ford of Stones', where the Dwarf-road out of Nogrod and Belegost crossed the
+    Gelion. The river runs along Z (+Z downstream), broad and shallow; a causeway of great squared stones laid across
+    it in two rows, the water breaking white between them; the road paved where it comes down to the water on either
+    bank, worn ruts in it; a tall way-stone of the Dwarves at each end, banded with dark carved marks, and a low cairn.
+    The piece's own water gives way to the map's river. Original design."""
+    b = B(9321)
+    rng = b.rng
+    E = 180.0
+    WL = 2.0
+    ground = _ford_ground(E, WL)
+    field(b, -E, E, -E, E, 40, 40, ground, _paint(sand=(0.66, 0.62, 0.52), wl=WL, rock_mat=ROCK), jitter=0.15)
+    b.face([(-34, WL, -E), (34, WL, -E), (34, WL, E), (-34, WL, E)], PAINT, WATER, d=(0, 1, 0))
+    for row in (-5.5, 5.5):                                                # the great stones, squared and laid level
+        x = -42.0
+        while x < 42:
+            w = rng.uniform(5.5, 7.5)
+            f = Frame(x + w / 2, WL - 2, row + rng.uniform(-0.6, 0.6), rng.uniform(-0.06, 0.06))
+            obox(b, f, -w / 2, w / 2, 0, 5.6, -4.4, 4.4, ROCK, mul((0.66, 0.64, 0.6), rng.uniform(0.94, 1.06)))
+            obox(b, f, -w / 2 + 0.6, w / 2 - 0.6, 5.6, 6.1, -3.8, 3.8, ROCK, (0.74, 0.72, 0.68))   # their worn tops
+            x += w + rng.uniform(0.5, 1.1)
+    for k in range(18):                                                    # the water breaking between them
+        b.face([(xx, WL + 0.15, zz) for xx, zz in circle(rng.uniform(-30, 30), rng.choice((-12, 12)) + rng.uniform(-3, 5),
+                                                          rng.uniform(2, 4), 6)], PAINT, (0.92, 0.95, 0.96), d=(0, 1, 0))
+    road = (0.56, 0.52, 0.44)
+    for s_ in (-1, 1):
+        x1 = s_ * E
+        ribbon(b, [(s_ * 40, 0), (s_ * 100, 3 * s_), (x1, -2)], 15, ground, PAINT, road, step=8)
+        for k in range(7):                                                 # paving where the road comes down
+            xx = s_ * (42 + 7.2 * k)
+            obox(b, Frame(xx, ground(xx, 0) - 1.0, 0, rng.uniform(-0.04, 0.04)), -3.4, 3.4, 0, 1.8, -7.6, 7.6, ROCK,
+                 mul((0.7, 0.68, 0.64), 0.94 + 0.06 * (k % 2)))
+        # the Dwarves' way-stone: a tall squared pillar, a capstone, bands of carved marks
+        wx, wz = s_ * 50, -15.0
+        wy = ground(wx, wz)
+        fw = Frame(wx, wy - 2, wz, 0.15 * s_)
+        obox(b, fw, -3.6, 3.6, 0, 2.4, -3.6, 3.6, ROCK, (0.6, 0.58, 0.54))
+        obox(b, fw, -2.2, 2.2, 2.4, 19, -2.2, 2.2, ROCK, (0.7, 0.68, 0.64))
+        obox(b, fw, -2.8, 2.8, 19, 20.6, -2.8, 2.8, ROCK, (0.74, 0.72, 0.68))
+        for yy in (7, 11, 15):
+            for side in (-1, 1):
+                b.face([fw(-1.5, yy, side * 2.25), fw(1.5, yy, side * 2.25), fw(1.5, yy + 1.6, side * 2.25),
+                        fw(-1.5, yy + 1.6, side * 2.25)], PAINT, (0.08, 0.07, 0.06), d=fw.Z * side)
+        cx, cz = s_ * 56, 16.0
+        for k in range(7):                                                 # a low cairn
+            ico(b, (cx + rng.uniform(-3, 3), ground(cx, cz) + 1.5 + (k // 4) * 3, cz + rng.uniform(-3, 3)),
+                rng.uniform(2.0, 3.0), ROCK, (0.64, 0.62, 0.58), jitter=0.2)
+    _ford_trees(b, rng, ground, E, 36, OAKS)
+    return b, (360, 360), 30
 
 
 def brithiach():
-    return _ford(9322, stones=False)
+    """Silm ch. 16, 23; UT 'Of Tuor and his Coming to Gondolin': the Brithiach, the ford of Sirion at the north border
+    of Brethil (brith 'gravel'), where Tuor and Voronwë crossed. The river runs along Z, spread wide and shallow over
+    gravel: pale shingle bars and islands across it, the water riffling white between them; a worn track down each
+    bank to the water, marked by a post; Brethil's oaks thick on the south (+Z) bank, the north barer, gorse and
+    birch. The piece's own water gives way to the map's river. Original design."""
+    b = B(9322)
+    rng = b.rng
+    E = 180.0
+    WL = 2.0
+    ground = _ford_ground(E, WL, wide=32.0)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 22, 3, 4.0)
+        if y < WL + 3.0:
+            return PAINT, mul((0.62, 0.58, 0.5), v * 0.55)                   # gravel at the water's edge
+        if n.y < 0.72:
+            return ROCK, mul((0.58, 0.56, 0.52), (0.6 + 0.4 * n.y) * v)
+        return GRASSP, mul((0.72, 0.82, 0.56), v)
+    field(b, -E, E, -E, E, 40, 40, ground, paint, jitter=0.15)
+    b.face([(-44, WL, -E), (44, WL, -E), (44, WL, E), (-44, WL, E)], PAINT, WATER, d=(0, 1, 0))
+    gravel = (0.82, 0.78, 0.68)
+    for k in range(7):                                                     # shingle bars across the ford
+        cx = -36 + 12 * k + rng.uniform(-3, 3)
+        cz = rng.uniform(-14, 14)
+        L, W = rng.uniform(14, 24), rng.uniform(4.5, 7.5)
+        ring = [(cx + W * math.cos(t) * 0.9, cz + L * 0.5 * math.sin(t)) for t in (math.tau * j / 10 for j in range(10))]
+        prism(b, ring, WL - 2, WL + 1.3, PAINT, gravel, top_col=mul(gravel, 1.04))
+        for j in range(4):
+            ico(b, (cx + rng.uniform(-W * 0.6, W * 0.6), WL + 1.4, cz + rng.uniform(-L * 0.35, L * 0.35)),
+                rng.uniform(0.9, 1.8), ROCK, (0.68, 0.66, 0.62), squash=(1.2, 0.6, 1), jitter=0.2)
+    for k in range(26):                                                    # riffles
+        b.face([(xx, WL + 0.15, zz) for xx, zz in circle(rng.uniform(-40, 40), rng.uniform(-30, 30), rng.uniform(1.5, 3.5), 6)],
+               PAINT, (0.92, 0.95, 0.96), d=(0, 1, 0))
+    track = (0.6, 0.54, 0.42)
+    for s_ in (-1, 1):
+        pts = [(s_ * 44, 0), (s_ * 70, 4 * s_), (s_ * 110, -6 * s_), (s_ * E, 2)]
+        ribbon(b, pts, 7, ground, PAINT, track, step=10)
+        px = s_ * 50
+        obox(b, Frame(px, ground(px, 7) - 1, 7, 0.2), -0.7, 0.7, 0, 9, -0.7, 0.7, TIMBER, (0.42, 0.32, 0.22))   # the post
+    birch = [(0.6, 0.66, 0.3), (0.52, 0.6, 0.28)]
+    for _ in range(140):
+        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
+        if abs(x) < 54 or abs(z) < 12:
+            continue
+        if x > 0:                                                          # Brethil's side, close-grown
+            tree(b, x, ground(x, z), z, rng.uniform(18, 25), rng.uniform(7, 9.5), rng.choice(OAKS))
+        elif rng.random() < 0.22:
+            tree(b, x, ground(x, z), z, rng.uniform(10, 15), rng.uniform(3.5, 5), rng.choice(birch),
+                 trunk_col=(0.82, 0.8, 0.76), kind="tall")
+        elif rng.random() < 0.12:
+            ico(b, (x, ground(x, z) + 1, z), rng.uniform(3, 4.5), PAINT, (0.42, 0.44, 0.12), squash=(1.2, 0.6, 1))   # gorse
+    return b, (360, 360), 30
 
 
 def falls_of_sirion():
     """Silm ch. 14: 'Sirion ... falling in a great fall ... and then plunging down great tunnels' (it went under the
-    earth for three leagues). The river runs +Z; a rock step across it, the falls pouring over in two sheets, a foaming
-    pool below where the river sinks into a dark cleft. Original design."""
+    earth for three leagues). The river runs +Z: a ragged rock step across its valley, grey crags standing out of it;
+    the river parting about a crag on the lip and pouring over in three white sheets into a foaming basin; spray, talus
+    and fallen rocks below, the banks wooded. Original design."""
     b = B(9323)
     rng = b.rng
     E = 190.0
     WL = 2.0
-    STEP = 34.0
+    STEP = 40.0
+
+    def edge(x):                                                         # the lip, bowed upstream in the river's midst
+        return -14 - 10 * (1 - smooth(10, 60, abs(x))) + 6 * math.sin(x / 19 + 1.0) + 4 * math.sin(x / 8.0)
 
     def raw(x, z):
-        bank = 8 + 2 * fbm(x, z, 30, 3, 1.0) + 8 * smooth(60, 160, abs(x))
-        # the land above the falls: a step across the river's valley only, rounding off toward the plate's sides
-        step = STEP * smooth(10, -20, z) * (1 - smooth(70, 150, abs(x))) * (1 - smooth(-120, -175, z))
+        sd = z - edge(x)
+        bank = 8 + 2 * fbm(x, z, 30, 3, 1.0) + 10 * smooth(60, 160, abs(x))
+        step = STEP * smooth(12, 0, sd) * (1 - smooth(80, 160, abs(x))) * (1 - smooth(-130, -180, z))
+        step += 4 * fbm(x, z, 16, 2, 6.0) * smooth(16, 0, sd) * smooth(-4, 6, sd)
         y = bank + step
-        bed = (WL - 3 + STEP * smooth(10, -20, z) * (1 - smooth(-120, -175, z))) - y
-        return y + bed * (1 - smooth(22, 34, abs(x)))
+        river = 1 - smooth(20, 32, abs(x - 4 * math.sin(z / 40)))
+        bed = WL - 3 + STEP * smooth(12, 0, sd) * (1 - smooth(-130, -180, z))
+        y = y + (bed - y) * river * (1 - smooth(-4, 2, sd) * smooth(14, 6, sd))   # (the lip stands above the water)
+        basin = 1 - smooth(26, 40, math.hypot(x, (z - edge(0) - 30) * 0.8))
+        return y + (WL - 4 - y) * basin
     ground = faded(raw, -E, E, -E, E, 30)
-    field(b, -E, E, -E, E, 44, 44, ground, _paint(rock=(0.54, 0.53, 0.5), steep=0.72, rock_mat=ROCK), jitter=0.2)
-    b.face([(-24, WL + STEP, -112), (24, WL + STEP, -112), (24, WL + STEP, -14), (-24, WL + STEP, -14)], PAINT, WATER,
-           d=(0, 1, 0))
-    b.face([(-30, WL, 8), (30, WL, 8), (30, WL, E), (-30, WL, E)], PAINT, WATER, d=(0, 1, 0))
-    fall(b, (-9, WL + STEP, -12), WL, 16, (0, 1))
-    fall(b, (11, WL + STEP, -12), WL, 12, (0, 1))
-    b.face([(x, WL + 0.2, z) for x, z in circle(0, 20, 26, 14)], PAINT, (0.92, 0.95, 0.96), d=(0, 1, 0))   # the foam
-    for _ in range(30):
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 20, 3, 4.0)
+        if n.y < 0.68:
+            return ROCK, mul((0.74, 0.72, 0.68), (0.62 + 0.38 * n.y) * v)
+        return GRASSP, mul((0.7, 0.8, 0.52), v)
+    field(b, -E, E, -E, E, 56, 56, ground, paint, jitter=0.22)
+    e0 = edge(0)
+    b.face([(-24, WL + STEP, -112), (24, WL + STEP, -112), (24, WL + STEP, e0 - 4), (-24, WL + STEP, e0 - 4)], PAINT,
+           WATER, d=(0, 1, 0))
+    b.face([(-30, WL, e0 + 8), (30, WL, e0 + 8), (30, WL, E), (-30, WL, E)], PAINT, WATER, d=(0, 1, 0))
+    for (x, w) in ((-15, 12), (2, 10), (17, 11)):                          # the three sheets about the midst crag
+        fall(b, (x, WL + STEP, edge(x) - 1), WL, w, (x * 0.01, 1))
+    ico(b, (-6.5, WL + STEP + 3, e0 - 2), 6, ROCK, (0.72, 0.7, 0.66), squash=(0.9, 1.6, 1.2), jitter=0.2)
+    ico(b, (10, WL + STEP + 1, e0 - 3), 4.5, ROCK, (0.68, 0.66, 0.62), squash=(0.9, 1.3, 1.1), jitter=0.2)
+    b.face([(x, WL + 0.25, z) for x, z in circle(0, e0 + 22, 28, 14)], PAINT, (0.92, 0.95, 0.96), d=(0, 1, 0))   # the foam
+    for k in range(12):                                                    # spray hanging over the basin
+        ico(b, (rng.uniform(-24, 24), WL + rng.uniform(3, 10), e0 + rng.uniform(10, 26)), rng.uniform(4, 7.5), PAINT,
+            (0.96, 0.98, 1.0), squash=(1.2, 0.7, 1.0), jitter=0.2)
+    pts = []
+    for k in range(14):                                                    # crags along the step, either side
+        x = rng.choice((-1, 1)) * rng.uniform(34, 120)
+        z = edge(x) + rng.uniform(2, 9)
+        pts.append((x, ground(x, z) - 6, z))
+    _crags(b, rng, pts, (0.74, 0.72, 0.68), 14, 30)
+    for _ in range(30):                                                    # fallen rocks in and by the water below
+        x, z = rng.uniform(-60, 60), e0 + rng.uniform(14, 90)
+        ico(b, (x, max(ground(x, z), WL - 1) + 1, z), rng.uniform(2.5, 5.5), ROCK, (0.7, 0.68, 0.64),
+            squash=(1, 0.7, 1), jitter=0.2)
+    for _ in range(46):
         x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
-        if abs(x) < 50:
+        sd = z - edge(x)
+        if abs(x) < 50 or -2 < sd < 16:
             continue
-        tree(b, x, ground(x, z), z, rng.uniform(13, 19), rng.uniform(5, 7), rng.choice(OAKS))
+        tree(b, x, ground(x, z), z, rng.uniform(13, 19), rng.uniform(5, 7),
+             rng.choice(OAKS) if sd > 0 else rng.choice(PINES + OAKS), kind="round" if sd > 0 else rng.choice(("cone", "round")))
     return b, (380, 380), 60
 
 
 def gates_of_sirion():
     """Silm ch. 14: the Gates of Sirion, where the river came forth again from the hills after its three leagues under
-    the earth, 'out of the rocky hills'. A hill's face (behind, -Z), a great dark arch at its foot, the river issuing
-    from it running +Z, rapids below. Original design."""
+    the earth, 'out of the rocky hills'. A craggy hill's face (behind, -Z); at its foot a great dark mouth under an
+    overhanging brow of rock, two tall crags standing either side like gate-posts; the river issuing from it running +Z
+    in white rapids among boulders. Original design."""
     b = B(9324)
     rng = b.rng
     E = 190.0
     WL = 2.0
 
+    def edge(x):
+        return -14 + 8 * math.sin(x / 31 + 0.5) + 5 * math.sin(x / 13 + 1.7) + 20 * smooth(30, 120, abs(x))
+
     def raw(x, z):
-        hill = 85 * smooth(0, -70, z) * (1 - smooth(45, 125, abs(x))) * (1 - smooth(-110, -170, z))
+        sd = z - edge(x)
+        crown = 0.62 + 0.38 * (1 - smooth(0, 110, math.hypot(x * 0.8, z + 70)))       # a rounded crown, not a mesa
+        hill = 88 * crown * smooth(4, -18, sd) * (1 - smooth(60, 135, abs(x))) * (1 - smooth(-120, -175, z))
+        hill += (8 * fbm(x, z, 22, 3, 2.0) + 10 * fbm(x, z, 45, 2, 8.0)) * smooth(6, -10, sd)
         bank = 7 + 2 * fbm(x, z, 30, 3, 1.0)
         y = max(hill, bank)
-        return y + (WL - 3 - y) * (1 - smooth(20, 32, abs(x))) * smooth(-20, 0, z)
+        return y + (WL - 3 - y) * (1 - smooth(20, 32, abs(x - 5 * math.sin(z / 45)))) * smooth(-6, 4, sd)
     ground = faded(raw, -E, E, -E, E, 30)
-    field(b, -E, E, -E, E, 44, 44, ground, _paint(rock=(0.52, 0.5, 0.48), steep=0.7, rock_mat=ROCK), jitter=0.2)
-    b.face([(-26, WL, -6), (26, WL, -6), (26, WL, E), (-26, WL, E)], PAINT, WATER, d=(0, 1, 0))
-    arch = [(22 * math.cos(math.pi - math.pi * k / 14), 4 + 22 * math.sin(math.pi - math.pi * k / 14)) for k in range(15)]
-    b.face([(-22, WL, -8)] + [(x, WL + y, -8) for x, y in arch] + [(22, WL, -8)], PAINT, (0.04, 0.04, 0.05), d=(0, 0, 1))
-    for k in range(10):                                                   # rapids
-        b.face([(xx, WL + 0.15, zz) for xx, zz in circle(rng.uniform(-18, 18), rng.uniform(4, 60), rng.uniform(2, 4), 6)],
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.14 * fbm(x, z, 20, 3, 4.0)
+        if n.y < 0.68:
+            return ROCK, mul((0.72, 0.7, 0.66), (0.62 + 0.38 * n.y) * v)
+        return GRASSP, mul((0.68, 0.8, 0.5), v)
+    field(b, -E, E, -E, E, 56, 56, ground, paint, jitter=0.22)
+    e0 = edge(0)
+    zf = e0 + 4
+    b.face([(-26, WL, zf), (26, WL, zf), (26, WL, E), (-26, WL, E)], PAINT, WATER, d=(0, 1, 0))
+    # the mouth: a dark arch in the face, a rough brow of rock over it, crag gate-posts either side
+    arch = [(22 * math.cos(math.pi - math.pi * k / 14), 4 + 24 * math.sin(math.pi - math.pi * k / 14)) for k in range(15)]
+    b.face([(-22, WL, zf)] + [(x, WL + y, zf) for x, y in arch] + [(22, WL, zf)], PAINT, (0.03, 0.03, 0.04), d=(0, 0, 1))
+    for k in range(9):                                                     # the brow: rocks set round the arch
+        a = math.pi * (k + 0.5) / 9
+        x, y = 27 * math.cos(math.pi - a), 4 + 29 * math.sin(math.pi - a)
+        ico(b, (x, WL + y, zf + 2), rng.uniform(5.5, 8), ROCK, (0.66, 0.64, 0.6), squash=(1.1, 0.9, 0.8), jitter=0.2)
+    for s_ in (-1, 1):
+        ico(b, (s_ * 36, ground(s_ * 36, zf + 6) + 22, zf + 6), 10, ROCK, (0.72, 0.7, 0.66), squash=(0.9, 3.4, 0.9),
+            jitter=0.2)
+    # the river breaking white over its stones as it comes forth
+    for k in range(16):
+        b.face([(xx, WL + 0.15, zz) for xx, zz in circle(rng.uniform(-20, 20), zf + rng.uniform(4, 80), rng.uniform(2, 5), 6)],
                PAINT, (0.9, 0.94, 0.95), d=(0, 1, 0))
-    for _ in range(34):
+    for _ in range(18):
+        x, z = rng.uniform(-22, 22), zf + rng.uniform(8, 90)
+        ico(b, (x, WL + 0.4, z), rng.uniform(1.8, 3.6), ROCK, (0.66, 0.64, 0.6), squash=(1.2, 0.6, 1), jitter=0.2)
+    for k in range(5):                                                     # a mist breathing out of the mouth
+        ico(b, (rng.uniform(-12, 12), WL + rng.uniform(4, 10), zf + rng.uniform(2, 12)), rng.uniform(4, 6), PAINT,
+            (0.92, 0.95, 0.98), squash=(1.2, 0.7, 1.0), jitter=0.2)
+    pts = []
+    for k in range(14):
+        x = rng.choice((-1, 1)) * rng.uniform(48, 125)
+        z = edge(x) + rng.uniform(-2, 4)
+        pts.append((x, ground(x, z) - 6, z))
+    _crags(b, rng, pts, (0.72, 0.7, 0.66), 16, 34)
+    for _ in range(50):
         x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
-        if abs(x) < 46 and z > -30:
+        sd = z - edge(x)
+        if (abs(x) < 46 and z > -30) or -20 < sd < 8:
             continue
-        tree(b, x, ground(x, z), z, rng.uniform(13, 19), rng.uniform(5, 7), rng.choice(OAKS))
+        tree(b, x, ground(x, z), z, rng.uniform(13, 19), rng.uniform(5, 7),
+             rng.choice(OAKS) if sd > 0 else rng.choice(PINES), kind="round" if sd > 0 else "cone")
     return b, (380, 380), 90
 
 
@@ -718,34 +1007,78 @@ def haudh_en_arwen():
 
 def amon_ethir():
     """Silm ch. 21: 'Amon Ethir, the Hill of Spies, that Finrod had raised with great labour before the doors of
-    Nargothrond, a league to the east'. A steep built hill, its sides cut in terraces, a stair up the front, a
-    flat crown with a low wall and a watch-post. Original design."""
+    Nargothrond, a league to the east'. A great round hill raised by hand: its sides built up in five grassed terraces
+    held by walls of grey stone, each coped; a broad stair straight up the front (+Z) between parapets; on the flat
+    crown a low white wall, a watch-pavilion and Finrod's banner. Original design."""
     b = B(9326)
     rng = b.rng
     E = 180.0
+    RS = [108.0, 86.0, 66.0, 47.0, 29.0]                                   # the terraces' edges
+    HS = [12.0, 26.0, 40.0, 54.0, 68.0]
+
+    def level(r):
+        y = 1.0
+        for rr, hh in zip(RS, HS):
+            if r < rr:
+                y = hh
+        return y
 
     def raw(x, z):
         r = math.hypot(x, z)
-        y = 70 * (1 - smooth(18, 110, r))
-        y = math.floor(y / 14) * 14 + (y % 14) * 0.25                      # terraced sides
-        return min(y, 70.0) + 1.2 * fbm(x, z, 30, 2, 1.0) * smooth(100, 130, r)
-    ground = faded(raw, -E, E, -E, E, 30)
-    field(b, -E, E, -E, E, 46, 46, ground, _paint(rock=(0.62, 0.6, 0.55), steep=0.6), jitter=0.0)
+        return level(r) + (0.8 * fbm(x, z, 30, 2, 1.0) if r > RS[0] else 0.0)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.12 * fbm(x, z, 24, 3, 2.0)
+        if n.y < 0.5:
+            return WHITE, mul((0.62, 0.6, 0.56), v)
+        return GRASSP, mul((0.68, 0.8, 0.5) if math.hypot(x, z) < RS[0] else (0.64, 0.76, 0.48), v)
+    rings = [0, 14, 24]
+    for rr in RS[::-1]:
+        rings += [rr - 4.0, rr - 0.4, rr + 0.4]
+    rings += [120, 140, 160, E]
+    rings = sorted(set(rings))
+    radial(b, 0, 0, E, 0, 64, raw, paint, rings=rings)
+    WC = (0.66, 0.64, 0.6)
+    for k, (rr, hh) in enumerate(zip(RS, HS)):                             # the retaining walls, coped, a little battered
+        y0 = HS[k - 1] if k else 0.0
+        revolve(b, 0, y0 - 2, 0, [(rr + 1.6, 0), (rr + 0.6, hh - y0 + 2), (rr - 1.0, hh - y0 + 2)], 64, WHITE,
+                mul(WC, 1.0 - 0.03 * k), shade=0.12)
+        revolve(b, 0, hh, 0, [(rr + 1.4, 0), (rr + 1.4, 1.6), (rr - 1.4, 1.6), (rr - 1.4, 0.2)], 64, WHITE,
+                (0.86, 0.85, 0.82), shade=0.08)
     K = Elf(**NOLDOR)
-    top = 70 + LIFT
-    ring = [(14 * math.cos(math.tau * k / 10), 14 * math.sin(math.tau * k / 10)) for k in range(10)]
-    path_wall(b, ring, lambda x, z: top, 2.4, 1.4, WHITE, K.wall_col, closed=True, merlon=0.9)
-    elf_pavilion(b, 0, 0, top, 5.5, 7, K)
+    top = HS[-1] + LIFT
+    ring = [(17 * math.cos(math.tau * k / 14), 17 * math.sin(math.tau * k / 14)) for k in range(14)]
+    path_wall(b, ring, lambda x, z: top, 2.4, 1.4, WHITE, K.wall_col, closed=True, merlon=0.9, skip={3})
+    elf_pavilion(b, 0, -2, top, 6.5, 8, K)
+    obox(b, Frame(9, top, -9, 0), -0.5, 0.5, 0, 22, -0.5, 0.5, WHITE, (0.86, 0.85, 0.82))      # Finrod's banner
+    obox(b, Frame(13, top + 15, -9, 0), -4, 4, 0, 6, -0.2, 0.2, PAINT, (0.12, 0.2, 0.5))
+    # the stair, straight up the front, between parapets
     k, y = 0, top
-    while y > 3:                                                           # the stair up the front
-        y -= 2.0
-        z = 16 + k * 3.0
-        obox(b, Frame(0, 0, z, 0), -3.5, 3.5, y - 4, y, 0, 3.0, WHITE, mul(K.terrace_col, 1.04 if k % 2 else 0.98))
+    while y > 1.5:
+        y -= 1.4
+        z = RS[-1] - 4 + k * (RS[0] + 8 - RS[-1] + 4) / (top / 1.4)
+        obox(b, Frame(0, 0, z, 0), -5.5, 5.5, y - 6, y, 0, 3.2, WHITE, mul(K.terrace_col, 1.04 if k % 2 else 0.98))
         k += 1
-    for _ in range(40):
-        a, r = rng.uniform(0, math.tau), rng.uniform(120, 170)
+    for s_ in (-1, 1):
+        pts = [(s_ * 6.6, RS[-1] - 4), (s_ * 6.6, RS[0] + 8)]
+        L = RS[0] + 12 - RS[-1]
+        for j in range(12):
+            z0 = RS[-1] - 4 + L * j / 12
+            y_ = top - top * (j + 0.5) / 12
+            obox(b, Frame(s_ * 6.8, 0, z0 + L / 24, 0), -1.0, 1.0, y_ - 6, y_ + 1.6, -L / 24, L / 24, WHITE, WC)
+    for _ in range(60):                                                    # the woods about its foot; a few on the terraces
+        a, r = rng.uniform(0, math.tau), rng.uniform(118, 172)
         x, z = r * math.cos(a), r * math.sin(a)
-        tree(b, x, ground(x, z), z, rng.uniform(14, 20), rng.uniform(5, 8), rng.choice(OAKS))
+        if abs(x) < 14 and z > 0:
+            continue
+        tree(b, x, raw(x, z), z, rng.uniform(14, 20), rng.uniform(5, 8), rng.choice(OAKS))
+    for k in range(10):
+        t = rng.randrange(4)
+        a = rng.uniform(0, math.tau)
+        if abs(math.atan2(math.sin(a - math.pi / 2), math.cos(a - math.pi / 2))) < 0.3:
+            continue
+        r = (RS[t] + RS[t + 1]) / 2 + 3
+        tree(b, r * math.cos(a), HS[t], r * math.sin(a), rng.uniform(9, 13), rng.uniform(3.5, 5), rng.choice(OAKS))
     return b, (360, 360), 90
 
 

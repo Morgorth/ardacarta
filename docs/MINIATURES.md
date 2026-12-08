@@ -95,13 +95,13 @@ Every setting below is keyed by place id. Each one carries a comment that cites 
 |---|---|
 | `MOVED`, `MOVED_TO`, `TO_SHORE` | Move a piece off the data's sketched point to where the text puts it. Examples: Isengard 5 km north against Methedras, Osgiliath onto the Anduin's straight reach, and Beorn's house off the East Road. Roads that ran to the old point follow the piece. |
 | `ON_RIVER`, `ON_ROAD` | Snap a crossing onto its river, or a roadside landmark (the Three-Farthing Stone) onto its road. |
-| `FACING` (settlements.js) | The compass bearing of the piece's +Z axis. River and road pieces lay their water or road along an axis, so face that axis along the map's own river or road. |
+| `FACING` (settlements.js) | The compass bearing of the piece's +Z axis. River and road pieces lay their water or road along an axis, so face that axis along the map's own river or road. Statues and gates face the traveller: the Argonath's kings stand at 350, looking north up the river toward those coming down it. |
 | `PADDED`, `PAD_SHAPE`, `SINK`, `FRONT_ONLY` | Level the land under a piece. `PAD_SHAPE` sets the shape, `SINK` sinks the pad into a hollow (or raises it, if negative), and `FRONT_ONLY` levels only in front of a piece set into a slope. |
 | `PAD_LAST` | Apply a pad after all the others, so it wins where another piece's pad reaches over it. Osgiliath's banks lie inside the reach of Minas Tirith's plain. |
 | `LANDFORM` (heroes.js) and `landforms.js` | Shape land the map lacks, such as Nan Curunír, Amon Sûl, Fornost's down, the hill behind Henneth Annûn and the hill behind the Iron Hills gate. Heights are in metres, before the map's 9 times relief. |
 | `GROUND_ONLY`, `GRASS`, `BLIGHT` | Lay a pad's ground (grass, blighted ground or ash) without levelling. Its edge is ragged, not a drawn circle. |
 | `CLEAR_KM` | Keep the forest off ground further out than the piece's own plate. Clearings have ragged edges too. |
-| `LAWN_Y`, `GROUND_ALL`, `HIDE_WATER`, `OWN_RIVER` (settlements.js, heroes.js) | Choose which of the piece's own grass and water gives way to the map's. |
+| `LAWN_Y`, `GROUND_ALL`, `HIDE_WATER`, `OWN_RIVER` (settlements.js, heroes.js) | Choose which of the piece's own grass and water gives way to the map's. A low grass bank that must stay (the ring round Weathertop's summit) needs `LAWN_Y` set below it, or the default 12 m cuts it away. |
 
 **Rivers under a plate.** A pad never raises a river's channel outside the piece's plate. Where a river runs inside
 the square plate but outside what the piece draws, `RIVER_CORE` (heroes.js) shrinks the protected core (Minas
@@ -148,6 +148,27 @@ built in a hard one (thatch, tinted green).
 - **Long slopes as crags** (`polar_field(..., jitter=, tris=True)`). Rings of long quads radiating from a centre read
   as a fan of stripes (Barad-dûr's spur). Jitter the ring's vertices round and split the quads into triangles with
   alternating diagonals.
+- **Rock on a dark-culture piece.** The client darkens every material whose name has "rock" (and basalt, iron) on
+  a `culture: "dark"` piece. Grey rock that should stay map-grey there goes on another material, such as
+  `erebor_scree` (Cirith Ungol's spur).
+- **leaf() needs a margin.** make_map_free's `leaf()` deepens a PAINT colour only when green beats blue by 0.06.
+  The shading on an ico's faces (×0.72–1.08, ×0.7 on backs) can push a shaded face under that test, so it stays
+  pale while its neighbours go dark: a pale band across a crown. Pick greens well clear of the line. A pale
+  grey-green kept out of `leaf()` reads white on the map.
+- **Nothing below y = 0.** The map's terrain covers whatever a piece puts below its base. A quarry pit or sunken
+  court must be cut into raised ground (Ondosto's quarry is in a broad low hill), not dug below the plate.
+- **A piece's high water stays.** A `HIDE_WATER` piece gives way to the map's lake or sea only below 12 m. A stream
+  or pool high on its cliff still shows (Eithel Ivrin's young Narog). Falls get their streaks and foam from `FALLS`.
+- **Flat paint on rolling ground sinks.** Fields and roads laid as a few big quads at ground + 0.5 dip under the
+  terrain between their corners. Lay them in short segments (`ribbon`, `_fields`) and lift them a little; plots
+  raised 2.4 m with a hedge-bank about them sit clear of the map's own ground.
+- **Cliffs as faces, not blocks.** A cliff drawn as one smooth step of the heightfield reads as a mesa. Let its lip
+  wander (a sum of sines), break it into two steps with a ledge, jitter the grid (`field(..., jitter=0.22)`), paint
+  the steep faces grey, and stand tall squashed icos along the face with talus below (`_crags` in
+  beleriand_realms.py: Eithel Ivrin, the Falls and Gates of Sirion).
+- **A small isle on a larger map isle.** Where the map draws the island bigger than the piece (Tol Uinen), the
+  piece is the island's crown. Sea-stacks, quays and ships on its rim would stand on the map's grass, and
+  `effects.js` sails the ships instead.
 - **A piece's trees at the map's scale.** Trees on a woodland piece are drawn as big as the map's own trees around it
   (the Elvenking's beeches, Henneth Annûn's woods), and the greatest trees of a place taller than the wood (Caras
   Galadhon's mallorns). At life size they read as shrubs beside the map's woods.

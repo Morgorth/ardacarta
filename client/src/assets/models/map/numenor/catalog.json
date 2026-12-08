@@ -90,12 +90,12 @@
   "kind": "fortress",
   "hero_for": "place/calmindon",
   "size_m": [
-   204,
-   234
+   221,
+   231
   ],
-  "height_m": 146.2,
-  "tris": 1928,
-  "notes": "UT 'Aldarion and Erendis': Calmindon, the Light-tower Aldarion raised on Tol Uinen in the Bay of R\u00f3menna, the Venturers' ship E\u00e4mbar at anchor beside it. Original design."
+  "height_m": 162.0,
+  "tris": 3642,
+  "notes": "UT 'Aldarion and Erendis': Calmindon, the Light-tower Aldarion raised on Tol Uinen in the Bay of R\u00f3menna: the isle's rocky crown, a banded white tower with a glowing lantern, the keeper's house, a stair down to the shore (the map sails the ships about it). Original design."
  },
  {
   "id": "nindamos",
@@ -122,8 +122,8 @@
    540
   ],
   "height_m": 67.7,
-  "tris": 9410,
-  "notes": "UT 'A Description of N\u00famenor'; UT Index: Ondosto in southern Forostar on the road to And\u00fani\u00eb, perhaps the town of the stone-quarries: a grey walled town, stepped quarry pits, cut blocks. Original design."
+  "tris": 10006,
+  "notes": "UT 'A Description of N\u00famenor'; UT Index: Ondosto in southern Forostar on the road to And\u00fani\u00eb, perhaps the town of the stone-quarries: a grey walled town about its square; a quarry cut in stepped benches into a stony shoulder, a cart ramp, a timber derrick, cut blocks by the road. Original design."
  },
  {
   "id": "oromet",
@@ -132,12 +132,12 @@
   "kind": "fortress",
   "hero_for": "place/oromet",
   "size_m": [
-   418,
-   418
+   422,
+   427
   ],
-  "height_m": 194.1,
-  "tris": 5928,
-  "notes": "UT 'The Line of Elros'; Akallab\u00eath: the hill of Oromet near And\u00fani\u00eb, where Tar-Minastir built a high tower to gaze west. Original design."
+  "height_m": 217.6,
+  "tris": 7598,
+  "notes": "UT 'The Line of Elros'; Akallab\u00eath: the hill of Oromet near And\u00fani\u00eb, where Tar-Minastir built a high tower to gaze west (and Tar-Palantir climbed it): a winding path, a walled court, a banded tower with a westward balcony. Original design."
  },
  {
   "id": "tower-of-meneldur",
@@ -175,11 +175,11 @@
   "hero_for": "place/hyarastorni",
   "size_m": [
    416,
-   392
+   424
   ],
-  "height_m": 18.9,
-  "tris": 8970,
-  "notes": "UT 'Aldarion and Erendis': Hyarastorni, the house of Hallatan the Sheep-lord: a manor, barns, sheepfolds and flocks on the downs. Original design."
+  "height_m": 24.7,
+  "tris": 12751,
+  "notes": "UT 'Aldarion and Erendis': Hyarastorni, the house of Hallatan the Sheep-lord: a manor of hall and wings about a walled court, a dovecote, a pond, barns along the lane, round dry-stone folds with shepherds' huts, flocks and hedgerows on the downs. Original design."
  },
  {
   "id": "vinyalonde",
@@ -217,11 +217,11 @@
   "hero_for": null,
   "size_m": [
    373,
-   363
+   392
   ],
-  "height_m": 68.9,
-  "tris": 6014,
-  "notes": "UT 'A Description of N\u00famenor': a town of the N\u00famen\u00f3reans, white houses with slate roofs within a low wall. Kit piece. Original design."
+  "height_m": 66.3,
+  "tris": 8470,
+  "notes": "UT 'A Description of N\u00famenor': a town of the N\u00famen\u00f3reans: white houses with slate roofs in rows along its streets, a square with the hall and a tall tower, a low wall with round towers and two gates, tilled strips outside. Kit piece. Original design."
  },
  {
   "id": "village-numenor",
@@ -230,11 +230,11 @@
   "kind": "village",
   "hero_for": null,
   "size_m": [
-   277,
+   293,
    277
   ],
-  "height_m": 15.9,
-  "tris": 2662,
-  "notes": "UT 'A Description of N\u00famenor': a village of the N\u00famen\u00f3reans among fields and orchards. Kit piece. Original design."
+  "height_m": 34.4,
+  "tris": 4978,
+  "notes": "UT 'A Description of N\u00famenor': a village of the N\u00famen\u00f3reans: white houses along a winding lane, a green with a great tree and a well, a hall with a little tower, orchards in blossom, tilled strips banked with hedges. Kit piece. Original design."
  }
 ]

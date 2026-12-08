@@ -164,7 +164,7 @@ def build_materials(s):
     M["lava_glow"] = make_mat("lava_glow", *tex_lava(s, 1108), 0.55, 110.0, emit="tex", estr=6.0)
     M["eye_glow"] = make_mat("eye_glow", *tex_flat(s, 1109, (0.9, 0.35, 0.12), 0.25), 0.5, 10.0,
                              emit=(1.0, 0.36, 0.1), estr=3.0)
-    M["morgul_stone"] = make_mat("morgul_stone", *A.ashlar(s, 7, 1110, (0.56, 0.6, 0.56), 3), 0.8, 22.0)
+    M["morgul_stone"] = make_mat("morgul_stone", *A.ashlar(s, 7, 1110, (0.47, 0.51, 0.48), 3), 0.8, 22.0)
     M["morgul_glow"] = make_mat("morgul_glow", *tex_flat(s, 1111, (0.6, 0.95, 0.7), 0.15), 0.5, 10.0,
                                 emit=(0.55, 1.0, 0.65), estr=2.5)
     M["mountain_rock"] = make_mat("mountain_rock", *(lambda c, n: (c * np.array([0.7, 0.69, 0.68], np.float32), n))(*A.rock(s, 1112)), 0.9, 34.0, nstr=1.5)
@@ -1009,38 +1009,89 @@ def minas_morgul(M):
     # the Morgulduin: out of the hills north of the seat, across the vale's head under the bridge, then down the vale
     stream = [(-205, 395), (-150, 420), (-90, 452), (-30, 478), (25, 500), (62, 530), (78, 570), (82, 620)]
     drape_ribbon(b, stream, lambda t: 22 + 10 * t, lambda x, z: FLOOR, "water", lift=4.5)   # (clear of the terrain's fine relief)
+    MS, MG, HOLE = "morgul_stone", "morgul_glow", "shadow_basalt"
+    EZ = 190 / 225                                                            # (the seat's oval: z over x)
+
+    def oval(r, n=28, a0=0.2):
+        return [(r * math.cos(a0 + TAU * k / n), r * EZ * math.sin(a0 + TAU * k / n)) for k in range(n)]
+    # the outer wall and its towers, slender under steep pointed roofs
     wall = ngon(0, 0, 225, 10, 0.2, rz=190, jitter=0.04, rng=rng)
-    curtain(b, wall, 10, Y - 14, Y + 30, "morgul_stone", merlon=(4.5, 4.5))
+    curtain(b, wall, 10, Y - 14, Y + 30, MS, merlon=(4.5, 4.5))
     for (x, z) in wall:
-        tower(b, x, z, 12, Y - 14, Y + 52, "morgul_stone", n=6, taper=0.85, crown=(1.5, 4), roof="morgul_stone",
-              roof_h=20)
-    obox(b, (0, Y + 18, 190), (40, 42, 18), "morgul_stone", 0.85)
-    obox(b, (0, Y + 9, 199.5), (14, 20, 1.5), "morgul_glow", 0.9)
-    for ring, (rr, cnt) in enumerate([(165, 20), (118, 15), (72, 10)]):
-        for k in range(cnt):
-            a = TAU * k / cnt + rng.uniform(-0.08, 0.08) + ring * 0.3
-            hx, hz = rr * math.cos(a), rr * 0.85 * math.sin(a)
-            w, d, h = rng.uniform(16, 26), rng.uniform(12, 20), rng.uniform(12, 24) + ring * 8
-            obox(b, (hx, Y + h / 2 - 4, hz), (w, h + 8, d), "morgul_stone", rng.uniform(0.7, 0.92), yaw=-a)
-            if rng.random() < 0.6:
-                obox(b, (hx, Y + h * 0.55, hz), (w * 0.45, 3, d + 0.5), "morgul_glow", 0.8, yaw=-a)
-    tw = 34.0
-    prism(b, [(-tw / 2, -tw / 2), (tw / 2, -tw / 2), (tw / 2, tw / 2), (-tw / 2, tw / 2)], Y - 10, Y + 150,
-          "morgul_stone", 0.95, poly_top=[(-tw * .4, -tw * .4), (tw * .4, -tw * .4), (tw * .4, tw * .4), (-tw * .4, tw * .4)],
-          top=False)
-    for k in range(6):
-        y = Y + 20 + k * 22
-        for face in range(4):
-            a = face * math.pi / 2
-            o = tw * (0.5 - (k * 22 + 30) / 160 * 0.1) + 0.7
-            obox(b, (math.sin(a) * o, y, math.cos(a) * o), (3.5, 10, 1.2), "morgul_glow", 1.0, yaw=a)
-    crown = ngon(0, 0, 21, 8, math.pi / 8 + 0.4)                              # the turning top
-    prism(b, ngon(0, 0, 15, 8, 0.4), Y + 150, Y + 182, "morgul_stone", 0.95, top=False)
-    prism(b, crown, Y + 182, Y + 200, "morgul_stone", 1.0, top=False)
-    for k in range(8):
-        a = 0.4 + math.pi / 8 + TAU * k / 8 + math.pi / 8
-        obox(b, (19.6 * math.cos(a), Y + 191, 19.6 * math.sin(a)), (6, 10, 1.4), "morgul_glow", 1.0, yaw=-a + math.pi / 2)
-    pyramid(b, crown, Y + 200, (0, Y + 262, 0), "morgul_stone", 1.0)
+        tower(b, x, z, 11, Y - 14, Y + 58, MS, n=8, taper=0.86, crown=(1.6, 4), roof=MS, roof_h=30, shade=0.92)
+        ang = math.atan2(z, x)
+        obox(b, (x + 10.2 * math.cos(ang), Y + 44, z + 10.2 * math.sin(ang)), (2.2, 6, 0.6), HOLE, 0.5, yaw=-ang + math.pi / 2)
+    # the gate, shaped as a mouth: two towers, a pale-lit maw, a row of teeth hanging over it
+    for s_ in (-1, 1):
+        tower(b, s_ * 26, 190, 13, Y - 14, Y + 64, MS, n=8, taper=0.86, crown=(1.6, 4), roof=MS, roof_h=34, shade=0.95)
+    obox(b, (0, Y + 20, 190), (40, 44, 18), MS, 0.85)
+    obox(b, (0, Y + 10, 199.4), (16, 22, 1.4), MG, 0.95)
+    for q in range(7):
+        x = -7 + q * 2.33
+        pyramid(b, ngon(x, 200.2, 1.0, 4, math.pi / 4), Y + 21.5, (x, Y + 15.5 - 2.5 * (q % 2), 200.2), MS, 1.0)
+    # two terraces within: the inner wall, and the citadel's about the tower
+    for rr, ya, yb in ((118, Y - 14, Y + 16), (56, Y + 16, Y + 34)):
+        ring = oval(rr)
+        prism(b, ring, ya, yb, MS, 0.8)
+        curtain(b, oval(rr - 2), 5, yb, yb + 7, MS, merlon=(3.0, 3.0), shade=0.88)
+        for k in range(0, 28, 4):
+            x, z = ring[k]
+            tower(b, x, z, 7.5, yb - 6, yb + 22 + (14 if rr < 60 else 0), MS, n=6, taper=0.86, roof=MS, roof_h=18, shade=0.9)
+        obox(b, (0, (ya + yb) / 2, rr * EZ + 2), (14, yb - ya, 10), MS, 0.75)           # the ramp up to the next gate
+    # streets of tall stone houses on rings about the hill, steep-roofed, a way left clear toward the gate and across
+
+    def houses(rr, y0, hmin, hmax):
+        a = rng.uniform(0, 0.2)
+        while a < TAU:
+            w = rng.uniform(11, 16)
+            gap = min(abs(((a - g + math.pi) % TAU) - math.pi) for g in (math.pi / 2, -math.pi / 2, 0, math.pi))
+            if gap > (0.14 if rr > 100 else 0.24):
+                x, z = rr * math.cos(a), rr * EZ * math.sin(a)
+                yaw = math.atan2(math.cos(a), math.sin(a) / EZ)
+                if rng.random() < 0.18:                                            # a tower-house
+                    hh = rng.uniform(hmax + 6, hmax + 18)
+                    prism(b, ngon(x, z, 6.5, 4, -yaw + math.pi / 4), y0 - 4, y0 + hh, MS, rng.uniform(0.78, 0.92), top=False)
+                    pyramid(b, ngon(x, z, 7.2, 4, -yaw + math.pi / 4), y0 + hh, (x, y0 + hh + 11, z), MS, 0.55)
+                    obox(b, (x + 4.7 * math.cos(a), y0 + hh - 6, z + 4.7 * EZ * math.sin(a)), (2, 4.5, 0.6), HOLE, 0.5, yaw=-a + math.pi / 2)
+                else:
+                    gable_house(b, x, z, y0, w, rng.uniform(14, 20), rng.uniform(hmin, hmax), 58, yaw,
+                                rng.uniform(0.76, 0.92), rng.uniform(0.44, 0.58), wall_mat=MS, roof_mat=MS)
+            a += (w + rng.uniform(2.5, 5)) / rr
+    houses(190, Y, 10, 16)
+    houses(160, Y, 11, 18)
+    houses(134, Y, 12, 20)
+    houses(98, Y + 16, 12, 20)
+    houses(76, Y + 16, 13, 22)
+    # the tower of the moon, now the Morgul tower: eight-sided, buttressed, its windows black holes looking inward into
+    # emptiness, its topmost course a crown that turns (TT IV-8)
+    T0 = Y + 34
+    shaft = [_ring(0, T0 + y, 0, r, r, 8, a0=math.pi / 8) for y, r in ((0, 24), (40, 21), (90, 18.5), (140, 16.5), (176, 15.5))]
+    loft(b, shaft, MS, lambda i: 0.94 + 0.015 * i, cap_top=False)
+    for k in range(4):                                                            # corner buttresses
+        a = math.pi / 4 + k * math.pi / 2
+        x, z = 24 * math.cos(a), 24 * math.sin(a)
+        prism(b, ngon(x, z, 5.5, 4, a + math.pi / 4), T0 - 2, T0 + 70, MS, 0.86,
+              poly_top=ngon(x * 0.82, z * 0.82, 3.0, 4, a + math.pi / 4), top=False)
+        pyramid(b, ngon(x * 0.82, z * 0.82, 3.0, 4, a + math.pi / 4), T0 + 70, (x * 0.74, T0 + 84, z * 0.74), MS, 0.95)
+    for y, r in ((40, 21), (90, 18.5), (140, 16.5)):                             # string-courses
+        prism(b, ngon(0, 0, r + 1.4, 8, math.pi / 8), T0 + y - 1.2, T0 + y + 1.2, MS, 0.72, top=False)
+    for row in range(7):                                                          # the black windows
+        y = T0 + 18 + row * 22
+        r = 24 - (y - T0) * 0.052 + 0.35
+        for f in range(8):
+            a = TAU * f / 8
+            obox(b, (r * math.cos(a), y, r * math.sin(a)), (2.6, 8, 0.6), HOLE, 0.5, yaw=-a + math.pi / 2)
+    CY = T0 + 176                                                                 # the crown
+    prism(b, ngon(0, 0, 15.5, 8, math.pi / 8), CY, CY + 4, MS, 0.8, poly_top=ngon(0, 0, 21, 8, math.pi / 8), top=False)
+    prism(b, ngon(0, 0, 21, 8, math.pi / 8), CY + 4, CY + 22, MS, 1.0, top=False)
+    for f in range(8):
+        a = TAU * f / 8
+        obox(b, (21.3 * math.cos(a), CY + 13, 21.3 * math.sin(a)), (5, 9, 0.8), MG, 1.0, yaw=-a + math.pi / 2)
+        for s_ in (-1, 1):                                                        # moon-horns about the crown
+            aa = a + s_ * 0.11
+            spike(b, 20 * math.cos(aa), CY + 22, 20 * math.sin(aa), 1.6, 9, MS,
+                  lean=(3.2 * math.cos(aa) + s_ * 2.2 * -math.sin(a), 3.2 * math.sin(aa) + s_ * 2.2 * math.cos(a)), shade=1.0)
+    pyramid(b, ngon(0, 0, 17, 8, math.pi / 8), CY + 22, (0, CY + 92, 0), MS, 1.0)
     # the road from the gate over the seat to its edge, then the long white bridge down to the vale floor
     Z0, Z1, Z2 = 198.0, 262.0, 590.0
 
@@ -1151,25 +1202,97 @@ def durthang(M):
 
 
 def cirith_ungol(M):
-    """RotK VI-1: the tower of three tiers stepped back against the mountain's eastern shoulder just below the cleft
-    (the crest behind it is the atlas's own land), its walled court before it, looking east into Mordor."""
+    """RotK VI-1 'The Tower of Cirith Ungol': built by Gondor, set against the mountain's eastern shoulder below the
+    cleft, its back to a great cliff, out from which it jutted in pointed bastions one above the other, diminishing as
+    they rose, their sheer sides looking north-east and south-east; the topmost tier a turret with a horn of stone.
+    About the lowest tier a battlemented wall enclosing a narrow court, its gate on the south-east, where the Two
+    Watchers sat, each with three joined bodies and three heads facing outward, inward and across the gateway. A red
+    light in its windows. Here +Z is east (into Mordor), +X north. Original design."""
     b = A.Builder(204)
-    ground_patch(b, 0, 40, 130, 80, "ash_rock", 71, y=1.0, shade=0.6)
-    tiers = [(84, 52, 0, 56, -4), (62, 38, 56, 104, -16), (40, 26, 104, 146, -24)]
-    for k, (w, d, ya, yb, zc) in enumerate(tiers):
-        zz = zc + d / 2 - 12
+    rng = random.Random(204)
+    B, G = "shadow_basalt", "eye_glow"
+
+    def prow(w, zb, zs, zt):
+        return [(-w / 2, zb), (w / 2, zb), (w / 2, zs), (0, zt), (-w / 2, zs)]
+    # the rock spur the court stands on, a jagged crag falling down the slope in front (no plate hangs over the fall);
+    # its back is the map's own mountainside
+    court = [(-92, -40), (92, -40), (96, 48), (0, 118), (-96, 48)]
+    spur_top = offset_poly(court, 5)
+    dense = []                                                     # (the outline every ~14 m, so the crag is not a prism)
+    for i in range(len(spur_top)):
+        (x0_, z0_), (x1_, z1_) = spur_top[i], spur_top[(i + 1) % len(spur_top)]
+        k = max(1, int(math.hypot(x1_ - x0_, z1_ - z0_) / 14))
+        dense += [(x0_ + (x1_ - x0_) * t / k, z0_ + (z1_ - z0_) * t / k) for t in range(k)]
+    ccx, ccz = centroid(dense)
+    rings = [[(x, 0.0, z) for x, z in dense]]
+    for k, (grow, dy, fwd) in enumerate(((5, -14, 6), (12, -46, 24), (22, -96, 50), (34, -160, 80))):
+        ring = []
+        for j, (x, z) in enumerate(dense):
+            dx, dz = x - ccx, z - ccz
+            ln = math.hypot(dx, dz) or 1
+            g = grow * (0.4 + 1.2 * (0.5 + 0.5 * math.sin(j * 1.7 + k * 2.3))) * rng.uniform(0.7, 1.3)
+            ring.append((x + dx / ln * g, dy + rng.uniform(-10, 10), z + dz / ln * g + max(dz / ln, 0) * fwd * rng.uniform(0.5, 1.1)))
+        rings.append(ring)
+    # (in the photo scree, not a "rock" material: the client darkens the Shadow's rock to cinder, and this crag is
+    # the Ephel Duath's own grey stone, as the map draws it about the tower)
+    loft(b, rings[::-1], "erebor_scree", lambda i: 0.46 + 0.06 * i, cap_top=False)
+    prism(b, spur_top, -2, 0.6, "ash_rock", 0.62)
+    # three pointed bastions, the lowest the broadest
+    tiers = [(108, -66, 6, 52, 0, 62), (80, -66, -8, 26, 62, 108), (54, -66, -20, 2, 108, 146)]
+    for k, (w, zb, zs, zt, ya, yb) in enumerate(tiers):
+        poly = prow(w, zb, zs, zt)
         y_lo = FOUND if k == 0 else ya
-        obox(b, (0, (y_lo + yb) / 2, zz), (w, yb - y_lo, d), "shadow_basalt", 0.75 + 0.07 * k)
-        for q in range(int(w // 9)):
-            obox(b, (-w / 2 + 4.5 + q * 9, yb + 3, zz + d / 2 - 1.5), (5, 6, 3), "shadow_basalt", 0.9)
-        for q in range(4):
-            obox(b, (-w * 0.33 + q * w * 0.22, ya + (yb - ya) * 0.55, zz + d / 2 + 0.6), (3, 8, 1), "eye_glow", 0.6)
-    tower(b, 0, -30, 11, 146, 186, "shadow_basalt", n=4, taper=0.9, a0=math.pi / 4, roof="shadow_basalt", roof_h=34,
-          spikes=4)
-    court = [(-80, 36), (80, 36), (90, 104), (-90, 104)]
-    curtain(b, court, 7, 0, 24, "shadow_basalt", merlon=(3.5, 3.5))
-    obox(b, (0, 16, 106), (18, 26, 10), "shadow_basalt", 0.75)
-    obox(b, (0, 9, 111.2), (8, 14, 0.8), "eye_glow", 0.35)
+        prism(b, poly, y_lo, yb, B, 0.72 + 0.06 * k, top=False)
+        prism(b, offset_poly(poly, -1.5), yb - 0.01, yb, "ash_rock", 0.6)                           # the roof walk
+        curtain(b, offset_poly(poly, -1.4), 2.6, yb, yb + 3.2, B, merlon=(2.6, 2.8), shade=0.85)
+        # a string-course, and red-lit slit windows in the faces that look north-east and south-east
+        prism(b, offset_poly(poly, 1.0), ya + (yb - ya) * 0.86, ya + (yb - ya) * 0.86 + 1.6, B, 0.62, top=False)
+        for s_ in (-1, 1):
+            p0, p1 = (s_ * w / 2, zs), (0, zt)
+            for q in range(3 - k // 2):
+                t = (q + 1) / (4 - k // 2)
+                x, zz = p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t
+                yaw = math.atan2(-(p1[1] - p0[1]), p1[0] - p0[0])
+                nx_, nz_ = (p1[1] - p0[1]), -(p1[0] - p0[0])
+                ln = math.hypot(nx_, nz_)
+                if nz_ < 0:
+                    nx_, nz_ = -nx_, -nz_
+                obox(b, (x + nx_ / ln * 0.6, ya + (yb - ya) * 0.52, zz + nz_ / ln * 0.6), (2.2, 7.5, 0.6), G, 0.55, yaw=yaw)
+    # the turret on the topmost tier, and its horn of stone
+    tower(b, 0, -44, 12, 146, 188, B, n=8, taper=0.86, shade=0.88, merlon=(2.4, 3.0))
+    obox(b, (0, 172, -33.8), (2.6, 7, 0.6), G, 0.6)
+    rings = [_ring(0, 188 + 9 * i, -44 + 0.8 * i * i, 9.6 * (1 - i / 6.5), 9.6 * (1 - i / 6.5), 8) for i in range(6)]
+    loft(b, rings, B, lambda i: 0.86 + 0.02 * i, cap_top=False)
+    tip = rings[-1]
+    pyramid(b, [(q[0], q[2]) for q in tip], tip[0][1], (0, 252, -44 + 34), B, 0.95)     # the horn curving east
+    # the court's battlemented wall, its gate in the south-east face (-X, +Z)
+    curtain(b, court, 5, 0, 20, B, merlon=(3.0, 3.0), shade=0.8)
+    for x, z in court:
+        tower(b, x, z, 6.5, 0, 26, B, n=6, taper=0.92, shade=0.78, merlon=(2.0, 2.4))
+    (gx0, gz0), (gx1, gz1) = court[3], court[4]
+    gx, gz = (gx0 + gx1) / 2, (gz0 + gz1) / 2
+    yaw = math.atan2(-(gz1 - gz0), gx1 - gx0)
+    ox, oz = -(gz1 - gz0), (gx1 - gx0)
+    ln = math.hypot(ox, oz)
+    ox, oz = (ox / ln, oz / ln) if oz < 0 or ox < 0 else (-ox / ln, -oz / ln)
+    obox(b, (gx, 15, gz), (22, 30, 12), B, 0.74, yaw=yaw)                              # the gate-house
+    obox(b, (gx + ox * 6.2, 8, gz + oz * 6.2), (8.5, 15, 0.8), "ash_rock", 0.18, yaw=yaw)   # the dark gateway
+    ex, ez = (gx1 - gx0) / math.hypot(gx1 - gx0, gz1 - gz0), (gz1 - gz0) / math.hypot(gx1 - gx0, gz1 - gz0)
+    for s_ in (-1, 1):                                                                 # the Two Watchers, seated
+        wx, wz = gx + ex * s_ * 9.5 + ox * 9, gz + ez * s_ * 9.5 + oz * 9
+        obox(b, (wx, 2.5, wz), (6.5, 5, 6.5), B, 0.7, yaw=yaw)
+        obox(b, (wx, 8.5, wz), (5.2, 7, 4.6), B, 0.82, yaw=yaw)
+        for h in range(3):
+            a = yaw + h * TAU / 3
+            obox(b, (wx + 2.0 * math.sin(a), 13.6, wz + 2.0 * math.cos(a)), (2.2, 2.6, 2.2), B, 0.9, yaw=a)
+            obox(b, (wx + 3.0 * math.sin(a), 13.8, wz + 3.0 * math.cos(a)), (0.9, 0.6, 0.3), G, 0.5, yaw=a)
+    # the path down from the gate to the Morgul road's descent
+    drape = [(gx + ox * 20, gz + oz * 20), (gx + ox * 60 - 30, gz + oz * 60), (gx + ox * 110 - 70, gz + oz * 100)]
+    for (x0_, z0_), (x1_, z1_) in zip(drape, drape[1:]):
+        L = math.hypot(x1_ - x0_, z1_ - z0_)
+        obox(b, ((x0_ + x1_) / 2, 0.8, (z0_ + z1_) / 2), (7, 1.0, L + 6), "ash_rock", 0.5,
+             yaw=math.atan2(x1_ - x0_, z1_ - z0_))
+    b.dark_fn = lambda p: 0.78 + 0.22 * min(max(p.y / 200, 0), 1)
     return b, [520, 500], 300
 
 
@@ -1539,70 +1662,180 @@ def iron_hills_hall(M):
     return b, [700, 460], 300
 
 
-def _figure(b, cx, cz, y0, mirror, rng):
-    """A colossal king (~92 m): robe, belt, broad shoulders, helm and crown; left hand
-    raised palm outward in warning, an axe in the right. Faces +Z (upstream)."""
+def loft(b, rings, mat, shade=1.0, cap_top=True, cap_bottom=False, centre=None):
+    """Join closed rings of points (each the same count, in order) with quads; `shade` a number or fn(ring_index)."""
+    n = len(rings[0])
+    sh = shade if callable(shade) else (lambda i: shade)
+    for i in range(len(rings) - 1):
+        r0, r1 = rings[i], rings[i + 1]
+        mid = centre or (sum((Vector(p) for p in r0 + r1), Vector()) / (2 * n))
+        for j in range(n):
+            k = (j + 1) % n
+            b.face([r0[j], r0[k], r1[k], r1[j]], mat, sh(i), away=(mid.x, r0[j][1] * 0.5 + r1[j][1] * 0.5, mid.z))
+    if cap_top:
+        b.face(rings[-1], mat, sh(len(rings) - 1), d=(0, 1, 0))
+    if cap_bottom:
+        b.face(rings[0], mat, sh(0), d=(0, -1, 0))
+
+
+def _ring(cx, y, cz, rx, rz, n=12, fn=None, a0=0.0):
+    """An ellipse ring at height y; fn(a) -> radius factor (folds, a flat back)."""
+    out = []
+    for j in range(n):
+        a = a0 + TAU * j / n
+        k = fn(a) if fn else 1.0
+        out.append((cx + rx * k * math.cos(a), y, cz + rz * k * math.sin(a)))
+    return out
+
+
+def _limb(b, pts, radii, mat, shade, n=7):
+    """A tapering limb through points (Vectors), one ring per point, square to the limb."""
+    rings = []
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        ref = Vector((0, 1, 0)) if abs(t.y) < 0.9 else Vector((1, 0, 0))
+        u = t.cross(ref).normalized()
+        v = t.cross(u).normalized()
+        rings.append([tuple(p + (u * math.cos(TAU * j / n) + v * math.sin(TAU * j / n)) * radii[i]) for j in range(n)])
+    loft(b, rings, mat, shade, cap_top=True, cap_bottom=True, centre=None)
+
+
+def _figure(b, cx, cz, y0, rng):
+    """A colossal king (~105 m), facing +Z: a long robe falling in folds over a carved plinth, a belt, a mailed chest
+    and broad shoulders, a cloak hanging behind; the left hand (+X: facing +Z, his left is +X) raised palm outward
+    in warning, the right holding a great axe upright; a helm with a cheek-guard and a crumbling crown, a beard,
+    dim eyes and a crannied brow (FR II-9). Stylised, original."""
     S = "argonath_stone"
-    prism(b, ngon(cx, cz, 18, 8, math.pi / 8), y0, y0 + 6, S, 0.72)
-    prism(b, ngon(cx, cz, 13.5, 8, math.pi / 8), y0 + 6, y0 + 46, S, 0.84,
-          poly_top=ngon(cx, cz + 1, 9.6, 8, math.pi / 8), top=False)
-    for k in range(7):                                       # folds of the robe
-        a = math.pi / 2 + (k - 3) * 0.33
-        obox(b, (cx + 12 * math.cos(a), y0 + 26, cz + 12 * math.sin(a)), (1.6, 40, 2.4), S, 0.76, yaw=-a + math.pi / 2)
-    prism(b, ngon(cx, cz + 1, 10.4, 8, math.pi / 8), y0 + 46, y0 + 50, S, 0.68)
-    prism(b, ngon(cx, cz + 1, 9.6, 8, math.pi / 8), y0 + 50, y0 + 66, S, 0.9,
-          poly_top=ngon(cx, cz + 0.5, 11.8, 8, math.pi / 8), top=False)
-    obox(b, (cx, y0 + 70, cz + 0.5), (28, 9, 12.5), S, 0.95)
-    tube(b, (cx, y0 + 74, cz + 0.5), (cx, y0 + 78, cz + 0.8), 3.7, 3.5, 6, S, 0.85)
-    prism(b, ngon(cx, cz + 1, 5.8, 8, math.pi / 8), y0 + 77, y0 + 87, S, 0.95, top=False)
-    obox(b, (cx, y0 + 82.5, cz + 6.4), (6.6, 7.5, 1.4), S, 0.82)                   # face
-    obox(b, (cx, y0 + 80.5, cz + 7.2), (5, 3, 1.2), S, 0.6)                         # frowning brow / blurred eyes
-    obox(b, (cx, y0 + 75.5, cz + 5.8), (6, 6, 2.5), S, 0.78)                        # beard
-    prism(b, ngon(cx, cz + 1, 6.9, 8, math.pi / 8), y0 + 85, y0 + 89, S, 0.9, top=False)
-    pyramid(b, ngon(cx, cz + 1, 6.6, 8, math.pi / 8), y0 + 89, (cx, y0 + 97, cz + 1), S, 1.0)
-    for q in range(8):                                                             # a crumbling crown
-        a = math.pi / 8 + TAU * q / 8
-        if q == 3:
-            continue
-        spike(b, cx + 6.5 * math.cos(a), y0 + 88, cz + 1 + 6.5 * math.sin(a), 1.3, 4.5, S, lean=(0.6 * math.cos(a), 0.6 * math.sin(a)))
+    # the plinth carved from the pinnacle's top
+    prism(b, ngon(cx, cz, 17.5, 10, 0.1), y0 - 1, y0 + 4, S, 0.7)
+    prism(b, ngon(cx, cz, 16, 10, 0.1), y0 + 4, y0 + 6, S, 0.82)
+    # the robe, its folds deeper in front, its back flatter under the cloak; feet peeping out in front
+    def folds(k):
+        return lambda a: 1.0 + (0.07 + 0.04 * math.sin(a)) * math.cos(9 * a + 0.4) * k
+    ys = [6, 14, 24, 34, 43, 49]
+    rx = [14.6, 13.8, 12.8, 11.9, 11.2, 11.0]
+    rz = [11.0, 10.2, 9.4, 8.6, 8.0, 7.8]
+    rings = [_ring(cx, y0 + y, cz + 0.6, rx[i], rz[i], 18, folds(1.0 - i / 7)) for i, y in enumerate(ys)]
+    loft(b, rings, S, lambda i: 0.76 + 0.03 * i, cap_top=False)
     for s in (-1, 1):
-        obox(b, (cx + s * 5.8, y0 + 81, cz + 3.5), (1.3, 8, 5.5), S, 0.85)
-    L = -1 if mirror else 1
-    sh, el, wr = (Vector((cx + 12.5 * L, y0 + 70, cz + 0.5)), Vector((cx + 17.5 * L, y0 + 83, cz + 4)),
-                  Vector((cx + 19 * L, y0 + 101, cz + 6.5)))
-    tube(b, sh, el, 3.8, 3.1, 6, S, 0.9)
-    tube(b, el, wr, 3.1, 2.5, 6, S, 0.92)
-    obox(b, (wr.x, wr.y + 5.5, wr.z + 0.6), (8, 12, 2.4), S, 1.0)                  # the palm, turned outward
-    obox(b, (wr.x - 4.6 * L, wr.y + 3, wr.z + 0.6), (2.2, 5.5, 2.2), S, 0.95)
-    sh2, el2, hd = (Vector((cx - 12.5 * L, y0 + 70, cz + 0.5)), Vector((cx - 15 * L, y0 + 55, cz + 3)),
-                    Vector((cx - 15 * L, y0 + 53, cz + 13.5)))
-    tube(b, sh2, el2, 3.8, 3.1, 6, S, 0.88)
-    tube(b, el2, hd, 3.1, 2.7, 6, S, 0.9)
-    tube(b, (hd.x, y0 + 24, hd.z), (hd.x, y0 + 88, hd.z), 1.2, 1.2, 6, S, 0.85)
-    for zz, dd in ((hd.z + 0.9, 1), (hd.z - 0.9, -1)):
-        b.face([(hd.x - 0.3 * L, y0 + 72, zz), (hd.x - 13 * L, y0 + 67, zz), (hd.x - 14 * L, y0 + 81, zz),
-                (hd.x - 0.3 * L, y0 + 84, zz)], S, 0.95 if dd > 0 else 0.8, d=(0, 0, dd))
-    b.face([(hd.x - 13 * L, y0 + 67, hd.z + 0.9), (hd.x - 13 * L, y0 + 67, hd.z - 0.9),
-            (hd.x - 14 * L, y0 + 81, hd.z - 0.9), (hd.x - 14 * L, y0 + 81, hd.z + 0.9)], S, 0.9, d=(-L, 0, 0))
+        obox(b, (cx + s * 4.2, y0 + 7.5, cz + 10.5), (5.2, 3, 7.5), S, 0.8)
+    # belt
+    loft(b, [_ring(cx, y0 + 48.5, cz + 0.6, 11.7, 8.3, 18), _ring(cx, y0 + 52, cz + 0.6, 11.6, 8.2, 18)], S, 0.66, cap_top=False)
+    obox(b, (cx, y0 + 50.2, cz + 9.0), (4.2, 4.6, 1.2), S, 0.95)                    # the buckle
+    # chest and shoulders: a mailed coat (bands), widening to the shoulders
+    ys = [52, 57, 62, 66, 69.5]
+    rx = [11.2, 12.0, 13.2, 14.4, 13.6]
+    rz = [7.8, 8.4, 8.8, 8.2, 6.8]
+    rings = [_ring(cx, y0 + y, cz + 0.6, rx[i], rz[i], 18) for i, y in enumerate(ys)]
+    loft(b, rings, S, lambda i: 0.84 + (0.08 if i % 2 else 0.0), cap_top=True)
+    for s in (-1, 1):                                                                # shoulder-guards
+        dome(b, cx + s * 12.6, y0 + 66.5, cz + 0.6, 5.6, 3, 8, S, 0.92)
+    # the cloak behind, from the shoulders to the plinth, in long folds
+    cl = []
+    for i, y in enumerate([68, 50, 30, 8]):
+        w = 14.5 + i * 1.6
+        row = []
+        for j in range(9):
+            t = j / 8
+            x = cx - w + 2 * w * t
+            dz = -(7.6 + i * 1.4) - 1.6 * math.sin(t * math.pi * 4) * min(i, 1)
+            row.append(Vector((x, y0 + y, cz + dz * (1 - 0.35 * (2 * t - 1) ** 2))))
+        cl.append(row)
+    for i in range(3):
+        for j in range(8):
+            b.face([cl[i][j], cl[i][j + 1], cl[i + 1][j + 1], cl[i + 1][j]], S, 0.72, d=(0, 0, -1))
+    # neck, head and helm
+    loft(b, [_ring(cx, y0 + 69, cz + 1, 4.2, 4.0, 8), _ring(cx, y0 + 73, cz + 1.2, 3.9, 3.8, 8)], S, 0.8, cap_top=False)
+    hy = [72.5, 75, 79, 83, 86.5, 88.5]
+    hr = [5.0, 5.9, 6.2, 6.1, 5.4, 4.2]
+    rings = [_ring(cx, y0 + y, cz + 1.2, hr[i], hr[i] * 1.05, 10) for i, y in enumerate(hy)]
+    loft(b, rings, S, lambda i: 0.88 + 0.02 * i, cap_top=False)
+    pyramid(b, [(q[0], q[2]) for q in rings[-1]], y0 + 88.5, (cx, y0 + 93.5, cz + 1.2), S, 1.0)           # the helm's crown
+    obox(b, (cx, y0 + 80.8, cz + 7.2), (6.4, 1.6, 1.6), S, 0.62)                    # brow-guard over dim eyes
+    obox(b, (cx, y0 + 78.6, cz + 7.0), (5.0, 1.6, 0.8), S, 0.48)                    # the eyes' shadow
+    b.face([(cx - 0.9, y0 + 79.5, cz + 7.0), (cx + 0.9, y0 + 79.5, cz + 7.0), (cx, y0 + 76.2, cz + 8.6)], S, 0.9, d=(0, 0.2, 1))
+    b.face([(cx - 0.9, y0 + 79.5, cz + 7.0), (cx, y0 + 76.2, cz + 8.6), (cx, y0 + 76.2, cz + 7.0)], S, 0.7, d=(-1, 0, 0.3))
+    b.face([(cx + 0.9, y0 + 79.5, cz + 7.0), (cx, y0 + 76.2, cz + 7.0), (cx, y0 + 76.2, cz + 8.6)], S, 0.7, d=(1, 0, 0.3))
+    for s in (-1, 1):                                                                # cheek-guards
+        obox(b, (cx + s * 5.4, y0 + 77.5, cz + 4.0), (1.4, 8, 5.5), S, 0.8, yaw=-s * 0.25)
+    # the beard, broad at the chin, falling to the chest in a point
+    bd = [Vector((cx - 4.4, y0 + 76, cz + 6.6)), Vector((cx + 4.4, y0 + 76, cz + 6.6)),
+          Vector((cx + 3.2, y0 + 68, cz + 8.6)), Vector((cx, y0 + 62.5, cz + 9.4)), Vector((cx - 3.2, y0 + 68, cz + 8.6))]
+    b.face(bd, S, 0.86, d=(0, 0, 1))
+    for i in range(5):
+        p, q = bd[i], bd[(i + 1) % 5]
+        b.face([p, q, q + Vector((0, 0, -3.2)), p + Vector((0, 0, -3.2))], S, 0.7, away=(cx, y0 + 70, cz + 4))
+    # a crumbling crown about the helm: a band and points, two of them broken off
+    loft(b, [_ring(cx, y0 + 84.5, cz + 1.2, 6.5, 6.8, 12), _ring(cx, y0 + 86.8, cz + 1.2, 6.5, 6.8, 12)], S, 0.95, cap_top=False)
+    for q in range(12):
+        if q in (2, 7):
+            continue
+        a = TAU * q / 12
+        h = 4.8 if q % 2 == 0 else 3.0
+        if q == 9:
+            h = 1.6
+        spike(b, cx + 6.4 * math.cos(a), y0 + 86.6, cz + 1.2 + 6.7 * math.sin(a), 1.25, h, S,
+              lean=(0.5 * math.cos(a), 0.5 * math.sin(a)), shade=0.98)
+    # the left arm raised (+X), the palm outward to the north (+Z)
+    sh, el, wr = Vector((cx + 13.2, y0 + 66, cz + 0.6)), Vector((cx + 19.5, y0 + 75, cz + 3.5)), Vector((cx + 20.5, y0 + 92, cz + 6.5))
+    _limb(b, [sh, el, wr], [4.4, 3.5, 2.7], S, 0.9)
+    loft(b, [_ring(wr.x, wr.y - 2.5, wr.z, 3.5, 3.3, 8), _ring(wr.x, wr.y + 0.5, wr.z, 3.6, 3.4, 8)], S, 0.8)   # the cuff
+    obox(b, (wr.x, wr.y + 5.2, wr.z + 0.4), (7.6, 8.4, 2.6), S, 1.0)                  # the palm
+    for f in range(4):                                                                # fingers together, upright
+        obox(b, (wr.x - 2.8 + f * 1.87, wr.y + 11.4 - abs(f - 1.5) * 0.6, wr.z + 0.4), (1.7, 5.6 - abs(f - 1.5) * 0.9, 2.2), S, 0.98)
+    _limb(b, [Vector((wr.x - 3.6, wr.y + 4, wr.z + 0.6)), Vector((wr.x - 5.6, wr.y + 7.5, wr.z + 1.2))], [1.2, 1.0], S, 0.92, n=5)
+    # the right arm (-X), the hand at the hip gripping the axe's haft
+    sh2, el2, hd = Vector((cx - 13.2, y0 + 66, cz + 0.6)), Vector((cx - 16.6, y0 + 54, cz + 3.6)), Vector((cx - 16.4, y0 + 52, cz + 12.6))
+    _limb(b, [sh2, el2, hd], [4.4, 3.6, 2.8], S, 0.88)
+    _limb(b, [hd + Vector((0, -2.2, 0)), hd + Vector((0, 2.2, 0))], [3.1, 3.1], S, 0.95, n=8)   # the fist
+    hx, hz = hd.x - 0.4, hd.z + 0.3
+    tube(b, (hx, y0 + 6, hz), (hx, y0 + 96, hz), 1.25, 1.1, 6, S, 0.84)            # the haft, its butt on the plinth
+    # the axe head: a broad bearded blade outward (-X), a spike behind it, a collar
+    edge = [(-1.0, 82.5), (-5.5, 81.5), (-10.5, 77.5), (-15.0, 73.5), (-17.6, 77.5), (-18.8, 84.5), (-17.8, 91.5),
+            (-15.2, 96.5), (-10.5, 92.0), (-5.5, 88.5), (-1.0, 88.0)]
+    for zz, dd in ((hz + 0.9, 1), (hz - 0.9, -1)):
+        b.face([(hx + ex, y0 + ey, zz) for ex, ey in edge], S, 0.98 if dd > 0 else 0.78, d=(0, 0, dd))
+    for i in range(len(edge) - 1):
+        (x0, y_0), (x1, y_1) = edge[i], edge[i + 1]
+        b.face([(hx + x0, y0 + y_0, hz + 0.9), (hx + x1, y0 + y_1, hz + 0.9), (hx + x1, y0 + y_1, hz - 0.9),
+                (hx + x0, y0 + y_0, hz - 0.9)], S, 0.9, away=(hx - 9, y0 + 85, hz))
+    obox(b, (hx + 3.2, y0 + 85, hz), (6.4, 2.6, 1.8), S, 0.9)                     # the back-spike
+    loft(b, [_ring(hx, y0 + 78, hz, 1.9, 1.9, 6), _ring(hx, y0 + 80, hz, 1.9, 1.9, 6)], S, 0.8)
+    pyramid(b, ngon(hx, hz, 1.2, 6), y0 + 96, (hx, y0 + 101, hz), S, 0.95)         # the haft's point
+
+
+def _pinnacle(b, cx, cz, top, rng):
+    """A pedestal of living rock founded in the deep water: a craggy pillar, faceted and fissured, its top dressed
+    square for the king's plinth."""
+    rows = []
+    for i, (y, r) in enumerate([(FOUND, 34), (0, 31), (10, 27), (26, 24.5), (40, 23), (top - 6, 22), (top, 21)]):
+        jit = 0.14 if i < 5 else 0.05
+        rows.append([(cx + r * (1 + rng.uniform(-jit, jit)) * math.cos(TAU * j / 14 + 0.2),
+                      y + (rng.uniform(-2.5, 2.5) if 0 < i < 5 else 0.0),
+                      cz + r * 0.9 * (1 + rng.uniform(-jit, jit)) * math.sin(TAU * j / 14 + 0.2)) for j in range(14)])
+    loft(b, rows, "mountain_rock", lambda i: 0.5 + 0.07 * i, cap_top=True)
+    for k in range(9):                                                               # fallen blocks at the foot
+        a = rng.uniform(0, TAU)
+        r = rng.uniform(31, 40)
+        obox(b, (cx + r * math.cos(a), rng.uniform(-1, 3), cz + r * 0.9 * math.sin(a)),
+             (rng.uniform(4, 9), rng.uniform(3, 7), rng.uniform(4, 8)), "mountain_rock", 0.55,
+             yaw=rng.uniform(0, 3), pitch=rng.uniform(-0.3, 0.3))
 
 
 def argonath(M):
     """FR II-9 'The Great River': the Pillars of the Kings, two great kings of stone on pedestals founded in the deep
-    waters, their left hands raised palm outward in warning, axes in their right. The river's gate, its pool and
-    the chasm beyond are the atlas's landform (landforms.js argonathGates). Original design."""
+    waters, each with his left hand raised palm outward in warning and an axe in his right, a crumbling helm and crown
+    on each head. The river's gate, its pool and the chasm beyond are the atlas's landform (landforms.js
+    argonathGates). Original design."""
     b = A.Builder(212)
     rng = random.Random(212)
-    obox(b, (0, -0.6, 0), (250, 1.2, 150), "water", 1.0)                     # the deep pool at the gate
-    for side in (-1, 1):                                                   # pedestals founded in the deep water
-        cx = side * 88
-        pts = ngon(cx, 0, 30, 12, 0.2, jitter=0.12, rng=rng)
-        top = ngon(cx, 0, 22, 12, 0.2, jitter=0.07, rng=rng)
-        mid = [(cx + (p[0] - cx) * 0.9, p[1] * 0.9) for p in pts]
-        prism(b, pts, FOUND, 16, "mountain_rock", 0.6, poly_top=mid, top=False)
-        prism(b, mid, 16, 44, "mountain_rock", 0.8, poly_top=top)
-        _figure(b, cx, 0, 44, side > 0, rng)
-    b.dark_fn = lambda p: 0.7 + 0.3 * min(max(p.y / 140, 0), 1)
-    return b, [260, 170], 142
+    obox(b, (0, -0.6, 0), (260, 1.2, 160), "water", 1.0)                     # the deep pool at the gate
+    for side in (-1, 1):
+        cx = side * 90
+        _pinnacle(b, cx, 0, 58, rng)
+        _figure(b, cx, 0, 58, rng)
+    b.dark_fn = lambda p: 0.72 + 0.28 * min(max(p.y / 150, 0), 1)
+    return b, [260, 170], 160
 
 
 def weathertop(M):
@@ -1615,20 +1848,36 @@ def weathertop(M):
     # the ring: the old watch-tower's walls, broken to low courses and stumps, a gap toward the path
     A.ring_wall(b, ngon(0, 0, 52, 26, 0.1, jitter=0.03, rng=rng), 7, -6,
                 lambda s_, x, z: (0.6 if -0.5 < math.atan2(z, x) < 0.0 else
-                                  2 + max(0.0, 11 * abs(math.sin(s_ * 17)) + rng.uniform(-3, 4))),
-                "ruin_stone", seg=6)
+                                  1 + max(0.0, 9 * abs(math.sin(s_ * 17)) ** 2 + rng.uniform(-3, 3))),
+                "ruin_stone", seg=6, shade=0.7)
     for k in range(7):                                                     # stumps of its towers
         a = TAU * k / 7 + 0.3
-        tower(b, 52 * math.cos(a), 52 * math.sin(a), rng.uniform(5, 7), -6, rng.uniform(6, 17), "ruin_stone", n=7,
-              taper=0.9, shade=rng.uniform(0.75, 0.9))
-    # the cairn of broken stones in the middle, the topmost flat stone with Gandalf's marks
+        tower(b, 52 * math.cos(a), 52 * math.sin(a), rng.uniform(5, 7), -6, rng.uniform(5, 12), "ruin_stone", n=7,
+              taper=0.9, shade=rng.uniform(0.62, 0.78))
+    # the age-long grass: a bank heaped against the old courses inside and out, burying them in places, the stone
+    # showing through where it stands higher; open where the path comes in
+    prof_r = [36, 42, 47, 52, 57, 62, 68]
+    prof_y = [-1.5, 1.4, 4.2, 6.0, 4.2, 1.4, -1.5]
+    na = 60
+    secs = []
+    for i in range(na + 1):
+        a_ = TAU * i / na
+        ang = math.atan2(math.sin(a_), math.cos(a_))
+        k = 0.55 + 0.6 * (0.5 + 0.5 * math.sin(a_ * 5 + 1.3)) * (0.5 + 0.5 * math.sin(a_ * 3 - 0.4))
+        k *= 1 - 0.85 * smooth(0.5, 0.0, abs(ang + 0.25) * 2.0)            # (low across the path's gap)
+        secs.append([(r * math.cos(a_), y * k if y > 0 else y, r * math.sin(a_)) for r, y in zip(prof_r, prof_y)])
+    for i in range(na):
+        for j in range(len(prof_r) - 1):
+            q = [secs[i][j], secs[i][j + 1], secs[i + 1][j + 1], secs[i + 1][j]]
+            b.face(q, "map_grass", 0.8 + 0.12 * (j % 2), d=(0, 1, 0))
+    # the cairn of broken stones in the middle, blackened as if with fire; the topmost flat stone with Gandalf's marks
     for k in range(14):
         a = rng.uniform(0, TAU)
         r = rng.uniform(0, 7)
         obox(b, (r * math.cos(a), 1.2 + rng.uniform(0, 3.5), r * math.sin(a)),
-             (rng.uniform(3, 6), rng.uniform(2, 3.5), rng.uniform(3, 5)), "ruin_stone", rng.uniform(0.6, 0.85),
+             (rng.uniform(3, 6), rng.uniform(2, 3.5), rng.uniform(3, 5)), "ruin_stone", rng.uniform(0.3, 0.45),
              yaw=rng.uniform(0, 3), pitch=rng.uniform(-0.3, 0.3))
-    obox(b, (0, 6.6, 0), (6, 1.6, 5), "ruin_stone", 0.95, yaw=0.4)
+    obox(b, (0, 6.6, 0), (6, 1.6, 5), "ruin_stone", 0.62, yaw=0.4)
     b.rubble(8, 6, 46, 18, 0, "ruin_stone", (2, 5), 0.75)
     for k in range(8):                                                     # fallen blocks down the crown's edge
         a = rng.uniform(0, TAU)
@@ -3014,17 +3263,22 @@ CAT = [
      "curtains thrown down to jagged gapped stretches, tower stumps, the causeway broken mid-span, rubble everywhere. "
      "No keep, no crown, no Eye. Original design."),
     ("minas-morgul", minas_morgul, "dark", "city", "place/minas-morgul", None,
-     "TT IV-8 'The Stairs of Cirith Ungol': the walled city high on a rocky seat at the head of the Morgul Vale (the "
-     "seat and the vale are the atlas's landform), pale light in walls and windows, a tower whose top revolved "
-     "slowly; the long white bridge down from the gate over the stream to the vale floor. Original design."),
+     "v2. TT IV-8 'The Stairs of Cirith Ungol': the walled city high on a rocky seat at the head of the Morgul Vale "
+     "(the seat and the vale are the atlas's landform), its pale stone glimmering; slender wall towers under steep "
+     "roofs, the gate a pale-lit maw hung with teeth; two terraces rising to the citadel, ring streets of tall "
+     "steep-roofed stone houses and tower-houses; the eight-sided buttressed tower, its windows black holes looking "
+     "inward into emptiness, its topmost course a crown with moon-horns that turned slowly; the long white bridge "
+     "down from the gate over the stream to the vale floor, carved figures on its parapets. Original design."),
     ("durthang", durthang, "dark", "fortress", "place/durthang", None,
      "RotK VI-2 'The Land of Shadow': the old castle of Durthang high in the hills above Udun, held by orcs: a dark "
      "crag thrust out from the mountainside, an old curtain wall with round towers and a tall square keep on its top, "
      "the gatehouse looking down into Udun, watch-fires on the battlements, the road winding down the crag's face. "
      "Original design."),
     ("cirith-ungol", cirith_ungol, "dark", "tower", "place/cirith-ungol", None,
-     "RotK VI-1 'The Tower of Cirith Ungol': a tower of three tiers stepped back against the cliff above the pass, "
-     "with a walled outer court."),
+     "v2. RotK VI-1 'The Tower of Cirith Ungol': built by Gondor against the cliff below the cleft; three pointed "
+     "bastions jutting east one above the other, diminishing as they rise, red-lit slits in their north-east and "
+     "south-east faces; the turret on top with its horn of stone; the battlemented court on its rock spur, the gate "
+     "on the south-east with the Two Watchers (three bodies, three heads each). Original design."),
     ("morannon", morannon, "dark", "fortress", "place/morannon", None,
      "TT IV-3 'The Black Gate is Closed', TT IV-2, RotK V-10: the rampart across the mouth of Cirith Gorgor from "
      "cliff to cliff (the cliffs are the atlas's landform), its single gate of iron; two sheer black-boned hills "

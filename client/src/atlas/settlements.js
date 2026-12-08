@@ -50,9 +50,9 @@ const LAKE_CUT = new Set(["place/rauros"]);
 const LAKE_CUT_Y = 52.0;
 const LAKE_CUT_BELOW_Z = 70.0;
 // Lawn height (model metres) below which a piece's flat grass gives way to the map (default 12).
-const LAWN_Y = { "place/cuivienen": 3, "place/pelargir": 2.5, "place/three-farthing-stone": 1.2, "place/fornost": 80, "place/bree": 80, "place/brandy-hall": 4, "place/crickhollow": 4, "place/bywater": 4, "place/fords-of-isen": 3.2, "place/ford-of-bruinen": 3.6, "place/caras-galadhon": 54, "place/rauros": 95, "place/gondolin": 3, "place/menegroth": 8, "place/nargothrond": 8, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8 };
+const LAWN_Y = { "place/cuivienen": 3, "place/weathertop": 1.0, "place/pelargir": 2.5, "place/three-farthing-stone": 1.2, "place/fornost": 80, "place/bree": 80, "place/brandy-hall": 4, "place/crickhollow": 4, "place/bywater": 4, "place/fords-of-isen": 3.2, "place/ford-of-bruinen": 3.6, "place/caras-galadhon": 54, "place/rauros": 95, "place/gondolin": 3, "place/menegroth": 8, "place/nargothrond": 8, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8 };
 // Grass and heath tinted toward the land around a piece (Fornost stands on the green North Downs).
-const TINT = { "place/fornost": [0.92, 0.98, 0.62], "place/east-gate": [0.66, 0.74, 0.6],
+const TINT = { "place/fornost": [0.92, 0.98, 0.62], "place/weathertop": [0.74, 0.84, 0.62], "place/east-gate": [0.66, 0.74, 0.6],
   "place/umbar": [1.45, 1.08, 0.55],
   // the Shire's pieces toward the green of its farmland (their lawns read lime against the fields)
   ...Object.fromEntries(["hobbiton", "michel-delving", "bywater", "great-smials", "tuckborough", "brandy-hall",
@@ -69,7 +69,8 @@ const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-hal
   "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry", "place/iant-iaur"]);   // bridges and fords: the map's river
 // Pieces whose pale blue-white sheets are falling water (and near-white flats below them churning foam):
 // Rauros's broad cascade (FR II-9), the curtain before Henneth Annun (TT IV-5), Rivendell's falls (FR II-1).
-const FALLS = new Set(["place/rauros", "place/henneth-annun", "place/rivendell", "place/cuivienen"]);   // (Cuiviénen: water falling over stone, Silm ch. 3)
+const FALLS = new Set(["place/rauros", "place/henneth-annun", "place/rivendell", "place/cuivienen",
+  "place/eithel-ivrin", "place/falls-of-sirion", "place/gates-of-sirion"]);   // (Cuiviénen: water falling over stone, Silm ch. 3)
 // Pieces kept only within this radius (model metres) of their centre: the rest (a pool and its banks
 // drawn as a square) is the map's to draw. The Carrock stands alone in the map's Anduin.
 const CORE_ONLY = { "place/carrock": 110, "place/ravenhill": 104 };
@@ -87,7 +88,7 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/barad-dur": 248, "place/barad-dur-ruins": 248,   // its gates and causeway toward Mount Doom, where Sauron's Road leaves (RotK VI-3)
   "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 15,   // (the gate and the barrow-lined way toward the plain, the mountains behind: TT III-6)
   "place/isengard": 180,
-  "place/linhir": 270, "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 170, "place/front-gate": 180,
+  "place/linhir": 270, "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 350, "place/front-gate": 180,
   "place/dale": 162, "place/dale-ruins": 162, "place/ravenhill": 180,
   "place/osgiliath-ruins": 174, "place/osgiliath": 174,   // the river along the model's Z: the Anduin flows south-by-east here
   "place/dunharrow": 90, "place/erech": 180,   // (Dunharrow looks east over Harrowdale from the mountains' lap)
@@ -247,7 +248,8 @@ function edgeGraph(kind, atlas, M = null) {
       G.specularIntensityNode = mix(float(1), mix(float(0.3), float(0.14), gz), water);
       G.specularColorNode = mix(vec3(1), vec3(0.78, 0.86, 0.94), water);
     }
-    op = op.mul(float(1).sub(water.mul(mapWater.max(ref("hideWater")))));
+    // (hidden only low down, where the map's own lake, sea or river lies: a stream or pool high on a piece's cliff stays)
+    op = op.mul(float(1).sub(water.mul(mapWater.max(ref("hideWater").mul(float(1).sub(step(12.0, g.y)))))));
     // A river drawn straight across the piece fades out well before the plate's edge, handing over to the map's river.
     op = op.mul(mix(float(1), smoothstep(1.0, 0.6, e), water));
     // Lawns: flat (and the plates' upright edges), below the piece's lawn height.

@@ -709,20 +709,57 @@ def mandos():
     field(b, -E, E, -E, E, 40, 40, ground, paint, jitter=0.15)
     G = (0.5, 0.5, 0.55)                                                     # the halls' grey
     RF = (0.33, 0.33, 0.37)
+    # Vairë's storied webs (Valaquenta: the halls are clothed with them): deep, muted dyes, a pale woven band and sign
+    WEBS = [(0.42, 0.1, 0.08), (0.12, 0.2, 0.42), (0.56, 0.4, 0.12), (0.16, 0.3, 0.18), (0.3, 0.14, 0.34)]
+    PALE = (0.86, 0.8, 0.62)
+
+    def web(x0, x1, ytop, ybot, zface, col, k):
+        """A long woven web hung down a leaning front: zface(v) is the wall's face at height v. A fringed, pointed foot,
+        a pale band near its head and a pale lozenge in its midst."""
+        xm = (x0 + x1) / 2
+
+        def P(u, v, lift=0.45):
+            return (u, v, zface(v) + lift)
+        tip = ybot - (x1 - x0) * 0.35
+        b.face([P(x0, ybot), P(xm, tip), P(x1, ybot), P(x1, ytop), P(x0, ytop)], PAINT, col, d=(0, 0, 1))
+        bh = (ytop - ybot) * 0.07
+        yb = ytop - (ytop - ybot) * 0.16
+        b.face([P(x0, yb - bh, 0.6), P(x1, yb - bh, 0.6), P(x1, yb, 0.6), P(x0, yb, 0.6)], PAINT, PALE, d=(0, 0, 1))
+        yc, rr = ybot + (ytop - ybot) * 0.42, (x1 - x0) * 0.22
+        b.face([P(xm, yc - rr * 1.5, 0.6), P(xm + rr, yc, 0.6), P(xm, yc + rr * 1.5, 0.6), P(xm - rr, yc, 0.6)], PAINT,
+               mul(PALE, 0.9 if k % 2 else 1.0), d=(0, 0, 1))
+        beam(b, P(x0 - 1.2, ytop + 0.6, 1.2), P(x1 + 1.2, ytop + 0.6, 1.2), 0.7, PAINT, (0.24, 0.17, 0.1))   # the pole
+
     tiers = [(-176, 176, 6, 72, 24), (-128, 128, -54, 24, 41), (-86, 86, -116, -40, 57), (-46, 46, -172, -104, 72)]
     for i, (x0, x1, z0, z1, yt) in enumerate(tiers):
-        bblock(b, x0, x1, z0, z1, -8, yt, 5.0, mul(G, 1.0 - 0.04 * i), roof=mul(RF, 1.0 - 0.04 * i))
-        bblock(b, x0 + 3.6, x1 - 3.6, z0 + 3.6, z1 - 3.6, yt - 0.1, yt + 2.2, 0.0, mul(G, 1.3), roof=mul(RF, 1.0 - 0.04 * i))  # a pale coping
-        bblock(b, x0 + 11, x1 - 11, z0 + 11, z1 - 11, yt, yt + 5.0, 1.2, mul(G, 0.9 - 0.04 * i), roof=mul(RF, 0.86))   # a low attic
+        gc = mul(G, 1.0 - 0.05 * i)
+        bblock(b, x0, x1, z0, z1, -8, yt, 5.0, gc, roof=mul(RF, 1.0 - 0.04 * i))
+        for fr in (0.36, 0.7):                                             # courses of darker stone along the walls
+            yc = -8 + (yt + 8) * fr
+            ins = 5.0 * fr - 0.5
+            bblock(b, x0 + ins, x1 - ins, z0 + ins, z1 - ins, yc, yc + 1.5, 0.0, mul(gc, 0.74), roof=mul(gc, 0.74))
+        # the cornice: a deep lip flaring out under the roof's edge, a pale coping on it, a low attic behind
+        bblock(b, x0 + 5.2, x1 - 5.2, z0 + 5.2, z1 - 5.2, yt - 3.2, yt + 0.4, -2.6, mul(G, 1.22), roof=mul(G, 1.25))
+        bblock(b, x0 + 2.8, x1 - 2.8, z0 + 2.8, z1 - 2.8, yt + 0.4, yt + 1.8, 0.0, mul(G, 1.32), roof=mul(RF, 1.0 - 0.04 * i))
+        F.hip(b, Frame((x0 + x1) / 2, 0, (z0 + z1) / 2, 0), x1 - x0 - 8, z1 - z0 - 8, yt + 1.8, 13, STONE,
+              mul(RF, 1.12 - 0.04 * i), over=0.0)                          # a low roof of stone slabs
         n = int((x1 - x0 - 30) / 30)
-        for k in range(n + 1):                                              # great ribs down the long front: no window between
-            u = x0 + 15 + (x1 - x0 - 30) * k / n
+        us = [x0 + 15 + (x1 - x0 - 30) * k / n for k in range(n + 1)]
+        for u in us:                                                        # great ribs down the long front: no window between
             if i == 0 and abs(u) < 46:
                 continue
-            rib(b, u, z1, z1 - 5.0 * (yt + 6.5) / (yt + 8), -8, yt - 1.5, 4.2, 3.0, 5.0, mul(G, 0.9 - 0.04 * i))
+            rib(b, u, z1, z1 - 5.0 * (yt + 6.5) / (yt + 8), -8, yt - 1.5, 4.2, 3.0, 5.0, mul(G, 0.86 - 0.04 * i))
+        # Vairë's webs hung between the ribs: on every bay of the lowest halls, every other bay above
+        for k, (ua, ub) in enumerate(zip(us[:-1], us[1:])):
+            if (i == 0 and min(abs(ua), abs(ub)) < 46) or (i > 0 and k % 2):
+                continue
+            mx, half = (ua + ub) / 2, min(9.5, (ub - ua) / 2 - 6.5)
+            zface = (lambda v, z1=z1, yt=yt: z1 - 5.0 * (v + 8) / (yt + 8))
+            web(mx - half, mx + half, yt - 5.0, yt * 0.18 if i == 0 else tiers[i - 1][4] + 4.0, zface,
+                WEBS[(k + 2 * i) % len(WEBS)], k)
     # the front: a tall pylon, and in it the one doorway, black
     bblock(b, -40, 40, 56, 92, -8, 56, 6.0, mul(G, 1.06), roof=RF)
-    bblock(b, -30, 30, 62, 86, 56, 62, 1.5, G, roof=mul(RF, 0.9))
+    F.hip(b, Frame(0, 0, 74, 0), 64, 28, 57.8, 16, STONE, mul(RF, 1.15), over=0.0)
     zf = 92.0
 
     def front(u, v):                                                         # on the pylon's leaning face
@@ -735,6 +772,10 @@ def mandos():
             b.face([(s * ua, -8, zf + 3.4), (s * ua, -8, zf - 2), (s * ub, 40, zf - 6), (s * ub, 40, zf - 1.6)], STONE,
                    mul(G, 0.95), d=(s * t, 0, 0))
     obox(b, Frame(0, 0, zf - 4.4, 0), -18.5, 18.5, 40, 47, -2.5, 3.4, STONE, mul(G, 1.3))
+    bblock(b, -40 + 6.1, 40 - 6.1, 56 + 6.1, 92 - 6.1, 52.4, 56.4, -2.8, mul(G, 1.24), roof=mul(G, 1.28))   # its cornice
+    bblock(b, -36.5, 36.5, 59.5, 88.5, 56.4, 57.8, 0.0, mul(G, 1.32), roof=mul(G, 1.3))
+    for s in (-1, 1):                                                        # two great webs either side of the door
+        web(s * 30 - 6.0, s * 30 + 6.0, 50.0, 6.0, lambda v: front(0, v)[2] - 0.25, WEBS[0] if s < 0 else WEBS[1], 1)
     for k in range(6):                                                       # the stair
         obox(b, Frame(0, 0, zf + 5 + 5 * k, 0), -22 - 2 * k, 22 + 2 * k, -8, 7.2 - 1.2 * k, -2.5, 2.5, STONE, mul(G, 1.2))
     ribbon(b, [(0, zf + 30), (0, E - 2)], 30, ground, PAINT, (0.27, 0.27, 0.3), step=14)   # the way to the door
@@ -746,9 +787,29 @@ def mandos():
             frustum(b, p0, p1, ground(s * 27, z) - 6, ground(s * 27, z) + 22, STONE, mul(G, 1.2), top=True)
     # the halls ever widening: a lower, newer hall at either side, the western one still rising from its footings
     bblock(b, 176, 238, 0, 56, -8, 15, 4.0, mul(G, 1.04), roof=RF)
+    bblock(b, 180.2, 233.8, 4.2, 51.8, 12.6, 15.6, -2.2, mul(G, 1.22), roof=mul(G, 1.25))
+    F.hip(b, Frame(207, 0, 28, 0), 54, 48, 15.6, 13, STONE, mul(RF, 1.14), over=0.0)
+    web(196, 212, 11.5, 1.5, lambda v: 56 - 4.0 * (v + 8) / 23, WEBS[4], 0)
     bblock(b, -238, -176, 0, 56, -8, 5.5, 2.0, mul(G, 1.1), roof=mul(G, 0.9))
     for (x0, x1, z0, z1, h) in ((-236, -214, 2, 54, 12), (-214, -178, 2, 14, 9), (-190, -178, 14, 54, 6.5)):
         bblock(b, x0, x1, z0, z1, 5.5, 5.5 + h, 1.0, mul(G, 1.08), roof=mul(G, 0.95))
+    # scaffolding of poles about the rising walls, and a crane over them, a block of stone hanging from it
+    wood = (0.36, 0.26, 0.15)
+    for (x0, x1, z0, z1, h) in ((-240, -210, -2, 58, 26), (-216, -176, -2, 18, 22)):
+        xs = [x0 + (x1 - x0) * t / 3 for t in range(4)]
+        zs = [z0 + (z1 - z0) * t / 3 for t in range(4)]
+        ring = [(x, z0) for x in xs] + [(x1, z) for z in zs[1:]] + [(x, z1) for x in xs[::-1][1:]] + [(x0, z) for z in zs[::-1][1:-1]]
+        for (x, z) in ring:
+            beam(b, (x, 4, z), (x, 5.5 + h, z), 0.55, PAINT, wood)
+        for lv in (h * 0.45, h * 0.9):
+            for p0, p1 in zip(ring, ring[1:] + ring[:1]):
+                beam(b, (p0[0], 5.5 + lv, p0[1]), (p1[0], 5.5 + lv, p1[1]), 0.45, PAINT, wood)
+    cx, cz = -196.0, 36.0
+    beam(b, (cx, 4, cz), (cx, 52, cz), 1.0, PAINT, wood)                       # the crane's mast, its jib, the stays
+    beam(b, (cx + 6, 44, cz - 3), (cx - 34, 56, cz + 12), 0.75, PAINT, wood)
+    beam(b, (cx, 52, cz), (cx - 34, 56, cz + 12), 0.35, PAINT, wood)
+    beam(b, (cx - 30, 55, cz + 10.5), (cx - 30, 30, cz + 10.5), 0.2, PAINT, (0.2, 0.18, 0.16))
+    obox(b, Frame(cx - 30, 25, cz + 10.5, 0.3), -4, 4, 0, 5, -2.6, 2.6, STONE, mul(G, 1.12))
     for _ in range(9):                                                       # cut blocks waiting beside it
         x, z = rng.uniform(-244, -180), rng.uniform(64, 100)
         obox(b, Frame(x, ground(x, z), z, rng.uniform(0, 1.5)), -5, 5, -2, rng.uniform(4, 7), -3.4, 3.4, STONE, mul(G, 1.12))
@@ -793,8 +854,9 @@ CATALOG = [
      "30 m down into the water. Original design."),
     ("halls-of-mandos", mandos, "valar", "dwelling", "place/halls-of-mandos",
      f"{VAL}; {SBD}: the Halls of Mandos (Námo), westward in Valinor on the shore of the Outer Sea, ever widening as "
-     "the ages pass: long, low, windowless halls of grey stone stepping back into a hill, one great black doorway "
-     "(front), newer halls rising at the sides. Original design."),
+     "the ages pass: long, low, windowless halls of grey stone stepping back into a hill under low stone roofs, one great "
+     "black doorway (front); Vairë's storied webs hung down their fronts (Valaquenta: the halls are clothed with "
+     "them); newer halls at the sides, one still in scaffolding. Original design."),
 ]
 
 

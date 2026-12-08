@@ -52,8 +52,8 @@
    900
   ],
   "height_m": 270,
-  "tris": 3806,
-  "notes": "TT IV-8 'The Stairs of Cirith Ungol': the walled city high on a rocky seat at the head of the Morgul Vale (the seat and the vale are the atlas's landform), pale light in walls and windows, a tower whose top revolved slowly; the long white bridge down from the gate over the stream to the vale floor. Original design."
+  "tris": 9464,
+  "notes": "v2. TT IV-8 'The Stairs of Cirith Ungol': the walled city high on a rocky seat at the head of the Morgul Vale (the seat and the vale are the atlas's landform), its pale stone glimmering; slender wall towers under steep roofs, the gate a pale-lit maw hung with teeth; two terraces rising to the citadel, ring streets of tall steep-roofed stone houses and tower-houses; the eight-sided buttressed tower, its windows black holes looking inward into emptiness, its topmost course a crown with moon-horns that turned slowly; the long white bridge down from the gate over the stream to the vale floor, carved figures on its parapets. Original design."
  },
  {
   "id": "durthang",
@@ -80,8 +80,8 @@
    500
   ],
   "height_m": 300,
-  "tris": 1364,
-  "notes": "RotK VI-1 'The Tower of Cirith Ungol': a tower of three tiers stepped back against the cliff above the pass, with a walled outer court."
+  "tris": 4866,
+  "notes": "v2. RotK VI-1 'The Tower of Cirith Ungol': built by Gondor against the cliff below the cleft; three pointed bastions jutting east one above the other, diminishing as they rise, red-lit slits in their north-east and south-east faces; the turret on top with its horn of stone; the battlemented court on its rock spur, the gate on the south-east with the Two Watchers (three bodies, three heads each). Original design."
  },
  {
   "id": "morannon",
@@ -247,8 +247,8 @@
    260,
    170
   ],
-  "height_m": 142,
-  "tris": 1028,
+  "height_m": 160,
+  "tris": 2876,
   "notes": "FR II-9 'The Great River': two colossal stone kings on pinnacles either side of the Anduin, helmed, left hand raised palm outward, an axe in the right. Stylised original figures facing upstream (+Z), ~90 m tall."
  },
  {
@@ -262,7 +262,7 @@
    170
   ],
   "height_m": 24,
-  "tris": 1035,
+  "tris": 1747,
   "notes": "FR I-11 'A Knife in the Dark': the ring of ancient stonework on Weathertop's flattened top, crumbling, a cairn of broken stones in the middle (the hill itself is the atlas's landform). Original design."
  },
  {

@@ -637,37 +637,106 @@ def eldalonde():
 def calmindon():
     """UT 'Aldarion and Erendis': Tol Uinen, the small isle in the Bay of Rómenna sacred to Uinen, where the Venturers'
     ship Eämbar lay at anchor, their guild-house; on it Aldarion raised the tower Calmindon, the Light-tower, to shine
-    across the bay. A rocky isle with a tall white tower and its lantern, a landing, the great ship moored beside.
-    Original design."""
+    across the bay. The isle's rocky crown (the map draws the isle and the bay, and sails the ships about it): grey
+    crags and a green top; on it a tall white light-tower, banded and corbelled, its lantern glowing (it lights at
+    night); the keeper's house; a stair winding down to the shore. Original design."""
     b = B(9651)
     rng = b.rng
-    E = 170.0
+    R = 165.0
     WL = 2.0
+    TX, TZ = -6.0, -18.0                                                     # the tower
 
-    def raw(x, z):
-        r = math.hypot(x, z * 1.2)
-        return 30 * (1 - smooth(30, 120, r)) + 6 * fbm(x, z, 30, 3, 2.0) * (1 - smooth(60, 120, r)) - 8 * smooth(100, 150, r)
-    fr = faded(lambda x, z: raw(x, z) + 8, -E, E, -E, E, 20)
+    def shore(a):
+        return 108 * (1 + 0.1 * math.sin(3 * a + 0.4) + 0.06 * math.sin(7 * a + 1.3) + 0.03 * math.sin(13 * a))
 
-    def ground(x, z):
-        return fr(x, z) - 8
-    field(b, -E, E, -E, E, 40, 40, ground, _paint(rock=(0.62, 0.6, 0.56), grass=(0.62, 0.74, 0.46), steep=0.8,
-                                                  sand=(0.78, 0.74, 0.64), wl=WL),
-          keep=lambda x, z: ground(x, z) > -6)
-    ty = ground(0, -10)
-    revolve(b, 0, ty - 4, -10, [(16, 0), (16, 8), (12, 10)], 12, WHITE, W)                     # its plinth
-    yt = ty + 6
-    frustum(b, circle(0, -10, 11, 12), circle(0, -10, 8, 12), yt - 6, yt + 84, WHITE, W, top=False)
-    revolve(b, 0, yt + 84, -10, [(8, 0), (11, 3), (11, 5), (8, 5)], 12, WHITE, W)
-    prism(b, circle(0, -10, 7, 8), yt + 89, yt + 99, GOLD, GC)                                 # the lantern
-    cone(b, 0, -10, 9, yt + 99, yt + 112, 8, PAINT, (0.24, 0.27, 0.3))
-    obox(b, Frame(0, 0, 70, 0), -6, 6, -6, 4, -30, 30, WHITE, (0.8, 0.79, 0.75))                 # the landing
-    nship(b, 40, 0, 100, 0.1, 92, masts=3, sail=False)                                         # Eämbar at anchor
-    for _ in range(10):
-        x, z = rng.uniform(-80, 80), rng.uniform(-80, 60)
-        if ground(x, z) > 12 and math.hypot(x, z + 10) > 24:
-            tree(b, x, ground(x, z), z, rng.uniform(10, 14), rng.uniform(4, 5.5), rng.choice(PINES), kind="cone")
-    return b, (2 * E, 2 * E), 120
+    def isle(x, z):
+        r = math.hypot(x, z)
+        s = shore(math.atan2(z, x))
+        t = r / s
+        top = 24 + 5 * fbm(x, z, 40, 3, 2.0) + 6 * (1 - smooth(0.0, 0.5, math.hypot(x - TX, z - TZ) / s))
+        y = top * (1 - smooth(0.62, 0.86, t) * 0.55) - (top * 0.45 + 2) * smooth(0.84, 1.0, t)   # the cliffs
+        y -= 6 * fbm(x, z, 14, 2, 7.0) * smooth(0.7, 0.95, t)
+        return y + (-16 - y) * smooth(1.0, 1.25, t)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.12 * fbm(x, z, 20, 3, 4.0)
+        if y < WL + 1.6:
+            return ROCK, mul((0.8, 0.78, 0.74), v)
+        if n.y < 0.84 + 0.08 * fbm(x, z, 16, 2, 3.0):
+            return ROCK, mul((0.92, 0.9, 0.85), (0.66 + 0.34 * n.y) * v)    # grey cliffs
+        return GRASSP, mul((0.62, 0.76, 0.46), v)
+    rings = [0, 10, 22, 36, 50, 64, 76, 86, 94, 102, 110, 118, 128, 140, R]
+    radial(b, 0, 0, R, 0, 64, isle, paint, skirt=-18.0, rings=rings)
+    # the light-tower: a stepped octagonal footing, a tapering banded shaft, a corbelled gallery, the lantern
+    ty = isle(TX, TZ)
+    n = 8
+    revolve(b, TX, ty - 6, TZ, [(19, 0), (19, 7), (16, 7), (16, 9.5), (13.5, 9.5)], n, WHITE, mul(W, 0.96),
+            phase=math.pi / 8)
+    y0, H, r0, r1 = ty + 3.5, 96.0, 12.0, 7.6
+    frustum(b, circle(TX, TZ, r0, n, phase=math.pi / 8), circle(TX, TZ, r1, n, phase=math.pi / 8), y0, y0 + H, WHITE, W,
+            top=False)
+    for fr in (0.28, 0.56, 0.8):                                             # string-courses
+        rr = r0 + (r1 - r0) * fr + 0.7
+        revolve(b, TX, y0 + H * fr, TZ, [(rr, 0), (rr, 1.6)], n, WHITE, mul(W, 0.86), phase=math.pi / 8, shade=0.12)
+    for k in range(9):                                                       # windows winding up the shaft
+        fr = 0.1 + 0.085 * k
+        a = math.pi / 2 + k * 0.85
+        rr = r0 + (r1 - r0) * fr + 0.08
+        cx, cz = TX + rr * math.cos(a), TZ + rr * math.sin(a)
+        tx_, tz_ = -math.sin(a), math.cos(a)
+        yy = y0 + H * fr
+        b.face([(cx - tx_ * 1.3, yy, cz - tz_ * 1.3), (cx + tx_ * 1.3, yy, cz + tz_ * 1.3),
+                (cx + tx_ * 1.3, yy + 5, cz + tz_ * 1.3), (cx - tx_ * 1.3, yy + 5, cz - tz_ * 1.3)], PAINT, DARK,
+               d=(math.cos(a), 0, math.sin(a)))
+    b.face([(TX - 3, y0 + 0.2, TZ + r0 + 0.1), (TX + 3, y0 + 0.2, TZ + r0 + 0.1), (TX + 3, y0 + 8, TZ + r0 + 0.1),
+            (TX, y0 + 10, TZ + r0 + 0.1), (TX - 3, y0 + 8, TZ + r0 + 0.1)], PAINT, DARK, d=(0, 0, 1))   # the door
+    yg = y0 + H
+    revolve(b, TX, yg - 3, TZ, [(r1, 0), (r1 + 3.6, 3), (r1 + 3.6, 4.4), (r1 + 4.2, 4.4), (r1 + 4.2, 6.4),
+                                (r1 + 3.6, 6.4), (r1 + 3.6, 4.6), (r1 - 0.6, 4.6)], n, WHITE, mul(W, 1.02),
+            phase=math.pi / 8)                                               # the gallery and its parapet
+    yl = yg + 1.6
+    rl = r1 - 1.0
+    ring = circle(TX, TZ, rl, n, phase=math.pi / 8)
+    for k in range(n):                                                       # the lantern: glowing panes, white mullions
+        (ax, az), (bx, bz) = ring[k], ring[(k + 1) % n]
+        mx, mz = (ax + bx) / 2 - TX, (az + bz) / 2 - TZ
+        b.face([(ax, yl, az), (bx, yl, bz), (bx, yl + 13, bz), (ax, yl + 13, az)], PAINT, (0.98, 0.86, 0.5),
+               d=(mx, 0, mz))
+        beam(b, (ax, yl, az), (ax, yl + 13, az), 0.75, WHITE, W)
+    revolve(b, TX, yl + 13, TZ, [(rl + 0.6, 0), (rl + 1.8, 1.2), (rl + 1.8, 2.2), (rl, 2.6)], n, WHITE, W,
+            phase=math.pi / 8)
+    dome(b, TX, yl + 15.6, TZ, rl + 0.2, PAINT, (0.36, 0.46, 0.58), n=n, rise=1.15)
+    cone(b, TX, TZ, 1.1, yl + 15.6 + (rl + 0.2) * 1.15 - 0.6, yl + 15.6 + (rl + 0.2) * 1.15 + 9, 5, PAINT, GC)
+    # the keeper's house beside it, a low wall about the tower's green
+    hx, hz = TX + 30, TZ + 6
+    nhouse(b, hx, isle(hx, hz) + LIFT, hz, 0.25, 22, 13, 8, hipped=True, roof=PAINT, rc=(0.4, 0.46, 0.54))
+    cyl(b, hx + 7, hz - 3, 1.6, isle(hx, hz) + 6, isle(hx, hz) + 16, 5, WHITE, mul(W, 0.9))           # its chimney
+    wall = [(TX + 32 * math.cos(a), TZ + 28 * math.sin(a)) for a in (math.tau * k / 18 for k in range(18))]
+    path_wall(b, wall, lambda x, z: isle(x, z), 1.6, 2.2, WHITE, mul(W, 0.95), closed=True, skip={4})
+    # the stair, winding down from the tower's green to the quay at the front (+Z)
+    pts = [(TX + 2, TZ + 28), (6, 38), (22, 54), (18, 72), (4, 88), (0, 104)]
+    steps = []
+    for (ax, az), (bx, bz) in zip(pts[:-1], pts[1:]):
+        for t in range(4):
+            steps.append((ax + (bx - ax) * t / 4, az + (bz - az) * t / 4))
+    for k, (x, z) in enumerate(steps):
+        x2, z2 = steps[min(k + 1, len(steps) - 1)]
+        yaw = math.atan2(x2 - x, z2 - z) if k + 1 < len(steps) else 0.0
+        yy = isle(x, z)
+        obox(b, Frame(x, yy, z, yaw), -4, 4, -6, 1.4, -2.8, 2.8, WHITE, mul(W, 0.9 + 0.04 * (k % 2)))
+    for k in range(18):                                                    # fallen rocks about the crown's foot
+        a = rng.uniform(0, math.tau)
+        d = shore(a) * rng.uniform(0.9, 1.04)
+        ico(b, (d * math.cos(a), isle(d * math.cos(a), d * math.sin(a)) + 1, d * math.sin(a)), rng.uniform(3, 7), ROCK,
+            (0.86, 0.84, 0.8), squash=(1.1, 0.7, 1), jitter=0.22)
+    # wind-bent pines on the crown
+    for _ in range(40):
+        a, d = rng.uniform(0, math.tau), rng.uniform(30, 92)
+        x, z = d * math.cos(a), d * math.sin(a)
+        if math.hypot(x - TX, z - TZ) < 40 or isle(x, z) < 14 or (abs(x) < 30 and z > 20):
+            continue
+        tree(b, x, isle(x, z), z, rng.uniform(10, 15), rng.uniform(4, 5.5), rng.choice(PINES), kind="cone")
+    return b, (2 * R, 2 * R), 140
 
 
 # ============================================================ the towns and houses
@@ -727,52 +796,152 @@ def nindamos():
 
 def ondosto():
     """UT 'A Description of Númenor', Index: Ondosto in southern Forostar, on the great road west to Andúnië, the town
-    perhaps of the stone-quarries of the Forostar. A walled town of grey stone on the moor's edge, quarry pits cut in
-    stepped faces beside it, blocks stacked by the road, and the road running through. Original design."""
+    perhaps of the stone-quarries of the Forostar. A walled town of grey stone on the moor's edge, its houses close
+    about a square and a tall hall-tower; beside it a quarry cut in stepped benches down to its floor, a ramp for the
+    carts, a timber derrick lifting a block, blocks stacked by the road, and the road running through. Original design."""
     b = B(9671)
     rng = b.rng
     E = 280.0
-    QX, QZ = 150.0, -110.0
+    QX, QZ = 172.0, -124.0
+    QH, QD = 46.0, 44.0                                                     # the quarry's half-width (x) and half-depth (z)
+    STEP, NB = 8.0, 3
+
+    def shoulder(x, z):                                                     # the stony shoulder the quarry is cut in
+        d = (abs((x - QX) / QH) ** 3 + abs((z - QZ) / QD) ** 3) ** (1 / 3)
+        return 26 * smooth(2.3, 1.08, d + 0.1 * fbm(x, z, 40, 2, 5.0)) ** 1.3
 
     def raw(x, z):
-        y = 5 + 3 * fbm(x, z, 90, 3, 2.0) + 5 * smooth(-120, -260, z)      # (low: the map's moor shows)
-        dq = max(abs(x - QX) / 1.3, abs(z - QZ))                              # the quarry: stepped faces down to its floor
-        steps = 4
-        depth = 0.0
-        for k in range(steps):
-            depth += 7 * (1 - smooth(70 - 14 * k, 74 - 14 * k, dq))
-        return y - depth
+        return 5 + 3 * fbm(x, z, 90, 3, 2.0) + 5 * smooth(-120, -260, z) + shoulder(x, z)   # (low: the map's moor shows)
     ground = faded(raw, -E, E, -E, E, 30)
+    YQ = 5 + 26 + 1.0                                                        # the quarry's rim
+
+    def in_q(x, z, m=0.0):
+        return abs(x - QX) < QH + m and abs(z - QZ) < QD + m
 
     def paint(x, z, y, n):
         v = 0.9 + 0.12 * fbm(x, z, 25, 3, 4.0)
-        if max(abs(x - QX) / 1.3, abs(z - QZ)) < 76:
-            return STONE, mul((0.58, 0.56, 0.52), v * (0.75 + 0.25 * n.y))
-        if n.y < 0.8:
+        if abs(x - QX) < QH + 8 and abs(z - QZ) < QD + 8:
+            return STONE, mul((0.74, 0.72, 0.66), v)                         # trodden chips about the rim
+        if n.y < 0.62:
             return STONE, mul((0.46, 0.44, 0.4), v)
         return GRASSP, mul((0.64, 0.66, 0.46), v)                           # moorland grass
-    field(b, -E, E, -E, E, 50, 50, ground, paint, jitter=0.1)
-    ribbon(b, [(-E + 10, 30), (-60, 10), (60, 0), (E - 10, -20)], 12, ground, STONE, (0.7, 0.68, 0.62), step=20)
+    field(b, -E, E, -E, E, 50, 50, ground, paint, jitter=0.1, keep=lambda x, z: not in_q(x, z, -4))
+    # --- the quarry: benches stepping down, pale fresh-cut faces, the floor
+    face_c, bench_c = (0.6, 0.58, 0.54), (0.8, 0.78, 0.72)
+    for k in range(NB):
+        hx, hz = QH - 9.5 * k, QD - 9.5 * k
+        ya, yb = (YQ if k == 0 else YQ - STEP * k) + (2.5 if k == 0 else 0), YQ - STEP * (k + 1)
+        cs = [(QX - hx, QZ - hz), (QX + hx, QZ - hz), (QX + hx, QZ + hz), (QX - hx, QZ + hz)]
+        for i in range(4):                                                   # the faces, looking inward
+            (ax, az), (bx, bz) = cs[i], cs[(i + 1) % 4]
+            shade = (0.82, 1.0, 0.9, 0.74)[i]
+            b.face([(bx, yb, bz), (ax, yb, az), (ax, ya, az), (bx, ya, bz)], STONE, mul(face_c, shade * (1 - 0.05 * k)),
+                   to=(QX, yb, QZ))
+        hx2, hz2 = QH - 9.5 * (k + 1), QD - 9.5 * (k + 1)
+        inner = [(QX - hx2, QZ - hz2), (QX + hx2, QZ - hz2), (QX + hx2, QZ + hz2), (QX - hx2, QZ + hz2)]
+        for i in range(4):                                                   # the bench at its foot
+            j = (i + 1) % 4
+            b.face([(cs[i][0], yb, cs[i][1]), (cs[j][0], yb, cs[j][1]), (inner[j][0], yb, inner[j][1]),
+                    (inner[i][0], yb, inner[i][1])], STONE, mul(bench_c, 0.96 + 0.04 * (k % 2)), d=(0, 1, 0))
+    hx, hz = QH - 9.5 * NB, QD - 9.5 * NB
+    yf = YQ - STEP * NB
+    b.face([(QX - hx, yf, QZ - hz), (QX + hx, yf, QZ - hz), (QX + hx, yf, QZ + hz), (QX - hx, yf, QZ + hz)], STONE,
+           mul(bench_c, 0.92), d=(0, 1, 0))
+    # the trodden apron about the rim, hiding the ground's ragged edge
+    ring_o = [(QX - QH - 12, QZ - QD - 12), (QX + QH + 12, QZ - QD - 12), (QX + QH + 12, QZ + QD + 12), (QX - QH - 12, QZ + QD + 12)]
+    ring_i = [(QX - QH, QZ - QD), (QX + QH, QZ - QD), (QX + QH, QZ + QD), (QX - QH, QZ + QD)]
+    for i in range(4):
+        j = (i + 1) % 4
+        b.face([(ring_i[i][0], YQ + 0.5, ring_i[i][1]), (ring_i[j][0], YQ + 0.5, ring_i[j][1]),
+                (ring_o[j][0], YQ + 0.5, ring_o[j][1]), (ring_o[i][0], YQ + 0.5, ring_o[i][1])], STONE,
+               (0.72, 0.7, 0.64), d=(0, 1, 0))
+        (ax, az), (bx, bz) = ring_o[i], ring_o[j]
+        b.face([(ax, YQ + 0.5, az), (bx, YQ + 0.5, bz), (bx, YQ - 8, bz), (ax, YQ - 8, az)], STONE, (0.6, 0.58, 0.52),
+               away=(QX, YQ, QZ))
+    # half-cut blocks on the floor and benches, scored lines of the cutters
+    for _ in range(22):
+        k = rng.randrange(NB + 1)
+        hxk, hzk = QH - 9.5 * k, QD - 9.5 * k
+        x = QX + rng.uniform(-hxk + 4, hxk - 4)
+        z = QZ + rng.choice((-1, 1)) * rng.uniform(hzk - 9, hzk - 4) if k < NB else QZ + rng.uniform(-hzk + 4, hzk - 4)
+        obox(b, Frame(x, YQ - STEP * (k + 1) if k < NB else yf, z, rng.choice((0, math.pi / 2))), -3.2, 3.2, 0,
+             rng.uniform(2.2, 3.6), -2.2, 2.2, STONE, mul(bench_c, rng.uniform(1.0, 1.12)))
+    # the cart ramp down the quarry's west side, from the rim to the floor
+    for k in range(10):
+        t0, t1 = k / 10, (k + 1) / 10
+        z0, z1 = QZ + QD - 4 - (2 * QD - 8) * t0, QZ + QD - 4 - (2 * QD - 8) * t1
+        y0_, y1_ = YQ - (YQ - yf) * t0, YQ - (YQ - yf) * t1
+        xa, xb = QX - QH + 3, QX - QH + 12
+        b.face([(xa, y0_ + 0.3, z0), (xb, y0_ + 0.3, z0), (xb, y1_ + 0.3, z1), (xa, y1_ + 0.3, z1)], STONE,
+               (0.7, 0.66, 0.58), d=(0, 1, 0))
+        b.face([(xb, y1_ + 0.3, z1), (xb, y0_ + 0.3, z0), (xb, yf - 0.5, z0), (xb, yf - 0.5, z1)], STONE, mul(face_c, 0.9),
+               d=(1, 0, 0))
+    # a timber derrick on the rim, its jib over the pit, a block hanging on its rope
+    wood = (0.36, 0.27, 0.17)
+    dx, dz = QX + 20, QZ - QD - 6
+    for (ox, oz) in ((-6, -5), (6, -5), (0, 6)):
+        beam(b, (dx + ox, YQ, dz + oz), (dx, YQ + 30, dz), 0.7, PAINT, wood)
+    beam(b, (dx, YQ + 4, dz), (dx - 6, YQ + 34, dz + 30), 0.6, PAINT, wood)
+    beam(b, (dx, YQ + 30, dz), (dx - 6, YQ + 34, dz + 30), 0.25, PAINT, wood)
+    beam(b, (dx - 6, YQ + 33.5, dz + 30), (dx - 6, YQ + 12, dz + 30), 0.18, PAINT, (0.2, 0.18, 0.16))
+    obox(b, Frame(dx - 6, YQ + 6.4, dz + 30, 0.4), -3, 3, 0, 4.4, -2, 2, STONE, mul(bench_c, 1.08))
+    # a cutters' shed by the rim
+    house2(b, Frame(QX - 30, ground(QX - 30, QZ - QD - 22) + LIFT, QZ - QD - 22, 0), 22, 10, 5.5, 38, STONE, SLATE,
+           (0.7, 0.68, 0.64), RC)
+    # --- the road west to Andúnië, through the town
+    road = [(-E + 10, 30), (-60, 10), (60, 0), (E - 10, -20)]
+    ribbon(b, road, 12, ground, STONE, (0.7, 0.68, 0.62), step=20)
+    ribbon(b, [(150, -10), (QX - QH + 8, -40), (QX - QH + 8, QZ + QD + 2)], 8, ground, STONE, (0.72, 0.7, 0.64), step=10)
+    # --- the town: a wall with towers, houses close about a square, a hall-tower
     R = 110.0
     pts = [(R * math.cos(a), -40 + R * 0.8 * math.sin(a)) for a in (math.tau * k / 14 for k in range(14))]
     path_wall(b, pts, lambda x, z: ground(x, z), 10, 4, STONE, (0.66, 0.64, 0.6), closed=True, merlon=6, skip={0, 7})
     for x, z in pts[1::2]:
         ntower(b, x, z, ground(x, z), 6, 18, roof=SLATE, wall=STONE, wall_col=(0.66, 0.64, 0.6))
-    for _ in range(400):
-        x, z = rng.uniform(-100, 100), rng.uniform(-120, 40)
-        if math.hypot(x / R, (z + 40) / (R * 0.8)) > 0.86 or abs(z - 6) < 12:
-            continue
-        if rng.random() < 0.12:
-            house2(b, Frame(x, ground(x, z) + LIFT, z, rng.choice((0, math.pi / 2))), rng.uniform(9, 12), rng.uniform(11, 15),
-                   rng.uniform(6, 9), 40, STONE, SLATE, (0.7, 0.68, 0.64), RC)
+    for x, z in (pts[0], pts[7]):                                            # gate-towers either side of the road's gates
+        for s in (-1, 1):
+            ntower(b, x, z + s * 11, ground(x, z + s * 11), 5, 22, roof=SLATE, wall=STONE, wall_col=(0.68, 0.66, 0.62))
+    SQ = (-10.0, -34.0)
+    sy = ground(*SQ)
+    prism(b, [(SQ[0] - 22, SQ[1] - 16), (SQ[0] + 22, SQ[1] - 16), (SQ[0] + 22, SQ[1] + 16), (SQ[0] - 22, SQ[1] + 16)],
+          sy - 2, sy + 0.5, STONE, (0.76, 0.74, 0.68))                       # the square
+    cyl(b, SQ[0] + 8, SQ[1], 3.4, sy, sy + 1.8, 8, STONE, (0.84, 0.82, 0.78))   # a well
     ntower(b, -20, -70, ground(-20, -70), 9, 36, roof=SLATE, wall=STONE, wall_col=(0.68, 0.66, 0.62))
-    for _ in range(40):                                                     # cut blocks stacked by the quarry
-        x, z = QX + rng.uniform(-110, -90), QZ + rng.uniform(-60, 80)
+    house2(b, Frame(SQ[0] - 6, sy, SQ[1] - 30, 0), 34, 14, 10, 40, STONE, SLATE, (0.72, 0.7, 0.66), RC)   # the hall
+    placed = [(-20, -70), (SQ[0] - 6, SQ[1] - 30)]
+
+    def road_d(x, z):
+        best = 1e9
+        for (ax, az), (bx, bz) in zip(road[:-1], road[1:]):
+            vx, vz = bx - ax, bz - az
+            t = max(0, min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz)))
+            best = min(best, math.hypot(x - ax - vx * t, z - az - vz * t))
+        return best
+    for _ in range(900):
+        if len(placed) >= 66:
+            break
+        x, z = rng.uniform(-100, 100), rng.uniform(-120, 40)
+        if math.hypot(x / R, (z + 40) / (R * 0.8)) > 0.86 or road_d(x, z) < 12:
+            continue
+        if abs(x - SQ[0]) < 30 and abs(z - SQ[1]) < 22:
+            continue
+        if any(math.hypot(x - px, z - pz) < 14 for px, pz in placed):
+            continue
+        placed.append((x, z))
+        yaw = rng.choice((0, math.pi / 2)) + rng.uniform(-0.08, 0.08)
+        house2(b, Frame(x, ground(x, z) + LIFT, z, yaw), rng.uniform(9, 12), rng.uniform(11, 15), rng.uniform(6, 9), 40,
+               STONE, SLATE, mul((0.7, 0.68, 0.64), rng.uniform(0.92, 1.06)), mul(RC, rng.uniform(0.86, 1.06)))
+    for _ in range(46):                                                     # cut blocks stacked by the road
+        x, z = rng.uniform(118, 150), rng.uniform(-30, 12)
+        if road_d(x, z) < 9:
+            continue
         y = ground(x, z)
-        obox(b, Frame(x, y, z, rng.uniform(0, 1)), -3, 3, 0, rng.uniform(2.5, 5), -2, 2, STONE, (0.84, 0.82, 0.78))
+        lv = rng.randrange(2)
+        obox(b, Frame(x, y + lv * 3.0, z, rng.choice((0, 0.05, math.pi / 2))), -3, 3, 0 if lv else -1, 3.0, -2, 2, STONE,
+             (0.84, 0.82, 0.78))
     for _ in range(26):
         x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, E - 15)
-        if math.hypot(x, z + 40) < 130 or max(abs(x - QX) / 1.3, abs(z - QZ)) < 90:
+        if math.hypot(x, z + 40) < 130 or in_q(x, z, 50) or road_d(x, z) < 12:
             continue
         tree(b, x, ground(x, z), z, rng.uniform(16, 24), rng.uniform(4.5, 6), rng.choice(PINES), kind="cone")
     return b, (2 * E, 2 * E), 50
@@ -785,29 +954,113 @@ def _tower_hill(seed, H, rock=False):
     return raw
 
 
+def tall_tower(b, x, z, y0, r0, r1, H, n=8, wall=WHITE, wc=W, courses=(0.3, 0.6, 0.84), windows=9, face=math.pi / 2,
+               door=True):
+    """A tall, slender tower of white stone: a stepped footing, a tapering shaft banded by string-courses, windows
+    winding up it, a door on the side `face` (an angle in the ground plane). Returns the radius at its head."""
+    ph = math.pi / n
+    revolve(b, x, y0 - 6, z, [(r0 + 7, 0), (r0 + 7, 7), (r0 + 4, 7), (r0 + 4, 9.5), (r0 + 1.5, 9.5)], n, wall,
+            mul(wc, 0.96), phase=ph)
+    ys = y0 + 3.5
+    frustum(b, circle(x, z, r0, n, phase=ph), circle(x, z, r1, n, phase=ph), ys, y0 + H, wall, wc, top=False)
+    for fr in courses:
+        rr = r0 + (r1 - r0) * (ys - y0 + (H - ys + y0) * fr) / H + 0.7
+        revolve(b, x, ys + (y0 + H - ys) * fr, z, [(rr, 0), (rr, 1.6)], n, wall, mul(wc, 0.86), phase=ph, shade=0.12)
+    for k in range(windows):
+        fr = 0.12 + 0.78 * k / max(windows - 1, 1)
+        a = face + k * 0.85
+        yy = ys + (y0 + H - ys) * fr
+        rr = (r0 + (r1 - r0) * (yy - y0) / H) * math.cos(math.pi / n) + 0.1
+        cx, cz = x + rr * math.cos(a), z + rr * math.sin(a)
+        tx_, tz_ = -math.sin(a), math.cos(a)
+        b.face([(cx - tx_ * 1.2, yy, cz - tz_ * 1.2), (cx + tx_ * 1.2, yy, cz + tz_ * 1.2),
+                (cx + tx_ * 1.2, yy + 4.6, cz + tz_ * 1.2), (cx - tx_ * 1.2, yy + 4.6, cz - tz_ * 1.2)], PAINT, DARK,
+               d=(math.cos(a), 0, math.sin(a)))
+    if door:
+        rr = r0 * math.cos(math.pi / n) + 0.15
+        cx, cz = x + rr * math.cos(face), z + rr * math.sin(face)
+        tx_, tz_ = -math.sin(face), math.cos(face)
+        b.face([(cx - tx_ * 3, ys + 0.2, cz - tz_ * 3), (cx + tx_ * 3, ys + 0.2, cz + tz_ * 3),
+                (cx + tx_ * 3, ys + 8, cz + tz_ * 3), (cx, ys + 10, cz), (cx - tx_ * 3, ys + 8, cz - tz_ * 3)], PAINT,
+               DARK, d=(math.cos(face), 0, math.sin(face)))
+    return r1
+
+
 def oromet():
     """UT 'The Line of Elros' (Tar-Minastir); Akallabêth: the hill of Oromet near Andúnië and the western shores, where
-    King Tar-Minastir built a high tower to gaze westward; long after, Tar-Palantir climbed it, hoping to see Eressëa
-    or a ship coming from the West. A green hill, a slender white tower very high upon it with a walk at its top,
-    a small walled court. The front faces west (+Z). Original design."""
+    King Tar-Minastir built a high tower to gaze westward; long after, Tar-Palantir went up to it often, gazing
+    yearningly westward in hope to see Eressëa or a ship coming from the West. A green hill with a rocky crown; a
+    winding path up from the road; a walled court with its gate and a lodge; the tall white tower, banded, a crenellated
+    walk at its head and a balcony thrust out toward the West (the front, +Z), a slender roof with a gold finial.
+    Original design."""
     b = B(9681)
     rng = b.rng
     E = 220.0
-    ground = faded(_tower_hill(2.0, 46), -E, E, -E, E, 30)
-    field(b, -E, E, -E, E, 40, 40, ground, _paint(grass=(0.66, 0.78, 0.5), steep=0.7))
-    y = ground(0, 0)
-    path_wall(b, [(-34, -30), (34, -30), (34, 30), (-34, 30)], lambda x, z: ground(x, z), 6, 2.4, WHITE, W, closed=True,
-              merlon=4, skip={2})
-    nhouse(b, -14, ground(-14, -14), -14, 0, 18, 12, 8, hipped=True)
-    ntower(b, 8, 4, y, 8.5, 128, roof=None)
-    revolve(b, 8, y + 128, 4, [(9.5, 0), (12.5, 2), (12.5, 4), (9.5, 4)], 12, WHITE, W)
-    cone(b, 8, 4, 9, y + 132, y + 150, 12, SLATE, mul(GC, 0.85))
-    for _ in range(30):
+
+    def raw(x, z):
+        r = math.hypot(x, z)
+        y = 58 * (1 - smooth(18, 175, r)) ** 1.5 + 4 * fbm(x, z, 40, 3, 2.0)
+        return y + 3.5 * smooth(36, 30, r)                                   # a low knoll for the court
+    ground = faded(raw, -E, E, -E, E, 30)
+
+    def paint(x, z, y, n):
+        v = 0.9 + 0.12 * fbm(x, z, 26, 3, 4.0)
+        if n.y < 0.8 and math.hypot(x, z) < 120:
+            return ROCK, mul((0.86, 0.84, 0.8), (0.64 + 0.36 * n.y) * v)
+        return GRASSP, mul((0.66, 0.8, 0.5), v)
+    field(b, -E, E, -E, E, 44, 44, ground, paint, jitter=0.15)
+    # outcrops of grey rock on the crown's shoulders
+    for k in range(7):
+        a = math.tau * k / 7 + 0.3
+        if abs(math.atan2(math.sin(a - math.pi / 2), math.cos(a - math.pi / 2))) < 0.5:
+            continue
+        x, z = 52 * math.cos(a), 52 * math.sin(a)
+        ico(b, (x, ground(x, z), z), rng.uniform(6, 10), ROCK, (0.82, 0.8, 0.76), squash=(1.3, 0.7, 1), jitter=0.22)
+    # the winding path up from the road at the foot, to the gate in the court's west wall
+    pts = [(10, 215), (-30, 170), (24, 128), (-20, 86), (8, 52), (0, 36)]
+    ribbon(b, pts, 6, ground, WHITE, (0.82, 0.8, 0.74), step=8)
+    # the court: a white wall with merlons about the knoll, a gate-tower each side of the gate
+    yk = ground(0, 0)
+    wall = [(34 * math.cos(a), 30 * math.sin(a)) for a in (math.tau * k / 16 + math.pi / 2 for k in range(16))]
+    path_wall(b, wall, lambda x, z: ground(x, z), 6.5, 2.4, WHITE, W, closed=True, merlon=4, skip={0})
+    for s in (-1, 1):
+        gx, gz = s * 8.5, 30.5
+        ntower(b, gx, gz, ground(gx, gz), 3.6, 11, roof=PAINT, roof_col=RC, n=8)
+    nhouse(b, -16, ground(-16, -12) + LIFT, -12, 0.35, 16, 11, 7, hipped=True, roof=PAINT)
+    # the tower of Tar-Minastir
+    y0 = yk
+    H, r0, r1 = 124.0, 9.0, 6.6
+    tall_tower(b, 6, -4, y0, r0, r1, H, n=8, face=math.pi / 2)
+    yt = y0 + H
+    revolve(b, 6, yt - 4, -4, [(r1, 0), (r1 + 2.6, 3), (r1 + 2.6, 4.4)], 8, WHITE, mul(W, 1.02), phase=math.pi / 8)
+    ring = circle(6, -4, r1 + 2.6, 16)
+    for k in range(16):                                                      # merlons round the walk
+        if k % 2:
+            continue
+        (ax, az), (bx, bz) = ring[k], ring[(k + 1) % 16]
+        mx, mz = (ax + bx) / 2, (az + bz) / 2
+        obox(b, Frame(mx, yt + 0.4, mz, math.atan2(mx - 6, mz + 4)), -1.6, 1.6, 0, 3.2, -0.7, 0.7, WHITE, W)
+    # the westward balcony, on corbels, near the tower's head
+    yb = yt - 16
+    fz = -4 + r1 * 0.98
+    obox(b, Frame(6, yb, fz, 0), -6, 6, -0.8, 1.2, 0, 7.5, WHITE, mul(W, 1.02))
+    for u in (-4.5, 0, 4.5):
+        beam(b, (6 + u, yb - 6, fz), (6 + u, yb - 0.4, fz + 6.5), 0.8, WHITE, mul(W, 0.9))
+    for (u0, w0, u1, w1) in ((-6, 0.2, -6, 7.5), (-6, 7.5, 6, 7.5), (6, 7.5, 6, 0.2)):
+        obox(b, Frame(6, yb, fz, 0), min(u0, u1) - 0.5, max(u0, u1) + 0.5, 1.2, 3.6, min(w0, w1) - 0.5,
+             max(w0, w1) + 0.5, WHITE, W)
+    b.face([(3, yb + 1.3, fz + 0.15), (9, yb + 1.3, fz + 0.15), (9, yb + 9, fz + 0.15), (6, yb + 11, fz + 0.15),
+            (3, yb + 9, fz + 0.15)], PAINT, DARK, d=(0, 0, 1))
+    # a small turret on the walk, and the slender roof
+    cone(b, 6, -4, r1 * 0.8, yt + 0.4, yt + 26, 8, PAINT, RC)
+    cone(b, 6, -4, 0.8, yt + 24, yt + 34, 5, PAINT, GC)
+    # the trees about the hill's foot
+    for _ in range(40):
         x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, E - 15)
-        if math.hypot(x, z) < 70:
+        if math.hypot(x, z) < 90 or min(math.hypot(x - px, z - pz) for px, pz in pts) < 14:
             continue
         tree(b, x, ground(x, z), z, rng.uniform(14, 20), rng.uniform(5, 7), rng.choice(GREENS))
-    return b, (2 * E, 2 * E), 150
+    return b, (2 * E, 2 * E), 160
 
 
 def tower_of_meneldur():
@@ -888,34 +1141,77 @@ def emerie():
 
 def hyarastorni():
     """UT 'Aldarion and Erendis': Hyarastorni, the house of Hallatan the Sheep-lord in the Mittalmar, where Aldarion came
-    after Erendis received him coldly and saw his companion Ulbar's warm homecoming. A long manor house with a hall,
-    barns and great sheepfolds on the downs, flocks about it. Original design."""
+    after Erendis received him coldly and saw his companion Ulbar's warm homecoming. A manor of grey-white stone on the
+    downs: the long hall and two wings about a court, walled, a gate to the front (+Z); a round dovecote, a pond, barns
+    along the lane; round dry-stone sheepfolds out on the downs, each with its shepherd's hut, flocks all about;
+    hedgerows. Original design."""
     b = B(9711)
     rng = b.rng
     E = 220.0
     ground = faded(_downs, -E, E, -E, E, 30)
     field(b, -E, E, -E, E, 36, 36, ground, _paint(grass=(0.68, 0.8, 0.5)))
-    hall = Frame(0, ground(0, -10), -10, 0)
-    obox(b, hall, -28, 28, -6, 11, -10, 10, STONE, (0.8, 0.78, 0.72), top=False)
-    hip(b, hall, 56, 20, 11, 34, SLATE, RC)
-    for (x, z, yaw) in ((-40, 30, 0.0), (40, 36, 0.0), (0, 60, math.pi / 2)):
-        gable(b, Frame(x, ground(x, z), z, yaw), 14, 30, 6, 40, STONE, SLATE, (0.74, 0.72, 0.66), mul(RC, 0.9))
-    for cx, cz in ((-110, 60), (110, -40), (-90, -100)):                    # sheepfolds of dry-stone walls
-        path_wall(b, [(cx - 40, cz - 30), (cx + 40, cz - 30), (cx + 40, cz + 30), (cx - 40, cz + 30)],
-                  lambda x, z: ground(x, z), 1.8, 1.4, STONE, (0.66, 0.64, 0.58), closed=True, skip={0})
-        for _ in range(24):
-            x, z = cx + rng.uniform(-34, 34), cz + rng.uniform(-24, 24)
+    WC = (0.82, 0.8, 0.74)
+    y0 = ground(0, -10)
+    # the manor: the hall across the back of the court, a wing either side, chimneys
+    hall = Frame(0, y0, -30, 0)
+    obox(b, hall, -30, 30, -6, 12, -9, 9, STONE, WC, top=False)
+    hip(b, hall, 60, 18, 12, 34, SLATE, RC)
+    for s_ in (-1, 1):
+        wing = Frame(s_ * 24, y0, -4, 0)
+        obox(b, wing, -6.5, 6.5, -6, 8, -18, 18, STONE, mul(WC, 0.97), top=False)
+        hip(b, wing, 13, 36, 8, 36, SLATE, mul(RC, 0.95))
+        cyl(b, s_ * 24, -16, 1.8, y0 + 8, y0 + 17, 6, STONE, mul(WC, 0.9))                  # its chimney
+    for u in (-18, 18):
+        obox(b, hall, u - 2, u + 2, 10, 20, -2, 2, STONE, mul(WC, 0.9))                        # the hall's chimneys
+    door = [hall(-3, 0.2, 9.1), hall(3, 0.2, 9.1), hall(3, 7, 9.1), hall(0, 8.6, 9.1), hall(-3, 7, 9.1)]
+    b.face([tuple(p_) for p_ in door], PAINT, DARK, d=(0, 0, 1))
+    for u in (-22, -13, 13, 22):                                                              # its windows (lit at night)
+        b.face([tuple(hall(u - 1.6, 4.5, 9.1)), tuple(hall(u + 1.6, 4.5, 9.1)), tuple(hall(u + 1.6, 8.5, 9.1)),
+                tuple(hall(u - 1.6, 8.5, 9.1))], PAINT, (0.98, 0.86, 0.5), d=(0, 0, 1))
+    # the court's wall and gate, the court paved
+    prism(b, [(-17, -21), (17, -21), (17, 18), (-17, 18)], y0 - 1, y0 + 0.4, STONE, (0.7, 0.68, 0.62))
+    path_wall(b, [(-31, 16), (-31, 30), (-5, 30)], lambda x, z: ground(x, z), 3.2, 1.6, STONE, mul(WC, 0.92))
+    path_wall(b, [(5, 30), (31, 30), (31, 16)], lambda x, z: ground(x, z), 3.2, 1.6, STONE, mul(WC, 0.92))
+    for s_ in (-1, 1):
+        obox(b, Frame(s_ * 6, ground(s_ * 6, 30), 30, 0), -1.6, 1.6, -2, 6, -1.6, 1.6, STONE, WC)
+    # the dovecote, the pond, the barns along the lane
+    dx, dz = -52.0, 18.0
+    cyl(b, dx, dz, 6, ground(dx, dz) - 2, ground(dx, dz) + 14, 10, STONE, WC, top=False)
+    cone(b, dx, dz, 7.4, ground(dx, dz) + 14, ground(dx, dz) + 24, 10, SLATE, RC)
+    px, pz = 54.0, 30.0
+    pyy = max(ground(x, z) for x, z in circle(px, pz, 15, 12)) + 0.5
+    prism(b, circle(px, pz, 15.5, 12), pyy - 4, pyy + 0.3, PAINT, (0.36, 0.42, 0.24))               # its grassy bank
+    b.face([(x, pyy + 0.45, z) for x, z in circle(px, pz, 13, 12)], PAINT, (0.2, 0.36, 0.44), d=(0, 1, 0))
+    lane = [(0, 30), (4, 70), (-6, 120), (6, 170), (0, E - 4)]
+    ribbon(b, lane, 7, ground, PAINT, (0.6, 0.54, 0.42), step=8)
+    for (x, z, yaw, w, d) in ((-30, 74, 0.05, 14, 32), (30, 92, -0.05, 14, 28), (-26, 118, 0.1, 12, 22)):
+        gable(b, Frame(x, ground(x, z), z, yaw + math.pi / 2), w, d, 6.5, 42, STONE, SLATE, mul(WC, 0.92),
+              mul(RC, 0.88))
+    # round folds of dry stone out on the downs, a shepherd's hut by each, the flocks
+    folds = ((-120, 64), (118, -44), (-96, -112), (120, 110))
+    for (cx, cz) in folds:
+        ring = [(cx + 30 * math.cos(t), cz + 30 * math.sin(t)) for t in (math.tau * k / 14 for k in range(14))]
+        path_wall(b, ring, lambda x, z: ground(x, z), 1.8, 1.4, STONE, (0.66, 0.64, 0.58), closed=True, skip={3})
+        hx, hz = cx + 40, cz + 8
+        cyl(b, hx, hz, 4.2, ground(hx, hz) - 2, ground(hx, hz) + 4, 8, STONE, (0.7, 0.68, 0.62), top=False)
+        cone(b, hx, hz, 5.2, ground(hx, hz) + 4, ground(hx, hz) + 9.5, 8, SLATE, mul(RC, 0.9))
+        for _ in range(22):
+            a_, r_ = rng.uniform(0, math.tau), rng.uniform(0, 25)
+            x, z = cx + r_ * math.cos(a_), cz + r_ * math.sin(a_)
             sheep(b, x, ground(x, z), z, rng, s=1.3)
-    for _ in range(60):
-        a, r = rng.uniform(0, math.tau), rng.uniform(100, 200)
-        x, z = r * math.cos(a), r * math.sin(a)
-        if abs(x) < E - 20 and abs(z) < E - 20:
+    for _ in range(70):
+        a_, r_ = rng.uniform(0, math.tau), rng.uniform(70, 200)
+        x, z = r_ * math.cos(a_), r_ * math.sin(a_)
+        if abs(x) < E - 20 and abs(z) < E - 20 and min(math.hypot(x - fx, z - fz) for fx, fz in folds) > 34:
             sheep(b, x, ground(x, z), z, rng, s=1.3)
-    for _ in range(14):
-        x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, E - 15)
-        if math.hypot(x, z) < 80:
-            continue
-        tree(b, x, ground(x, z), z, rng.uniform(13, 18), rng.uniform(5, 7), rng.choice(OAKS))
+    # hedgerows: lines of small trees along the field-bounds, and oaks about the house
+    for (x0, z0, x1, z1) in ((-E + 20, -60, -40, -60), (40, -80, E - 20, -80), (-150, 20, -150, E - 20), (80, 150, E - 20, 150)):
+        n = int(math.hypot(x1 - x0, z1 - z0) / 11)
+        for k in range(n):
+            x, z = x0 + (x1 - x0) * k / n + rng.uniform(-2, 2), z0 + (z1 - z0) * k / n + rng.uniform(-2, 2)
+            tree(b, x, ground(x, z), z, rng.uniform(7, 10), rng.uniform(3.5, 5), rng.choice(OAKS))
+    for (x, z) in ((-44, -40), (46, -36), (-60, -10), (66, 4), (40, -56)):
+        tree(b, x, ground(x, z), z, rng.uniform(16, 20), rng.uniform(7, 9), rng.choice(OAKS))
     return b, (2 * E, 2 * E), 25
 
 
@@ -979,38 +1275,123 @@ def vinyalonde():
 
 # ============================================================ kits
 def town_numenor():
-    """A town of the Númenóreans (UT 'A Description of Númenor'): white houses with slate roofs about a hall and a
-    tower, within a low white wall, fields about. Kit piece. Original design."""
+    """A town of the Númenóreans (UT 'A Description of Númenor'): white houses with slate roofs in rows along its
+    streets, a paved square with the hall and a tall tower, a ring lane inside a low white wall with round towers and
+    two gates (front +Z, back); gardens, and tilled strips outside. Kit piece. Original design."""
+    from make_map_free import _street_town
     b = B(9731)
     rng = b.rng
     E = 200.0
     ground = faded(_downs, -E, E, -E, E, 30)
     field(b, -E, E, -E, E, 30, 30, ground, _paint(grass=(0.7, 0.8, 0.52)))
-    pts = [(130 * math.cos(a), 130 * math.sin(a)) for a in (math.tau * k / 24 for k in range(24))]
-    path_wall(b, pts, lambda x, z: ground(x, z), 7, 3, WHITE, W, closed=True, merlon=5, skip={6, 18})
-    _haven_town(b, rng, ground, (-120, 120), (-120, 120), 44, avoid=lambda x, z: math.hypot(x, z) > 118 or
-                math.hypot(x, z) < 26, gold=0.0)
-    ntower(b, 0, 0, ground(0, 0), 9, 40, roof=SLATE, roof_col=mul(GC, 0.85))
-    for _ in range(18):
+    pts = [(130 * math.sin(a), 130 * math.cos(a)) for a in (math.tau * k / 24 for k in range(24))]
+    path_wall(b, pts, lambda x, z: ground(x, z), 7, 3, WHITE, W, closed=True, merlon=5, skip={0, 12})
+    for k in range(2, 24, 4):
+        x, z = pts[k]
+        ntower(b, x, z, ground(x, z), 5.5, 15, roof=SLATE, n=8)
+    for zc in (130, -130):                                                  # the gate-towers
+        for s_ in (-1, 1):
+            ntower(b, s_ * 11, zc, ground(s_ * 11, zc), 5, 18, roof=SLATE, n=8)
+    # the square, the hall on its north side, the tower
+    sy = ground(0, 0)
+    prism(b, circle(0, 0, 26, 16), sy - 2, sy + 0.5, WHITE, (0.84, 0.83, 0.79))
+    nhouse(b, 0, sy, -38, 0, 34, 16, 12, hipped=True)
+    ntower(b, 20, -20, sy, 7.5, 42, roof=SLATE, roof_col=mul(GC, 0.85))
+    cyl(b, -8, 6, 3, sy, sy + 1.8, 8, WHITE, mul(W, 0.9))                  # a fountain basin
+    ring_ = [(92 * math.sin(a), 92 * math.cos(a)) for a in (math.tau * k / 24 for k in range(25))]
+    ROOFS = [RC, mul(RC, 0.86), (0.48, 0.54, 0.6), (0.62, 0.5, 0.4)]
+    placed = _street_town(b, rng, [[(0, 126), (0, 28)], [(0, -28), (0, -126)], [(-118, 4), (-28, 0)],
+                                   [(28, 0), (118, -4)], ring_], WHITE, SLATE, W, ROOFS, size=(9, 13), h=(6, 10),
+                          half=4.0, avoid=((0, 0, 30), (0, -38, 22), (20, -20, 12)), R=120, pave=(0.74, 0.72, 0.66),
+                          ground=ground, skip=0.1)
+    for _ in range(40):                                                     # gardens behind the houses
+        x, z = rng.uniform(-110, 110), rng.uniform(-110, 110)
+        if math.hypot(x, z) > 112 or math.hypot(x, z) < 34:
+            continue
+        if all(math.hypot(x - px, z - pz) > pr + 4 for px, pz, pr in placed) and abs(x) > 8 and abs(z) > 8:
+            tree(b, x, ground(x, z), z, rng.uniform(8, 12), rng.uniform(3.5, 5), rng.choice(GREENS + OAKS))
+    for (fx, fz, yaw, n) in ((-150, 150, 0.75, 4), (152, 148, -0.75, 4), (150, -150, 0.8, 4), (-152, -148, -0.8, 4)):
+        _strips(b, rng, ground, fx, fz, yaw, n, 8, 36)
+    for _ in range(24):
         x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, E - 15)
-        if math.hypot(x, z) < 145:
+        if math.hypot(x, z) < 145 or (abs(x) < 16):
+            continue
+        if min(math.hypot(x - fx, z - fz) for fx, fz in ((-150, 150), (152, 148), (150, -150), (-152, -148))) < 32:
             continue
         tree(b, x, ground(x, z), z, rng.uniform(12, 17), rng.uniform(5, 6.5), rng.choice(GREENS))
+    ribbon(b, [(0, 134), (0, E - 4)], 8, ground, PAINT, (0.66, 0.6, 0.48), step=8)
+    ribbon(b, [(0, -134), (0, -E + 4)], 8, ground, PAINT, (0.66, 0.6, 0.48), step=8)
     return b, (2 * E, 2 * E), 60
 
 
+def _strips(b, rng, ground, cx, cz, yaw, n, sw, L, lift=2.2):
+    """Tilled strips, ploughed, green and ripe by turns, raised a little and banked about with a low hedge (the map's
+    own ground then does not cover them)."""
+    cols = [(0.5, 0.38, 0.24), (0.78, 0.68, 0.32), (0.48, 0.6, 0.3), (0.58, 0.46, 0.27), (0.82, 0.72, 0.38)]
+    hedge = (0.24, 0.32, 0.14)
+    f = Frame(cx, 0, cz, yaw)
+    segs = max(2, int(L / 14))
+
+    def at(u, w, dy):
+        p = f(u, 0, w)
+        return (p.x, ground(p.x, p.z) + dy, p.z)
+    for i in range(n):
+        u0, u1 = -n * sw / 2 + i * sw + 0.5, -n * sw / 2 + (i + 1) * sw - 0.5
+        c = cols[(i * 2 + rng.randrange(2)) % len(cols)]
+        for k in range(segs):
+            w0, w1 = -L / 2 + L * k / segs, -L / 2 + L * (k + 1) / segs
+            b.face([at(u0, w0, lift), at(u1, w0, lift), at(u1, w1, lift), at(u0, w1, lift)], PAINT,
+                   mul(c, 0.96 + 0.04 * (k % 2)), d=(0, 1, 0))
+            for u, sd in ((u0, -1), (u1, 1)):
+                b.face([at(u, w0, -3), at(u, w1, -3), at(u, w1, lift), at(u, w0, lift)], PAINT, hedge,
+                       away=tuple(f((u0 + u1) / 2, ground(*tuple(f(u, 0, w0))[::2]), (w0 + w1) / 2)))
+        for w in (-L / 2, L / 2):
+            b.face([at(u0, w, -3), at(u1, w, -3), at(u1, w, lift), at(u0, w, lift)], PAINT, hedge,
+                   away=tuple(f((u0 + u1) / 2, 0, -w)))
+
+
 def village_numenor():
-    """A village of the Númenóreans: white farmhouses with slate roofs among fields and orchards. Kit piece. Original
-    design."""
+    """A village of the Númenóreans (UT 'A Description of Númenor': farms, orchards and flocks over the green land):
+    white houses with slate roofs along a winding lane and a side way, a green with a great tree and a well, a hall
+    with a little tower, orchards in blossom, tilled strips banked with hedges. Kit piece. Original design."""
+    from make_map_free import _street_town
     b = B(9741)
     rng = b.rng
     E = 150.0
     ground = faded(_downs, -E, E, -E, E, 26)
     field(b, -E, E, -E, E, 26, 26, ground, _paint(grass=(0.72, 0.8, 0.52)))
-    _haven_town(b, rng, ground, (-70, 70), (-70, 70), 18, gold=0.0)
-    for _ in range(24):
+    lane = [(-146, 34), (-96, 22), (-50, 8), (-6, 2), (40, -6), (90, -18), (146, -10)]
+    side = [(-6, -2), (-2, -46), (10, -92)]
+    GX, GZ = 2.0, 34.0                                                     # the green
+    ROOFS = [RC, mul(RC, 0.88), (0.5, 0.56, 0.62), (0.62, 0.5, 0.4)]
+    placed = _street_town(b, rng, [lane, side], WHITE, SLATE, W, ROOFS, size=(9, 13), h=(6, 9), half=3.5,
+                          avoid=((GX, GZ, 26), (-40, -50, 18)), R=128, pave=(0.66, 0.6, 0.48), ground=ground, skip=0.2)
+    # the green: grass, a great tree, the well; the hall and its tower on its edge
+    gy = ground(GX, GZ)
+    tree(b, GX - 6, gy, GZ + 4, 22, 11, OAKS[1])
+    cyl(b, GX + 10, GZ - 6, 2.6, gy - 1, gy + 1.6, 8, WHITE, mul(W, 0.9))
+    for s_ in (-1, 1):
+        beam(b, (GX + 10 + s_ * 2.2, gy + 1.6, GZ - 6), (GX + 10 + s_ * 2.2, gy + 5.6, GZ - 6), 0.25, PAINT, (0.36, 0.26, 0.16))
+    beam(b, (GX + 7.6, gy + 5.6, GZ - 6), (GX + 12.4, gy + 5.6, GZ - 6), 0.25, PAINT, (0.36, 0.26, 0.16))
+    hx, hz = -40.0, -50.0
+    nhouse(b, hx, ground(hx, hz) + LIFT - 0.5, hz, 0.1, 26, 14, 10, hipped=True)
+    ntower(b, hx + 18, hz + 2, ground(hx + 18, hz + 2), 4.5, 20, roof=SLATE, n=8)
+    # orchards: rows of blossoming trees
+    blossom = [(0.96, 0.78, 0.84), (0.98, 0.94, 0.88), (0.94, 0.7, 0.76)]
+    for (ox, oz, yaw) in ((60, 50, 0.2), (-90, -40, -0.15)):
+        f = Frame(ox, 0, oz, yaw)
+        for i in range(4):
+            for j in range(5):
+                p = f(-15 + 10 * i, 0, -20 + 10 * j)
+                tree(b, p.x, ground(p.x, p.z), p.z, rng.uniform(7, 9), rng.uniform(3.2, 4.2),
+                     rng.choice(blossom + GREENS[:1]))
+    # tilled strips out beyond the houses
+    for (fx, fz, yaw, n) in ((-100, 96, 0.3, 5), (96, 84, -0.25, 5), (96, -92, 0.1, 4), (-104, -104, -0.2, 4)):
+        _strips(b, rng, ground, fx, fz, yaw, n, 8, 40)
+    for _ in range(30):
         x, z = rng.uniform(-E + 15, E - 15), rng.uniform(-E + 15, E - 15)
-        if math.hypot(x, z) < 80:
+        if math.hypot(x, z) < 110 or any(math.hypot(x - fx, z - fz) < 34 for fx, fz in
+                                         ((-100, 96), (96, 84), (96, -92), (-104, -104))):
             continue
         tree(b, x, ground(x, z), z, rng.uniform(10, 14), rng.uniform(4, 5.5), rng.choice(GREENS + OAKS))
     return b, (2 * E, 2 * E), 25

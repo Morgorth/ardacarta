@@ -1187,6 +1187,7 @@ def dark_figure(b, x, y, z, h):
     revolve(b, x, y - 0.6, z, [(3.6 * s, 0), (2.9 * s, 4 * s), (2.1 * s, 9.5 * s), (2.6 * s, 12.8 * s), (1.3 * s, 14.2 * s),
                                (0, 14.4 * s)], 7, PAINT, c, shade=0.35)
     ico(b, tuple(f(0, 15.9 * s, 0.4 * s)), 2.0 * s, PAINT, mul(c, 1.4), squash=(0.95, 1.15, 1.05), jitter=0.03)
+    bole(b, f(0, 16.6 * s, -0.6 * s), f(0, 19.4 * s, -2.4 * s), 1.6 * s, 0.1 * s, PAINT, mul(c, 1.2), n=5)   # the hood's peak
     cloak = [f(-2.5 * s, 12.8 * s, -0.8 * s), f(2.5 * s, 12.8 * s, -0.8 * s), f(4.6 * s, 1.6 * s, -8.0 * s),
              f(-3.4 * s, 2.6 * s, -7.0 * s)]
     two_sided(b, cloak, PAINT, mul(c, 0.7), mul(c, 1.3))
@@ -1235,6 +1236,21 @@ def doom_of_mandos():
         x, z = r * math.sin(a), r * math.cos(a)
         s = rng.uniform(1.4, 4.2)
         ico(b, (x, fn(x, z) + s * 0.3, z), s, ROCKP, mul(grey, rng.uniform(0.78, 1.02)), squash=(1.2, 0.7, 1.0), jitter=0.22)
+    for _ in range(12):                                                      # snow lying on the boulders' heads
+        a, r = rng.uniform(0, math.tau), rng.uniform(30, 70)
+        x, z = r * math.sin(a), r * math.cos(a)
+        s = rng.uniform(2.0, 3.6)
+        ico(b, (x, fn(x, z) + s * 0.55, z), s, ROCKP, frost, squash=(1.3, 0.45, 1.1), jitter=0.2)
+    for k in range(11):                                                      # floes of ice drifting off the cold shore
+        a = rng.uniform(-0.9, 0.9)
+        r = rng.uniform(58, 79)
+        x, z = r * math.sin(a), r * math.cos(a)
+        if fn(x, z) > 0.4:
+            continue
+        rr = rng.uniform(3.5, 7.5)
+        poly = [(x + rr * (1 + rng.uniform(-0.3, 0.2)) * math.cos(t), z + rr * 0.8 * (1 + rng.uniform(-0.3, 0.2)) * math.sin(t))
+                for t in (math.tau * j / 7 + rng.uniform(-0.2, 0.2) for j in range(7))]
+        prism(b, poly, -0.6, 1.1, PAINT, (0.86, 0.92, 0.96), top_col=(0.95, 0.97, 0.99))
     SPOTS["doom-of-mandos"] = {"figure": (round(tx, 1), round(ty, 1), round(tz - 1.0, 1))}
     return b, (2 * R, 2 * R), 100
 

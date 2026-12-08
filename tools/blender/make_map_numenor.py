@@ -52,17 +52,20 @@ CATALOG = [
      f"{UTN}: Eldalondë the Green Haven at the Nunduinë's mouth, among the Fragrant Trees of Nísimaldar, the only "
      "place in Númenor where the golden mallorn grew; the Elves' white ships. Original design."),
     ("calmindon", N.calmindon, "numenor", "fortress", "place/calmindon",
-     f"{UTW}: Calmindon, the Light-tower Aldarion raised on Tol Uinen in the Bay of Rómenna, the Venturers' ship "
-     "Eämbar at anchor beside it. Original design."),
+     f"{UTW}: Calmindon, the Light-tower Aldarion raised on Tol Uinen in the Bay of Rómenna: the "
+     "isle's rocky crown, a banded white tower with a glowing lantern, the keeper's house, a stair down to the shore "
+     "(the map sails the ships about it). Original design."),
     ("nindamos", N.nindamos, "numenor", "village", "place/nindamos",
      f"{UTN}: Nindamos, the largest fishing village of the south shore, among the marshes and reed flats at the slow "
      "Siril's mouth. Original design."),
     ("ondosto", N.ondosto, "numenor", "town", "place/ondosto",
      f"{UTN}; UT Index: Ondosto in southern Forostar on the road to Andúnië, perhaps the town of the stone-quarries: a "
-     "grey walled town, stepped quarry pits, cut blocks. Original design."),
+     "grey walled town about its square; a quarry cut in stepped benches into a stony shoulder, a cart ramp, a timber "
+     "derrick, cut blocks by the road. Original design."),
     ("oromet", N.oromet, "numenor", "fortress", "place/oromet",
      "UT 'The Line of Elros'; Akallabêth: the hill of Oromet near Andúnië, where Tar-Minastir built a high tower to "
-     "gaze west. Original design."),
+     "gaze west (and Tar-Palantir climbed it): a winding path, a walled court, a banded tower with a westward balcony. "
+     "Original design."),
     ("tower-of-meneldur", N.tower_of_meneldur, "numenor", "fortress", "place/tower-of-meneldur",
      f"{UTN}: Tar-Meneldur's tall tower for watching the stars, in the rocky north of the Forostar near Sorontil. "
      "Original design."),
@@ -70,8 +73,9 @@ CATALOG = [
      f"{UTW}; {UTN}: the White House of Erendis in Emerië, sheep country of green rolling hills; garden, orchard, "
      "sheepfold and flocks. Original design."),
     ("hyarastorni", N.hyarastorni, "numenor", "dwelling", "place/hyarastorni",
-     f"{UTW}: Hyarastorni, the house of Hallatan the Sheep-lord: a manor, barns, sheepfolds and flocks on the downs. "
-     "Original design."),
+     f"{UTW}: Hyarastorni, the house of Hallatan the Sheep-lord: a manor of hall and wings about a "
+     "walled court, a dovecote, a pond, barns along the lane, round dry-stone folds with shepherds' huts, flocks and "
+     "hedgerows on the downs. Original design."),
     ("vinyalonde", N.vinyalonde, "numenor", "haven", "place/vinyalonde",
      f"{UTW}; UT 'The History of Galadriel and Celeborn', Appendix D: Vinyalondë, Aldarion's haven at the Gwathló's "
      "mouth for timber: quays, slipways, wood-stores, a fort and a palisade against the hostile men of the coasts, "
@@ -81,9 +85,13 @@ CATALOG = [
      "the Elven-smiths of Eregion, near the Sirannon below the West-gate of Moria, joined to it by a highroad; the House "
      "of the Mírdain where the Rings of Power were forged; the holly of Hollin. Original design."),
     ("town-numenor", N.town_numenor, "numenor", "town", None,
-     f"{UTN}: a town of the Númenóreans, white houses with slate roofs within a low wall. Kit piece. Original design."),
+     f"{UTN}: a town of the Númenóreans: white houses with slate roofs in rows along its streets, a square with the "
+     "hall and a tall tower, a low wall with round towers and two gates, tilled strips outside. Kit piece. Original "
+     "design."),
     ("village-numenor", N.village_numenor, "numenor", "village", None,
-     f"{UTN}: a village of the Númenóreans among fields and orchards. Kit piece. Original design."),
+     f"{UTN}: a village of the Númenóreans: white houses along a winding lane, a green with a great tree and a "
+     "well, a hall with a little tower, orchards in blossom, tilled strips banked with hedges. Kit piece. Original "
+     "design."),
 ]
 
 

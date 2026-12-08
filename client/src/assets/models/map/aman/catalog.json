@@ -149,9 +149,9 @@
    494,
    507
   ],
-  "height_m": 77.0,
-  "tris": 4602,
-  "notes": "Silm 'Valaquenta'; Silm 'Of the Beginning of Days': the Halls of Mandos (N\u00e1mo), westward in Valinor on the shore of the Outer Sea, ever widening as the ages pass: long, low, windowless halls of grey stone stepping back into a hill, one great black doorway (front), newer halls rising at the sides. Original design."
+  "height_m": 80.7,
+  "tris": 5792,
+  "notes": "Silm 'Valaquenta'; Silm 'Of the Beginning of Days': the Halls of Mandos (N\u00e1mo), westward in Valinor on the shore of the Outer Sea, ever widening as the ages pass: long, low, windowless halls of grey stone stepping back into a hill under low stone roofs, one great black doorway (front); Vair\u00eb's storied webs hung down their fronts (Valaquenta: the halls are clothed with them); newer halls at the sides, one still in scaffolding. Original design."
  },
  {
   "id": "tirion",
@@ -245,10 +245,10 @@
   "hero_for": "place/doom-of-mandos",
   "size_m": [
    146,
-   141
+   155
   ],
-  "height_m": 94.2,
-  "tris": 1738,
+  "height_m": 95.8,
+  "tris": 2200,
   "notes": "Silm: Of the Flight of the Noldor: in Araman, the cold waste shore north of Eldamar, the Noldor saw a dark figure standing high upon a rock that looked down upon the shore, and heard the Prophecy of the North, the Doom of the Noldor; some say it was Mandos himself: a tall bare grey crag over a stony shore, frost on its ledges, a tall dark cloaked figure on its top (drawn far larger than life). The shore faces +Z. Original design."
  },
  {
