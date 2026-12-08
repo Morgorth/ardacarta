@@ -1707,17 +1707,125 @@ def ruin_town(seed, mat, cx=0.0, cz=0.0, n=14, spread=200, hmax=14, wmin=18, wma
     return b, rng
 
 
+def wall_run(b, pts, thick, y0, hfn, mat, rng, seg=10.0, breach=0.12, shade=1.0):
+    """A broken wall along the open polyline pts [(x, z)]: blocks ~seg long, each of height hfn(x, z) above y0, some
+    fallen to a stump or gone (breaches)."""
+    for (ax, az), (bx, bz) in zip(pts[:-1], pts[1:]):
+        L = math.hypot(bx - ax, bz - az)
+        n = max(1, int(L / seg))
+        yaw = math.atan2(bx - ax, bz - az) - math.pi / 2
+        for k in range(n):
+            t = (k + 0.5) / n
+            x, z = ax + (bx - ax) * t, az + (bz - az) * t
+            r = rng.random()
+            if r < breach * 0.5:
+                continue
+            top = hfn(x, z)
+            if r < breach:
+                top = y0 + (top - y0) * 0.15                                # (fallen to a stump)
+            obox(b, (x, (y0 + top) / 2, z), (L / n + 0.3, top - y0, thick), mat, shade * (0.92 + 0.08 * math.sin(k * 1.7)),
+                 yaw=yaw)
+
+
 def annuminas(M):
-    b, rng = ruin_town(215, "ruin_stone", 0, -70, 12, 160, 22)
-    ground_patch(b, 0, -60, 280, 200, "grass_heath", 151, y=0.5, shade=0.75)
-    obox(b, (0, -0.8, 190), (640, 1.6, 160), "water", 1.0)                  # Lake Evendim
-    obox(b, (0, 2, 108), (520, 12, 14), "ruin_stone", 0.8)                   # the lakeside terrace wall
-    ruin_block(b, -20, -30, 90, 56, 34, "ruin_stone", rng, rubble=True)      # the palace of the kings
-    for x in (-190, 120, 230):
-        tower(b, x, 80, 14, 0, rng.uniform(30, 52), "ruin_stone", n=10, taper=0.94)
-    for k in range(10):
-        tube(b, (-120 + k * 24, 0, 40), (-120 + k * 24, rng.choice([8, 14, 22, 22]), 40), 2.8, 2.5, 6, "ruin_stone", 0.9)
-    return b, [640, 560], 52
+    """LotR Appendix A I(ii)-(iii); UT 'The Palantíri': Annúminas, the city of the Kings of Arnor at the foot of Lake
+    Evendim, long deserted in the Third Age (its people gone to Fornost): the broken quays and two moles on the lake,
+    a beacon-tower's stump on the longer; a ring of broken walls with many towers, some standing tall and some fallen
+    to stumps, and the great south gate between two towers; within, on a raised court, the roofless King's House with
+    its colonnade, and the Tower where the chief palantír of the North was kept, the tallest thing left standing;
+    streets of roofless houses down to the shore. The lake is the map's own (+Z). Original design."""
+    b = A.Builder(215)
+    rng = random.Random(215)
+    S = "ruin_stone"
+    # the low ground: the map's own (flush grass gives way), with a gentle rise inland to the court
+    def h(x, z):
+        return 3.0 * smooth(40, -60, z) * (1 - smooth(180, 260, abs(x))) + 1.2 * nz(x, z, 0.02, 21.0)
+    xs = lin(-300, 300, 31)
+    zs = lin(-280, 96, 20)
+    field(b, xs, zs, h, lambda c, n: "map_grass", shade_fn=lambda c, n: 0.82 + 0.18 * n.y)
+    # the quays along the shore: a stone face from the water up, broken in places, steps down to the lake
+    shore = [(-290, 96), (-200, 100), (-100, 104), (0, 106), (100, 104), (200, 100), (290, 96)]
+    wall_run(b, shore, 9, -8, lambda x, z: 3.5 + rng.uniform(-0.5, 0.6), S, rng, seg=14, breach=0.08, shade=0.85)
+    for x in (-150, -40, 70, 180):                                         # stairs down to the water
+        for k in range(4):
+            obox(b, (x, 1.5 - k * 1.6, 112 + k * 3.2), (12, 1.6, 3.2), S, 0.9)
+    # two moles out into the lake, the longer with a beacon-tower's stump at its end
+    for (x0, x1, L, tw) in ((-120, -140, 120, True), (150, 160, 80, False)):
+        pts = [(x0, 104), (x0 + (x1 - x0) * 0.5, 104 + L * 0.55), (x1, 104 + L)]
+        wall_run(b, pts, 14, -8, lambda x, z: 2.8 + rng.uniform(-0.3, 0.4), S, rng, seg=16, breach=0.1, shade=0.88)
+        if tw:
+            tower(b, x1, 104 + L, 11, -8, 22, S, n=10, taper=0.95)
+            b.rubble(x1 + 6, 104 + L - 8, 14, 7, 0, S, (2.0, 4.0), 0.8)
+    # the ring of walls inland of the shore, round towers at the turns, the great south gate
+    R = [(-280, 92), (-292, 0), (-268, -110), (-200, -200), (-100, -250), (0, -262), (100, -250), (200, -200),
+         (268, -110), (292, 0), (280, 92)]
+    def wh(x, z):
+        return h(x, z) + rng.choice([6, 10, 14, 16, 18, 18])
+    for (ax, az), (bx, bz) in zip(R[:-1], R[1:]):
+        if abs(ax) < 60 and abs(bx) < 110 and az < -240:
+            continue                                                       # (the gate's own stretch, below)
+        wall_run(b, [(ax, az), (bx, bz)], 8, -6, wh, S, rng, seg=12, breach=0.16, shade=0.92)
+    wall_run(b, [(-100, -250), (-16, -262)], 8, -6, wh, S, rng, seg=12, breach=0.05)
+    wall_run(b, [(16, -262), (100, -250)], 8, -6, wh, S, rng, seg=12, breach=0.05)
+    for k, (x, z) in enumerate(R):
+        tall = k in (2, 8, 4)
+        top = h(x, z) + (rng.uniform(34, 46) if tall else rng.uniform(8, 24))
+        tower(b, x, z, 12 if tall else 10, -6, top, S, n=10, taper=0.94)
+        if not tall:
+            b.rubble(x + rng.uniform(-10, 10), z + rng.uniform(-10, 10), 12, 6, h(x, z), S, (1.5, 3.5), 0.8)
+    for sx in (-1, 1):                                                     # the gate-towers
+        tower(b, sx * 22, -262, 14, -6, h(0, -262) + (40 if sx < 0 else 26), S, n=12, taper=0.95, crown=(1.5, 3))
+    obox(b, (0, h(0, -262) + 17, -262), (30, 8, 10), S, 0.9)                 # the arch's lintel, still spanning
+    # the raised court, its stair, the King's House and its colonnade, the Tower of the Stone
+    court = [(-90, -20), (90, -20), (96, -120), (-96, -120)]
+    cy0 = h(0, -70) + 7.0
+    prism(b, court, -6, cy0, S, 0.82, top_mat="map_grass", top_shade=0.9)
+    for k in range(6):                                                     # the broad stair up from the city
+        obox(b, (0, cy0 - 1.1 - k * 1.15, -14 + k * 3.0), (36, 1.2, 3.0), S, 0.95)
+    ruin_block(b, -18, -82, 110, 52, 30, S, rng, y=cy0, rubble=True)       # the King's House, roofless
+    ruin_block(b, -18, -82, 70, 30, 40, S, rng, y=cy0, rubble=False)        # its great hall within, higher
+    for k in range(12):                                                    # the colonnade along its front
+        x = -68 + k * 9
+        top = cy0 + rng.choice([4, 10, 16, 16, 16, 7])
+        tube(b, (x, cy0, -46), (x, top, -46), 1.6, 1.4, 8, S, 0.96)
+        if top > cy0 + 15 and k % 3 != 1:
+            obox(b, (x + 4.5, top + 0.8, -46), (10, 1.6, 3.4), S, 0.95)
+    tower(b, 62, -96, 15, cy0 - 2, cy0 + 96, S, n=12, taper=0.86, crown=(2.0, 4.0))   # the Tower of the Stone
+    for k in range(5):                                                     # its broken crown
+        a = TAU * k / 5
+        obox(b, (62 + 12.6 * math.cos(a), cy0 + 99 + rng.uniform(0, 6), -96 + 12.6 * math.sin(a)), (5, 7, 4), S, 0.95,
+             yaw=-a)
+    # the city's ways and its roofless houses in rows along them
+    ways = [[(0, 100), (0, 30), (0, -14)], [(0, -126), (0, -258)], [(-280, 50), (-90, 40), (90, 40), (280, 50)],
+            [(-250, -60), (-100, -150), (100, -150), (250, -60)]]
+    for w in ways:
+        for (ax, az), (bx, bz) in zip(w[:-1], w[1:]):
+            L = math.hypot(bx - ax, bz - az)
+            yaw = math.atan2(bx - ax, bz - az)
+            obox(b, ((ax + bx) / 2, h((ax + bx) / 2, (az + bz) / 2) + 0.45, (az + bz) / 2), (9, 0.9, L), S, 0.78,
+                 yaw=yaw)
+    placed = [(0, -70, 110), (62, -96, 22)]
+    for w in ways:
+        for (ax, az), (bx, bz) in zip(w[:-1], w[1:]):
+            L = math.hypot(bx - ax, bz - az)
+            tx, tz = (bx - ax) / L, (bz - az) / L
+            s_ = 8.0
+            while s_ < L - 8:
+                for side in (-1, 1):
+                    if rng.random() < 0.28:
+                        continue
+                    wd, dp = rng.uniform(14, 24), rng.uniform(11, 16)
+                    off = 6 + dp / 2 + rng.uniform(0, 3)
+                    x, z = ax + tx * s_ + tz * side * off, az + tz * s_ - tx * side * off
+                    if math.hypot(x / 285, (z + 80) / 180) > 1.0 or z > 92:
+                        continue
+                    if any(math.hypot(x - px, z - pz) < pr + max(wd, dp) * 0.55 for px, pz, pr in placed):
+                        continue
+                    placed.append((x, z, max(wd, dp) * 0.55))
+                    ruin_block(b, x, z, wd, dp, rng.uniform(4, 11), S, rng, yaw=math.atan2(tx, tz), y=h(x, z) - 1,
+                               rubble=rng.random() < 0.4)
+                s_ += rng.uniform(18, 26)
+    return b, [600, 520], 110
 
 
 def fornost(M):
@@ -2977,7 +3085,11 @@ CAT = [
      "RotK V-4 'The Siege of Gondor' and Appendix A: the ruined city on both banks of the Anduin, its great bridge "
      "broken, domes and towers fallen."),
     ("annuminas", annuminas, "numenorean", "ruin", "place/annuminas", None,
-     "LotR Appendix A I: Annúminas by Lake Evendim, deserted; a ruined palace, towers and colonnade on the shore."),
+     "v2. LotR Appendix A I, UT 'The Palantíri': Annúminas at the foot of Lake Evendim, long deserted: broken quays "
+     "and two moles on the lake, a beacon-tower's stump; a broken ring of walls with many towers, tall and fallen, the "
+     "great south gate; on a raised court the roofless King's House with its colonnade and the Tower of the chief "
+     "palantír of the North, the tallest thing left standing; streets of roofless houses. The lake is the map's own. "
+     "Original design."),
     ("fornost", fornost, "numenorean", "ruin", "place/fornost", None,
      "LotR Appendix A I, Prologue: Fornost Erain on the North Downs, ruined: broken ring-wall, keep and tower."),
     ("tharbad", tharbad, "numenorean", "ruin", "place/tharbad", None,

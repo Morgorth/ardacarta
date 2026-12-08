@@ -4,7 +4,7 @@ import * as THREE from "three/webgpu";
 import { compactGeometry, sharedLoader } from "./gltf-shared.js";
 import { fetchBuffer, forgetBuffer } from "../packed.js";
 import { SCALE, heroScale } from "./heroes.js";
-import { placePriority, NO_MODEL } from "./heroes.js";
+import { placePriority, noModel } from "./heroes.js";
 import { positionGeometry, positionWorld, normalGeometry, texture, attribute, materialColor, materialRoughness, color,
   uniform, reference, vec2, vec3, vec4, abs, pow, smoothstep, step, mix, float, select, materialNormal, transformNormalToView, normalize,
   mx_noise_float, time, textureLoad, ivec2, normalWorld } from "three/tsl";
@@ -103,6 +103,8 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/bucklebury-ferry": 184, "place/old-ford": 183, "place/forsaken-inn": 180, "place/three-farthing-stone": 181,
   "place/back-door": 270, "place/greenfields": 180, "place/isenmouthe": 0,
   "place/harlond": 190,   // the quays on the Anduin's bend, the water to the south
+  // the Rammas Echor's gates: their wall along the map's own (walls.js), the front outward from the city (RotK V-1)
+  "place/forannest": 333, "place/causeway-forts": 75,
   "place/pelargir": 92,   // the quays along the Anduin, below the Sirith's mouth (RotK V-9)
   "place/fornost": 180,   // its gate toward the road from the south
   "place/brandy-hall": 270, "place/crickhollow": 200, "place/bywater": 24,   // Bywater's Pool on the Water, to its north   // Brandy Hall looks west over the Brandywine (FR I-5)
@@ -140,7 +142,7 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/ungoliants-ravine": 90, "place/doom-of-mandos": 100,
   // the Elder Days of Middle-earth: Cuiviénen's bay opens west on the Sea of Helcar, the cliff and its fall in the east
   // (NoME); Utumno's broken gate looks south, the Iron Mountains at its back (Silm ch. 3)
-  "place/cuivienen": 270, "place/utumno": 180 };   // its gate and the highroad east toward the West-gate of Moria (Silm, Of the Rings of Power)   // the doors look east over the Narog (Silm ch. 13)   // the stair and gate toward the south-west, where the Orfalch Echor comes in (UT Tuor)
+  "place/cuivienen": 270, "place/utumno": 180, "place/angband": 180 };   // its gate and the highroad east toward the West-gate of Moria (Silm, Of the Rings of Power)   // the doors look east over the Narog (Silm ch. 13)   // the stair and gate toward the south-west, where the Orfalch Echor comes in (UT Tuor)
 
 // Every number that differs between pieces or materials is read at draw time from the mesh being drawn (its
 // userData.ac, set by pieceValues), never baked into the node graph: one graph then serves every piece of a kind.
@@ -362,13 +364,50 @@ function edgeFaded(src, box, { atlas, id }) {
   return { material: m, values: pieceValues(src, box, id) };
 }
 
+// The Shire's villages come in three kits (tools/blender/shire_villages.py): the hill village (the default), the lane
+// village on a road, and the mill-pond village by the waters. Which one, from where the text sets each place.
+const KIT_OF = {
+  // on the East Road or a road through the Farthings: Frogmorton (the Floating Log, RotK VI-8), Waymeet, Whitfurrows,
+  // Stock (the Golden Perch, FR I-4), Oatbarton on the road north
+  "place/frogmorton": "village-hobbit-lane", "place/waymeet": "village-hobbit-lane", "place/whitfurrows": "village-hobbit-lane",
+  "place/stock": "village-hobbit-lane", "place/oatbarton": "village-hobbit-lane",
+  // by the Shire's waters: Budgeford on the Water, Willowbottom on the Thistle Brook, Rushey in the Marish, Deephallow
+  // by the Shirebourn's mouth, Standelf and Haysend on the Brandywine
+  "place/budgeford": "village-hobbit-water", "place/willowbottom": "village-hobbit-water", "place/rushey": "village-hobbit-water",
+  "place/deephallow": "village-hobbit-water", "place/standelf": "village-hobbit-water", "place/haysend": "village-hobbit-water",
+};
+// Kits whose holes are dug in a bank facing their front: turned to the sun (south, give or take) where no road lays them.
+const SUNNY = new Set(["village-hobbit", "village-hobbit-lane", "village-hobbit-water"]);
+// Kits laid out along a lane or road on their local X: turned to lie along the map's nearest road, where there is one.
+const ALONG_ROAD = new Set(["village-hobbit", "village-hobbit-lane", "village-hobbit-water", "village-northmen"]);
+
+/** The bearing that lays a kit's local X along the nearest road within `R` km, or null. */
+function roadBearing(pl, roads, R = 4) {
+  let best = null, bd = R * R;
+  for (const r of roads || []) {
+    for (let i = 0; i < r.points.length - 1; i++) {
+      const [ax, az] = r.points[i], [bx, bz] = r.points[i + 1];
+      const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((pl.x - ax) * dx + (pl.z - az) * dz) / L2));
+      const ex = ax + dx * t - pl.x, ez = az + dz * t - pl.z, d2 = ex * ex + ez * ez;
+      if (d2 < bd) { bd = d2; best = [dx, dz]; }
+    }
+  }
+  if (!best) return null;
+  // (model +X goes to (-cos b, -sin b) on the map; either way along the road will do, so the front faces south-ish)
+  let b = THREE.MathUtils.radToDeg(Math.atan2(-best[1], -best[0]));
+  b = ((b % 360) + 360) % 360;
+  return b > 90 && b < 270 ? b : (b + 180) % 360;
+}
+
 function kitFor(pl, byId) {
+  if (KIT_OF[pl.id] && byId[KIT_OF[pl.id]]) return KIT_OF[pl.id];
   const c = pl.culture, t = pl.type;
   const tries = {
     gondor: { city: "town-gondor", town: "town-gondor", village: "village-gondor", fortress: "fort-gondor", haven: "haven-gondor", ruin: "ruin-town" },
     rohan: { town: "town-rohan", village: "village-rohan", fortress: "town-rohan", dwelling: "village-rohan" },
     northmen: { town: "town-northmen", village: "village-northmen", dwelling: "village-northmen", ruin: "ruin-town" },
-    hobbit: { village: "village-hobbit", town: "village-hobbit", dwelling: "village-hobbit" },
+    hobbit: { village: "village-hobbit", town: "village-hobbit", dwelling: "village-hobbit", delving: "village-hobbit" },   // (Brockenbores: holes in the hills)
     elf: { city: "town-elven", town: "town-elven", haven: "haven-elven", dwelling: "town-elven", fortress: "fort-elven", tower: "tower-elven" },
     // the Edain of the First Age, forefathers of the Northmen's kin: timber halls and villages (Silm ch. 17)
     edain: { village: "village-northmen", town: "town-northmen", dwelling: "village-northmen" },
@@ -412,7 +451,7 @@ function wantedModels(meta, catalog) {
   const { byId, heroFor } = catalog;
   const want = {};
   for (const pl of meta.places) {
-    if (NO_MODEL.has(pl.id)) continue;
+    if (noModel(pl.id, heroFor)) continue;
     if (["realm", "range", "forest", "water", "peak", "pass", "crossing"].includes(pl.type) && !heroFor[pl.id]) continue;
     const id = heroFor[pl.id] || kitFor(pl, byId);
     if (id) (want[id] ||= []).push(pl);
@@ -686,7 +725,8 @@ export async function buildSettlements(atlas, catalog) {
       if (ef) im.userData.ac = ef.values;
       const items = [];
       list.forEach((pl, k) => {
-        const bearing = FACING[pl.id] ?? ((pl.x * 7.3 + pl.z * 3.1) % 360);
+        const bearing = FACING[pl.id] ?? (!hero && ALONG_ROAD.has(id) ? roadBearing(pl, atlas.meta.roads) : null)
+          ?? (SUNNY.has(id) ? 180 + ((pl.x * 7.3 + pl.z * 3.1) % 60) - 30 : (pl.x * 7.3 + pl.z * 3.1) % 360);
         p.set(pl.x, atlas.heightAt(pl.x, pl.z) - 0.02 + (Y_OFFSET[pl.id] || 0), pl.z);
         q.setFromAxisAngle(up, Math.PI - THREE.MathUtils.degToRad(bearing));
         const o = SCALE_OVERRIDE[pl.id];

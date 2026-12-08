@@ -955,6 +955,136 @@ def utumno():
     return b, (2 * E, 2 * E), 330
 
 
+# ============================================================ Angband in ruin
+AN_E = 270.0
+AN_CLIFF = -46.0                    # the cliff's foot behind the gate
+AN_GW = 92.0                        # half the width of the gate's face, where the cliff runs straight
+
+
+def _an_cliff_z(x):
+    w = smooth(AN_GW * 0.7, AN_GW * 1.3, abs(x))
+    return AN_CLIFF - 46.0 * (x / AN_E) ** 2 * w + 16.0 * fbm(x, 0.0, 70, 3, 5.0) * w
+
+
+def _an_raw(x, z):
+    n = fbm(x, z, 60, 3, 5.0)
+    n2 = fbm(x, z, 22, 2, 9.0)
+    d = _an_cliff_z(x) - z                                                   # > 0 behind the cliff's foot
+    ridge = 168.0 + 34.0 * math.sin(x * 0.021 + 0.6) + 20.0 * math.sin(x * 0.047 + 2.0)
+    hill = ridge * 0.78 * smooth(-4, 30, d) + ridge * 0.22 * smooth(30, 190, d) + (26 * n + 9 * n2) * smooth(0, 50, d)
+    plain = (5.0 * n2 + 3.0 * n) * (1 - smooth(110, 200, z)) - 9.0 * smooth(150, 240, z)
+    e = (abs(x / AN_E) ** 4 + abs(z / AN_E) ** 4) ** 0.25
+    y = plain + hill * (1 - smooth(0.55, 0.93, e + 0.12 * n)) ** 1.3          # (the mountain falls away at the sides)
+    k = smooth(0.86, 0.99, e)
+    return y * (1 - k) - 9.0 * k
+
+
+def angband_ruin():
+    """Silm 'Of the Coming of the Elves and the Captivity of Melkor': Angband, the fortress and armoury Melkor built
+    near the north-western shores of Middle-earth against an assault from the West; when the Valar overthrew him they
+    did not search out all the deep places of Angband, and evil things lingered there. Silm 'Of the Flight of the
+    Noldor': on his return Melkor 'delved anew its vast vaults and dungeons', and above its gates reared the towers of
+    Thangorodrim. Drawn as it lay before that return (YT 1490): a black iron-grey mountain wall, snow on its heights,
+    a sheer cliff at its foot; in the cliff the great gate, its piers broken (the right lower), the arch fallen, the
+    doors of iron thrown down before it, and the gate's mouth black; two shattered towers before the cliff, stumps of
+    the forward wall between them and on beyond, great blocks fallen on the ground before the gate, the mouths of lesser
+    vaults in the cliff's foot, crags along the crest. No living thing, no fire. Every shape is ours. Original design."""
+    b = B(9911)
+    rng = b.rng
+    E = AN_E
+    ground = _an_raw
+
+    def top(x, z):
+        return ground(x, z) + LIFT
+
+    def paint(x, z, y, n):
+        v = 0.84 + 0.24 * fbm(x, z, 22, 3, 4.0)
+        snowy = 1.2 * fbm(x, z, 80, 2, 13.0) + 0.3 * max(0.0, -n.z) + 0.5 * smooth(60, 140, y)
+        if n.y > 0.8 and snowy > 0.3:
+            return PAINT, mul(UT_SNOW, 0.86 + 0.14 * min(1.0, v))
+        if n.y > 0.45 and n.z < -0.25 and snowy > 0.5:
+            return PAINT, mul(UT_ICE, 0.84 + 0.16 * min(1.0, v))
+        rust = smooth(0.12, 0.4, fbm(x, z, 48, 2, 21.0))
+        if y < 12 and n.y > 0.8:                                             # the trodden ground before the gate: cinder-grey
+            return ROCKP, mul(_mix(UT_IRON, UT_RUST, 0.45), 0.62 * v)
+        return ROCKP, mul(_mix(UT_IRON, UT_RUST, 0.6 * rust), (0.42 + 0.62 * n.y) * v)
+    xs = _steps(-E, -150, 9)[:-1] + _steps(-150, 150, 40) + _steps(150, E, 9)[1:]
+    zs = _steps(-E, -110, 12)[:-1] + _steps(-110, 120, 36) + _steps(120, E, 10)[1:]
+    _field(b, xs, zs, ground, paint, skirt_col=mul(UT_IRON, 0.6))
+
+    # --- crags along the crest and on the heights
+    for k in range(17):
+        x = -E * 0.86 + 2 * E * 0.86 * (k + rng.uniform(0.2, 0.8)) / 17
+        z = _an_cliff_z(x) - rng.uniform(70, 170)
+        if abs(z) > E * 0.86:
+            continue
+        h = rng.uniform(34, 70) * (1.25 if k % 4 == 1 else 1.0)
+        shard(b, x, z, top(x, z) - 4, rng.uniform(14, 22), h, (rng.uniform(-0.12, 0.12), rng.uniform(0.0, 0.16)), rng,
+              mul(UT_IRON, rng.uniform(0.66, 0.86)), frost=UT_SNOW)
+
+    # --- the great gate in the cliff
+    sill = top(0, AN_CLIFF + 30)
+    GZ = AN_CLIFF + 8.0
+    f = Frame(0, sill, GZ, 0)
+    GW = mul(UT_WORK, 0.86)
+    mouth(b, Frame(0, sill, GZ - 6.0, 0), 50.0, 70.0, 46.0, mul(UT_WORK, 0.8))
+    wedge(b, f, [(-72, -12), (-40, -12), (-40, 132), (-72, 146)], -14, 14, STONE, GW)              # the left pier
+    wedge(b, f, [(-40, 96), (-16, 120), (-22, 134), (-40, 132)], -12, 12, STONE, mul(GW, 1.06))     # the arch's stump
+    wedge(b, f, [(-72, 146), (-48, 136), (-52, 158), (-72, 164)], -11, 11, STONE, mul(GW, 0.9))
+    wedge(b, f, [(40, -12), (72, -12), (72, 84), (40, 98)], -14, 14, STONE, GW)                     # the right, broken lower
+    wedge(b, f, [(40, 98), (72, 84), (66, 106), (52, 112)], -11, 11, STONE, mul(GW, 0.9))
+    wedge(b, f, [(-40, -12), (40, -12), (40, 1.4), (-40, 1.4)], -6, 30, STONE, mul(UT_WORK, 0.6))   # the threshold
+    BAND = (0.21, 0.21, 0.24)
+
+    def leaf(c, size, rot, bands):
+        M = Euler(rot, "XYZ").to_matrix()
+        block(b, c, size, rot, PAINT, UT_DOOR)
+        for kb in bands:
+            block(b, Vector(c) + M @ Vector((0, size[1] / 2 + 0.5, kb * size[2])), (size[0] + 1.6, 1.3, 4.0), rot, PAINT, BAND)
+    zc = GZ + 64.0                                                           # the doors of iron, thrown down
+    leaf((-30.0, top(-30, zc) + 4.6, zc), (34.0, 5.5, 76.0), (0.03, 0.18, 0.04), (-0.34, -0.1, 0.14, 0.36))
+    zc = GZ + 92.0
+    leaf((40.0, top(40, zc) + 4.4, zc), (34.0, 5.5, 52.0), (0.05, -0.62, -0.05), (-0.22, 0.22))
+    zc = GZ + 40.0
+    leaf((70.0, top(70, zc) + 4.4, zc), (30.0, 5.5, 24.0), (0.08, 0.3, 0.12), (0.0,))
+
+    # --- two shattered towers before the cliff, and the stumps of the forward wall
+    TZ = GZ + 46.0
+    tops = []
+    for sx, stages, bite in ((-1, 2, 0.9), (1, 1, -1.2)):
+        x = sx * 118.0
+        hi = _ut_tower(b, x, TZ, top(x, TZ) - 2, 22.0, 120.0, rng, mul(UT_WORK, 0.84), bite, stages=stages)
+        tops.append([x, round(hi, 1), TZ])
+        drift(b, x - 6, top(x, TZ) + 1, TZ - 30, 26, rng)
+    for x0, x1 in ((-240, -146), (-90, -76), (76, 90), (146, 236)):
+        x = x0
+        while x < x1:
+            L = rng.uniform(16, 26)
+            xm = min(x + L / 2, x1)
+            z = TZ + 6 * math.sin(xm * 0.02) - (14.0 * (abs(xm) - 140) / 100 if abs(xm) > 140 else 0)
+            if abs(z) < E * 0.9:
+                h = rng.uniform(6, 34) if abs(xm) > 100 else rng.uniform(26, 48)
+                block(b, (xm, top(xm, z) + h / 2 - 3, z), (L, h, 15.0), (0, rng.uniform(-0.08, 0.08), rng.uniform(-0.05, 0.05)),
+                      STONE, mul(UT_WORK, rng.uniform(0.74, 0.86)), frost=UT_SNOW)
+            x += L + rng.uniform(4, 20)
+
+    # --- the mouths of lesser vaults in the cliff's foot
+    for x, w, h in ((-190.0, 22.0, 30.0), (176.0, 26.0, 36.0), (-130.0, 16.0, 22.0)):
+        z = _an_cliff_z(x) + 4.0
+        mouth(b, Frame(x, top(x, z + 12), z, 0), w, h, 24.0, mul(UT_WORK, 0.72))
+
+    # --- great blocks fallen before the gate, snow drifted against them
+    for x, z, s, mat in ((-96, 120, 24, STONE), (16, 150, 26, STONE), (104, 118, 20, STONE), (-40, 176, 16, ROCKP),
+                         (66, 182, 15, STONE), (-150, 140, 14, ROCKP), (150, 160, 14, STONE), (-8, 104, 11, STONE)):
+        sz = (s * rng.uniform(0.8, 1.2), s * rng.uniform(0.55, 0.8), s * rng.uniform(0.9, 1.4))
+        col = mul(UT_WORK, rng.uniform(0.74, 0.9)) if mat == STONE else mul(UT_IRON, 1.05)
+        block(b, (x, top(x, z) + sz[1] * 0.28, z), sz, (rng.uniform(-0.35, 0.35), rng.uniform(0, 3), rng.uniform(-0.3, 0.3)),
+              mat, col, frost=UT_SNOW)
+        drift(b, x - 2, top(x, z) + 1.0, z - s * 0.55, s * 0.5, rng)
+    angband_ruin.extra = {"gate": [0.0, round(sill, 1), GZ], "towers": tops}
+    return b, (2 * E, 2 * E), 240
+
+
 # ============================================================ catalog
 SCE = "Silm 'Of the Coming of the Elves and the Captivity of Melkor'"
 CATALOG = [
@@ -975,6 +1105,14 @@ CATALOG = [
      "of the vaults, the floor split by a chasm running to the great pit, lesser pits, dark mouths of vaults in the "
      "cliffs' feet; a dull glow of embers deep in two pits; snow and ice in the hollows and on the north (-Z) sides. "
      "The towers, the pillars and every shape are ours. Original design."),
+    ("angband-ruin", angband_ruin, "dark", "ruin", "place/angband",
+     f"{SCE}; Silm 'Of the Flight of the Noldor': Angband, Melkor's fortress and armoury in the north-west of "
+     "Middle-earth; the Valar did not search out all its deep places when they overthrew him, and on his return (YT 1495) "
+     "he delved anew its vaults and reared Thangorodrim over its gates. Drawn in ruin before that return: a black "
+     "iron-grey mountain wall, snow on its heights, a sheer cliff at its foot; the great gate in the cliff, its piers "
+     "broken and its arch fallen, the doors of iron thrown down, the gateway black; two shattered towers before it, "
+     "stumps of the forward wall, great fallen blocks, the mouths of lesser vaults, crags on the crest. Shown until "
+     "YT 1495 (heroes.js UNTIL); after it Thangorodrim's piece carries the gates. Every shape is ours. Original design."),
 ]
 
 

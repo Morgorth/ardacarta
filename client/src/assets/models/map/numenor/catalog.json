@@ -20,12 +20,12 @@
   "kind": "city",
   "hero_for": "place/armenelos",
   "size_m": [
-   680,
-   646
+   1232,
+   1228
   ],
-  "height_m": 155.1,
-  "tris": 26462,
-  "notes": "Akallab\u00eath; UT 'A Description of N\u00famenor'; UT 'Aldarion and Erendis': Armenelos the Golden, the City of the Kings, on a hill in Arandor near the Meneltarma: the King's House, Elros's tower with the eagles' eyrie at its top, and the White Tree Nimloth in the King's court; ring walls with towers, gold on its roofs and domes. Original design."
+  "height_m": 236.3,
+  "tris": 49078,
+  "notes": "v2. Akallab\u00eath; UT 'A Description of N\u00famenor'; UT 'Aldarion and Erendis': Armenelos the Golden, the City of the Kings, the greatest city of N\u00famenor, on its hill in Arandor near the Meneltarma: four ring walls with many towers and great gates to the four quarters; terraces of streets of white houses of many storeys under slate and gold, domed halls, gardens; on the crown the King's House under golden roofs and a great dome, Elros's tower with the eagles' eyrie at its top, and the White Tree Nimloth in the King's court. Original design."
  },
  {
   "id": "armenelos-temple",
@@ -34,11 +34,11 @@
   "kind": "city",
   "hero_for": null,
   "size_m": [
-   680,
-   636
+   1233,
+   1208
   ],
-  "height_m": 198.1,
-  "tris": 26792,
+  "height_m": 235.5,
+  "tris": 48152,
   "notes": "Akallab\u00eath: Armenelos after SA 3262: Nimloth burnt, and on the hill in the midst of the city Sauron's temple, round, 500 feet across and high, its silver dome blackened by smoke; the eagles gone from Elros's tower. Original design."
  },
  {
@@ -48,12 +48,12 @@
   "kind": "haven",
   "hero_for": "place/romenna",
   "size_m": [
-   660,
-   649
+   880,
+   870
   ],
-  "height_m": 110.6,
-  "tris": 10436,
-  "notes": "UT 'Aldarion and Erendis'; UT 'A Description of N\u00famenor'; Akallab\u00eath: R\u00f3menna, the chief haven, at the head of its firth on the east coast: the shipyards and ships on the stocks, Aldarion's sea-walls, V\u00ebantur's house with its own quay, the white town rising behind. Original design."
+  "height_m": 166.2,
+  "tris": 22580,
+  "notes": "v2. UT 'Aldarion and Erendis'; UT 'A Description of N\u00famenor'; Akallab\u00eath: R\u00f3menna, the chief haven, at the head of its firth on the east coast: two great walled and towered sea-walls, their heads round bastions with tall light-towers either side of the sea-gate and a boom of chains; quays and store-houses, the shipyards with hulls on the stocks, the Venturers' fleet; V\u00ebantur's house with its own quay; a town of streets climbing the slope, its halls and a high tower. Original design."
  },
  {
   "id": "andunie",

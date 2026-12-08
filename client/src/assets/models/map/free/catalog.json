@@ -174,12 +174,12 @@
   "kind": "hall",
   "hero_for": "place/beorns-hall",
   "size_m": [
-   291,
-   293
+   428,
+   414
   ],
-  "height_m": 30.6,
-  "tris": 3056,
-  "notes": "Hobbit ch. 7: a long low wooden house with thatched barns and sheds, many straw bee-hives, gardens, a thorn hedge and a ring of oaks. Original design."
+  "height_m": 31.4,
+  "tris": 13094,
+  "notes": "v2. Hobbit ch. 7 'Queer Lodgings': a belt of tall old oaks and a great thorn-hedge with a wide wooden gate; within, the long low wooden house of unshaped logs, its great hall with a smoke-louvre over the hearth and a porch on pillars of single tree-trunks, wings round three sides of the yard; thatched barns, stables and sheds, ricks, a paddock; rows and rows of straw bee-hives inside the hedge on the south side among flower-beds; meadows of clover and heather outside. Original design."
  },
  {
   "id": "town-gondor",
@@ -222,6 +222,23 @@
   "height_m": 47.4,
   "tris": 2342,
   "notes": "Square fort with corner towers, gatehouse and keep."
+ },
+ {
+  "id": "rammas-gate",
+  "file": "rammas-gate.glb",
+  "culture": "gondor",
+  "kind": "fortress",
+  "hero_for": [
+   "place/forannest",
+   "place/causeway-forts"
+  ],
+  "size_m": [
+   228,
+   244
+  ],
+  "height_m": 45.5,
+  "tris": 3288,
+  "notes": "RotK V-1, V-4: a gate in the Rammas Echor, the out-wall of the Pelennor: the wall's battlements and square towers, the gate-house between two great round towers, the arch and its dark doors, the Stewards' white banner; within, the fort that guards it, a square keep under slate, barracks and stables, a walled yard. Forannest, the North Gate, and the Causeway Forts on the road from Osgiliath. The wall runs on as the map's own. Original design."
  },
  {
   "id": "town-rohan",
@@ -272,12 +289,12 @@
   "kind": "village",
   "hero_for": null,
   "size_m": [
-   236,
-   199
+   302,
+   272
   ],
-  "height_m": 20.5,
-  "tris": 1592,
-  "notes": "Stone and timber village with fields."
+  "height_m": 30.1,
+  "tris": 5697,
+  "notes": "v2. FR I-9, I-11: a village of the Bree-land (Staddle, Combe, Archet; the Edain's in the First Age): grey stone houses under steep thatch along a winding lane, garden walls and hedges, the green with its great tree and well, a smithy, a barn and ricks, a few hobbit-holes in the bank above, hedged fields. Original design."
  },
  {
   "id": "village-hobbit",
@@ -286,12 +303,40 @@
   "kind": "village",
   "hero_for": null,
   "size_m": [
-   280,
-   271
+   306,
+   276
   ],
-  "height_m": 34.3,
-  "tris": 4917,
-  "notes": "Hill with round doors, thatched cottages, gardens, hedges."
+  "height_m": 39.2,
+  "tris": 7888,
+  "notes": "v3. Prologue, FR I-1: the hill village: a long bank with two rows of hobbit-holes, chimneys through its turf; a lane of long low thatched houses with round doors and windows, gardens and hedges; a green with a great tree, an orchard, hedged fields. Original design."
+ },
+ {
+  "id": "village-hobbit-lane",
+  "file": "village-hobbit-lane.glb",
+  "culture": "hobbit",
+  "kind": "village",
+  "hero_for": null,
+  "size_m": [
+   316,
+   279
+  ],
+  "height_m": 32.1,
+  "tris": 10026,
+  "notes": "Prologue, FR I-4, RotK VI-8: the lane village on a road: thatched houses both sides behind gardens and hedges, the inn on the green with its sign, the pond, a bank of holes, orchards, hedged fields. Original design."
+ },
+ {
+  "id": "village-hobbit-water",
+  "file": "village-hobbit-water.glb",
+  "culture": "hobbit",
+  "kind": "village",
+  "hero_for": null,
+  "size_m": [
+   308,
+   292
+  ],
+  "height_m": 32.7,
+  "tris": 10432,
+  "notes": "Prologue, FR I-1: the mill-pond village: the pond with willows and reeds, the stone mill and its wheel on the leat, a little bridge, houses round the pond and along the lane, a bank of holes, hedged fields. Original design."
  },
  {
   "id": "haven-elven",

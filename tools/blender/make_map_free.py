@@ -2224,7 +2224,7 @@ def grey_havens():
     return b, (520, 520), 60
 
 
-def hobbit_hole(b, x, z, yaw, yb, w, door_r, door_col, wins, garden=True, rng=None):
+def hobbit_hole(b, x, z, yaw, yb, w, door_r, door_col, wins, garden=True, rng=None, face=(0.86, 0.8, 0.68)):
     """A hobbit-hole: a whitewashed face cut into the hillside with a perfectly round door
     (brass knob in the middle) and deep-set round windows; flower beds and a hedge before it.
     wins: list of window offsets (local x) on the face."""
@@ -2234,7 +2234,7 @@ def hobbit_hole(b, x, z, yaw, yb, w, door_r, door_col, wins, garden=True, rng=No
     h1 = h * 0.5
     outline = [(-w / 2, -3.0), (w / 2, -3.0)] + [(w / 2 * math.cos(a), h1 + (h - h1) * math.sin(a))
                                                  for a in [math.pi * k / 12 for k in range(13)]]
-    FACE = (0.86, 0.8, 0.68)
+    FACE = face
     b.face([f(u, v, 0.6) for u, v in outline], PAINT, FACE, d=f(0, 0, 1) - f(0, 0, 0))
     for (u0, v0), (u1, v1) in zip(outline[1:], outline[2:] + outline[:1]):
         b.face([f(u0, v0, 0.6), f(u1, v1, 0.6), f(u1, v1, -6), f(u0, v0, -6)], PAINT, mul(FACE, 0.9),
@@ -6042,6 +6042,14 @@ def michel_delving():
     return b, (2 * E, 2 * E), 60
 
 
+def _late(mod, name):
+    """A piece built in a module of its own (which imports this one's helpers): looked up when it is built."""
+    def fn():
+        return getattr(__import__(mod), name)()
+    fn.__name__ = name
+    return fn
+
+
 CATALOG = [
     # id, fn, culture, kind, hero_for, notes
     ("minas-tirith", minas_tirith, "gondor", "city", "place/minas-tirith",
@@ -6104,17 +6112,37 @@ CATALOG = [
      "RotK V-9: the walled haven of Gondor on the Anduin with quays and ships. Original design."),
     ("elvenking-halls", elvenking_halls, "elf", "hall", "place/elvenking-halls",
      "Hobbit ch. 8-9: a great cave-gate in a wooded hill, a river at its foot and a bridge to the gates. Original design."),
-    ("beorns-hall", beorns_hall, "beorning", "hall", "place/beorns-hall",
-     "Hobbit ch. 7: a long low wooden house with thatched barns and sheds, many straw bee-hives, gardens, a thorn "
-     "hedge and a ring of oaks. Original design."),
+    ("beorns-hall", _late("northern_pieces", "beorns_hall"), "beorning", "hall", "place/beorns-hall",
+     "v2. Hobbit ch. 7 'Queer Lodgings': a belt of tall old oaks and a great thorn-hedge with a wide wooden gate; "
+     "within, the long low wooden house of unshaped logs, its great hall with a smoke-louvre over the hearth and a "
+     "porch on pillars of single tree-trunks, wings round three sides of the yard; thatched barns, stables and sheds, "
+     "ricks, a paddock; rows and rows of straw bee-hives inside the hedge on the south side among flower-beds; meadows "
+     "of clover and heather outside. Original design."),
     ("town-gondor", town_gondor, "gondor", "town", None, "Walled white town with round towers, keep and slate roofs."),
     ("village-gondor", village_gondor, "gondor", "village", None, "White houses, a watch-tower and fields."),
     ("fort-gondor", fort_gondor, "gondor", "fortress", None, "Square fort with corner towers, gatehouse and keep."),
+    ("rammas-gate", _late("gondor_pieces", "rammas_gate"), "gondor", "fortress", ["place/forannest", "place/causeway-forts"],
+     "RotK V-1, V-4: a gate in the Rammas Echor, the out-wall of the Pelennor: the wall's battlements and square towers, "
+     "the gate-house between two great round towers, the arch and its dark doors, the Stewards' white banner; within, "
+     "the fort that guards it, a square keep under slate, barracks and stables, a walled yard. Forannest, the North "
+     "Gate, and the Causeway Forts on the road from Osgiliath. The wall runs on as the map's own. Original design."),
     ("town-rohan", town_rohan, "rohan", "town", None, "Palisaded hill town of timber halls with thatch and a chief's hall."),
     ("village-rohan", village_rohan, "rohan", "village", None, "Timber and thatch steading with a fence and fields."),
     ("town-northmen", town_northmen, "northmen", "town", None, "Dale-like walled town of stone and timber with towers."),
-    ("village-northmen", village_northmen, "northmen", "village", None, "Stone and timber village with fields."),
-    ("village-hobbit", village_hobbit, "hobbit", "village", None, "Hill with round doors, thatched cottages, gardens, hedges."),
+    ("village-northmen", _late("northern_pieces", "village_northmen"), "northmen", "village", None,
+     "v2. FR I-9, I-11: a village of the Bree-land (Staddle, Combe, Archet; the Edain's in the First Age): grey stone "
+     "houses under steep thatch along a winding lane, garden walls and hedges, the green with its great tree and "
+     "well, a smithy, a barn and ricks, a few hobbit-holes in the bank above, hedged fields. Original design."),
+    ("village-hobbit", _late("shire_villages", "village_hobbit"), "hobbit", "village", None,
+     "v3. Prologue, FR I-1: the hill village: a long bank with two rows of hobbit-holes, chimneys through its turf; "
+     "a lane of long low thatched houses with round doors and windows, gardens and hedges; a green with a great tree, "
+     "an orchard, hedged fields. Original design."),
+    ("village-hobbit-lane", _late("shire_villages", "village_hobbit_lane"), "hobbit", "village", None,
+     "Prologue, FR I-4, RotK VI-8: the lane village on a road: thatched houses both sides behind gardens and hedges, "
+     "the inn on the green with its sign, the pond, a bank of holes, orchards, hedged fields. Original design."),
+    ("village-hobbit-water", _late("shire_villages", "village_hobbit_water"), "hobbit", "village", None,
+     "Prologue, FR I-1: the mill-pond village: the pond with willows and reeds, the stone mill and its wheel on the "
+     "leat, a little bridge, houses round the pond and along the lane, a bank of holes, hedged fields. Original design."),
     ("haven-elven", haven_elven, "elf", "haven", None,
      "v2. From the elven kit: a quay and a curving mole with a lighthouse, an arcaded pier, swan ships, a hall and "
      "houses on a terrace, a tower and a pavilion."),

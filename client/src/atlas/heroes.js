@@ -27,7 +27,7 @@ const HERO_SIZE = { "place/isengard": 0.55, "place/osgiliath-ruins": 0.65, "plac
   "place/ilmarin": 2.2, "place/lorellin": 1.8, "place/halls-of-nienna": 1.4, "place/white-tree-of-eressea": 1.5,
   "place/ungoliants-ravine": 1.6, "place/doom-of-mandos": 1.8,
   // the Elder Days: the bay where the Elves woke and Melkor's first stronghold, read from as far off as a continent is
-  "place/cuivienen": 1.7, "place/utumno": 2.0 };
+  "place/cuivienen": 1.7, "place/utumno": 2.0, "place/angband": 1.6 };
 /** Scene units (km) per model metre for a place's hero piece. */
 export const heroScale = (placeId) => HERO_SCALE * (HERO_SIZE[placeId] ?? 1);
 
@@ -35,7 +35,8 @@ export const heroScale = (placeId) => HERO_SCALE * (HERO_SIZE[placeId] ?? 1);
 // level land under them. Heroes cut into a cliff or set in water keep the terrain as is.
 export const PADDED = new Set([
   "place/edoras", "place/minas-tirith", "place/hobbiton", "place/bree", "place/caras-galadhon",
-  "place/beorns-hall", "place/isengard", "place/dol-guldur", "place/weathertop", "place/fornost",
+  "place/beorns-hall", "place/isengard", "place/dol-guldur", "place/weathertop", "place/fornost", "place/annuminas",
+  "place/forannest", "place/causeway-forts",   // (the Rammas's gates: Forannest on the mountains' foot)
   "place/barad-dur", "place/barad-dur-ruins", "place/rivendell", "place/dale", "place/dale-ruins", "place/ravenhill", "place/erech", "place/dunharrow",
   "place/front-gate", "place/stone-trolls", "place/helms-deep", "place/minas-morgul", "place/morannon",
   "place/carrock", "place/front-porch", "place/elvenking-halls",
@@ -60,7 +61,7 @@ export const PADDED = new Set([
   // the Years of the Trees: Aman's cities, halls and landmarks (tools/blender/aman_valar.py, aman_eldar.py)
   "place/two-trees", "place/valmar", "place/mahanaxar", "place/mansions-of-aule", "place/halls-of-mandos",
   "place/halls-of-nienna", "place/tirion", "place/alqualonde", "place/formenos", "place/white-tree-of-eressea",
-  "place/cuivienen", "place/utumno",   // (tools/blender/elder_days.py)
+  "place/cuivienen", "place/utumno", "place/angband",   // (tools/blender/elder_days.py)
   "place/doom-of-mandos",
 ]);
 // Pads levelled after all others, so their ground wins where another piece's pad reaches over it: Osgiliath's
@@ -73,9 +74,11 @@ const HERO_MOVED = { "place/moria": "place/west-gate" };
 // Places drawn by the terrain itself, their piece never drawn: Erebor is the terrain's Mountain, its Front Gate (a
 // place of its own) carries the miniature. They cut no rivers either (the River Running below the Front Gate had
 // been cut away for 6 km round the Mountain's centre).
-// Angband's gates are part of Thangorodrim's piece, at its middle tower's foot.
+// Angband's gates are part of Thangorodrim's piece, at its middle tower's foot (before Thangorodrim, see UNTIL).
 // Noirinan, the Valley of the Tombs, is part of the Meneltarma's piece, at its southern foot (UT).
 export const NO_MODEL = new Set(["place/erebor", "place/moria", "place/angband", "place/noirinan"]);
+/** A place drawn by no piece of its own: in NO_MODEL, unless it has an early piece of its own at the date shown (UNTIL). */
+export const noModel = (id, heroFor) => NO_MODEL.has(id) && !(id in UNTIL && heroFor[id]);
 // Places that share a piece already made: Iant Iaur, the Old Bridge over the Esgalduin, a stone bridge; the Pass of Aglon, which
 // Celegorm and Curufin fortified (Silm ch. 14), a march-fortress of the Noldor; Barad Nimras, the white tower Finrod
 // raised to watch the sea (Silm ch. 14), the Noldor's watch-tower.
@@ -109,13 +112,19 @@ const DATED = { "place/armenelos": [[591 + 3262 - 1, "armenelos-temple"]],
 // Pieces that belong to a later day than their place does: the spiders came to Greenwood with the Shadow (TA 1050,
 // Appendix B). Before it the forest has no piece. [from year (years since FA 1)]
 const SINCE = { "place/mirkwood": 4032 + 1050 - 1 };
+// Pieces that belong to an earlier day than their place's end: Angband lay broken until Melkor came back (YT 1495),
+// delved its vaults anew and reared Thangorodrim over its gates (Silm, Of the Flight of the Noldor); from then on
+// Thangorodrim's piece carries the gates. [until year (years since FA 1)]
+const UNTIL = { "place/angband": -1499 + 1495 - 1 };
 const ERA_START = { YT: -1499, FA: 1, SA: 591, TA: 4032, FoA: 7053 };
 /** The date `when` ("SA 3300") in years since the First Age began. */
 export const yearsOf = (when) => { const [e, y] = String(when).split(" "); return (ERA_START[e] ?? 4032) + Number(y) - 1; };
 /** Set the catalogue's pieces for the date shown. */
 export function datedHeroes(catalog, when) {
-  if (!when || when === "ALL") return;       // (all the Ages: each place by its own date, datedPlaces)
+  if (when === "ALL") return;       // (all the Ages: each place by its own date, datedPlaces)
+  if (!when) { for (const place of Object.keys(UNTIL)) delete catalog.heroFor[place]; return; }
   const ys = yearsOf(when);
+  for (const [place, to] of Object.entries(UNTIL)) if (ys >= to) delete catalog.heroFor[place];
   for (const [place, steps] of Object.entries(DATED)) {
     for (const [from, id] of steps) if (ys >= from && catalog.byId[id]) catalog.heroFor[place] = id;
   }
@@ -130,6 +139,7 @@ export function datedPlaces(catalog, places) {
     for (const [from, id] of steps) if (whenOf[place] >= from && catalog.byId[id]) catalog.heroFor[place] = id;
   }
   for (const [place, from] of Object.entries(SINCE)) if (whenOf[place] !== undefined && whenOf[place] < from) delete catalog.heroFor[place];
+  for (const [place, to] of Object.entries(UNTIL)) if (!(whenOf[place] < to)) delete catalog.heroFor[place];
 }
 
 // Heroes that sit in a hollow of their own (a hidden valley): the pad is sunk by this
@@ -202,7 +212,7 @@ export function riverCuts(places, catalog) {
   const out = [];
   for (const pl of places) {
     const id = catalog.heroFor[pl.id];
-    if (!id || OWN_RIVER.has(pl.id) || NO_MODEL.has(pl.id)) continue;
+    if (!id || OWN_RIVER.has(pl.id) || noModel(pl.id, catalog.heroFor)) continue;
     const size = catalog.byId[id].size_m || [400, 400];
     out.push({ x: pl.x, z: pl.z, r: Math.max(size[0], size[1]) / 2 * heroScale(pl.id) * 0.85 });
   }
@@ -220,7 +230,7 @@ export function roadCuts(places) {
 
 // Ground laid under a pad (default: the land as it is).
 const GRASS = new Set(["place/edoras", "place/minas-tirith", "place/hobbiton", "place/bree", "place/caras-galadhon",
-  "place/beorns-hall", "place/fornost", "place/rivendell", "place/dale", "place/dale-ruins",
+  "place/beorns-hall", "place/fornost", "place/annuminas", "place/rivendell", "place/dale", "place/dale-ruins",
   "place/ravenhill", "place/erech", "place/dunharrow", "place/front-gate", "place/stone-trolls", "place/carrock",
   "place/grey-havens", "place/white-towers", "place/cross-roads", "place/field-of-cormallen", "place/rhosgobel", "place/greenfields",
   "place/brandy-hall", "place/crickhollow", "place/bywater", "place/fords-of-isen", "place/dol-amroth", "place/michel-delving",
@@ -478,7 +488,13 @@ function offRivers(meta, catalog) {
     if (best.d < 0.05) { nx = -best.tz; nz = best.tx; }
     const L = Math.hypot(nx, nz) || 1;
     const ox = pl.x, oz = pl.z;
-    pl.x = best.x + (nx / L) * want; pl.z = best.z + (nz / L) * want;
+    // (and onto the far bank when the near one would set it on another village's kit: Budgeford stepped off the Water
+    // onto Whitfurrows, its mill-pond under the other's bank)
+    const clash = (x, z) => meta.places.some((q) => q !== pl && KIT_R[q.type] && !catalog.heroFor[q.id]
+      && Math.hypot(q.x - x, q.z - z) < (R + KIT_R[q.type]) * 0.95);
+    let sx = nx / L, sz = nz / L;
+    if (clash(best.x + sx * want, best.z + sz * want) && !clash(best.x - sx * want, best.z - sz * want)) { sx = -sx; sz = -sz; }
+    pl.x = best.x + sx * want; pl.z = best.z + sz * want;
     pl.kitPad = R;                                            // (levelled under it: heroPads)
     for (const r of meta.roads || []) {                      // (roads to the old point go to the new one)
       r.points = r.points.map(([x, z]) => (Math.hypot(x - ox, z - oz) < 1.2 ? [x + pl.x - ox, z + pl.z - oz] : [x, z]));

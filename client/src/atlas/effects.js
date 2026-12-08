@@ -50,7 +50,7 @@ const FLOCKS = [
   // Elros until Tar-Ancalimon (UT)
   { near: "place/meneltarma", offset: [0, 0], when: (y) => y < 591 + 2386, n: 3, span: 3.0, radius: 6, height: 5, speed: 0.07, col: 0x5a4632, flap: 0.3, model: "eagle" },
   { near: "place/sorontil", offset: [4, 0], when: () => true, n: 5, span: 2.6, radius: 8, height: 8, speed: 0.09, col: 0x5a4632, flap: 0.3, model: "eagle" },
-  { near: "place/armenelos", offset: [-0.8, 0.4], when: (y) => y < 591 + 2386, n: 2, span: 1.6, radius: 2.2, height: 3, speed: 0.12, col: 0x5a4632, flap: 0.35, model: "eagle" },
+  { near: "place/armenelos", offset: [-1.73, 0.61], when: (y) => y < 591 + 2386, n: 2, span: 1.6, radius: 2.2, height: 3, speed: 0.12, col: 0x5a4632, flap: 0.35, model: "eagle" },
   // Manwë's hawks and eagles, flying to and from his halls on Taniquetil (Silm: Valaquenta); the sea-birds of the
   // Teleri's shore, whose swans once drew their ships to Eldamar (Silm: Of Eldamar)
   { near: "place/taniquetil", offset: [0, 0], when: (y) => y < 1, n: 6, span: 3.2, radius: 11, height: 5, speed: 0.07, col: 0x5a4632, flap: 0.3, model: "eagle" },

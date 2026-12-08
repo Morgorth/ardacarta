@@ -289,12 +289,12 @@
   "kind": "ruin",
   "hero_for": "place/annuminas",
   "size_m": [
-   640,
-   560
+   600,
+   520
   ],
-  "height_m": 52,
-  "tris": 2450,
-  "notes": "LotR Appendix A I: Annúminas by Lake Evendim, deserted; a ruined palace, towers and colonnade on the shore."
+  "height_m": 110,
+  "tris": 11542,
+  "notes": "v2. LotR Appendix A I, UT 'The Palantíri': Annúminas at the foot of Lake Evendim, long deserted: broken quays and two moles on the lake, a beacon-tower's stump; a broken ring of walls with many towers, tall and fallen, the great south gate; on a raised court the roofless King's House with its colonnade and the Tower of the chief palantír of the North, the tallest thing left standing; streets of roofless houses. The lake is the map's own. Original design."
  },
  {
   "id": "fornost",

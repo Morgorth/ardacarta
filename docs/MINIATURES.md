@@ -167,6 +167,30 @@ Open `atlas.html?dev`. In the console, these helpers are available:
 Review a change on a sheet of the pieces it touches, both close up and from afar. Then check the pieces' distances
 against `data/checks/distances.json` (`python tools/check_distances.py`).
 
+## Village kits and their variants
+
+A kind of place can have several kits. `KIT_OF` (settlements.js) picks a variant by place id: the Shire's road
+villages get `village-hobbit-lane` (Frogmorton, Waymeet), and its villages by water get `village-hobbit-water`
+(Budgeford, Willowbottom). The rest take the plain `village-hobbit`. Every variant is drawn from the text (the
+inn, the mill, the holes in the banks), never from a picture.
+
+- **Lay a road village along its road.** Kits in `ALONG_ROAD` turn their lane to the map's nearest road
+  (`roadBearing`), keeping the front to the south side. A lane at an angle to the map's road reads as a mistake from
+  any distance.
+- **Holes look south.** Kits in `SUNNY` face south (±30°) when nothing else sets them, so the smials' doors catch the
+  sun. A random bearing turned Tookbank's holes to the north.
+- **Banks, not slabs.** A bank of hobbit-holes is built with `bank()` (shire_villages.py): rounded at the top,
+  steep at the face, falling away at the ends and the back. A box-shaped bank read as a concrete slab, and the lawn
+  cut left its edge as a hard line.
+- **Kits and the lawn.** A kit's own grass gives way to the map's below 5 m (`lawnY` and `lowCut` both 5), so a kit
+  must keep its banks and hedges above that, or in a hard material. Keep the lane colour dark (`LANE`): pale lanes
+  read as white strips from afar. Hedge greens must sit high enough that `leaf()` turns them mid-green, not black.
+- **Kits off rivers, not onto each other.** `offRivers` steps a kit to the far bank if the near one would cover
+  another kit. Before that, Budgeford's mill-pond hid under Whitfurrows.
+
+The Northmen's village (`village-northmen`), Beorn's hall, the Rammas gate (Forannest and the causeway forts) and
+the ruins of Annúminas were made in the same round (`northern_pieces.py`, `gondor_pieces.py`, `make_map_shadow.py`).
+
 ## The First Age's realms
 
 Every walled place, haven, delving and village of Beleriand in FA 450 has a hero piece of its own
@@ -204,10 +228,16 @@ Akallabêth (cited in the catalog notes):
   top, the kings' road climbing a turn and a half as a white ledge from the south to the north lip, the tombs of
   Noirinan at the southern foot and the Siril's spring (Noirinan's own place has no piece: `NO_MODEL`). It stands on
   a plain levelled for it (`placeLandforms`), and the Eagles of Manwë circle it until Tar-Ancalimon's day.
-- **Armenelos**: three walled terraces on its hill, gold roofs and the King's House's dome, Elros's tower with the
-  eagles' eyrie, Nimloth in the court. From SA 3262 the map swaps in `armenelos-temple` (`DATED` in `heroes.js`):
-  Nimloth gone, Sauron's black-domed temple in the midst, smoke rising from it (`effects.js`).
-- **The havens**: Rómenna (shipyards, hulls on the stocks, Aldarion's sea-walls, Vëantur's quay), Andúnië (the town
+- **Armenelos** (`tools/blender/numenor_cities.py`): the greatest city of Men, drawn as one: four walled rings on its
+  hill, 1.3 km across, five ring streets of houses with blue-grey and gold roofs, gate-houses at the four quarters,
+  domed halls, gardens. On the crown are the court of Nimloth, the King's House with its golden dome and Elros's
+  tower with the eagles' eyrie. From SA 3262 the map swaps in `armenelos-temple` (`DATED` in `heroes.js`): Nimloth
+  gone, Sauron's temple in the midst, smoke rising from it (`effects.js`). The pavement is a warm mid-grey (`PAVE`),
+  not white: on white streets the white houses vanished and the city read pale and thin. About 49,000 triangles;
+  keep it near that.
+- **The havens**: Rómenna (`numenor_cities.py`): two curved walled moles with a light-tower at the harbour mouth
+  on each side and a chain boom between them, store-houses and slipways along the quay, twelve ships, streets of
+  houses behind, Vëantur's house. Also Andúnië (the town
   on the shelf and up the cliff, the Lords' house above, an Elvish ship), Eldalondë (golden mallorns of Nísimaldar),
   Calmindon on Tol Uinen with the Eämbar, Nindamos among the Siril's reeds. Their own sea gives way to the map's
   (`HIDE_WATER`).
@@ -238,8 +268,14 @@ Two pieces stand on the map of the Years of the Trees east of the Great Sea (`to
   few pillars and one rib still standing, three pits (a few embers deep in two, ice in the third), snow on every
   ledge. From the text: delved under the Iron Mountains, vast and cold, its gates broken and its halls unroofed
   (Silm ch. 1, 3). Its gate looks south.
+- **Angband in ruin** (`place/angband`, `angband-ruin`): a snowy black mountain wall with a sheer cliff, the great
+  gate in it with its piers broken and its arch fallen, the iron doors thrown down, two shattered towers and the
+  stumps of the forward wall before it, the mouths of lesser vaults. The Valar did not search out its deep places
+  (Silm ch. 3); Melkor came back in YT 1495 and delved them anew under Thangorodrim (Silm ch. 9). So the piece shows
+  only before YT 1495 (`UNTIL` in heroes.js). After that the place is in `NO_MODEL` again, and Thangorodrim's piece
+  carries the gates. `noModel(id, heroFor)` is the test to use, not `NO_MODEL.has`.
 
-Every shape and measure of both is ours. They are drawn larger than the common scale (`HERO_SIZE`), since they are
+Every shape and measure of these is ours. They are drawn larger than the common scale (`HERO_SIZE`), since they are
 looked at from as far off as a continent is.
 
 ## Pieces made of light

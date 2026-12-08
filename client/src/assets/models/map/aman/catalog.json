@@ -432,5 +432,38 @@
    ],
    "floor": 60.0
   }
+ },
+ {
+  "id": "angband-ruin",
+  "file": "angband-ruin.glb",
+  "culture": "dark",
+  "kind": "ruin",
+  "hero_for": "place/angband",
+  "size_m": [
+   488,
+   438
+  ],
+  "height_m": 220.3,
+  "tris": 8202,
+  "notes": "Silm 'Of the Coming of the Elves and the Captivity of Melkor'; Silm 'Of the Flight of the Noldor': Angband, Melkor's fortress and armoury in the north-west of Middle-earth; the Valar did not search out all its deep places when they overthrew him, and on his return (YT 1495) he delved anew its vaults and reared Thangorodrim over its gates. Drawn in ruin before that return: a black iron-grey mountain wall, snow on its heights, a sheer cliff at its foot; the great gate in the cliff, its piers broken and its arch fallen, the doors of iron thrown down, the gateway black; two shattered towers before it, stumps of the forward wall, great fallen blocks, the mouths of lesser vaults, crags on the crest. Shown until YT 1495 (heroes.js UNTIL); after it Thangorodrim's piece carries the gates. Every shape is ours. Original design.",
+  "extra": {
+   "gate": [
+    0.0,
+    0.3,
+    -38.0
+   ],
+   "towers": [
+    [
+     -118.0,
+     82.3,
+     8.0
+    ],
+    [
+     118.0,
+     37.2,
+     8.0
+    ]
+   ]
+  }
  }
 ]

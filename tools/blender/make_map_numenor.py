@@ -18,6 +18,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_map_free as F  # noqa: E402
 import numenor_pieces as N  # noqa: E402
+import numenor_cities as NC  # noqa: E402
 
 UTN = "UT 'A Description of Númenor'"
 UTW = "UT 'Aldarion and Erendis'"
@@ -28,18 +29,21 @@ CATALOG = [
      "sunken, unbuilt Hallow of Eru; the kings' spiral road from the south to the north lip; the tombs of the kings in "
      "Noirinan between the south-west and south-east roots, and the Siril's spring. Landform piece, drawn at the "
      "terrain's 9x relief. Original design."),
-    ("armenelos", N.armenelos, "numenor", "city", "place/armenelos",
-     f"Akallabêth; {UTN}; {UTW}: Armenelos the Golden, the City of the Kings, on a hill in Arandor near the Meneltarma: "
-     "the King's House, Elros's tower with the eagles' eyrie at its top, and the White Tree Nimloth in the King's court; "
-     "ring walls with towers, gold on its roofs and domes. Original design."),
-    ("armenelos-temple", N.armenelos_temple, "numenor", "city", None,
+    ("armenelos", NC.armenelos, "numenor", "city", "place/armenelos",
+     f"v2. Akallabêth; {UTN}; {UTW}: Armenelos the Golden, the City of the Kings, the greatest city of Númenor, on its "
+     "hill in Arandor near the Meneltarma: four ring walls with many towers and great gates to the four quarters; "
+     "terraces of streets of white houses of many storeys under slate and gold, domed halls, gardens; on the crown the "
+     "King's House under golden roofs and a great dome, Elros's tower with the eagles' eyrie at its top, and the White "
+     "Tree Nimloth in the King's court. Original design."),
+    ("armenelos-temple", NC.armenelos_temple, "numenor", "city", None,
      "Akallabêth: Armenelos after SA 3262: Nimloth burnt, and on the hill in the midst of the city Sauron's temple, "
      "round, 500 feet across and high, its silver dome blackened by smoke; the eagles gone from Elros's tower. "
      "Original design."),
-    ("romenna", N.romenna, "numenor", "haven", "place/romenna",
-     f"{UTW}; {UTN}; Akallabêth: Rómenna, the chief haven, at the head of its firth on the east coast: the shipyards "
-     "and ships on the stocks, Aldarion's sea-walls, Vëantur's house with its own quay, the white town rising behind. "
-     "Original design."),
+    ("romenna", NC.romenna, "numenor", "haven", "place/romenna",
+     f"v2. {UTW}; {UTN}; Akallabêth: Rómenna, the chief haven, at the head of its firth on the east coast: two great "
+     "walled and towered sea-walls, their heads round bastions with tall light-towers either side of the sea-gate and a "
+     "boom of chains; quays and store-houses, the shipyards with hulls on the stocks, the Venturers' fleet; Vëantur's "
+     "house with its own quay; a town of streets climbing the slope, its halls and a high tower. Original design."),
     ("andunie", N.andunie, "numenor", "haven", "place/andunie",
      f"{UTN}; Akallabêth: Andúnië, beneath the cliffs at the eastern end of its bay, part of the town on the shore and "
      "many houses on the steep slopes behind; the house of the Lords of Andúnië above; a white ship of the Elves of "
