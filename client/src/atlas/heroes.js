@@ -561,8 +561,41 @@ const ROUTES = [
   { id: "route/sauron-road", name: "Sauron's Road", needs: "place/mount-doom",
     points: [[662.5, 385.6], [655, 389.4], [647, 392.9], [639.5, 396], [633.6, 398.4], [631.1, 399.4]] },
 ];
-// Journeys the text gives that the data lacks (captions in our own words; dates from RotK Appendix B).
+// Journeys the text gives that the data lacks (captions in our own words; dates from RotK Appendix B). `when`: the
+// maps they are told on (a map's date begins so).
 const JOURNEYS = [
+  // Silm ch. 19 (Of Beren and Lúthien) and ch. 22: told on the map of FA 450, a few years before the tale (FA 460-470)
+  { id: "journey/beren-and-luthien", title: "Beren and Lúthien", subtitle: "A mortal man, an elf-maiden and a Silmaril",
+    colour: "#3a5aa8", when: "FA", stops: [
+      { place: "place/dorthonion", sources: ["Silm ch. 19"],
+        caption: "Beren, last of Barahir's outlaws, lives alone in the woods of Dorthonion, hunted by Morgoth's servants." },
+      { place: "place/ered-gorgoroth", sources: ["Silm ch. 19"],
+        caption: "Hunted, Beren flees south over the Mountains of Terror, a road no mortal had dared." },
+      { place: "place/nan-dungortheb", sources: ["Silm ch. 19"],
+        caption: "Down in Nan Dungortheb he passes the webs of Ungoliant's monstrous brood, and comes at last to the edge of Doriath." },
+      { place: "place/menegroth", sources: ["Silm ch. 19"],
+        caption: "In the woods of Neldoreth Beren sees Lúthien dancing. King Thingol asks, as her bride-price, a Silmaril from Morgoth's crown." },
+      { place: "place/nargothrond", sources: ["Silm ch. 19"],
+        caption: "At Nargothrond King Finrod keeps his oath to Beren's father, and sets out with him and ten faithful elves." },
+      { place: "place/tol-sirion", sources: ["Silm ch. 19"],
+        caption: "Sauron takes them in his tower on the isle. Lúthien comes with Huan the great hound; Sauron is beaten and the tower thrown down." },
+      { place: "place/angband", sources: ["Silm ch. 19"],
+        caption: "In the shapes of a wolf and a bat they pass the gates of Angband. Lúthien sings Morgoth to sleep, and Beren cuts a Silmaril from his iron crown." },
+      { place: "place/doriath", sources: ["Silm ch. 19"],
+        caption: "The wolf Carcharoth bites off Beren's hand with the jewel in it. Thorondor's eagles carry them home over the mountains to Doriath." },
+      { place: "place/tol-galen", sources: ["Silm ch. 19", "Silm ch. 22"],
+        caption: "After the Hunting of the Wolf, Beren and Lúthien come back from death and live on together in Tol Galen, the green isle." },
+    ] },
+  // the Akallabêth: the Faithful's flight before the Downfall (SA 3319), told on the map of SA 3300
+  { id: "journey/elendils-flight", title: "The Flight of Elendil", subtitle: "The Faithful escape the Downfall of Númenor",
+    colour: "#2f5f8a", when: "SA", stops: [
+      { place: "place/armenelos", sources: ["Akallabêth"],
+        caption: "Before Sauron has the White Tree burned, Isildur steals into the King's court and takes a fruit of Nimloth." },
+      { place: "place/romenna", sources: ["Akallabêth"],
+        caption: "Elendil, his sons Isildur and Anárion and the Faithful board nine ships off the east coast, with the seedling of the Tree and the seeing-stones." },
+      { place: "place/grey-havens", sources: ["Akallabêth", "RotK Appendix A"],
+        caption: "Númenor is drowned behind them. A great wind drives the ships east, and Elendil is cast ashore in Lindon, where Gil-galad welcomes him." },
+    ] },
   { id: "journey/merry-and-pippin", title: "Merry and Pippin", subtitle: "Two hobbits, the Ents and the fall of Isengard",
     colour: "#5a7a2e", when: "TA 3018", stops: [
       { place: "place/rauros", date: "TA 3019, 26 February", sources: ["TT III-1", "RotK Appendix B"],
@@ -621,9 +654,9 @@ function editJourneys(meta) {
 }
 export function extraJourneys(meta) {
   editJourneys(meta);
-  if (!String(meta.when || "").startsWith("TA 3018") && meta.when !== "ALL") return;
   const has = new Set(meta.places.map((p) => p.id));
   for (const j of JOURNEYS) {
+    if (!String(meta.when || "").startsWith(j.when) && meta.when !== "ALL") continue;
     if ((meta.journeys || []).some((q) => q.id === j.id) || !j.stops.every((st) => has.has(st.place))) continue;
     const { when, ...rest } = j;
     (meta.journeys ||= []).push(rest);

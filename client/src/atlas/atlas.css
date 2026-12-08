@@ -311,3 +311,9 @@ body.night .al { text-shadow: 0 0 3px rgba(239, 226, 196, .75), 0 0 7px rgba(239
 .company-tags span { position: absolute; left: 0; top: 0; padding: 1px 6px; border-radius: 8px; white-space: nowrap;
   font: 600 12px Cinzel, serif; letter-spacing: .5px; color: #3a2a18; background: rgba(251, 238, 221, .82);
   box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+/* a stop's little scene: what is happening, in a line over the journey's caption (scenes.js) */
+.scene-words { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); max-width: min(92vw, 640px); padding: 6px 16px;
+  border-radius: 10px; text-align: center; pointer-events: none; z-index: 6;
+  background: linear-gradient(var(--paper), var(--paper-2)); border: 1.5px solid var(--ink-soft);
+  font: 600 17px Cinzel, serif; letter-spacing: .5px; color: #3a2a18; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+@media (max-width: 640px) { .scene-words { font-size: 14px; top: 8px; } }

@@ -366,7 +366,7 @@ const journeys = buildJourneys(atlas, { goTo: (pl, arrived) => {
 rig: { canvas, get camera() { return camera; }, get controls() { return controls; }, flyTo: (...a) => flyTo(...a),
   pieceR: (id) => { const pc = settlements.pieceFor(id); return pc ? pc.R0 : 0; },
   // (how far off a place's miniature is framed whole, km: as a click on it frames it)
-  frameDist: (pl) => closeUp(pl, true).dist } });
+  frameDist: (pl) => closeUp(pl, true).dist }, effects });
 scene.add(journeys.group);
 lap("walls+journeys", true);
 step("woods");
@@ -1446,6 +1446,14 @@ renderer.setAnimationLoop(() => {
   { const dd = cycle.clock.day; weatherUniforms.winter.value = Math.max(THREE.MathUtils.smoothstep(dd, 318, 345), 1 - THREE.MathUtils.smoothstep(dd, 70, 110)); }
   const wx = weather.update(dt, { focus: controls.target, near: 1 - THREE.MathUtils.smoothstep(dist, 160, 480), dist, camera, clock: cycle.clock, state: L,
     story: storyWeather(meta, controls.target, cycle.clock, stopWeather) });
+  // On a journey the night is a storybook's: moonlit enough to see the company and what befalls them (the Riders at
+  // Weathertop, the Hornburg's night), even under cloud; the map's own nights, looked about at leisure, stay dark.
+  if (journeys.active && journeys.active.j && L.night > 0) {
+    const n = L.night * L.live;
+    L.hemiI *= 1 + 0.9 * n;
+    L.exposure *= 1 + 0.35 * n;
+    if (L.lightDir.y > 0) L.lightI = Math.max(L.lightI, 0.85 * n);
+  }
   cycle.apply(camera);
   stepWatch(dt, L);
   {

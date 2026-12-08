@@ -105,7 +105,7 @@ const FLEETS = [
 const HULL = { elven: [0xe8e6dc, 0xf6f4ee], ship: [0x4a3424, 0xe9e2cf], boat: [0x6b4a2c, 0xd8c8a0], corsair: [0x2a1e18, 0x121010] };
 
 /** A ship: a long hull (along +z), a mast and a square sail; vertex colours for hull and sail. */
-function shipGeometry(kind) {
+export function shipGeometry(kind) {
   const v = [], c = [], idx = [];
   const [hc, sc] = HULL[kind].map((h) => new THREE.Color(h));
   const tri = (a, b, d, col) => { const k = v.length / 3; v.push(...a, ...b, ...d); for (let i = 0; i < 3; i++) c.push(col.r, col.g, col.b); idx.push(k, k + 1, k + 2); };
@@ -365,7 +365,7 @@ function birdGeometry(col) {
 
 // The flyers' models (tools/blender/make_creatures.py): where the wing hinges (|x| of the shoulder), its half span,
 // how far it beats (radians), how far the tail sways. The bird stands in while a model loads.
-const FLYERS = {
+export const FLYERS = {
   bird: { hinge: 0.05, half: 0.5, amp: 0.6, sway: 0 },
   eagle: { hinge: 0.029, half: 0.5, amp: 0.3, sway: 0 },
   fellbeast: { hinge: 0.026, half: 0.5, amp: 0.42, sway: 0.08 },
@@ -466,6 +466,7 @@ export function buildEffects(atlas, ys, heroCatalog = null, low = false) {
     if (!pl || !f.when(at(pl))) continue;
     const x = pl.x + f.offset[0], z = pl.z + f.offset[1];
     const fl = flock(f, { x, y: atlas.heightAt(x, z), z }, atlas.heightAt);
+    fl.model = f.model;
     flocks.push(fl);
     group.add(fl.mesh);
   }
@@ -484,5 +485,8 @@ export function buildEffects(atlas, ys, heroCatalog = null, low = false) {
     trees?.update(landmark);
     const t = (performance.now() - t0) / 1000;
     for (const f of flocks) f.update(t, landmark);
-  } };
+  },
+  /** Hide (or show again) the flocks of one model: Smaug circling the Mountain while a journey's scene has him fly
+   * to Lake-town and fall (scenes.js). */
+  hide(model, on) { for (const f of flocks) if (f.model === model) f.mesh.visible = !on; } };
 }

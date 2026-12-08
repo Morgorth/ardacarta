@@ -2,9 +2,11 @@
 // Eagles), a little band of miniature figures going along it, and a camera that follows them low across the land.
 import * as THREE from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { uniform, attribute, positionGeometry, sin, cos, vec3 } from "three/tsl";
 import { roadUniforms } from "./roads.js";
 import { meshHeight } from "./rivers.js";
 import { t } from "../i18n.js";
+import { shipGeometry } from "./effects.js";
 
 // ------------------------------------------------------------------ how each leg is travelled, and by whom
 // Keyed by journey, then by the stop a leg arrives at. `by`: walk (default), ride, boat, barrels, eagles, and over the
@@ -30,7 +32,9 @@ const LEGS = {
     "place/mirkwood": { by: "ride" },                           // ch. 7, 8: on Beorn's ponies to the forest gate
     "place/lake-town": { by: "barrels" },                       // ch. 9, 10: in barrels down the Forest River
     "place/back-door": { by: "boat" },                          // ch. 11: rowed up the Long Lake, then on foot to the Mountain
-    "place/front-gate": { by: "walk" },
+    // ch. 12, 13: down the secret tunnel from the Back Door into Smaug's hall, through the Mountain's halls, and out
+    // by the Front Gate (where in the Mountain the way runs is ours)
+    "place/front-gate": { parts: [{ under: true, to: [4.6, 2.0], words: t("Down the secret tunnel, through the dragon's halls") }, { by: "walk" }] },
     // ch. 18, 19: riding home with Gandalf, by Beorn's house (where they stay till spring) and Rivendell, then the road
     // west (not straight across Mirkwood and the mountains)
     "place/hobbiton": { by: "ride", via: ["place/beorns-hall", "place/rivendell"] },
@@ -58,13 +62,31 @@ const LEGS = {
     "place/dead-marshes": { who: "frodo-sam" },                 // TT IV-1, IV-2: Gollum leads them
     // TT IV-4 to IV-7: through Ithilien's woods and thickets beside the road, never on it, to the Cross-roads
     "place/henneth-annun": { by: "wild" }, "place/cross-roads": { by: "wild" },
-    "place/cirith-ungol": { who: "sam" },                       // TT IV-10: Sam follows the orcs who carry Frodo off
+    // TT IV-9, IV-10: through the dark of Shelob's tunnel, the two of them; at its far end Frodo is stung and carried
+    // off by the orcs, and Sam follows alone to the tower (where the tunnel comes out is ours)
+    "place/cirith-ungol": { parts: [{ under: true, who: "frodo-sam-two", to: [5.5, 0.4], words: t("In the dark of Shelob's Lair") },
+      { by: "walk", who: "sam" }] },
     "place/isenmouthe": { who: "frodo-sam-two" },               // RotK VI-2
     "place/field-of-cormallen": { by: "eagles" },               // RotK VI-4: Gwaihir and his kin
   } },
   "journey/merry-and-pippin": { who: "merry-pippin", legs: {
     "place/isengard": { who: "ents" },                          // TT III-4: the march of the Ents
     "place/minas-tirith": { who: "gandalf-pippin", by: "ride" }, // RotK V-1: on Shadowfax
+  } },
+  // Silm ch. 19: Beren alone over the mountains, through Nan Dungortheb (off any road); with Finrod and his ten from
+  // Nargothrond; with Lúthien and Huan from Sauron's isle; the two of them to Angband; borne by Thorondor's eagles to
+  // Doriath; the three of them (Huan stays with them till the Hunting of the Wolf) to Tol Galen
+  "journey/beren-and-luthien": { who: "beren", legs: {
+    "place/ered-gorgoroth": { by: "wild" }, "place/nan-dungortheb": { by: "wild" }, "place/menegroth": { by: "wild" },
+    "place/tol-sirion": { who: "beren-finrod" },
+    "place/angband": { who: "beren-luthien-two", by: "wild" },
+    "place/doriath": { by: "eagles" },
+    "place/tol-galen": { who: "beren-luthien" },
+  } },
+  // the Akallabêth: from Armenelos to the haven; nine ships before the storm to Lindon, up the Gulf of Lhûn between
+  // Forlond and Harlond
+  "journey/elendils-flight": { who: "faithful", legs: {
+    "place/grey-havens": { by: "ship", via: ["place/harlond-lindon"] },
   } },
   "journey/paths-of-the-dead": { who: "grey-company", legs: {
     "place/dunharrow": { by: "ride" }, "place/pelargir": { by: "ride" },   // RotK V-2
@@ -96,7 +118,7 @@ export const isTour = (journey) => !!LEGS[journey.id]?.tour;
 // Dori, Nori, Ori, Óin and Glóin, yellow for Bifur and Bofur, pale green for Bombur, which of them wore which is ours),
 // Gandalf's grey and later white, the elven cloaks of Lórien (FR II-8), Boromir's shield and horn (FR II-3), Sam's pack
 // and pans (FR II-3), Legolas's bow, Gimli's axe. `name`: shown over a figure when it is tapped (see `pick`).
-const M = (kind, cloak, hood, extra = {}) => ({ kind, cloak, hood, ...extra });
+export const M = (kind, cloak, hood, extra = {}) => ({ kind, cloak, hood, ...extra });
 const DWARVES = [
   ["Thorin", 0x7ab3e0, 0x3a5a86, { beard: 0x3a2e28, p: ["axe"], tassel: 0xe8eef4 }], ["Dwalin", 0x2f5d36, null, { beard: 0x3a62a8, p: ["axe"] }],
   ["Balin", 0xb32418, null, { beard: 0xeeeeea }], ["Dori", 0x6d4a9a], ["Nori", 0x6d4a9a], ["Ori", 0x8a8a8a], ["Óin", 0x7a5530], ["Glóin", 0xeeeeee, null, { beard: 0x8a3a1a }],
@@ -151,6 +173,22 @@ const COMPANIES = {
   "grey-company": [ARAGORN, ...Array.from({ length: 8 }, (_, k) => (k === 0 ? cloaked(LEGOLAS) : k === 1 ? cloaked(GIMLI)
     : M("ranger", 0x5e6458, 0x4e5448, { p: ["sword"], coat: 0x4a4038 })))],
 };
+// The First Age: Beren the outlaw, hooded, his father's ring (Silm ch. 19); Lúthien, her raiment blue as the
+// unclouded heaven and her hair dark as the shadows of twilight (Silm ch. 19); Finrod Felagund, golden-haired of the
+// house of Finarfin, and his ten of Nargothrond; Huan, the great hound of Valinor (the colour of his coat is ours)
+const BEREN = M("ranger", 0x4e5a3a, 0x3e4a2e, { name: "Beren", coat: 0x6a5640, p: ["sword"], hair: 0x3a2818 });
+const LUTHIEN = M("elf", 0x3e68c4, 0x14121a, { name: "Lúthien", coat: 0x5a86d8 });
+const FINROD = M("elf", 0x2e4a8a, 0xe6c860, { name: "Finrod", coat: 0x8a6a2a, p: ["sword"], tall: 1.08 });
+const HUAN = M("hound", 0xc8ccd0, 0x9aa0a6, { name: "Huan" });
+COMPANIES.beren = [BEREN];
+COMPANIES["beren-finrod"] = [FINROD, BEREN, ...Array.from({ length: 4 }, (_, k) => M("elf", [0x2e4a8a, 0x3a5a6a][k % 2], 0x2a2420, k % 2 ? { p: ["spear"] } : { p: ["sword"] }))];
+COMPANIES["beren-luthien"] = [BEREN, LUTHIEN, HUAN];
+COMPANIES["beren-luthien-two"] = [BEREN, LUTHIEN];
+// The Second Age: Elendil, tall, and his sons Isildur and Anárion with the Faithful (Akallabêth); their colours are ours
+const ELENDIL = M("man", 0x1e2e4a, 0xc8ccd4, { name: "Elendil", coat: 0xe6e8ec, p: ["sword"], hair: 0x2a2018, tall: 1.15 });
+COMPANIES.faithful = [ELENDIL, M("man", 0x2a3a5a, 0xc8ccd4, { name: "Isildur", coat: 0xd8dce4, p: ["sword", "shield"], shield: 0x2a3a5a, hair: 0x2a2018 }),
+  M("man", 0x3a2a4a, 0xc8ccd4, { name: "Anárion", coat: 0xd8dce4, p: ["sword"], hair: 0x2a2018 }),
+  ...Array.from({ length: 6 }, (_, k) => M("man", [0x2e4a6a, 0x4a5a6a, 0x5a4a3a][k % 3], 0xb8bcc4, { coat: 0xc8c4b8, hair: [0x2a2018, 0x5a3a22][k % 2] }))];
 const OROME = M("man", 0x2f5d36, 0xd9b84a, { tall: 1.5, mount: 0xf4f4f0, name: "Oromë", p: ["spear"], coat: 0x2f5d36, hair: 0xd9b84a });
 COMPANIES["vanyar-orome"] = [OROME, ...COMPANIES.vanyar];
 COMPANIES["noldor-orome"] = [OROME, ...COMPANIES.noldor];
@@ -159,12 +197,24 @@ COMPANIES["noldor-orome"] = [OROME, ...COMPANIES.noldor];
 // Board-game figures, the head drawn large so who each is reads from afar: the wizard's hat and beard, the dwarves'
 // hoods and long beards, the hobbits' curly heads and big bare feet, the elves' long hair, the things each one carries.
 const SKIN = 0xe2b48e, EYE = 0x2a2018, BOOT = 0x3a2a1e, STEEL = 0xc0c4cc, WOOD = 0x6a4a2a, BELT = 0x3a2a1e;
+// A leg or an arm swings as its figure goes (see the company's material): `SWING` is the part being made's [how far
+// and which way it swings (radians, + forward with the step), the height of its hip or shoulder], [0, 0] for the rest.
+let SWING = [0, 0];
+const limb = (amp, pivot, make) => { SWING = [amp, pivot]; make(); SWING = [0, 0]; };
 function part(geo, col) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   g.deleteAttribute("uv");
-  const c = new THREE.Color(col), n = g.attributes.position.count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  const c = new THREE.Color(col), n = g.attributes.position.count, a = new Float32Array(n * 3), w = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; w[i * 2] = SWING[0]; w[i * 2 + 1] = SWING[1]; }
   g.setAttribute("color", new THREE.BufferAttribute(a, 3));
+  g.setAttribute("swing", new THREE.BufferAttribute(w, 2));
+  return g;
+}
+/** Scale a figure, its joints' heights with it. */
+function scaled(g, sx, sy, sz) {
+  g.scale(sx, sy, sz);
+  const w = g.attributes.swing;
+  if (w) for (let i = 0; i < w.count; i++) w.setY(i, w.getY(i) * sy);
   return g;
 }
 const cyl = (rt, rb, h, n, y) => new THREE.CylinderGeometry(rt, rb, h, n).translate(0, y + h / 2, 0);
@@ -186,8 +236,36 @@ function walkerGeometry(m) {
     add(ball(0.42, 1.75), m.hood); add(ball(0.28, 1.5, 0.3, 0.1), m.hood);
     add(ball(0.07, 1.25, 0.07, 0.17), 0x9a7a3a); add(ball(0.07, 1.25, -0.07, 0.17), 0x9a7a3a);   // the deep brown eyes, a green light in them
     add(beard(0.5, 0.14, 1.15), 0x6a7a4a);                     // a mossy beard (TT III-4)
-    for (const s of [-1, 1]) add(cyl(0.06, 0.08, 0.35, 5, 0).translate(s * 0.1, -0.05, 0.02), m.cloak);
-    return mergeGeometries(P).scale(1.3, 1.3, 1.3);
+    for (const s of [-1, 1]) limb(0.35 * s, 0.3, () => add(cyl(0.06, 0.08, 0.35, 5, 0).translate(s * 0.1, -0.05, 0.02), m.cloak));
+    return scaled(mergeGeometries(P), 1.3, 1.3, 1.3);
+  }
+  if (k === "wraith") {                                       // a Ringwraith on foot (FR I-11): tall, black-robed and hooded, no
+    add(cyl(0.11, 0.28, 0.8, 8, 0), m.cloak);                  // face to be seen in the hood's dark but two pale gleaming eyes
+    add(new THREE.CylinderGeometry(0.17, 0.32, 0.66, 8, 1, true, Math.PI * 0.42, Math.PI * 1.16).translate(0, 0.42, -0.02), m.cloak);
+    for (const s of [-1, 1]) {                                 // long sleeves reaching forward, grey haggard hands
+      add(cyl(0.045, 0.07, 0.36, 5, 0).rotateX(-0.75).rotateZ(s * 0.25).translate(s * 0.16, 0.42, 0.04), m.cloak);
+      add(ball(0.04, 0.47, s * 0.2, 0.3), 0x8a8e92);
+    }
+    add(box(0.035, 0.5, 0.02, 0, 0, 0).rotateX(-1.1).translate(0.2, 0.47, 0.32), STEEL);   // a sword of steel
+    add(ball(0.15, 0.84, 0, -0.02), m.hood);                   // the hood, deep and pointed
+    add(cone(0.175, 0.38, 7, 0.8).rotateX(-0.18), m.hood);
+    add(ball(0.11, 0.8, 0, 0.06), 0x0a0a0c);
+    add(ball(0.024, 0.82, 0.045, 0.15), 0xe8f0f4); add(ball(0.024, 0.82, -0.045, 0.15), 0xe8f0f4);
+    return mergeGeometries(P).scale(1.05, 1.22, 1.05);
+  }
+  if (k === "hound") {                                         // a great hound on four legs (+Z ahead), its tail high
+    add(box(0.26, 0.26, 0.78, 0, 0.42, -0.05), m.cloak);
+    add(box(0.2, 0.2, 0.26, 0, 0.62, 0.42).rotateX(0), m.cloak);
+    add(box(0.11, 0.1, 0.18, 0, 0.6, 0.6), m.hood);           // the muzzle
+    add(ball(0.03, 0.62, 0, 0.7), EYE);
+    for (const s of [-1, 1]) {
+      add(cone(0.05, 0.12, 4, 0.78).translate(s * 0.07, -0.04, 0.4), m.hood);   // the ears
+      add(ball(0.022, 0.68, s * 0.06, 0.55), EYE);
+    }
+    add(cyl(0.03, 0.045, 0.36, 4, 0).rotateX(-0.7).translate(0, 0.58, -0.45), m.cloak);   // the tail
+    for (const [x, z] of [[-0.09, 0.27], [0.09, 0.27], [-0.09, -0.33], [0.09, -0.33]]) limb((x < 0) === (z > 0) ? 0.55 : -0.55, 0.44,
+      () => add(box(0.08, 0.44, 0.08, x, 0, z), m.hood));
+    return scaled(mergeGeometries(P), 1.4, 1.4, 1.4);          // (as tall at the shoulder as a man to his chest)
   }
   if (k === "gollum") {                                        // small, crouched, thin, grey-green, great pale eyes
     add(cyl(0.07, 0.11, 0.26, 6, 0.06).rotateX(0.5).translate(0, 0.02, 0.02), m.cloak);
@@ -203,22 +281,22 @@ function walkerGeometry(m) {
   }
   const small = k === "hobbit", robe = k === "wizard", coat = m.coat ?? m.cloak;
   const legC = k === "dwarf" ? 0x5a4636 : small ? 0x8a7650 : 0x4a4038;
-  for (const s of [-1, 1]) {
+  for (const s of [-1, 1]) limb((robe ? 0.25 : 0.55) * s, 0.34, () => {
     if (small) {                                               // a hobbit's big bare feet, brown curly hair on them
       add(box(0.12, 0.06, 0.22, s * 0.075, 0, 0.05), 0xd8a478);
       add(box(0.1, 0.03, 0.12, s * 0.075, 0.06, 0.02), m.hood);
     } else add(box(0.085, 0.07, 0.16, s * 0.07, 0, 0.03), BOOT);
     if (!robe) add(cyl(0.045, 0.05, 0.28, 5, 0.06).translate(s * 0.07, 0, 0), legC);
-  }
+  });
   if (robe) add(cyl(0.13, 0.22, 0.56, 7, 0.05), coat);         // the wizard's long robe
   else add(cyl(0.12, 0.165, 0.32, 7, 0.3), coat);              // tunic or coat
   add(cyl(0.168, 0.17, 0.045, 7, robe ? 0.36 : 0.33), BELT);
   // the cloak, hanging behind from the shoulders (open to the front)
   add(new THREE.CylinderGeometry(0.155, robe ? 0.25 : 0.23, 0.54, 8, 1, true, Math.PI * 0.42, Math.PI * 1.16).translate(0, 0.39, -0.01), m.cloak);
-  for (const s of [-1, 1]) {                                   // arms and hands
+  for (const s of [-1, 1]) limb(-0.45 * s, 0.6, () => {       // arms and hands
     add(cyl(0.04, 0.045, 0.27, 5, 0).rotateZ(s * 0.18).translate(s * 0.165, 0.33, 0.02), coat);
     add(ball(0.045, 0.33, s * 0.2, 0.03), SKIN);
-  }
+  });
   // the head, drawn large, and its eyes
   add(ball(0.145, 0.76), SKIN);
   add(ball(0.02, 0.78, 0.055, 0.13), EYE); add(ball(0.02, 0.78, -0.055, 0.13), EYE);
@@ -231,8 +309,8 @@ function walkerGeometry(m) {
     if (m.helm) { add(ball(0.155, 0.8, 0, -0.01).scale(1, 0.85, 1), STEEL); add(cone(0.03, 0.1, 4, 0.9), STEEL); }
     else {
       add(cone(0.165, 0.34, 7, 0.78), m.hood);                   // the hood, its long point and tassel
-      add(cone(0.05, 0.28, 5, 0.95).rotateX(-0.9).translate(0, 0.62, -0.02).rotateX(0), m.hood);
-      add(ball(0.04, 1.12, 0, -0.16), m.tassel ?? 0xf0e6c8);
+      add(new THREE.ConeGeometry(0.05, 0.28, 5).translate(0, 0.14, 0).rotateX(-0.9).translate(0, 1.0, -0.03), m.hood);   // (leaning back from the crown)
+      add(ball(0.04, 1.17, 0, -0.25), m.tassel ?? 0xf0e6c8);
     }
     add(beard(0.44, 0.14), m.beard ?? 0x7a5a3a);
     add(ball(0.05, 0.75, 0, 0.14), 0xd89a7a);                  // the nose
@@ -288,7 +366,7 @@ function walkerGeometry(m) {
   // dwarves short and broad, hobbits small, elves tall (Bombur fat)
   const s = { dwarf: [m.fat ? 1.45 : 1.15, 0.78], hobbit: [0.85, 0.6], elf: [0.92, 1.06], wizard: [1, 1.02] }[k] || [1, 1];
   const t = m.tall || 1;                                                       // (a lord taller than his people, a Vala than any)
-  return g.scale(s[0] * (1 + (t - 1) * 0.6), s[1] * t, s[0] * (1 + (t - 1) * 0.6));
+  return scaled(g, s[0] * (1 + (t - 1) * 0.6), s[1] * t, s[0] * (1 + (t - 1) * 0.6));
 }
 /** A horse or pony (+Z ahead), 1 unit = a man's height. */
 function horseGeometry(col = 0x6a4a30, pony = false) {
@@ -296,9 +374,11 @@ function horseGeometry(col = 0x6a4a30, pony = false) {
     part(new THREE.BoxGeometry(0.2, 0.42, 0.24).rotateX(-0.6).translate(0, 1.05, 0.52), col),
     part(new THREE.BoxGeometry(0.17, 0.17, 0.36).translate(0, 1.22, 0.72), col),
     part(new THREE.BoxGeometry(0.08, 0.3, 0.1).rotateX(0.5).translate(0, 0.72, -0.55), 0x2a2018)];
-  for (const [x, z] of [[-0.12, 0.36], [0.12, 0.36], [-0.12, -0.36], [0.12, -0.36]]) P.push(part(new THREE.BoxGeometry(0.09, 0.62, 0.09).translate(x, 0.31, z), col));
+  // (the legs at a trot: each forefoot with the hind foot across from it)
+  for (const [x, z] of [[-0.12, 0.36], [0.12, 0.36], [-0.12, -0.36], [0.12, -0.36]]) limb((x < 0) === (z > 0) ? 0.5 : -0.5, 0.62,
+    () => P.push(part(new THREE.BoxGeometry(0.09, 0.62, 0.09).translate(x, 0.31, z), col)));
   const g = mergeGeometries(P);
-  return pony ? g.scale(0.75, 0.7, 0.75) : g;
+  return pony ? scaled(g, 0.75, 0.7, 0.75) : g;
 }
 /** A boat of Lórien: a long grey hull, pointed at both ends (+Z ahead). */
 function boatGeometry() {
@@ -443,10 +523,10 @@ export function makeRouter(meta) {
 }
 
 // ------------------------------------------------------------------ the travelling band
-const SCALE = 0.09;                  // km per figure unit: a man ~90 m, to read among the miniatures from a mile off
-const GAP = { walk: 0.14, ride: 0.22, boat: 0.32, sail: 0.36, barrels: 0.09, eagles: 0.65 };
+export const SCALE = 0.09;           // km per figure unit: a man ~90 m, to read among the miniatures from a mile off
+const GAP = { walk: 0.14, ride: 0.22, boat: 0.32, sail: 0.36, ship: 0.42, barrels: 0.09, eagles: 0.65 };
 const SEA = 0.02;                    // the height a hull rides at on the open sea (the sea lies at 0)
-const afloat = (by) => by === "isle" || by === "sail";
+const afloat = (by) => by === "isle" || by === "sail" || by === "ship";
 
 /** What the way lies on: the ground, or a river's surface. */
 function surfaces(atlas) {
@@ -485,8 +565,22 @@ export function buildCompany(atlas) {
   const group = new THREE.Group();
   const { groundAt, waterAt } = surfaces(atlas);
   const mat = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, specularIntensity: 0.3, side: THREE.DoubleSide });
+  // Walking: each leg and arm turned about its hip or shoulder (the parts' `swing`), by its own figure's step (set on
+  // the mesh as it is placed: userData.step, the phase, and userData.walk, 0 standing .. 1 going). Horses trot so.
+  {
+    const step = uniform(0).onObjectUpdate(({ object }) => object.userData.step ?? 0);
+    const going = uniform(0).onObjectUpdate(({ object }) => object.userData.walk ?? 0);
+    const sw = attribute("swing", "vec2"), g = positionGeometry;
+    const a = sin(step).mul(sw.x).mul(going), ca = cos(a), sa = sin(a), dy = g.y.sub(sw.y);
+    mat.positionNode = vec3(g.x, sw.y.add(dy.mul(ca)).sub(g.z.mul(sa)), dy.mul(sa).add(g.z.mul(ca)));
+  }
   const geoCache = new Map();
-  const geo = (key, make) => { if (!geoCache.has(key)) geoCache.set(key, make()); return geoCache.get(key); };
+  const still = (g) => {                                       // (a thing that does not walk: no swing)
+    if (g?.isBufferGeometry && !g.attributes.swing) g.setAttribute("swing", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    else if (g && !g.isBufferGeometry) Object.values(g).forEach(still);
+    return g;
+  };
+  const geo = (key, make) => { if (!geoCache.has(key)) geoCache.set(key, still(make())); return geoCache.get(key); };
   let members = [], who = "", by = "";
   function build(company, mode) {
     if (company === who && mode === by && members.length) return;
@@ -495,7 +589,7 @@ export function buildCompany(atlas) {
     who = ""; by = mode;                                      // (who is set once the band is built: a failed build is retried)
     const list = COMPANIES[company] || COMPANIES.hobbits;
     // eagles: a few great birds, each bearing some of the company
-    const count = mode === "eagles" ? Math.min(6, Math.max(3, Math.ceil(list.length / 3))) : mode === "boat" || mode === "sail" ? Math.ceil(list.length / 3)
+    const count = mode === "eagles" ? Math.min(6, Math.max(3, Math.ceil(list.length / 3))) : mode === "boat" || mode === "sail" || mode === "ship" ? Math.ceil(list.length / 3)
       : mode === "isle" ? 1 : list.length;
     for (let k = 0; k < count; k++) {
       const obj = new THREE.Group();
@@ -521,6 +615,15 @@ export function buildCompany(atlas) {
           f.position.set(Math.cos(a) * r - 0.3, ISLE_TOP, Math.sin(a) * r + 0.9);
           obj.add(f);
         });
+      } else if (mode === "ship") {                            // a tall ship of Númenor, three aboard it
+        const hull = new THREE.Mesh(geo("ship", () => shipGeometry("ship").toNonIndexed()), mat);
+        hull.scale.setScalar(3.2);
+        obj.add(hull);
+        list.slice(k * 3, k * 3 + 3).forEach((m, j) => {
+          const f = new THREE.Mesh(geo(`w:${JSON.stringify(m)}`, () => walkerGeometry(m)), mat);
+          f.scale.setScalar(0.6); f.position.set(0, 0.26, 0.8 - j * 0.75);
+          obj.add(f);
+        });
       } else if (mode === "boat" || mode === "sail") {
         obj.add(new THREE.Mesh(mode === "sail" ? geo("swan-ship", swanShipGeometry) : geo("boat", boatGeometry), mat));
         list.slice(k * 3, k * 3 + 3).forEach((m, j) => {
@@ -540,7 +643,7 @@ export function buildCompany(atlas) {
           obj.add(horse);
           fig.position.set(0, 0.82 * hs, -0.05);
           fig.scale.setScalar(0.85);
-        } else if (mode === "ride" && m.kind !== "ent" && m.kind !== "gollum") {
+        } else if (mode === "ride" && m.kind !== "ent" && m.kind !== "gollum" && m.kind !== "hound") {
           const small = m.kind === "hobbit" || m.kind === "dwarf";
           // (Shadowfax silver-grey; the Rohirrim's horses bay and brown; ponies for the small folk)
           const hc = small ? 0x7a5a3a : m.kind === "wizard" ? 0xe8e8e8 : [0x5a3e28, 0x6e4a2c, 0x4a3426][k % 3];
@@ -566,8 +669,8 @@ export function buildCompany(atlas) {
     const air = by === "eagles";
     const [a0, a1] = opt.span || [0, L];
     for (const m of members) {
-      const one = by === "boat" || by === "isle" || by === "sail";      // (in single file)
-      const row = Math.floor(m.k / 2), side = by === "eagles" ? ((m.k % 3) - 1) * 1.1 : by === "sail" ? (m.k % 2 ? 0.16 : -0.16) : one ? 0 : (m.k % 2 ? 0.06 : -0.06);
+      const one = by === "boat" || by === "isle" || by === "sail" || by === "ship";      // (in single file)
+      const row = Math.floor(m.k / 2), side = by === "eagles" ? ((m.k % 3) - 1) * 1.1 : by === "sail" || by === "ship" ? (m.k % 2 ? 0.16 : -0.16) : one ? 0 : (m.k % 2 ? 0.06 : -0.06);
       const sk = s - (row + 0.5) * gap * (one || by === "eagles" ? 2 : 1);
       m.obj.visible = !(opt.under || []).some(([u0, u1]) => sk > u0 + 0.05 && sk < u1 - 0.05);
       let x, z, hx, hz;
@@ -589,7 +692,7 @@ export function buildCompany(atlas) {
         y = Math.max(y, SEA) - ISLE_TOP * SCALE * grow;
       } else if (afloat(by)) {
         if (m.obj.userData.isle) m.obj.userData.isle.visible = true;
-        y = SEA + (by === "sail" ? Math.sin(t * 1.5 + m.k) * 0.006 : 0);
+        y = SEA + (by === "sail" || by === "ship" ? Math.sin(t * 1.5 + m.k) * 0.006 : 0);
       }
       else if (air) {
         const u = Math.min(1, Math.max(0, (sk - a0) / Math.max(a1 - a0, 1e-6)));
@@ -599,6 +702,13 @@ export function buildCompany(atlas) {
         if (moving) y += Math.abs(Math.sin(t * (by === "ride" ? 9 : 7) + m.k * 1.3)) * 0.006;
       }
       m.obj.position.set(x, y, z);
+      // (the step: legs and arms swinging on foot, the horses' legs at a trot; a rider's legs still)
+      const pace = by === "ride" ? 9 : 7, goes = moving && (by === "walk" || by === "wild" || by === "ride") ? 1 : 0;
+      for (const c of m.obj.children) {
+        const u = c.userData, legs = !(by === "ride" || (m.m?.mount && by === "walk")) || c === m.obj.children[0] && m.obj.children.length > 1;
+        u.walk = (u.walk ?? 0) + ((legs ? goes : 0) - (u.walk ?? 0)) * 0.15;
+        if (u.walk > 0.001) u.step = t * pace + m.k * 1.3;
+      }
       m.obj.scale.setScalar(SCALE * (by === "eagles" ? 2.6 : 1) * grow);
       m.obj.rotation.set(0, Math.atan2(hx, hz), 0);
       if (m.wings) { const f = Math.sin(t * 3.2 + m.k) * 0.45; m.wings[0].rotation.z = f; m.wings[1].rotation.z = -f; }
@@ -613,7 +723,7 @@ export function buildCompany(atlas) {
   const SHOW_MS = 4000;
   let picked = null, pickedAt = 0;
   const headAt = (q, out) => {
-    const h = { hobbit: 0.72, dwarf: 0.92, ent: 2.8, gollum: 0.55 }[q.m.kind] ?? 1.25;
+    const h = { hobbit: 0.72, dwarf: 0.92, ent: 2.8, gollum: 0.55, hound: 1.0 }[q.m.kind] ?? 1.25;
     return out.copy(q.obj.position).setY(q.obj.position.y + h * q.obj.scale.y * (q.obj.children.length > 1 ? 1.4 : 1));
   };
   /** A tap at (x, y) px: the named figure nearest it, within a finger's width of its body, shows its name. */
@@ -648,7 +758,15 @@ export function buildCompany(atlas) {
       el.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - v.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
     });
   }
-  return { group, build, place, tags, pick, get by() { return by; },
+  /** One of the band by name (Frodo, Aragorn...), or null. */
+  const member = (name) => members.find((q) => q.m?.name === name)?.obj || null;
+  /** A figure of its own, outside the band (the scenes' Ringwraiths, Ents): `m` as the companies' (see M). */
+  const figure = (m) => {
+    const f = new THREE.Mesh(geo(`w:${JSON.stringify(m)}`, () => walkerGeometry(m)), mat);
+    f.castShadow = true;
+    return f;
+  };
+  return { group, build, place, tags, pick, member, figure, ground: groundAt, get members() { return members; }, get by() { return by; },
     clear() { for (const m of members) group.remove(m.obj); members = []; who = ""; by = ""; tags(null, false); } };
 }
 

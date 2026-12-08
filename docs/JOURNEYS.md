@@ -77,7 +77,7 @@ A leg may also name places it goes `via`, where the text does: the ride home in 
 and Rivendell (ch. 18, 19), not straight across Mirkwood and the Misty Mountains. Each stretch is routed on its own.
 
 `LEGS` maps each journey's stops to how the leg arriving there was travelled (`walk`, `ride`, `boat`, `barrels`,
-`eagles`, and over the sea `isle` and `sail`: see below) and who travelled it. Each entry cites its chapter. Examples:
+`eagles`, and over the sea `isle`, `sail` and `ship`: see below) and who travelled it. Each entry cites its chapter. Examples:
 
 - Thorin's company goes by eagles to the Carrock (Hobbit ch. 6–7) and in barrels down the Forest River (ch. 9–10).
 - The Fellowship goes in elven boats down the Anduin (FR II-9).
@@ -86,8 +86,10 @@ and Rivendell (ch. 18, 19), not straight across Mirkwood and the Misty Mountains
 **A leg in parts.** `parts` splits a leg into stretches gone in different ways, each ending at a place or at an
 offset in km from the leg's start; the last ends at the stop. A part may change `by` and `who`. An `under` part runs
 straight under the earth: in Company mode the figures file into the gate one by one, are hidden while under, and file
-out at the far end, while the view dims (to 0.78) with the part's `words` and goes faster (×2.4). On the ribbon it
-shows as fine faint dots. There are three:
+out at the far end, while the view dims (to 0.78) with the part's `words`. A passage takes about seven seconds
+however long it is (its km / 7 a second, between 1 km/s and ×2.4 the leg's pace), so the Back Door's 5 km tunnel is
+not over in a blink. End an `under` part a few km short of the stop: the leg stops at the edge of the stop's piece,
+and the dark must have lifted by then. On the ribbon it shows as fine faint dots. There are five:
 
 - **Moria** (FR II-4 to II-6): all nine go in at the West-gate and eight come out at the East-gate, Gandalf lost on
   the Bridge (the second part's `who`).
@@ -96,11 +98,15 @@ shows as fine faint dots. There are three:
   the glade lie is ours.
 - **The Paths of the Dead** (RotK V-2): from Dunharrow under the Dwimorberg, riding out where the mountains fall to
   the Morthond vale, then on to Erech.
+- **The Back Door** (Hobbit ch. 12, 13): down the secret tunnel into Smaug's hall, through the Mountain, and out by
+  the Front Gate.
+- **Shelob's Lair** (TT IV-9, IV-10): Frodo and Sam through the tunnel; Sam alone from its far end to the tower.
 
 A company "gathered at a stop" is the company of the leg ahead, so a change on the way belongs in a part, not in
 the next leg's `who` (or Gandalf is gone before Moria's gate).
 
-`COMPANIES` gives each band its figures: wizard, hobbit, dwarf, elf, man or ranger, ent, or Gollum. The colours come
+`COMPANIES` gives each band its figures: wizard, hobbit, dwarf, elf, man or ranger, ent, Gollum, a Ringwraith on
+foot (`wraith`, for the scenes) or a hound (`hound`: Huan). The colours come
 from the text where it gives them, such as the dwarves' hoods (Hobbit ch. 1) and the grey cloaks of Lórien (FR II-8,
 given at the parting, so worn only from the boats on).
 The figures are faceted board-game pieces built in code (`walkerGeometry`), about 90 m tall at the map's scale, and they
@@ -113,10 +119,49 @@ pack and pan. The things each carries are listed in `p`.
 A figure's `name` shows over its head only when it is tapped or clicked, for four seconds (`pick` and `tags`). The
 user does not want names shown all the time.
 
+**Walking.** Each leg and arm (and a horse's or a hound's legs) is tagged as it is built with how far it swings and
+the height of its hip or shoulder (`limb()`, the `swing` attribute). The company's one material turns them by the
+figure's own step, set on the mesh as it is placed (`userData.step`, `userData.walk`, read per object by the shader),
+so it costs nothing per figure on the CPU. On foot the legs and arms swing; riding, the horses trot (each forefoot
+with the hind foot across from it) and the riders sit still. A company waits at a stop on foot when the next leg is by
+the Eagles or in the barrels, and takes to them as it sets out (so the Eagles can come for Frodo and Sam).
+
+**The stops' little scenes** (`client/src/atlas/scenes.js`). At a few great moments, once the company has gathered at
+the stop (Company mode only), a short scene plays while the caption shows, a line of words over the top of the screen
+saying what is happening (French in `fr-ui.json`). The journey waits for it, and 2.5 s more to see how it ended.
+The camera follows what the scene points at (`watch` in `journeys.js`): it picks the side with a clear view as the
+scene starts (`sceneBearing`: a hill between turned round, not looked over; the woods' crowns counted only near the
+eye, since figures stand in the open), turns slowly about it, and shakes when the earth shakes. A drag still takes it.
+Effects are GPU sprites on one clock (`puffs`), and the flyers' wings beat by a uniform (`flyer`, the Blender models).
+
+- **The Front Gate** (Hobbit ch. 12, 14): Smaug bursts out, flies down the valley to Lake-town, circles it
+  breathing fire, Bard's black arrow, and he falls on the burning town in steam. The Smaug circling the Mountain is
+  hidden for the rest of the journey.
+- **Weathertop** (FR I-11): the camp-fire in the dell; five Riders close in; Frodo puts on the Ring and vanishes;
+  Strider leaps out with a brand in either hand; the Riders draw back; Frodo lies wounded.
+- **Mount Doom** (RotK VI-3, VI-4): Frodo vanishes at the Cracks and comes back; the Mountain erupts; the shadow
+  over the Dark Tower rises and blows away; the Eagles come and circle over Frodo and Sam.
+- **Isengard** (TT III-9): the ring fills with water, steaming, the Ents standing about it (already flooded when the
+  Rohirrim come, TT III-8).
+- **The Ring** (Hobbit ch. 9, FR II-10): Bilbo gone in the Elvenking's halls, Frodo fleeing Boromir on Amon Hen.
+
+**Nights on a journey** are a storybook's: while a journey runs, the night's sky light and exposure are lifted and
+some moonlight is kept even under cloud (`main.js`), so the Riders at Weathertop or the Hornburg can be seen. The map's
+own nights, looked about at leisure, stay dark.
+
 A journey's entry may give a `by` for all its legs, and may be a `tour`: a round of scenes that no one company
 travelled (the Light of Valinor goes from the Trees to Taniquetil's summit and over the bay to Eressëa; the Darkening
 follows the tale from Formenos to Avathar and back). A tour has no "Company" way of following it: it is flown over,
 or gone along alone, and the reader's remembered choice is kept for the other journeys.
+
+**Journeys on the older maps** (`JOURNEYS` in `heroes.js`, by the map's date: `when` is the start of it):
+
+- **Beren and Lúthien** (Silm ch. 19, 22; the First Age map, FA 450): Dorthonion, over the Ered Gorgoroth and
+  through Nan Dungortheb to Menegroth, Nargothrond, Tol Sirion with Finrod and his elves, Angband (the two of them),
+  borne by Thorondor's eagles to Doriath, and with Huan to Tol Galen.
+- **The Flight of Elendil** (Akallabêth; the Second Age map, SA 3300): Armenelos (Isildur and the fruit of
+  Nimloth), Rómenna, and by `ship` (Númenor's tall ships, three aboard each) to the Grey Havens, steered into the
+  Gulf of Lhûn by Harlond. Titles go in `fr-names.json`, subtitles and captions in `fr-text.json`.
 
 ## Stops that are no named place, and the sea (the Great Journey)
 
