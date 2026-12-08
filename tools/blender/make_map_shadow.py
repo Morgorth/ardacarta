@@ -2117,22 +2117,108 @@ def fornost(M):
 
 
 def tharbad(M):
+    """UT 'The History of Galadriel and Celeborn' (and its notes on Tharbad), FR II-3, LotR Appendix A/B: Tharbad,
+    where the old North-South Road crossed the Greyflood: a long bridge of many arches with raised causeways out over
+    the fens on either side, and a fortified town and river-port on both banks; ruined and deserted after the floods
+    of the Fell Winter, the bridge broken - Boromir crossed at the ford there and lost his horse. The river runs along
+    X, the bridge along Z. Original design."""
     b = A.Builder(217)
     rng = random.Random(217)
-    obox(b, (0, -0.8, 0), (900, 1.6, 140), "water", 1.0)                    # the Greyflood
-    for side in (-1, 1):
-        ground_patch(b, 0, side * 190, 340, 130, "grass_heath", 160 + side, y=0.6, shade=0.72)
-    for k in range(-6, 7):                                                   # the long bridge, broken
-        z = k * 22
-        obox(b, (0, 4, z), (14, 16, 7), "ruin_stone", 0.8)
-        if k not in (-1, 0, 1, 4):
-            obox(b, (0, 13, z + 11), (12, 4, 22), "ruin_stone", 0.9)
-    for side in (-1, 1):
-        obox(b, (0, 3.5, side * 200), (16, 7, 120), "ruin_stone", 0.75)
-    for k in range(14):
-        side = 1 if k % 2 else -1
-        ruin_block(b, rng.uniform(-260, 260), side * rng.uniform(110, 280), rng.uniform(18, 32), rng.uniform(14, 22),
-                   rng.uniform(6, 14), "ruin_stone", rng, yaw=rng.uniform(0, 1))
+    S = "ruin_stone"
+    RW = 70.0                                                                # the river's half-width
+    SK = 0.284                    # the map's Greyflood crosses the piece 16 degrees off its X axis (FACING 159)
+    QW = 38.0                     # the map's river is narrower: the quays at its edge, the outer arches over the flood-plain
+
+    def zr(x, z):                                                            # across the river, from its mid-line
+        return z + SK * x
+    obox(b, (0, -0.8, 0), (1000, 1.6, 2 * RW), "water", 1.0, yaw=-math.atan(SK))   # the Greyflood
+
+    def h(x, z):                                                             # low banks, the towns on a gentle rise
+        az = abs(zr(x, z))
+        bank = 2.6 * smooth(RW - 4, RW + 18, az) + 3.0 * smooth(110, 200, az) * (1 - smooth(260, 330, az))
+        return max(0.0, bank + 1.4 * nz(x, z, 0.015, 31.0) * smooth(RW, RW + 30, az)) * (1 - smooth(330, 340, az))
+    field(b, lin(-450, 450, 72), lin(-340, 340, 56), h, lambda c, n: "grass_heath",
+          shade_fn=lambda c, n: 0.7 + 0.12 * nz(c.x, c.z, 0.03, 32.0) + 0.1 * n.y)
+    # the bridge: piers with pointed cutwaters, round arches between, the deck and its parapets; three spans gone
+    DECK, SPR, W = 15.0, 4.0, 16.0
+    piers = [k * 20.0 for k in range(-4, 5)]
+    broken = {(-20.0, 0.0), (0.0, 20.0), (40.0, 60.0)}
+    for pz in piers:
+        top = DECK if pz not in (0.0,) else 9.0                              # the midmost pier stands as a stump
+        obox(b, (0, (top - 3) / 2, pz), (W, top + 3, 6.0), S, 0.82)
+        for s in (-1, 1):                                                    # cutwaters up- and downstream
+            prism(b, [(s * W / 2, pz - 3), (s * (W / 2 + 5.5), pz), (s * W / 2, pz + 3)], -3, SPR + 3, S, 0.76)
+            pyramid(b, [(s * W / 2, pz - 3), (s * (W / 2 + 5.5), pz), (s * W / 2, pz + 3)], SPR + 3,
+                    (s * W / 2, SPR + 6.5, pz), S, 0.86)
+    spans = list(zip([-RW - 10] + piers, piers + [RW + 10]))
+    for za, zb in spans:
+        if (za, zb) in broken:
+            for zz, sgn in ((za + 3, 1), (zb - 3, -1)):                       # a jagged stub from each pier
+                L = rng.uniform(2.5, 5.0)
+                obox(b, (0, DECK - 1.6, zz + sgn * L / 2), (W, 3.2, L), S, 0.88)
+            b.rubble(0, (za + zb) / 2, 7, 6, -0.6, S, (2.0, 4.5), 0.7)        # fallen blocks in the stream
+            continue
+        z0, z1 = za + 3, zb - 3
+        half, zm = (z1 - z0) / 2, (z0 + z1) / 2
+        n = 7
+        for i in range(n):                                                   # the arch's soffit in steps
+            u0, u1 = z0 + (z1 - z0) * i / n, z0 + (z1 - z0) * (i + 1) / n
+            tt = ((u0 + u1) / 2 - zm) / half
+            soff = SPR + min(half, DECK - 3 - SPR) * math.sqrt(max(0.0, 1 - tt * tt))
+            obox(b, (0, (soff + DECK) / 2, (u0 + u1) / 2), (W, DECK - soff, u1 - u0), S, 0.9)
+        for s in (-1, 1):                                                    # parapets, here and there broken
+            if rng.random() < 0.75:
+                obox(b, (s * (W / 2 - 0.6), DECK + 1.1, zm), (1.2, 2.2, (z1 - z0) + 6 * rng.uniform(0.5, 1.0)), S, 0.95)
+    # the causeways, raised over the fens beyond the banks, breached by the floods
+    for s in (-1, 1):
+        for k in range(14):
+            z0 = s * (RW + 10 + k * 18)
+            if k in (5, 9) or (s > 0 and k == 11):
+                b.rubble(0, z0 + s * 9, 8, 4, 0.5, S, (2.0, 4.0), 0.7)
+                continue
+            hh = DECK - k * 0.75
+            obox(b, (0, hh / 2, z0 + s * 9), (18, hh, 18.4), S, 0.78 + 0.05 * math.sin(k * 1.3))
+            if k % 3 != 1:
+                for xs_ in (-8.4, 8.4):
+                    obox(b, (xs_, hh + 0.8, z0 + s * 9), (1.2, 1.6, 15), S, 0.92)
+    # the bridge-towers at either head, roofless, one fallen to a stump
+    for s, hh in ((-1, 34.0), (1, 15.0)):
+        for xs_ in (-15, 15):
+            tower(b, xs_, s * (RW + 16), 7.5, -2, hh + rng.uniform(-4, 3), S, n=8, taper=0.92, shade=0.86)
+        if hh < 20:
+            b.rubble(26, s * (RW + 22), 12, 6, 0.4, S, (2.5, 5.0), 0.72)
+    # the towns on both banks: broken walls and roofless houses, the quays along the water
+    for s in (-1, 1):
+        wall = [(-250, s * (RW + 22)), (-300, s * 200), (-260, s * 300), (-60, s * 318), (60, s * 318), (260, s * 300),
+                (300, s * 200), (250, s * (RW + 22))]                       # (landward: the quays face the river)
+        wall = [(x, z - SK * x) for x, z in wall]
+        wall_run(b, wall, 5.0, -2, lambda x, z: h(x, z) + rng.uniform(7, 12), S, rng, seg=14, breach=0.28, shade=0.84)
+        for x in range(-240, 250, 40):                                       # broken quays
+            if abs(x) < 30 or rng.random() < 0.3:
+                continue
+            obox(b, (x, 0.6, s * (QW + 1.5) - SK * x), (36, 4.4, 4), S, 0.74, yaw=-math.atan(SK))
+        for k in range(20):
+            x, z = rng.uniform(-240, 240), s * rng.uniform(RW + 34, 290)
+            z -= SK * x
+            if abs(x) < 26:
+                continue
+            ruin_block(b, x, z, rng.uniform(16, 30), rng.uniform(12, 22), rng.uniform(5, 13), S, rng,
+                       yaw=rng.uniform(-0.15, 0.15), rubble=k % 3 == 0, y=h(x, z))
+        for k in range(55):                                                  # scrub and alder grown up in the ruins
+            x, z = rng.uniform(-420, 420), s * rng.uniform(RW + 8, 330)
+            z -= SK * x
+            if abs(z) > 335:
+                continue
+            r = rng.uniform(4, 8)
+            y = h(x, z)
+            tube(b, (x, y - 1, z), (x, y + r, z), 0.7, 0.5, 5, "holly", 0.35)
+            dome(b, x, y + r * 0.7, z, r, 3, 7, "holly", rng.uniform(0.85, 1.25))
+    # the ford, downstream: a line of shoal-stones across the river
+    for k in range(13):
+        z = -QW + 4 + k * (2 * QW - 8) / 12
+        x = 190 + 10 * math.sin(k * 0.9)
+        z -= SK * x
+        prism(b, ngon(x, z, rng.uniform(3.5, 5.5), 6, rng.uniform(0, 1)), -1, rng.uniform(0.8, 1.6), S, 0.7)
     return b, [900, 680], 24
 
 
@@ -3348,7 +3434,9 @@ CAT = [
      "LotR Appendix A I, Prologue: Fornost Erain on the North Downs, ruined: broken ring-wall, keep and tower."),
     ("tharbad", tharbad, "numenorean", "ruin", "place/tharbad", None,
      "UT 'The History of Galadriel and Celeborn', LotR Appendix A/B: Tharbad at the crossing of the Greyflood, ruined "
-     "with its long bridge broken and causeways."),
+     "v2: the long bridge of many arches with cutwater piers, three spans washed away; breached causeways over the "
+     "fens; roofless bridge-towers; broken walls, quays and houses of the towns on both banks, scrub grown up in them; "
+     "the ford downstream (FR II-3). Original design."),
     ("umbar", umbar, "corsair", "city", "place/umbar", None,
      "LotR Appendix A I(iv), RotK V-9: the fortified haven of the Corsairs with black-sailed ships."),
     ("delving-dwarf", delving_dwarf, "dwarf", "delving", None, None,

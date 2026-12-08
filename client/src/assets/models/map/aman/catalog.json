@@ -160,11 +160,11 @@
   "kind": "city",
   "hero_for": "place/tirion",
   "size_m": [
-   701,
+   717,
    722
   ],
   "height_m": 277.8,
-  "tris": 17416,
+  "tris": 18940,
   "notes": "Silm: Of Eldamar and the Princes of the Eldali\u00eb: Tirion upon T\u00fana, the green hill the Valar raised in the Calacirya: the city of white walls and terraces on its crown, the stairs of crystal climbing the seaward side to the gate, the Mindon Eldali\u00e9va (the Tower of Ingw\u00eb), highest of its towers, with its silver lamp; Galathilion the White Tree in the great square beneath the Mindon, the house of Finw\u00eb beside the square. The whole hill is in the piece. Original design."
  },
  {
@@ -217,10 +217,10 @@
   "hero_for": "place/white-tree-of-eressea",
   "size_m": [
    132,
-   132
+   137
   ],
-  "height_m": 75.2,
-  "tris": 2010,
+  "height_m": 74.1,
+  "tris": 3360,
   "notes": "Silm: Of Eldamar and the Princes of the Eldali\u00eb; Akallab\u00eath: Celeborn, the White Tree in the midst of Tol Eress\u00eba, a seedling of Galathilion of Tirion and the sire of Nimloth of N\u00famenor: a great tree in white blossom on a low green mound, a paved ring, low white seats and standing stones about it. Drawn larger than life. Original design."
  },
  {

@@ -117,6 +117,20 @@ Mountain's southern arms either side of Erebor's Front Gate, the western arm end
 mountain wall behind the Doors of Durin (`cliffBehind`). And keep grass pads (`GRASS`) off pieces in gorges: at
 Helm's Deep the pad's grass painted the coomb's walls green as far as the pad reached, and without it they are rock.
 
+**A river crossing the plate askew.** When a bridge must lie along the road (`FACING`) and the map's river crosses
+the road at a slant, lay everything that follows the river (banks, quays, fords, the town edge) along a skewed line in
+the piece: Tharbad measures distance from the river as `z + SK * x`. Find the slant on the map (the river segment's
+direction turned into the piece's axes) and check the sign in place. The model's export mirrors one axis, so test a
+position (a house left standing in the river) and a box's yaw separately; they flipped independently. The piece's own
+river can be wider than the map's: put the quays at the map river's edge and let the outer arches stand over the
+flood-plain.
+
+**A cave mouth in a piece's own cliff.** The field's cliff rises across one grid cell, so a cave's back wall must
+stand in front of the first cliff row (Front Porch: z = -8.1 before the row at -8.33), or the slope shows grey inside
+the mouth. Put its floor on the piece's ground (`ground(0, 0)`), not at `LIFT`: two metres of ground in front buried
+the lower half. A heavy `SINK` on a mountain pad leaves a rim in front that hides a low opening; a brow that juts
+forward hides the top from the map's high camera.
+
 **A lesson from Fornost.** A piece's own hill of faceted grass shows a checkerboard up close, and the lawn cut leaves
 a saw-tooth at its foot. Raise the hill in the terrain instead, with a landform. Then drop the piece's grass
 (`GROUND_ALL` with a high `LAWN_Y`) and lower the piece onto the terrain's crown (`Y_OFFSET`).

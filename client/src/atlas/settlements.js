@@ -43,7 +43,7 @@ const LANDFORM = new Set(["relief/barrow-downs", "relief/amon-din", "relief/eile
 // Fornost's down is raised in the terrain (landforms.js): the piece's own 70 m hill is dropped, and the ruins
 // are lowered by it, onto the terrain's crown.
 // (Bree: the terrain's hill, heroes.js OVER_PAD, stands 0.13 km at the piece's centre; the piece sits on the pad below it)
-const Y_OFFSET = { "place/bree": -0.11, "place/fornost": -1.24, "place/isengard": 0.05, "place/west-gate": 0.06, "place/old-ford": 0.12, "place/argonath": 0.14 };   // rocks and piers stand out of the map's river ribbon
+const Y_OFFSET = { "place/bree": -0.11, "place/fornost": -1.24, "place/isengard": 0.05, "place/west-gate": 0.06, "place/old-ford": 0.12, "place/argonath": 0.14, "place/front-porch": 0.08 };   // rocks and piers stand out of the map's river ribbon
 // Pieces whose low parts (below LAKE_CUT_Y model metres) give way to the map's own lake, and whose
 // gorge below the falls (past LAKE_CUT_BELOW_Z) gives way to the map's river.
 const LAKE_CUT = new Set(["place/rauros"]);
@@ -66,7 +66,7 @@ const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-hal
   "place/eithel-ivrin", "place/sarn-athrad", "place/brithiach",   // (Ivrin's pool: the map's lake; the fords: its rivers)
   "place/romenna", "place/andunie", "place/eldalonde", "place/calmindon", "place/nindamos", "place/vinyalonde",   // (Númenor's havens: the map's sea)
   "place/alqualonde", "place/doom-of-mandos", "place/halls-of-nienna",   // (Aman's shores: the map's sea)
-  "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry", "place/iant-iaur"]);   // bridges and fords: the map's river
+  "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry", "place/iant-iaur", "place/tharbad"]);   // bridges and fords: the map's river
 // Pieces whose pale blue-white sheets are falling water (and near-white flats below them churning foam):
 // Rauros's broad cascade (FR II-9), the curtain before Henneth Annun (TT IV-5), Rivendell's falls (FR II-1).
 const FALLS = new Set(["place/rauros", "place/henneth-annun", "place/rivendell", "place/cuivienen",
@@ -95,6 +95,7 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/cair-andros": 113, "place/rauros": 156, "place/minas-morgul": 287, "place/morannon": 343,   // out of its pass over the Dagorlad (TT IV-3)
   "place/bree": 270,   // Bree on the western side of its hill (FR I-9)
   "place/front-porch": 180,
+  "place/tharbad": 159,   // the bridge (the model's Z) along the Greenway where it crosses the Greyflood
   "place/annuminas": 10, "place/umbar": 28, "place/iron-hills": 180,
   // the new pieces: the Cross-roads' roads along the map's axes; Henneth Annun's window and the towers look west;
   // bridges and fords span their rivers (the river along the model's Z, flowing as the map's does there)

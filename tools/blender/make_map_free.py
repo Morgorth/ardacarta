@@ -1167,7 +1167,8 @@ def helms_deep():
     def paint(x, z, y, nrm):
         if nrm.y < 0.72:            # the gorge's grey rock, as dark and cool as the atlas's own rock about it (0.66
             # linear stood out as pale slabs against the map's mountain walls)
-            return ROCK, mul((0.38, 0.38, 0.39), (0.62 + 0.38 * nrm.y) * (0.9 + 0.2 * fbm(x, z, 30, 2, 4.0)))
+            # (0.38 cool read as black-blue slabs beside the map's warm grey walls: a middle, warmer grey)
+            return ROCK, mul((0.5, 0.48, 0.45), (0.62 + 0.38 * nrm.y) * (0.9 + 0.2 * fbm(x, z, 30, 2, 4.0)))
         if y > 60:
             return TURF, mul((0.78, 0.82, 0.68), 0.85 + 0.15 * fbm(x, z, 40))
         return TURF, mul((0.95, 0.98, 0.82), 0.88 + 0.12 * fbm(x, z, 40))
@@ -2674,21 +2675,90 @@ def dol_amroth():
     path_wall(b, wall, lambda x, z: ground(x, z), 14, 5, WHITE, w, closed=True, merlon=7)
     for x, z in wall:
         tower(b, x, z, 9, ground(x, z), 26, WHITE, SLATE, w, (0.6, 0.66, 0.76), n=10, roof_h=18)
-    kf = Frame(0, ground(0, cz), cz, 0)
-    obox(b, kf, -18, 18, -6, 42, -16, 16, WHITE, w, top=False)
-    hip(b, kf, 36, 32, 42, 38, SLATE, (0.6, 0.66, 0.76))
-    tower(b, 0, cz + 60, 7, ground(0, cz + 60), 50, WHITE, SLATE, w, (0.6, 0.66, 0.76), n=12, roof_h=20)
-    for _ in range(14):
-        x, z = rng.uniform(-45, 45), rng.uniform(cz - 55, cz + 75)
-        if abs(x) < 26 and abs(z - cz) < 24:
+    SL = (0.6, 0.66, 0.76)
+    GLOW = (0.98, 0.86, 0.5)
+    SWAN = (0.2, 0.32, 0.62)                                   # the Prince's banner: blue, a white swan-ship on it
+
+    def banner(x, y, z, h=10, yaw=0.0):
+        beam(b, (x, y, z), (x, y + h, z), 0.35, PAINT, (0.85, 0.85, 0.82))
+        f_ = Frame(x, y + h - 0.6, z, yaw)
+        b.face([f_(0, 0, 0), f_(7.5, -0.8, 0), f_(7.0, -4.2, 0), f_(0, -4.6, 0)], PAINT, SWAN, away=f_(3.5, -2.3, -1))
+        b.face([f_(0, 0, 0), f_(7.5, -0.8, 0), f_(7.0, -4.2, 0), f_(0, -4.6, 0)], PAINT, SWAN, away=f_(3.5, -2.3, 1))
+        b.face([f_(2.2, -1.6, 0.06), f_(5.2, -1.9, 0.06), f_(4.4, -3.2, 0.06), f_(2.6, -3.1, 0.06)], PAINT,
+               (0.95, 0.95, 0.95), d=f_.Z)
+        b.face([f_(2.2, -1.6, -0.06), f_(5.2, -1.9, -0.06), f_(4.4, -3.2, -0.06), f_(2.6, -3.1, -0.06)], PAINT,
+               (0.95, 0.95, 0.95), d=tuple(-c for c in f_.Z))
+    # the keep: a great square hall-keep, stepped, turrets at its corners, crenellated, lit windows; the Prince's
+    # tall tower rising from its seaward side
+    ky = ground(0, cz)
+    kf = Frame(0, ky, cz, 0)
+    obox(b, kf, -24, 24, -8, 10, -20, 20, WHITE, mul(w, 0.92), top=True)                  # its terrace
+    obox(b, kf, -18, 18, 10, 40, -15, 15, WHITE, w, top=False)
+    for s in (-1, 1):
+        for u in (-12, -4, 4, 12):                                                           # two rows of windows
+            for v in (20, 31):
+                obox(b, kf, u - 1.2, u + 1.2, v, v + 4.2, s * 15 - 0.2, s * 15 + 0.2, PAINT, GLOW)
+    for i in range(10):                                                                     # merlons round the top
+        for (u, s_) in ((-18 + 4 * i, -15), (-18 + 4 * i, 15)):
+            if u < 17:
+                obox(b, kf, u, u + 2.2, 40, 42.6, s_ - 1, s_ + 1, WHITE, w)
+    for i in range(8):
+        for s_ in (-18, 18):
+            v = -15 + 4 * i
+            if v < 14:
+                obox(b, kf, s_ - 1, s_ + 1, 40, 42.6, v, v + 2.2, WHITE, w)
+    hip(b, Frame(0, ky + 36, cz, 0), 28, 22, 8, 36, SLATE, SL)                              # a low roof within
+    for su in (-1, 1):
+        for sv in (-1, 1):
+            tower(b, su * 18, cz + sv * 15, 4.6, ky + 8, 42, WHITE, SLATE, w, SL, n=10, roof_h=12)
+    tx, tz = 0, cz + 22
+    tower(b, tx, tz, 8.5, ky - 2, 78, WHITE, None, w, n=12, crenel=True)                      # the Prince's tower
+    cyl(b, tx, tz, 5.6, ky + 76, ky + 86, 10, WHITE, mul(w, 1.02))
+    for k in range(5):
+        a = math.tau * k / 5 + 0.3
+        rr = 5.7
+        b.face([(tx + rr * math.sin(a - 0.22), ky + 78, tz + rr * math.cos(a - 0.22)),
+                (tx + rr * math.sin(a + 0.22), ky + 78, tz + rr * math.cos(a + 0.22)),
+                (tx + rr * math.sin(a + 0.22), ky + 83.5, tz + rr * math.cos(a + 0.22)),
+                (tx + rr * math.sin(a - 0.22), ky + 83.5, tz + rr * math.cos(a - 0.22))], PAINT, GLOW, away=(tx, ky + 80, tz))
+    cone(b, tx, tz, 7.4, ky + 86, ky + 104, 12, SLATE, SL)
+    banner(tx, ky + 104, tz, 12, 0.4)
+    banner(-18, ky + 60, cz - 15, 9, -0.3)
+    banner(18, ky + 60, cz + 15, 9, 0.6)
+    # the gatehouse in the landward wall, and the town climbing the road below it
+    gz = cz - 70
+    for s in (-1, 1):
+        tower(b, s * 12, gz, 8, ground(s * 12, gz) - 2, 32, WHITE, SLATE, w, SL, n=10, roof_h=13)
+    obox(b, Frame(0, ground(0, gz), gz, 0), -8, 8, -2, 22, -5, 5, WHITE, mul(w, 0.96))
+    b.face([(-4.5, ground(0, gz) + 0.5, gz - 5.1), (4.5, ground(0, gz) + 0.5, gz - 5.1), (4.5, ground(0, gz) + 9, gz - 5.1),
+            (0, ground(0, gz) + 12.5, gz - 5.1), (-4.5, ground(0, gz) + 9, gz - 5.1)], PAINT, (0.1, 0.09, 0.08), d=(0, 0, -1))
+    road = [(0, gz - 6), (8, gz - 30), (-6, gz - 60), (10, gz - 95), (-4, gz - 130), (6, gz - 170), (0, gz - 210)]
+    ribbon(b, road, 7, ground, PAINT, (0.56, 0.52, 0.44), step=5)
+    ROOFS = [SL, (0.56, 0.6, 0.68), (0.66, 0.42, 0.32), (0.62, 0.64, 0.66)]
+    for (ax, az), (bx, bz) in zip(road[:-1], road[1:]):
+        for k in range(3):
+            u = (k + 0.5) / 3
+            px, pz = ax + (bx - ax) * u, az + (bz - az) * u
+            for s in (-1, 1):
+                if rng.random() < 0.25:
+                    continue
+                hx, hz = px + s * rng.uniform(12, 15), pz + rng.uniform(-3, 3)
+                if ground(hx, hz) < 20:
+                    continue
+                gable(b, Frame(hx, ground(hx, hz), hz, rng.uniform(-0.15, 0.15)), 9, 12, 7 + rng.uniform(0, 3), 40,
+                      WHITE, SLATE, mul(w, rng.uniform(0.92, 1.0)), rng.choice(ROOFS))
+    for _ in range(12):                                                                     # houses within the walls
+        x, z = rng.uniform(-50, 50), rng.uniform(cz - 58, cz + 80)
+        if abs(x) < 30 and abs(z - cz) < 30 or abs(x) < 10:
             continue
         gable(b, Frame(x, ground(x, z), z, rng.choice([0, math.pi / 2])), 10, 14, 9, 40, WHITE, SLATE, w,
-              (0.62, 0.68, 0.78))
+              rng.choice(ROOFS))
     # The haven on the western side: quay, mole and ships.
-    obox(b, Frame(-150, -10, 40, 0), -10, 10, 0, 12, -90, 90, WHITE, mul(w, 0.92))
-    obox(b, Frame(-200, -10, 130, 0.5), -8, 8, 0, 12, -60, 60, WHITE, mul(w, 0.92))
-    for z in (-20, 30, 80):
-        ship(b, -176, 0, z, math.pi / 2, 36, swan=True)
+    # (at the tip, past the castle: on the map the sea lies only beyond it - the haven drawn on the flank stood on land)
+    obox(b, Frame(-96, -10, 262, 0.35), -7, 7, 0, 12, -40, 40, WHITE, mul(w, 0.92))
+    obox(b, Frame(-150, -10, 318, 1.2), -7, 7, 0, 12, -46, 46, WHITE, mul(w, 0.92))
+    for x, z, yaw in ((-128, 258, 0.35), (-150, 286, 0.5), (-110, 300, 0.9)):
+        ship(b, x, 0, z, yaw, 32, swan=True)
     for _ in range(30):
         x, z = rng.uniform(-110, 110), rng.uniform(-250, 40)
         if ground(x, z) > 30:
@@ -4066,14 +4136,46 @@ def front_porch():
             return ROCKP, mul((0.6, 0.59, 0.58), (0.58 + 0.42 * n.y) * v)
         return GRASSP, mul((0.66, 0.72, 0.56), v)                         # thin mountain turf
     field(b, -E, E, -E, E, 36, 36, ground, paint, jitter=0.15)
-    # the cave mouth in the cliff, its floor level with the ledge, and the crack at its back
-    gy = LIFT
-    # the cave mouth on the cliff face (its dark front just proud of the rock), the crack behind
-    obox(b, Frame(0, gy - 1.0, -9.5, 0.0), -16, 16, 0, 20, -1.5, 0.6, PAINT, (0.05, 0.045, 0.045))
-    obox(b, Frame(5, gy - 0.5, -9.0, 0.0), -2.4, 2.4, 0, 16, -0.4, 0.8, PAINT, (0.0, 0.0, 0.0))
-    for side in (-1, 1):                                               # rough jambs and a heavy lintel
-        ico(b, (side * 19, gy + 10, -8), 6.0, ROCKP, (0.56, 0.55, 0.54), squash=(0.7, 1.7, 0.9))
-    ico(b, (0, gy + 23, -8), 9.0, ROCKP, (0.6, 0.59, 0.58), squash=(2.4, 0.6, 1.0))
+    # the cave mouth: a rough arch in a buttress of rock standing out from the cliff, deep reveals, a dim
+    # floor, and the crack at its back
+    gy = ground(0, 0) + LIFT - 0.4                                          # (its floor on the ledge, not below it)
+    ZF, ZB, XW, TOP = -1.6, -8.1, 30.0, gy + 38.0           # (ZB before the field's first cliff row, z = -8.33)
+    HH, NS = 25.0, 10
+    ys = [gy + HH * k / NS for k in range(NS + 1)]
+    ws = [(17.5 + rng.uniform(-1.2, 1.2) * (k > 0 and k < NS)) * math.sqrt(max(0.0, 1 - (k / NS) ** 2.3))
+          for k in range(NS + 1)]
+    ws[-1] = 0.0
+    RC = (0.43, 0.42, 0.41)
+    for k in range(NS):                                                     # the buttress's front, around the arch
+        y0_, y1_, w0, w1 = ys[k], ys[k + 1], ws[k], ws[k + 1]
+        c = mul(RC, 0.9 + 0.08 * math.sin(k * 1.7))
+        b.face([(-XW, y0_, ZF), (-w0, y0_, ZF), (-w1, y1_, ZF), (-XW, y1_, ZF)], ROCKP, c, d=(0, 0, 1))
+        b.face([(w0, y0_, ZF), (XW, y0_, ZF), (XW, y1_, ZF), (w1, y1_, ZF)], ROCKP, c, d=(0, 0, 1))
+        for s in (-1, 1):                                                   # the reveals, shadowed
+            b.face([(s * w0, y0_, ZF), (s * w1, y1_, ZF), (s * w1 * 0.86, y1_, ZB), (s * w0 * 0.86, y0_, ZB)],
+                   ROCKP, mul(RC, 0.42), to=(0, (y0_ + y1_) / 2, (ZF + ZB) / 2))
+    crest = [(-XW, ys[-1]), (-16, TOP - 2), (-6, TOP + 1.5), (4, TOP - 1), (13, TOP + 2), (XW, TOP - 3)]
+    pts = [(-XW, ys[-1], ZF)] + [(x, y, ZF) for x, y in crest[1:-1]] + [(XW, crest[-1][1], ZF), (XW, ys[-1], ZF)]
+    b.face(pts, ROCKP, mul(RC, 0.96), d=(0, 0, 1))
+    for (xa, ya), (xb, yb) in zip(crest[:-1], crest[1:]):                   # its broken top, stepping back
+        b.face([(xa, ya, ZF), (xb, yb, ZF), (xb, yb + 2, ZB - 2), (xa, ya + 2, ZB - 2)], ROCKP, mul(RC, 1.06),
+               away=(0, gy, ZF - 10))
+    for s in (-1, 1):
+        yt = crest[0][1] if s < 0 else crest[-1][1]
+        b.face([(s * XW, gy - 1, ZF), (s * XW, yt, ZF), (s * XW, yt + 2, ZB - 2), (s * XW, gy - 1, ZB - 2)], ROCKP,
+               mul(RC, 0.82), d=(s, 0, 0))
+    b.face([(-ws[k] * 0.86, ys[k], ZB) for k in range(NS + 1)] + [(ws[k] * 0.86, ys[k], ZB) for k in range(NS, -1, -1)][1:],
+           PAINT, (0.09, 0.08, 0.075), d=(0, 0, 1))                         # the dark within
+    b.face([(-17.5, gy + 0.15, ZF), (17.5, gy + 0.15, ZF), (15.0, gy + 0.15, ZB), (-15.0, gy + 0.15, ZB)], PAINT,
+           (0.2, 0.18, 0.16), d=(0, 1, 0))                                  # the dry sandy floor
+    b.face([(4.2, gy + 0.2, ZB + 0.1), (5.6, gy + 0.2, ZB + 0.1), (5.2, gy + 11, ZB + 0.1), (4.8, gy + 12, ZB + 0.1)],
+           PAINT, (0.0, 0.0, 0.0), d=(0, 0, 1))                             # the crack at its back
+    for k, x_ in enumerate((-17, -6, 5, 16)):                               # an overhanging brow of broken strata
+        ico(b, (x_ * 1.2, gy + HH + 4.5 + 1.2 * (k % 2), ZF - 0.8), 6.0, ROCKP, mul(RC, 1.1 + 0.06 * (k % 2)),
+            squash=(1.3, 0.42, 0.8), jitter=0.16)
+    for x_, s_ in ((-21, 1.0), (20, 0.9), (-9, 0.8)):                       # fallen blocks by the mouth
+        ico(b, (x_, gy + 2.5 * s_, ZF + 4 + rng.uniform(0, 3)), 3.4 * s_, ROCKP, mul(RC, rng.uniform(0.85, 1.0)),
+            squash=(1.2, 0.75, 1.0))
     # the path: cairns along it, boulders and scree below
     for x in (-110, -40, 60, 120):
         cone(b, x, 22, 2.4, ground(x, 22) + LIFT, ground(x, 22) + LIFT + 5, 5, ROCKP, (0.7, 0.68, 0.64))
@@ -4240,35 +4342,83 @@ def henneth_annun():
     return b, (340, 340), 80
 
 
+def _elf_tower(b, x, z, y, h, r, W, glow_band=False):
+    """A slender white Elf-tower: a stepped foot, a shaft flaring at the base and tapering upward, a corbelled
+    gallery with a light railing, an upper chamber with a ring of lit windows, and a needle spire."""
+    g0, g1 = 0.78 * h, 0.82 * h
+    prof = [(r * 2.0, 0), (r * 2.0, 2.4), (r * 1.7, 2.4), (r * 1.7, 4.8), (r * 1.3, 4.8), (r * 1.08, 0.1 * h),
+            (r * 0.96, 0.4 * h), (r * 0.84, g0), (r * 1.3, g1), (r * 1.3, g1 + 1.0), (r * 0.72, g1 + 1.0),
+            (r * 0.72, 0.95 * h), (r * 1.12, 0.95 * h), (r * 1.12, 0.965 * h), (r * 0.62, 1.04 * h), (r * 0.2, 1.13 * h),
+            (0, 1.15 * h)]
+    revolve(b, x, y, z, prof, 16, WHITE, W)
+    beam(b, (x, y + 1.14 * h, z), (x, y + 1.22 * h, z), 0.25, WHITE, mul(W, 1.02))         # finial
+    gy = y + g1 + 1.0
+    n = 16
+    pts = [(x + r * 1.22 * math.cos(math.tau * k / n), z + r * 1.22 * math.sin(math.tau * k / n)) for k in range(n)]
+    for k in range(n):                                                                    # the gallery railing
+        (ax, az), (bx, bz) = pts[k], pts[(k + 1) % n]
+        beam(b, (ax, gy, az), (ax, gy + 2.2, az), 0.18, WHITE, mul(W, 0.95))
+        beam(b, (ax, gy + 2.2, az), (bx, gy + 2.2, bz), 0.2, WHITE, W)
+
+    def rad(f):                                                                           # shaft radius at height f*h
+        pr = [(0.1, 1.08), (0.4, 0.96), (0.78, 0.84)]
+        for (fa, ra), (fb, rb) in zip(pr[:-1], pr[1:]):
+            if fa <= f <= fb:
+                return r * (ra + (rb - ra) * (f - fa) / (fb - fa))
+        return r * 0.84
+    for row, f in enumerate((0.22, 0.42, 0.62)):                                          # slit windows, staggered
+        for k in range(3):
+            a0 = math.tau * (k / 3 + row * 0.17)
+            rr = rad(f) + 0.08
+            wa, wb = a0 - 0.07, a0 + 0.07
+            y0_, y1_ = y + f * h, y + f * h + 0.07 * h
+            b.face([(x + rr * math.cos(wa), y0_, z + rr * math.sin(wa)), (x + rr * math.cos(wb), y0_, z + rr * math.sin(wb)),
+                    (x + rr * math.cos(wb), y1_, z + rr * math.sin(wb)), (x + rr * math.cos(wa), y1_, z + rr * math.sin(wa))],
+                   PAINT, (0.98, 0.86, 0.5), away=(x, (y0_ + y1_) / 2, z))
+    nw = 8 if glow_band else 4                                                            # the high chamber's windows
+    for k in range(nw):
+        a0 = math.tau * k / nw + 0.2
+        rr = r * 0.72 + 0.08
+        wa, wb = a0 - 0.16, a0 + 0.16
+        y0_, y1_ = y + (g1 + 1.0) + 0.25 * (0.95 * h - g1 - 1.0), y + 0.95 * h - 0.25 * (0.95 * h - g1 - 1.0)
+        b.face([(x + rr * math.cos(wa), y0_, z + rr * math.sin(wa)), (x + rr * math.cos(wb), y0_, z + rr * math.sin(wb)),
+                (x + rr * math.cos(wb), y1_, z + rr * math.sin(wb)), (x + rr * math.cos(wa), y1_, z + rr * math.sin(wa))],
+               PAINT, (0.98, 0.86, 0.5), away=(x, (y0_ + y1_) / 2, z))
+
+
 def white_towers():
     """FR Prologue and 'The Grey Havens': the three white Elf-towers on the Tower Hills (Emyn Beraid),
-    west of the Shire; from the tallest, Elostirion, the Sea could be seen, and the palantir was kept
-    there. Slender white towers along the green ridge. Original design."""
+    west of the Shire; from the tallest, Elostirion, the westernmost, the Sea could be seen, and the
+    palantir was kept there. Three green knolls along a ridge, a tower on each, a path climbing between
+    them. Original design."""
     b = B(743)
     rng = b.rng
     E = 190.0
+    KN = ((-80, -6, 56, 42), (0, 2, 42, 38), (80, 10, 34, 36))                         # x, z, height, radius
 
     def raw(x, z):
-        ridge = 34 * math.exp(-((z + 0.12 * x) / 90) ** 2) * (1 - smooth(110, 185, abs(x)))
-        knolls = 14 * math.exp(-((x + 75) ** 2 + (z + 6) ** 2) / 2200) + 9 * math.exp(-((x - 78) ** 2 + (z - 10) ** 2) / 1800)
-        return 2 + ridge + knolls + 5 * fbm(x, z, 50, 3, 2.0)
+        ridge = 14 * math.exp(-((z - 0.1 * x) / 46) ** 2) * (1 - smooth(100, 170, abs(x)))
+        hills = max(h_ * math.exp(-((x - kx) ** 2 + (z - kz) ** 2) / (2 * r_ * r_)) for kx, kz, h_, r_ in KN)
+        return 2 + max(ridge, hills) + 0.6 * min(ridge, hills) * 0.3 + 4 * fbm(x, z, 40, 3, 2.0)
     ground = faded(raw, -E, E, -E, E, 44)
 
     def paint(x, z, y, n):
         v = 0.9 + 0.14 * fbm(x, z, 30, 3, 4.0)
-        if n.y < 0.76:
-            return ROCKP, mul((0.66, 0.64, 0.6), (0.62 + 0.38 * n.y) * v)
+        if n.y < 0.6 + 0.1 * fbm(x, z, 22, 2, 5.0):
+            return ROCKP, mul((0.7, 0.68, 0.62), (0.64 + 0.36 * n.y) * v)
         return GRASSP, mul((0.8, 0.88, 0.62), v)
-    field(b, -E, E, -E, E, 48, 48, ground, paint, jitter=0.2)
+    field(b, -E, E, -E, E, 56, 56, ground, paint, jitter=0.2)
     W = (0.97, 0.97, 0.95)
-    for (x, z, h, r) in ((-75, -6, 120, 9.0), (0, 2, 92, 7.6), (78, 10, 82, 7.0)):     # Elostirion the tallest
-        y = ground(x, z) + LIFT - 2
-        cyl(b, x, z, r * 1.5, y, y + 6, 12, WHITE, mul(W, 0.92))                         # a stepped foot
-        tower(b, x, z, r, y + 6, h, WHITE, WHITE, W, mul(W, 0.96), n=14, roof_h=r * 3.2)
-        cyl(b, x, z, r * 1.3, y + 6 + h - 7, y + 6 + h - 4, 14, WHITE, mul(W, 0.9))         # the high gallery
-    for _ in range(90):
+    for i, (x, z, h, r) in enumerate(((-80, -6, 118, 7.2), (0, 2, 92, 6.2), (80, 10, 82, 5.8))):  # Elostirion first
+        y = min(ground(x + dx, z + dz) for dx in (-r * 2, 0, r * 2) for dz in (-r * 2, 0, r * 2)) + LIFT - 1.0
+        _elf_tower(b, x, z, y, h, r, W, glow_band=(i == 0))
+    PATH = (0.64, 0.58, 0.46)
+    ribbon(b, [(30, -175), (24, -120), (8, -70), (2, -26), (0, -10)], 5, ground, PAINT, PATH, step=5)
+    ribbon(b, [(-12, 0), (-40, -10), (-62, -12), (-72, -8)], 4, ground, PAINT, PATH, step=5)
+    ribbon(b, [(12, 2), (40, 4), (62, 8), (72, 9)], 4, ground, PAINT, PATH, step=5)
+    for _ in range(140):
         x, z = rng.uniform(-E + 12, E - 12), rng.uniform(-E + 12, E - 12)
-        if abs(z) < 50 and abs(x) < 120:
+        if raw(x, z) > 16 or rng.random() < 0.35:
             continue
         tree(b, x, ground(x, z) + LIFT, z, rng.uniform(13, 19), rng.uniform(5, 7), rng.choice(GREENS))
     return b, (380, 380), 140
@@ -4321,29 +4471,99 @@ def fords_of_isen():
     return b, (360, 360), 30
 
 
-def _arched_bridge(b, x0, x1, deck_y, spring_y, piers, width, stone, col):
-    """A stone bridge along X from x0 to x1: deck, parapets, piers and round arches between supports."""
+def _sloped_wall(b, xa, ya, xb, yb, z, thick, h, mat, col):
+    """A thin wall whose foot runs straight from (xa, ya) to (xb, yb) at depth z, h high (ramp parapets)."""
+    z0, z1 = z - thick / 2, z + thick / 2
+    for zz, s in ((z0, -1), (z1, 1)):
+        b.face([(xa, ya, zz), (xb, yb, zz), (xb, yb + h, zz), (xa, ya + h, zz)], mat, mul(col, 0.94), d=(0, 0, s))
+    b.face([(xa, ya + h, z0), (xb, yb + h, z0), (xb, yb + h, z1), (xa, ya + h, z1)], mat, mul(col, 1.08), d=(0, 1, 0))
+    for x, y, s in ((xa, ya, -1 if xa < xb else 1), (xb, yb, 1 if xa < xb else -1)):
+        b.face([(x, y, z0), (x, y + h, z0), (x, y + h, z1), (x, y, z1)], mat, col, d=(s, 0, 0))
+
+
+def _arched_bridge(b, x0, x1, deck_y, spring_y, piers, width, stone, col, road=None, refuges=True):
+    """A stone bridge along X from x0 to x1: smooth spandrel walls over round arches, a ring of voussoirs
+    round each arch, pointed cutwaters with refuges above them, a string course and coped parapets."""
     f = Frame(0, 0, 0, 0)
-    obox(b, f, x0, x1, deck_y - 2.4, deck_y, -width / 2, width / 2, stone, col)
-    for s in (-1, 1):
-        obox(b, f, x0, x1, deck_y, deck_y + 1.7, s * width / 2 - 0.7, s * width / 2 + 0.7, stone, mul(col, 1.04))
+    hw, PH = width / 2, 3.2
+    base = spring_y - 16
+    under = deck_y - 2.4
     sup = [x0] + list(piers) + [x1]
-    for p in piers:
-        obox(b, f, p - 3.2, p + 3.2, spring_y - 16, deck_y - 2.4, -width / 2 - 0.6, width / 2 + 0.6, stone, mul(col, 0.92))
-        for s in (-1, 1):                                                   # cutwaters
-            obox(b, Frame(p, 0, s * (width / 2 + 2.2), math.pi / 4), -2.2, 2.2, spring_y - 16, spring_y + 3, -2.2, 2.2,
-                 stone, mul(col, 0.88))
+    spans = []
     for a, c in zip(sup[:-1], sup[1:]):
-        xa, xb = a + (3.2 if a in piers else 0), c - (3.2 if c in piers else 0)
-        half, xm = (xb - xa) / 2, (xb + xa) / 2
-        rise = min(half, deck_y - 2.4 - spring_y)
-        n = max(6, int((xb - xa) / 2.5))
+        xa, xb = a + (PH if a in piers else 0), c - (PH if c in piers else 0)
+        spans.append((xa, xb, (xb - xa) / 2, (xa + xb) / 2, min((xb - xa) / 2, under - spring_y)))
+    for xa, xb, half, xm, rise in spans:
+        n = max(12, int((xb - xa) / 1.6))
+        us = [xa + (xb - xa) * k / n for k in range(n + 1)]
+        so = [spring_y + rise * math.sqrt(max(0.0, 1 - ((u - xm) / half) ** 2)) for u in us]
         for k in range(n):
-            u0, u1 = xa + (xb - xa) * k / n, xa + (xb - xa) * (k + 1) / n
-            um = (u0 + u1) / 2
-            t = (um - xm) / half
-            soffit = spring_y + rise * math.sqrt(max(0.0, 1 - t * t))
-            obox(b, f, u0, u1, soffit, deck_y - 2.4, -width / 2, width / 2, stone, mul(col, 0.97), top=False)
+            u0, u1, s0, s1 = us[k], us[k + 1], so[k], so[k + 1]
+            for s in (-1, 1):                                            # spandrel faces
+                b.face([(u0, s0, s * hw), (u1, s1, s * hw), (u1, deck_y, s * hw), (u0, deck_y, s * hw)],
+                       stone, col, d=(0, 0, s))
+            b.face([(u0, s0, -hw), (u1, s1, -hw), (u1, s1, hw), (u0, s0, hw)], stone, mul(col, 0.7),
+                   to=(xm, spring_y, 0))                                 # the arch's shadowed barrel
+        R = 1.9                                                          # voussoir ring, a little proud
+        m = max(9, int(math.pi * (half + rise) / 2 / 2.2)) | 1
+        for k in range(m):
+            t0, t1 = math.pi * k / m, math.pi * (k + 1) / m
+            pin = [(xm + half * math.cos(t), spring_y + rise * math.sin(t)) for t in (t0, t1)]
+            pout = [(xm + (half + R) * math.cos(t), spring_y + (rise + R) * math.sin(t)) for t in (t0, t1)]
+            c = mul(col, 1.1 if k % 2 else 0.98)
+            for s in (-1, 1):
+                z = s * (hw + 0.3)
+                b.face([(pin[0][0], pin[0][1], z), (pin[1][0], pin[1][1], z), (pout[1][0], pout[1][1], z),
+                        (pout[0][0], pout[0][1], z)], stone, c, d=(0, 0, s))
+                b.face([(pout[0][0], pout[0][1], z), (pout[1][0], pout[1][1], z), (pout[1][0], pout[1][1], s * hw),
+                        (pout[0][0], pout[0][1], s * hw)], stone, mul(c, 1.05), away=(xm, spring_y, 0))
+    for p in piers:                                                      # piers down into the water
+        obox(b, f, p - PH, p + PH, base, under, -hw, hw, stone, mul(col, 0.92), top=False)
+        for s in (-1, 1):                                                # pointed cutwaters, capped
+            nose = s * (hw + 4.6)
+            top_y = deck_y - 1.0 if refuges else spring_y + 5
+            prism(b, [(p - PH, s * hw), (p + PH, s * hw), (p, nose)], base, top_y, stone, mul(col, 0.88),
+                  top=refuges)
+            if refuges:                                                  # a refuge in the parapet above
+                pts = [(p - PH, s * hw), (p, nose), (p + PH, s * hw)]
+                for (ax, az), (bx, bz) in zip(pts[:-1], pts[1:]):
+                    b.face([(ax, deck_y - 1.0, az), (bx, deck_y - 1.0, bz), (bx, deck_y + 1.7, bz),
+                            (ax, deck_y + 1.7, az)], stone, mul(col, 0.96), away=(p, deck_y, 0))
+                    beam(b, (ax, deck_y + 1.95, az), (bx, deck_y + 1.95, bz), 0.6, stone, mul(col, 1.14))
+            else:
+                cap = s * hw
+                for (ax, az), (bx, bz) in (((p - PH, cap), (p, nose)), ((p, nose), (p + PH, cap))):
+                    b.face([(ax, top_y, az), (bx, top_y, bz), (p, top_y + 3.4, cap)], stone, mul(col, 1.0),
+                           away=(p, top_y, 0))
+    for xe, s in ((x0, -1), (x1, 1)):                                    # abutment ends
+        b.face([(xe, base, -hw), (xe, base, hw), (xe, deck_y, hw), (xe, deck_y, -hw)], stone, mul(col, 0.9),
+               d=(s, 0, 0))
+    deck_col = road or mul(col, 0.95)
+    b.face([(x0, deck_y, -hw), (x1, deck_y, -hw), (x1, deck_y, hw), (x0, deck_y, hw)], PAINT if road else stone,
+           deck_col, d=(0, 1, 0))
+    for s in (-1, 1):
+        obox(b, f, x0, x1, deck_y - 1.1, deck_y - 0.3, s * hw - 0.2 * s, s * (hw + 0.45), stone, mul(col, 1.06),
+             top=True)                                                   # string course
+        obox(b, f, x0, x1, deck_y, deck_y + 1.7, s * hw - 1.4 * s, s * hw, stone, mul(col, 1.0))
+        obox(b, f, x0 - 0.3, x1 + 0.3, deck_y + 1.7, deck_y + 2.2, s * hw - 1.6 * s, s * (hw + 0.2), stone,
+             mul(col, 1.14))                                             # coping
+
+
+def _bridge_ramp(b, xe, dirn, deck_y, ground_y, length, width, stone, col, road):
+    """A sloping approach from a bridge end at xe running `dirn` (+1/-1) along X down to the ground,
+    with walled sides, coped parapets and squat newel posts at the foot."""
+    xf = xe + dirn * length
+    hw = width / 2
+    gy = ground_y - 2.0
+    for s in (-1, 1):
+        b.face([(xe, gy, s * hw), (xf, gy, s * hw), (xf, ground_y + 0.4, s * hw), (xe, deck_y, s * hw)], stone,
+               mul(col, 0.92), d=(0, 0, s))
+        _sloped_wall(b, xe, deck_y, xf, ground_y + 0.4, s * (hw - 0.7), 1.4, 1.7, stone, col)
+        obox(b, Frame(xf, 0, s * (hw - 0.7), 0), -1.4, 1.4, ground_y - 1, ground_y + 3.4, -1.4, 1.4, stone,
+             mul(col, 1.06))
+        cone(b, xf, s * (hw - 0.7), 1.9, ground_y + 3.4, ground_y + 5.0, 4, stone, mul(col, 1.12))
+    b.face([(xe, deck_y, -hw), (xf, ground_y + 0.4, -hw), (xf, ground_y + 0.4, hw), (xe, deck_y, hw)], PAINT,
+           road, d=(0, 1, 0))
 
 
 def last_bridge():
@@ -4368,8 +4588,8 @@ def last_bridge():
     wy = 1.0 + LIFT + 1.2
     b.face([(-26, wy, -E + 8), (26, wy, -E + 8), (26, wy, E - 8), (-26, wy, E - 8)], PAINT, WATER, d=(0, 1, 0))
     deck = ground(70, 0) + LIFT + 1.0
-    _arched_bridge(b, -72, 72, deck, wy + 1.0, (-24, 24), 22, STONE, (0.8, 0.77, 0.72))
     ROAD = (0.6, 0.53, 0.43)
+    _arched_bridge(b, -72, 72, deck, wy + 1.0, (-24, 24), 22, STONE, (0.8, 0.77, 0.72), road=ROAD)
     ribbon(b, [(-E + 8, -10), (-120, -4), (-72, 0)], 10, ground, PAINT, ROAD)
     ribbon(b, [(72, 0), (120, 6), (E - 8, 16)], 10, ground, PAINT, ROAD)
     for _ in range(260):
@@ -4405,15 +4625,51 @@ def brandywine_bridge():
     wy = 1.0 + LIFT + 1.1
     b.face([(-46, wy, -E + 8), (46, wy, -E + 8), (46, wy, E - 8), (-46, wy, E - 8)], PAINT, WATER, d=(0, 1, 0))
     deck = wy + 22.0                                                                  # drawn high and broad, to read
-    _arched_bridge(b, -94, 94, deck, wy + 0.6, (-56, -19, 19, 56), 24, STONE, (0.84, 0.8, 0.72))
-    for s_ in (-1, 1):                                                                # ramps up to the deck
-        obox(b, Frame(s_ * 112, 0, 0, 0), -18, 18, ground(s_ * 112, 0) + LIFT - 2, deck, -12, 12, STONE, (0.78, 0.74, 0.66))
-    ROAD = (0.62, 0.55, 0.44)
-    ribbon(b, [(-E + 8, 8), (-140, 3), (-130, 0)], 12, ground, PAINT, ROAD)
-    ribbon(b, [(130, 0), (140, -4), (E - 8, -12)], 12, ground, PAINT, ROAD)
+    ROAD = (0.54, 0.48, 0.39)
+    SC = (0.8, 0.76, 0.68)
+    _arched_bridge(b, -94, 94, deck, wy + 0.6, (-56, -19, 19, 56), 24, STONE, SC, road=ROAD)
+    for s_ in (-1, 1):                                                                # ramps down to the banks
+        _bridge_ramp(b, s_ * 94, s_, deck, ground(s_ * 134, 0) + LIFT, 40, 22, STONE, mul(SC, 0.95), ROAD)
+    ribbon(b, [(-E + 8, 8), (-150, 3), (-133, 0)], 12, ground, PAINT, ROAD)
+    ribbon(b, [(133, 0), (150, -4), (E - 8, -12)], 12, ground, PAINT, ROAD)
+    REED = [(0.62, 0.68, 0.36), (0.7, 0.68, 0.42), (0.56, 0.64, 0.32)]
+    for side in (-1, 1):                                                              # reed beds at the margins
+        for _ in range(34):
+            z = rng.uniform(-E + 16, E - 16)
+            if abs(z) < 20:
+                continue
+            x = side * rng.uniform(40, 50)
+            for _k in range(rng.randint(3, 5)):
+                rx, rz = x + rng.uniform(-2.2, 2.2), z + rng.uniform(-2.2, 2.2)
+                cone(b, rx, rz, rng.uniform(0.7, 1.1), wy - 0.2, wy + rng.uniform(3.5, 6.0), 3, PAINT,
+                     rng.choice(REED))
+    WILLOW = (0.5, 0.62, 0.34)
+
+    def willow(x, z, h):
+        y = ground(x, z) + LIFT
+        lean = 1.0 if x < 0 else -1.0                                                 # lean out over the water
+        top = (x + lean * h * 0.16, y + h * 0.7, z)
+        beam(b, (x, y - 1.5, z), top, 0.8, PAINT, (0.36, 0.3, 0.22))
+        cx = top[0]
+        ico(b, (cx, y + h * 0.8, z), h * 0.3, PAINT, mul(WILLOW, 1.06), squash=(1.0, 0.55, 1.0), jitter=0.14)
+        n = 10                                                                        # a fringed weeping skirt
+        for ring, (rk, hk) in enumerate(((1.0, 0.0), (0.8, 0.06))):
+            for i in range(n):
+                a0 = 2 * math.pi * (i + 0.5 * ring) / n
+                a1 = a0 + 2 * math.pi / n * 0.94
+                am = (a0 + a1) / 2
+                r0, r1 = h * 0.3 * rk, h * 0.34 * rk
+                hi, lo = y + h * (0.8 - hk), y + h * (rng.uniform(0.16, 0.34) + hk)
+                dl = (a1 - a0) * 0.3
+                b.face([(cx + r0 * math.sin(a0), hi, z + r0 * math.cos(a0)), (cx + r0 * math.sin(a1), hi, z + r0 * math.cos(a1)),
+                        (cx + r1 * math.sin(am + dl), lo, z + r1 * math.cos(am + dl)),
+                        (cx + r1 * math.sin(am - dl), lo, z + r1 * math.cos(am - dl))],
+                       PAINT, mul(WILLOW, rng.uniform(0.8, 0.98) * (0.9 if ring else 1.0)), away=(cx, hi - h * 0.2, z))
+    for x, z in ((-62, -74), (-60, 118), (64, -128), (61, 70), (-66, 42), (66, 140)):
+        willow(x, z, rng.uniform(17, 21))
     for _ in range(160):
         x, z = rng.uniform(-E + 10, E - 10), rng.uniform(-E + 10, E - 10)
-        if abs(x) < 56 or (abs(z) < 16 and abs(x) < 170):
+        if abs(x) < 70 or (abs(z) < 18 and abs(x) < 170):
             continue
         if rng.random() < 0.55:
             continue
@@ -5015,24 +5271,65 @@ def three_farthing_stone():
     def ring(r, y, twist):
         return [(KX + r * (1 + 0.12 * math.sin(3.7 * k)) * math.sin(math.tau * k / 3 + twist),
                  y, KZ + r * (1 + 0.12 * math.sin(3.7 * k)) * math.cos(math.tau * k / 3 + twist)) for k in range(3)]
-    rings = [ring(9.5, y0, 0.0), ring(8.4, y0 + H * 0.45, 0.05), ring(6.6, y0 + H * 0.85, 0.1)]
-    for lo, hi in zip(rings, rings[1:]):
+    rings = [ring(9.5, y0, 0.0), ring(8.9, y0 + H * 0.25, 0.03), ring(8.1, y0 + H * 0.55, 0.06),
+             ring(6.8, y0 + H * 0.82, 0.1)]
+    for i, (lo, hi) in enumerate(zip(rings, rings[1:])):
         for k in range(3):
-            a, e, c, d = lo[k], lo[(k + 1) % 3], hi[(k + 1) % 3], hi[k]
-            b.face([a, e, c, d], ROCKP, mul(STONE_C, 0.9 + 0.1 * math.cos(k * 2.1)), away=(KX, y0 + H * 0.4, KZ))
+            a_, e_, c_, d_ = lo[k], lo[(k + 1) % 3], hi[(k + 1) % 3], hi[k]
+            lichen = 1.0 + 0.08 * math.sin(7.3 * k + 3.1 * i)                     # weathered, patchy grey
+            col = mul(STONE_C, (0.88 + 0.1 * math.cos(k * 2.1)) * lichen)
+            if (k + i) % 3 == 1:
+                col = (col[0] * 0.95, col[1] * 1.04, col[2] * 0.88)                # a greenish lichen course
+            b.face([a_, e_, c_, d_], ROCKP, col, away=(KX, y0 + H * 0.4, KZ))
     top = rings[-1]
-    cap = (KX, y0 + H, KZ)
+    cap = (KX + 0.6, y0 + H, KZ - 0.4)
     for k in range(3):
         b.face([top[k], top[(k + 1) % 3], cap], ROCKP, mul(STONE_C, 1.05), away=(KX, y0, KZ))
-    # boundary stones where the farthings' borders run off from it, low in the grass
-    for a in (math.pi * 0.95, math.pi * 1.62, math.pi * 0.28):
+    for k in range(3):                                                         # a worn mark on each farthing's face
+        lo, hi = rings[1], rings[2]
+        p0, p1 = Vector(lo[k]), Vector(lo[(k + 1) % 3])
+        q0, q1 = Vector(hi[k]), Vector(hi[(k + 1) % 3])
+        mid0, mid1 = (p0 + p1) / 2, (q0 + q1) / 2
+        out = (mid0 - Vector((KX, mid0.y, KZ))).normalized() * 0.25
+        side = (p1 - p0).normalized() * 1.6
+        c0, c1 = mid0.lerp(mid1, 0.15) + out, mid0.lerp(mid1, 0.85) + out
+        b.face([c0 - side, c0 + side, c1 + side * 0.8, c1 - side * 0.8], ROCKP, mul(STONE_C, 0.72),
+               away=(KX, c0.y, KZ))
+    for k in range(13):                                                        # a ring of set flat stones at its foot
+        a_ = math.tau * k / 13 + 0.2
+        r_ = 13.5 + rng.uniform(-0.8, 0.8)
+        x, z = KX + r_ * math.sin(a_), KZ + r_ * math.cos(a_)
+        obox(b, Frame(x, ground(x, z) + LIFT - 0.5, z, a_ + rng.uniform(-0.2, 0.2)), -2.4, 2.4, 0, 1.6, -1.5, 1.5,
+             ROCKP, mul(STONE_C, rng.uniform(0.9, 1.06)))
+    # the farthings' borders running off from it: a boundary stone or two, then a hedgerow
+    HEDGE = [(0.3, 0.44, 0.2), (0.34, 0.48, 0.22), (0.28, 0.4, 0.2)]
+    for a_ in (math.pi * 0.95, math.pi * 1.62, math.pi * 0.28):
         for k in (1, 2):
-            x, z = KX + 26 * k * math.sin(a), KZ + 26 * k * math.cos(a)
+            x, z = KX + 24 * k * math.sin(a_), KZ + 24 * k * math.cos(a_)
             if abs(z) < 10:
                 continue
-            obox(b, Frame(x, ground(x, z) + LIFT - 0.6, z, a), -1.6, 1.6, 0, 4.2, -1.2, 1.2, ROCKP, mul(STONE_C, 0.95))
-    # an old tree for shade beside the knoll, and a few in the hedgerows beyond
-    tree(b, KX + 30, ground(KX + 30, KZ - 12) + LIFT, KZ - 12, 26, 10, GREENS[1])
+            obox(b, Frame(x, ground(x, z) + LIFT - 0.6, z, a_), -1.6, 1.6, 0, 4.2, -1.2, 1.2, ROCKP, mul(STONE_C, 0.95))
+        d = 60.0
+        while d < 150:
+            x, z = KX + d * math.sin(a_), KZ + d * math.cos(a_)
+            d += 4.2
+            if abs(z) < 12 or abs(x) > E - 14 or abs(z) > E - 14:
+                continue
+            ico(b, (x, ground(x, z) + LIFT + 2.2, z), rng.uniform(3.0, 3.8), PAINT, rng.choice(HEDGE),
+                squash=(1.0, 0.85, 1.0), jitter=0.18)
+    PATH = (0.62, 0.55, 0.42)                                                  # a footpath up from the Road
+    ribbon(b, [(-14, -2), (-12, -10), (-7, -16), (-4, -19)], 3.5, ground, PAINT, PATH, step=3)
+    # an old oak for shade beside the knoll, its limbs spread wide
+    ox, oz = KX + 32, KZ - 14
+    oy = ground(ox, oz) + LIFT
+    BARK = (0.34, 0.27, 0.19)
+    beam(b, (ox, oy - 2, oz), (ox, oy + 11, oz), 1.8, PAINT, BARK)
+    for k, (dx, dz, dy) in enumerate(((-9, 3, 9), (8, -4, 10), (2, 9, 12), (3, -9, 8))):
+        tip = (ox + dx, oy + 11 + dy, oz + dz)
+        beam(b, (ox, oy + 10, oz), tip, 0.9, PAINT, BARK)
+        ico(b, (tip[0], tip[1] + 3, tip[2]), rng.uniform(7.5, 9), PAINT, mul(GREENS[k % len(GREENS)], 0.95),
+            squash=(1.0, 0.72, 1.0), jitter=0.16)
+    ico(b, (ox, oy + 25, oz), 9, PAINT, GREENS[1], squash=(1.1, 0.7, 1.1), jitter=0.16)
     for _ in range(10):
         x, z = rng.uniform(-E + 12, E - 12), rng.uniform(-E + 12, E - 12)
         if abs(z) < 14 or math.hypot(x - KX, z - KZ) < 52:
@@ -5116,20 +5413,21 @@ def back_door():
     def paint(x, z, y, n):
         v = 0.9 + 0.14 * fbm(x, z, 25, 3, 4.0)
         if abs(x) < 24 and BAY_Z < z < -4 and n.y > 0.8:
-            return GRASSP, mul((0.72, 0.8, 0.56), v)                                # the bay's grass
+            return GRASSP, mul((0.62, 0.84, 0.42), v)                                # the bay's grass, green against the grey
         if y < 12 and n.y > 0.93:
             return GRASSP, mul((0.66, 0.74, 0.52), v)                                # the floor below (hidden: the map's)
         return ROCKP, mul((0.38, 0.36, 0.34), (0.62 + 0.38 * n.y) * v)              # the Mountain's bare flank
     field(b, -E, E, -E, E, 52, 52, ground, paint, jitter=0.2)
     y0 = 2 + LIFT
     f = Frame(0, y0, BAY_Z, 0)
-    obox(b, f, -14, 14, 0, 26, -2, 0.5, ROCKP, (0.72, 0.7, 0.66))                     # the smooth wall
+    obox(b, f, -14, 14, 0, 26, -2, 0.5, ROCKP, (0.56, 0.54, 0.5))                     # the smooth wall, the Mountain's grey
     for u0, u1, v0, v1 in ((-7.5, -6.7, 0, 13), (6.7, 7.5, 0, 13), (-7.5, 7.5, 12.2, 13)):  # the door's outline
         obox(b, f, u0, u1, v0, v1, 0.5, 0.9, PAINT, (0.24, 0.22, 0.2))
-    obox(b, f, 3.6, 4.6, 6.0, 7.6, 0.5, 1.0, PAINT, (0.05, 0.05, 0.05))              # the keyhole
+    obox(b, f, 3.6, 4.6, 6.0, 7.6, 0.5, 1.0, PAINT, (0.98, 0.86, 0.5))               # the keyhole, lit by the last light
     ico(b, (10, y0 + 2.4, BAY_Z + 12), 4.2, ROCKP, (0.6, 0.6, 0.58), squash=(1, 0.65, 1), sub=1, jitter=0.15)   # the grey stone
-    ico(b, (10, y0 + 6.2, BAY_Z + 12), 1.3, PAINT, (0.18, 0.15, 0.12), squash=(1.4, 0.9, 0.9))             # the thrush
-    ico(b, (11.6, y0 + 7.0, BAY_Z + 12), 0.6, PAINT, (0.18, 0.15, 0.12))
+    ico(b, (10, y0 + 6.6, BAY_Z + 12), 1.9, PAINT, (0.3, 0.24, 0.17), squash=(1.4, 0.9, 0.9))              # the thrush
+    ico(b, (12.3, y0 + 7.8, BAY_Z + 12), 0.9, PAINT, (0.3, 0.24, 0.17))
+    cone(b, 13.4, BAY_Z + 12, 0.35, y0 + 7.6, y0 + 7.9, 4, PAINT, (0.85, 0.7, 0.3))
     ledge = [(24, -10), (46, -6), (74, -4), (104, 2), (132, 12)]                     # the narrow ledge-path
     ribbon(b, ledge, 3.5, ground, PAINT, (0.4, 0.37, 0.33), step=4)
     return b, (300, 300), 150
@@ -6291,8 +6589,10 @@ CATALOG = [
      "the great wooden bridge to the shore with a gate at the town's end; boats. No water surface in the model: it "
      "stands in the map's lake. Original design."),
     ("dol-amroth", dol_amroth, "gondor", "fortress", "place/dol-amroth",
-     "RotK V-1, V-9: the Prince's castle on a promontory over the sea, white walls and towers, a haven with swan-prowed "
-     "ships below. Original design."),
+     "v2. RotK V-1, V-9: the Prince's castle on a promontory over the sea: white walls and towers, a stepped great "
+     "keep with corner turrets and lit windows, the Prince's tall tower, blue swan banners; a gatehouse and a little "
+     "town up the road to it; the haven with swan-prowed ships at the seaward tip (on the map the sea lies only "
+     "there). Original design."),
     ("pelargir", pelargir, "gondor", "haven", "place/pelargir",
      "RotK V-9: the walled haven of Gondor on the Anduin with quays and ships. Original design."),
     ("elvenking-halls", elvenking_halls, "elf", "hall", "place/elvenking-halls",
@@ -6379,8 +6679,9 @@ CATALOG = [
      "in the hill behind. Drawn about three times life so they read. Original design."),
     ("front-porch", front_porch, None, "landmark", "place/front-porch",
      "Hobbit ch. 4 'Over Hill and Under Hill': the narrow path up the High Pass between a cliff and a fall, and the "
-     "dry cave beside it - the goblins' Front Porch - with the crack at its back; grey crags, scree and cairns, "
-     "a few wind-bent pines below. Original design."),
+     "dry cave beside it - the goblins' Front Porch - its rough arch in a buttress of rock with deep reveals, a dry "
+     "floor, the crack at its back and a brow of broken strata; grey crags, scree and cairns, a few wind-bent pines "
+     "below. Original design."),
     ("cross-roads", cross_roads, "gondor", "landmark", "place/cross-roads",
      "TT IV-7 'Journey to the Cross-roads': the ring of great trees about the crossing of the roads in Ithilien; the "
      "seated king of old, defaced by Orcs - a rough stone with a daubed face and one red eye set in place of his "
@@ -6390,18 +6691,21 @@ CATALOG = [
      "TT IV-5 'The Window on the West': a stream falling in a thin curtain over a rocky lip before a wide cave in the "
      "wooded hills of North Ithilien; a basin below, the stream running on west. The face looks +Z (west). Original design."),
     ("white-towers", white_towers, "elf", "landmark", "place/white-towers",
-     "FR Prologue, 'The Grey Havens': the three white Elf-towers on the Tower Hills, Elostirion the tallest, along a "
-     "green ridge. Original design."),
+     "v2. FR Prologue, 'The Grey Havens': the three white Elf-towers on three green knolls of the Tower Hills, "
+     "Elostirion the westernmost and tallest: flared feet, a corbelled gallery, a high chamber of lit windows, a "
+     "spire; a path climbing between them. Original design."),
     ("fords-of-isen", fords_of_isen, "rohan", "landmark", "place/fords-of-isen",
      "TT III-8, UT 'The Battles of the Fords of Isen': the wide stony shallows of the Isen with an eyot in the midst; "
      "on it the mound ringed with stones and set about with many spears; the roads down to the fords from both banks. "
      "River along +Z. Original design."),
     ("last-bridge", last_bridge, None, "landmark", "place/last-bridge",
      "FR I-12 'Flight to the Ford': the Last Bridge, three stone arches carrying the East Road over the Hoarwell in a "
-     "rocky channel between wooded banks. River along +Z. Original design."),
+     "rocky channel between wooded banks; voussoir rings, cutwaters and refuges, coped parapets. River along +Z. "
+     "Original design."),
     ("brandywine-bridge", brandywine_bridge, "hobbit", "landmark", "place/brandywine-bridge",
-     "FR Prologue: the Bridge of Stonebows, five stone arches carrying the East Road over the broad Brandywine. "
-     "River along +Z. Original design."),
+     "v2. FR Prologue: the Bridge of Stonebows, five stone arches carrying the East Road over the broad Brandywine: "
+     "voussoir rings, cutwaters with refuges above, coped parapets, sloping approaches with newel posts; reed beds and "
+     "willows along the banks. River along +Z. Original design."),
     ("dimrill-gate", dimrill_gate, None, "landmark", "place/east-gate",
      "FR II-6 'Lothlorien': the Great Gates of Moria opening east on the Dimrill Dale; the Dimrill Stair beside a "
      "falling stream; the long oval Mirrormere with Durin's Stone, a broken column, at its head; the Silverlode "
@@ -6432,14 +6736,16 @@ CATALOG = [
      "yard, a well, the sign by the Road, a few wind-bent trees. Original design."),
     ("three-farthing-stone", three_farthing_stone, "hobbit", "landmark", "place/three-farthing-stone",
      "RotK VI-8, VI-9; Prologue: the grey standing stone by the East Road where the East, West and South Farthings "
-     "meet, on a low knoll north of the road, with boundary stones in the grass. Drawn several times life. Original design."),
+     "meet, on a low knoll north of the road: a ring of set stones at its foot, a worn mark on each farthing's face, "
+     "boundary stones and hedgerows along the borders, a footpath up from the road and an old oak. Drawn several "
+     "times life. Original design."),
     ("dead-marshes", dead_marshes, None, "landmark", "place/dead-marshes",
      "TT IV-2 'The Passage of the Marshes': dark pools among rotting reeds and sodden ground, the pale candles of "
      "the dead flickering over the water, a winding way of tussocks. Original design."),
     ("back-door", back_door, "dwarf", "landmark", "place/back-door",
      "The Hobbit ch. 11 'On the Doorstep': the narrow ledge to the little grassy bay on the Mountain's west side, the "
-     "smooth wall of the hidden door with its keyhole, the grey stone and the thrush. Bay faces +Z. Drawn large. "
-     "Original design."),
+     "smooth grey wall of the hidden door with its keyhole lit by the last light, the grey stone and the thrush. Bay "
+     "faces +Z. Drawn large. Original design."),
     ("greenfields", greenfields, "hobbit", "landmark", "place/greenfields",
      "The Hobbit ch. 1: the Battle of Greenfields - the Bullroarer on his horse, club swung up, and the goblin-king "
      "Golfimbul's head by the rabbit-hole it went down; hedged Northfarthing fields. Original design."),

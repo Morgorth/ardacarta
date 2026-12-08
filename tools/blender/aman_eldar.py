@@ -132,13 +132,32 @@ def great_white_tree(b, x, y, z, h, rng, limbs=3):
             tip = Vector((x + h * rr * math.cos(a2), y + h * (yy + rng.uniform(-0.02, 0.02)), z + h * rr * math.sin(a2)))
             bole(b, mid, tip, h * 0.016, h * 0.008, PAINT, bark, n=4)
             tips.append((tip, a2, rr))
-    for k, (tip, a2, rr) in enumerate(tips):
+    for k, (tip, a2, rr) in enumerate(tips):                               # each bough's blossom: a cluster of lobes
         r = h * (0.132 if rr > 0.3 else 0.15) * rng.uniform(0.94, 1.08)
-        ico(b, (tip.x, tip.y + r * 0.3, tip.z), r, PAINT, BLOOM[k % 3], squash=(1.15, 0.7, 1.15), jitter=0.16)
+        c = Vector((tip.x, tip.y + r * 0.3, tip.z))
+        ico(b, tuple(c), r * 0.72, PAINT, BLOOM[k % 3], squash=(1.1, 0.72, 1.1), jitter=0.14)
+        for j in range(4):
+            aa = a2 + math.tau * j / 4 + rng.uniform(-0.3, 0.3)
+            o = Vector((math.cos(aa) * r * 0.62, rng.uniform(-0.18, 0.22) * r, math.sin(aa) * r * 0.62))
+            ico(b, tuple(c + o), r * rng.uniform(0.44, 0.56), PAINT, BLOOM[(k + j) % 3], squash=(1.0, 0.78, 1.0),
+                jitter=0.16)
         if rr > 0.3 and k % 2 == 0:                                         # leaves under the blossom
             ico(b, (tip.x - h * 0.06 * math.cos(a2), tip.y - r * 0.3, tip.z - h * 0.06 * math.sin(a2)), r * 0.62, PAINT,
                 (0.5, 0.7, 0.5), squash=(1.2, 0.5, 1.2), jitter=0.15)
-    ico(b, (x, y + h * 0.92, z), h * 0.13, PAINT, BLOOM[0], squash=(1.15, 0.72, 1.15), jitter=0.14)
+    top = Vector((x, y + h * 0.92, z))
+    ico(b, tuple(top), h * 0.1, PAINT, BLOOM[0], squash=(1.15, 0.72, 1.15), jitter=0.14)
+    for j in range(3):
+        aa = a0 + math.tau * j / 3
+        ico(b, (x + h * 0.07 * math.cos(aa), y + h * 0.89, z + h * 0.07 * math.sin(aa)), h * 0.065, PAINT,
+            BLOOM[(j + 1) % 3], squash=(1.0, 0.8, 1.0), jitter=0.16)
+    for j in range(5):                                                       # roots flaring into the mound
+        aa = a0 + math.tau * (j + 0.5) / 5
+        bole(b, Vector((x, y + h * 0.04, z)), Vector((x + h * 0.13 * math.cos(aa), y - 1.2, z + h * 0.13 * math.sin(aa))),
+             h * 0.03, h * 0.012, PAINT, bark, n=4)
+    for j in range(14):                                                      # a few fallen petals about its foot
+        aa, rr_ = rng.uniform(0, math.tau), rng.uniform(h * 0.12, h * 0.4)
+        ico(b, (x + rr_ * math.cos(aa), y + 0.3, z + rr_ * math.sin(aa)), h * 0.012, PAINT, BLOOM[j % 3],
+            squash=(1.4, 0.3, 1.4), jitter=0.1)
 
 
 def banner(b, x, y, z, h, w, col, yaw=0.6, band=LAMP_GOLD, pole=(0.3, 0.26, 0.22)):

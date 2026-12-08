@@ -132,12 +132,12 @@
   "kind": "fortress",
   "hero_for": "place/dol-amroth",
   "size_m": [
-   350,
-   517
+   309,
+   558
   ],
-  "height_m": 136.5,
-  "tris": 5708,
-  "notes": "RotK V-1, V-9: the Prince's castle on a promontory over the sea, white walls and towers, a haven with swan-prowed ships below. Original design."
+  "height_m": 184.1,
+  "tris": 7129,
+  "notes": "v2. RotK V-1, V-9: the Prince's castle on a promontory over the sea: white walls and towers, a stepped great keep with corner turrets and lit windows, the Prince's tall tower, blue swan banners; a gatehouse and a little town up the road to it; the haven with swan-prowed ships at the seaward tip (on the map the sea lies only there). Original design."
  },
  {
   "id": "pelargir",
@@ -475,8 +475,8 @@
    286
   ],
   "height_m": 58.2,
-  "tris": 3512,
-  "notes": "Hobbit ch. 4 'Over Hill and Under Hill': the narrow path up the High Pass between a cliff and a fall, and the dry cave beside it - the goblins' Front Porch - with the crack at its back; grey crags, scree and cairns, a few wind-bent pines below. Original design."
+  "tris": 3694,
+  "notes": "Hobbit ch. 4 'Over Hill and Under Hill': the narrow path up the High Pass between a cliff and a fall, and the dry cave beside it - the goblins' Front Porch - its rough arch in a buttress of rock with deep reveals, a dry floor, the crack at its back and a brow of broken strata; grey crags, scree and cairns, a few wind-bent pines below. Original design."
  },
  {
   "id": "cross-roads",
@@ -513,12 +513,12 @@
   "kind": "landmark",
   "hero_for": "place/white-towers",
   "size_m": [
-   366,
+   368,
    367
   ],
-  "height_m": 206.0,
-  "tris": 8926,
-  "notes": "FR Prologue, 'The Grey Havens': the three white Elf-towers on the Tower Hills, Elostirion the tallest, along a green ridge. Original design."
+  "height_m": 198.0,
+  "tris": 13042,
+  "notes": "v2. FR Prologue, 'The Grey Havens': the three white Elf-towers on three green knolls of the Tower Hills, Elostirion the westernmost and tallest: flared feet, a corbelled gallery, a high chamber of lit windows, a spire; a path climbing between them. Original design."
  },
  {
   "id": "fords-of-isen",
@@ -545,8 +545,8 @@
    329
   ],
   "height_m": 46.3,
-  "tris": 10792,
-  "notes": "FR I-12 'Flight to the Ford': the Last Bridge, three stone arches carrying the East Road over the Hoarwell in a rocky channel between wooded banks. River along +Z. Original design."
+  "tris": 11700,
+  "notes": "FR I-12 'Flight to the Ford': the Last Bridge, three stone arches carrying the East Road over the Hoarwell in a rocky channel between wooded banks; voussoir rings, cutwaters and refuges, coped parapets. River along +Z. Original design."
  },
  {
   "id": "brandywine-bridge",
@@ -555,12 +555,12 @@
   "kind": "landmark",
   "hero_for": "place/brandywine-bridge",
   "size_m": [
-   349,
+   348,
    345
   ],
-  "height_m": 26.6,
-  "tris": 7918,
-  "notes": "FR Prologue: the Bridge of Stonebows, five stone arches carrying the East Road over the broad Brandywine. River along +Z. Original design."
+  "height_m": 27.5,
+  "tris": 10282,
+  "notes": "v2. FR Prologue: the Bridge of Stonebows, five stone arches carrying the East Road over the broad Brandywine: voussoir rings, cutwaters with refuges above, coped parapets, sloping approaches with newel posts; reed beds and willows along the banks. River along +Z. Original design."
  },
  {
   "id": "dimrill-gate",
@@ -685,8 +685,8 @@
    196
   ],
   "height_m": 35.5,
-  "tris": 3395,
-  "notes": "RotK VI-8, VI-9; Prologue: the grey standing stone by the East Road where the East, West and South Farthings meet, on a low knoll north of the road, with boundary stones in the grass. Drawn several times life. Original design."
+  "tris": 3917,
+  "notes": "RotK VI-8, VI-9; Prologue: the grey standing stone by the East Road where the East, West and South Farthings meet, on a low knoll north of the road: a ring of set stones at its foot, a worn mark on each farthing's face, boundary stones and hedgerows along the borders, a footpath up from the road and an old oak. Drawn several times life. Original design."
  },
  {
   "id": "dead-marshes",
@@ -713,8 +713,8 @@
    287
   ],
   "height_m": 28.8,
-  "tris": 6046,
-  "notes": "The Hobbit ch. 11 'On the Doorstep': the narrow ledge to the little grassy bay on the Mountain's west side, the smooth wall of the hidden door with its keyhole, the grey stone and the thrush. Bay faces +Z. Drawn large. Original design."
+  "tris": 6052,
+  "notes": "The Hobbit ch. 11 'On the Doorstep': the narrow ledge to the little grassy bay on the Mountain's west side, the smooth grey wall of the hidden door with its keyhole lit by the last light, the grey stone and the thrush. Bay faces +Z. Drawn large. Original design."
  },
  {
   "id": "greenfields",

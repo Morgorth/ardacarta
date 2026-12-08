@@ -148,7 +148,7 @@ export function datedPlaces(catalog, places) {
 // meet it instead of the piece sitting on a block (the Grey Havens' terrace, Umbar's terraced hill,
 // the mound of Caras Galadhon).
 const SINK = { "place/minas-tirith": 5.3, "place/grey-havens": -0.38, "place/caras-galadhon": -0.92,
-  "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/east-gate": 6.0, "place/west-gate": 1.5, "place/back-door": 0.3, "place/front-porch": 0.5, "place/helms-deep": 20.5,
+  "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/east-gate": 6.0, "place/west-gate": 1.5, "place/back-door": 0.3, "place/front-porch": 0.1, "place/helms-deep": 20.5,
   "place/ravenhill": 0.6,
   "place/dunharrow": 1.35 };   // (the Firienfeld sunk to meet Harrowdale's floor at the foot of its cliff)
 // Heroes set into a mountainside: only the ground in front of them (towards this compass
@@ -161,7 +161,7 @@ const BEHIND = { "place/front-porch": 0.08, "place/back-door": 0.12, "place/ciri
 const PAD_SHAPE = {
   "place/minas-tirith": [0.9, 2.0],       // flat to the first wall, then the Pelennor falls gently to the Anduin's flats
   "place/dunharrow": [1.0, 1.6],          // (the field back to the Dwimorberg's wall; the dale in front is the map's own)
-  "place/front-porch": [0.35, 0.8, 0.6],  // a ledge before the cave high in the Pass, not a broad shelf (Hobbit ch. 4)
+  "place/front-porch": [0.35, 1.1, 0.6],  // a ledge before the cave high in the Pass, not a broad shelf (Hobbit ch. 4)
   "place/edoras": [1.05, 1.6],             // (a shorter shoulder: on the long slope a wide one built a shelf over the river)
   // valley pads [kIn, kOut, across]: long toward the front, narrow across, the land closing at the sides
   "place/helms-deep": [0.8, 2.2, 0.38],     // the Deeping-coomb (TT III-7)
