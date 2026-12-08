@@ -87,10 +87,11 @@ const STORY_WEATHER = {
 
 /**
  * Weather the books tie to a place and a time: { w (0..1), name, ...weather } or null.
- * `clock`: { day, year }; `stopWeather`: the current journey stop's weather, if it has one.
+ * `clock`: { day, year }; `stopWeather`: the journey's weather at a stop, or coming on or clearing on the way to or
+ * from one: { id, w }.
  */
 export function storyWeather(meta, focus, clock, stopWeather) {
-  if (stopWeather && STORY_WEATHER[stopWeather]) return { w: 1, ...STORY_WEATHER[stopWeather] };
+  if (stopWeather && STORY_WEATHER[stopWeather.id] && stopWeather.w > 0.02) return { ...STORY_WEATHER[stopWeather.id], w: stopWeather.w };
   // Caradhras the Cruel: snow drives the Company back from the Redhorn Gate in January 3019 (FR II-3). In winter the
   // mountain is snowbound and storming.
   const rh = byId(meta, "place/caradhras");

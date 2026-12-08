@@ -364,7 +364,9 @@ const journeys = buildJourneys(atlas, { goTo: (pl, arrived) => {
 },
 // travelling with the company: the camera follows it (the controls are made below, so read when used)
 rig: { canvas, get camera() { return camera; }, get controls() { return controls; }, flyTo: (...a) => flyTo(...a),
-  pieceR: (id) => { const pc = settlements.pieceFor(id); return pc ? pc.R0 : 0; } } });
+  pieceR: (id) => { const pc = settlements.pieceFor(id); return pc ? pc.R0 : 0; },
+  // (how far off a place's miniature is framed whole, km: as a click on it frames it)
+  frameDist: (pl) => closeUp(pl, true).dist } });
 scene.add(journeys.group);
 lap("walls+journeys", true);
 step("woods");
@@ -1196,7 +1198,7 @@ function stepWatch(dt, L) {
   camera.updateMatrixWorld();
 }
 
-let scLast = "", lastStop = "", stopWeather = null;
+let scLast = "", lastStop = "", stopWeather = null, legSky = null;
 function updateSkyClock(S) {
   const h = cycle.clock.hour;
   const near = camera.position.distanceTo(controls.target) < 480;
@@ -1403,14 +1405,42 @@ renderer.setAnimationLoop(() => {
   if (stopKey !== lastStop) {
     lastStop = stopKey;
     stopWeather = null;
+    legSky = null;
     if (ja) {
       const st = stopSky(ja.j, ja.i);
       if (st.day !== undefined) { cycle.clock.day = st.day; cycle.clock.year = st.year ?? cycle.clock.year; }
       const pl = meta.places.find((q) => q.id === ja.j.stops[ja.i].place);
       if (st.hour === "sunset") cycle.clock.hour = sunsetHour(cycle.clock.day, latitudeAt(pl ? pl.z : controls.target.z)) - 0.2;
       else if (typeof st.hour === "number") cycle.clock.hour = st.hour;
-      stopWeather = st.weather || null;
+      stopWeather = st.weather ? { id: st.weather, w: 1 } : null;
     }
+  }
+  // On the way between two stops the sky goes with them: the hour runs on from the one stop's to the next's (through
+  // the night and the dawn from Weathertop to Rivendell, into the dusk at the Doors of Durin), the days pass, and the
+  // weather of a stop gathers as they come to it and clears as they leave it.
+  const prog = journeys.progress?.();
+  if (ja && prog !== null && prog !== undefined && ja.i + 1 < ja.j.stops.length) {
+    if (!legSky) {
+      const a = { day: cycle.clock.day, year: cycle.clock.year, hour: cycle.clock.hour, weather: stopSky(ja.j, ja.i).weather || null };
+      const b = stopSky(ja.j, ja.i + 1), pl = meta.places.find((q) => q.id === ja.j.stops[ja.i + 1].place);
+      const bDay = b.day ?? a.day, bYear = b.year ?? a.year;
+      let days = (bYear - a.year) * 365 + bDay - a.day;
+      if (days < 0 || days > 400) days = 0;
+      const bHour = b.hour === "sunset" ? sunsetHour(bDay, latitudeAt(pl ? pl.z : controls.target.z)) - 0.2 : typeof b.hour === "number" ? b.hour : null;
+      // (forward to the next stop's hour; with none given, half a day on)
+      let dh = bHour === null ? 12 : ((bHour - a.hour) % 24 + 24) % 24;
+      if (dh < 1.5 && days >= 1) dh += 24;
+      legSky = { a, days, dh, wB: b.weather || null };
+    }
+    const k = THREE.MathUtils.smootherstep(prog, 0, 1);
+    const tot = legSky.a.day + legSky.days * k;
+    cycle.clock.day = ((tot % 365) + 365) % 365;
+    cycle.clock.year = legSky.a.year + Math.floor(tot / 365);
+    cycle.clock.hour = (legSky.a.hour + legSky.dh * k) % 24;
+    const wA = legSky.a.weather ? 1 - THREE.MathUtils.smoothstep(prog, 0, 0.3) : 0, wB = legSky.wB ? THREE.MathUtils.smoothstep(prog, 0.6, 0.95) : 0;
+    stopWeather = wB >= wA ? (legSky.wB ? { id: legSky.wB, w: wB } : null) : { id: legSky.a.weather, w: wA };
+  } else if (legSky && ja) {
+    legSky = null;
   }
   weatherUniforms.autumn.value = THREE.MathUtils.smoothstep(cycle.clock.day, 250, 282) * (1 - THREE.MathUtils.smoothstep(cycle.clock.day, 318, 338));
   { const dd = cycle.clock.day; weatherUniforms.winter.value = Math.max(THREE.MathUtils.smoothstep(dd, 318, 345), 1 - THREE.MathUtils.smoothstep(dd, 70, 110)); }

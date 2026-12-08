@@ -190,11 +190,19 @@ export function buildJourneys(atlas, { goTo, rig }) {
   }
 
   let active = null;          // { j, ribbon, i, arrivedAt, playing, plan, legs, legStart, s, following }
+  const cine = { st: null, zoom: 1, base: 1.6, orbit0: 0, prevP: null };   // (the camera with the company: see direct())
+  // (dev: the journey under way, and a jump to `k` (0..1) along the present leg)
+  if (new URLSearchParams(location.search).has("dev")) window.__journey = (k) => {
+    const leg = active?.legs[active.i + 1];
+    if (leg && k !== undefined) active.s = leg.L * k;
+    return active && { i: active.i, s: active.s, L: leg?.L, moving: active.moving };
+  };
   // Read aloud: each stop's place and caption spoken (for children not yet reading), the choice remembered.
   let voiceOn = canSpeak && localStorage.getItem("ardacarta.voice") === "1";
   const say = (text) => (voiceOn ? speak(text) : stopSpeaking());
   function stop() {
     stopSpeaking();
+    cine.st = null; cine.prevP = null; cine.zoom = 1;
     if (rig?.controls) rig.controls.minDistance = 7;
     if (active) group.remove(active.ribbon.mesh);
     active = null;
@@ -495,7 +503,14 @@ export function buildJourneys(atlas, { goTo, rig }) {
     if (active.playing && !active.moving && dwellDone) {
       if (leg) { active.moving = true; active.arrivedAt = null; show(); } else { active.playing = false; show(); }
     }
-    if (!leg) { if (active.following && rig) rig.controls.minDistance = 0.8; return; }
+    if (!leg) {
+      if (active.following && rig) {
+        rig.controls.minDistance = 0.8;
+        const lead = company.group.children[0], D = byId[j.stops[i].place];
+        if (lead && D) direct(now, dt, lead.position, [0, 1], D, 0, false);
+      }
+      return;
+    }
     const way = along(leg);
     // (a leg in parts: the company goes each part its own way; under the earth it is out of sight, the view darkened)
     const part = partAt(leg, active.s);
@@ -516,28 +531,78 @@ export function buildJourneys(atlas, { goTo, rig }) {
     ribbon.progress.value = ((active.legStart[i] || 0) + leg.s0 + active.s) * ribbon.k;
     if (!active.following || !rig) return;
     rig.controls.minDistance = 0.8;                       // (close enough to walk beside them; 7 km again after)
-    // The camera keeps its place about the company; let alone a moment, it swings round behind them.
     const lead = company.group.children[0];
     if (!lead) return;
+    const [ax, az] = way(Math.max(0, active.s - 0.8)), [bx, bz] = way(Math.min(leg.L, active.s + 0.8)), hd = Math.hypot(bx - ax, bz - az) || 1;
+    // (on the way, the stop ahead; waiting at a stop, that stop)
+    const D = byId[j.stops[active.moving ? i + 1 : i].place];
+    direct(now, dt, lead.position, [(bx - ax) / hd, (bz - az) / hd], D, active.moving ? Math.max(0, leg.L - active.s) : 0, active.moving);
+  }
+  // ---- the camera with the company: a little cinematic. Going along, low behind them and looking on ahead; nearing
+  // a stop, it rises and comes round onto the line from the place through the company, so the place comes into view
+  // ahead of them and grows as they come (Rivendell appearing in its valley); waiting there, it turns slowly about the
+  // place. A drag or the wheel takes the view for a few seconds; the reader's zoom is kept when it comes back.
+  const CHASE_D = 1.6, CHASE_E = 14, AHEAD = 0.3;
+  const angTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+  const offset = (b, e, d) => new THREE.Vector3(Math.sin(b) * Math.cos(e) * d, Math.sin(e) * d, Math.cos(b) * Math.cos(e) * d);
+  function direct(now, dt, P, H, D, r, moving) {
     const { camera, controls } = rig;
-    const dx = lead.position.x - controls.target.x, dy = lead.position.y + 0.05 - controls.target.y, dz = lead.position.z - controls.target.z;
-    controls.target.x += dx; controls.target.y += dy; controls.target.z += dz;
-    camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;
-    if (now - lastUser > 2500 && active.moving) {
-      const [ax, az] = way(Math.max(0, active.s - 0.8)), [bx, bz] = way(Math.min(leg.L, active.s + 0.8));
-      const want = Math.atan2(-(bx - ax), -(bz - az));
-      const rx = camera.position.x - controls.target.x, rz = camera.position.z - controls.target.z, rh = Math.hypot(rx, rz);
-      let a = Math.atan2(rx, rz), d = want - a;
-      d = Math.atan2(Math.sin(d), Math.cos(d));
-      a += d * Math.min(1, dt * 0.7);
-      camera.position.x = controls.target.x + Math.sin(a) * rh;
-      camera.position.z = controls.target.z + Math.cos(a) * rh;
+    const rel = camera.position.clone().sub(controls.target), curD = rel.length();
+    if (now - lastUser < 3500) {                             // (the reader has the view: it stays on the company as they left it)
+      const dx = P.x - controls.target.x, dy = P.y + 0.05 - controls.target.y, dz = P.z - controls.target.z;
+      controls.target.x += dx; controls.target.y += dy; controls.target.z += dz;
+      camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;
+      if (cine.st) cine.zoom = THREE.MathUtils.clamp(curD / Math.max(cine.base, 1e-3), 0.35, 3);
+      cine.st = null; cine.prevP = null;
+      return;
     }
-    // (above the treetops: the near woods' crowns stand a quarter-mile high at the map's scale, the great forests' more)
-    // (with the company the eye stays down among the trunks with them, not up over the roof of the wood: not treeFloor)
-    const wood = /forest|woodland|taiga/.test(atlas.biomeNames[atlas.biomeAt(camera.position.x, camera.position.z)] || "");
-    const floor = atlas.heightAt(camera.position.x, camera.position.z) + (wood ? 0.95 : 0.4);
-    if (camera.position.y < floor) camera.position.y += (floor - camera.position.y) * Math.min(1, dt * 6);
+    // (taking over from wherever the view is: after a flight, or the reader's own turn)
+    cine.st ??= { b: Math.atan2(rel.x, rel.z), e: Math.asin(THREE.MathUtils.clamp(rel.y / Math.max(curD, 1e-6), -1, 1)), d: curD, T: controls.target.clone() };
+    const st = cine.st;
+    const R = Math.max(0.8, rig.pieceR?.(D?.id) || 0), dP = D ? Math.hypot(D.x - P.x, D.z - P.z) : 0;
+    // how far into the arrival: 0 on the road, 1 at the stop (from some miles out, more for a great place)
+    const a = !D ? 0 : moving ? 1 - THREE.MathUtils.smoothstep(r, R * 0.5, Math.max(9, R * 4.5)) : 1;
+    const bChase = Math.atan2(-H[0], -H[1]);                 // (behind them, along the way)
+    const bLine = D && dP > 0.05 ? Math.atan2(P.x - D.x, P.z - D.z) : bChase;
+    if (moving) cine.orbit0 = 0; else cine.orbit0 ||= now;
+    let b = angTo(bChase, bLine, a) + (moving ? 0 : (now - cine.orbit0) / 1000 * 0.045);   // (a slow turn while waiting)
+    // (in a wood the company walks under the crowns: the eye stands further off and higher, to see down between them)
+    let wood = 0;
+    for (const f of [-0.6, -0.2, 0.2, 0.6, 1.0]) if (canopyAt(P.x + H[0] * f, P.z + H[1] * f) > 0) wood += 0.2;
+    cine.wood = (cine.wood ?? wood) + (wood - (cine.wood ?? wood)) * (1 - Math.exp(-dt * 0.8));
+    let e = THREE.MathUtils.degToRad(CHASE_E + 11 * a + 30 * cine.wood * (1 - a));
+    const frameD = D ? THREE.MathUtils.clamp(Math.min(dP * 1.1 + R * 2.4, rig.frameDist?.(D) ?? 40), CHASE_D, 45) : CHASE_D;
+    cine.base = THREE.MathUtils.lerp(CHASE_D * (1 + 0.9 * cine.wood), frameD, a);
+    const d = cine.base * cine.zoom;
+    // what is looked at: a little ahead of the company, drawn toward the place as they come to it
+    const T = new THREE.Vector3(P.x + H[0] * AHEAD * (1 - a), P.y, P.z + H[1] * AHEAD * (1 - a));
+    if (D) {
+      const k = 0.55 * a, dy = atlas.heightAt(D.x, D.z);
+      T.set(T.x + (D.x - T.x) * k, T.y + (dy - T.y) * k, T.z + (D.z - T.z) * k);
+    }
+    // (lifted till no ridge, nor the roof of a wood, stands between the eye and what it looks at)
+    for (let tries = 0; tries < 9; tries++) {
+      const C = T.clone().add(offset(b, e, d));
+      let clear = true;
+      for (const f of [0.12, 0.28, 0.44, 0.6, 0.74]) {      // (not the last stretch: the land the company stands on)
+        const x = C.x + (T.x - C.x) * f, z = C.z + (T.z - C.z) * f, y = C.y + (T.y - C.y) * f;
+        if (atlas.heightAt(x, z) + Math.max(0.05, canopyAt(x, z) + 0.05) > y) { clear = false; break; }
+      }
+      if (clear) break;
+      e = Math.min(e + THREE.MathUtils.degToRad(5), THREE.MathUtils.degToRad(62));
+    }
+    // eased: the look carried along with the company, then drawn toward where it should be
+    const k = 1 - Math.exp(-dt * 1.3);
+    if (cine.prevP && cine.wasMoving === moving && P.distanceTo(cine.prevP) < 3) st.T.add(P.clone().sub(cine.prevP));   // (not across a jump to a stop's far side)
+    cine.prevP = P.clone(); cine.wasMoving = moving;
+    st.T.lerp(T, 1 - Math.exp(-dt * 2.2));
+    st.b = angTo(st.b, b, k); st.e += (e - st.e) * k; st.d += (d - st.d) * k;
+    controls.target.copy(st.T);
+    camera.position.copy(st.T).add(offset(st.b, st.e, st.d));
+    // (the eye above the land, and above the treetops: the near woods' crowns stand a quarter-mile high at the map's
+    // scale, the great forests' more)
+    const floor = Math.max(atlas.heightAt(camera.position.x, camera.position.z) + 0.4, treeFloor(camera.position.x, camera.position.z));
+    if (camera.position.y < floor) camera.position.y = floor;
   }
   /** Along the way: the view itself goes on along the way at the chosen pace, low over the land and looking ahead.
    * The reader may turn it about and zoom out to see where they are; it turns with the way's bends, and a moment
@@ -673,5 +738,10 @@ export function buildJourneys(atlas, { goTo, rig }) {
   // (the keyboard and the phone's motion move the view too: the company's camera waits for them as for the fingers,
   // and along the way the view leaves the reader's angle be)
   return { group, update, stop, company, get active() { return active; },
+    /** How far along the leg to the next stop (0..1), while the company or the view is on the way; else null. */
+    progress: () => {
+      const leg = active && mode !== "fly" && active.moving ? active.legs[active.i + 1] : null;
+      return leg ? THREE.MathUtils.clamp(active.s / leg.L, 0, 1) : null;
+    },
     userMoved: () => { lastUser = performance.now(); if (active) active.reset = false; } };
 }

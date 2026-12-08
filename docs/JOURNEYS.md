@@ -37,6 +37,28 @@ one you chose:
     but for a faint wavering light, with a line to say where you are, and opens again on the far side.
 - **Fly over** is the older guided flight from one stop's miniature to the next.
 
+**The camera with the company** (`direct()` in `journeys.js`) is a little cinematic:
+- **On the road:** low behind them (1.6 km off at 14°), looking on ahead along the way.
+- **Nearing a stop** (from about 4.5 times the place's radius, at least 9 km): it rises and swings onto the line
+  from the place through the company, and what it looks at slides toward the place. The place comes into view ahead
+  of them and grows as they arrive.
+- **Waiting at a stop:** it turns slowly about the place.
+- **Clear views:** it lifts its angle until no ridge or wood roof stands between it and the company. In woods it
+  stands further off and higher, to see down between the crowns.
+- **The reader's own moves:** a drag or the wheel leaves the view alone for 3.5 s, and the reader's zoom is kept
+  when the camera takes over again.
+
+`?dev` gives `__journey(k)`, which jumps to `k` (0..1) along the present leg, to look at an arrival without waiting.
+
+**The sky goes with the journey** (`main.js`, using `stopSky` in `story-skies.js`). Between two stops:
+- The hour runs on from the one stop's hour to the next's: through the night and the dawn from Weathertop to
+  Rivendell, into the dusk at the Doors of Durin. With no hour given for the next stop, it runs on half a day.
+- The date runs on with it.
+- A stop's weather gathers over the last part of the way to it and clears over the first part away from it (the
+  thunderstorm before the Front Porch).
+
+Test without `&pause` and `&weather=`, which hold the clock and the weather.
+
 ## The way (`client/src/atlas/travel.js`, `makeRouter`)
 
 Each leg goes from the edge of one stop's miniature to the edge of the next. The router picks the way for the leg:
