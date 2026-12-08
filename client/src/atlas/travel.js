@@ -10,13 +10,21 @@ import { t } from "../i18n.js";
 // Keyed by journey, then by the stop a leg arrives at. `by`: walk (default), ride, boat, barrels, eagles, and over the
 // sea `isle` (the island Ulmo drew across it) and `sail` (the Teleri's swan-ships). A journey whose stops are points on
 // the road and not named places (the Great Journey) gives `by` and `who` on the stops themselves. `via`: places
-// the leg passes through on the way, where the text names them. `dark`: the leg goes under the earth from its start
-// to the place `to` (followed alone, the view darkens there, with `words` to say where you are).
+// the leg passes through on the way, where the text names them.
 // `by: "wild"`: on foot across country, keeping off the roads (Frodo and Sam through Ithilien's woods, TT IV-7).
 // `who`: the company for that leg and those after it (until another `who`). Each from the text cited.
+// `parts`: a leg gone in several ways, in order; each part ends at `to` (a place, or [dx, dz] km from the leg's start;
+// the last ends at the stop) and has its own `by` (and `who`, if the company changes on the way). `under`: that part goes under the earth, straight from its start to
+// its end. The company files into the gate one by one, is gone from sight, and files out at the far side; the view
+// darkens, with `words` to say where they are.
 const LEGS = {
   "journey/there-and-back-again": { who: "thorin", legs: {
-    "relief/eagles-eyrie": { by: "eagles" },                    // Hobbit ch. 6: carried up to the eyrie
+    // Hobbit ch. 4 to 6: taken by the goblins from the cave in the Pass down into their tunnels, out by the back gate
+    // on the mountains' eastern side, down the slopes to the glade where the wolves trap them in the trees, and borne up
+    // by the Eagles to their eyrie (where the back gate and the glade lie is ours, from "down on the edge of the land
+    // beyond" and the slopes below)
+    "relief/eagles-eyrie": { parts: [{ under: true, to: [38, -2], words: t("Under the mountains, in the goblins' tunnels") },
+      { by: "walk", to: [51, -10] }, { by: "eagles" }] },
     "place/carrock": { by: "eagles" },                          // ch. 7: set down on the Carrock
     "place/beorns-hall": { by: "walk" },                        // ch. 7: on foot to Beorn's house
     "place/mirkwood": { by: "ride" },                           // ch. 7, 8: on Beorn's ponies to the forest gate
@@ -32,8 +40,9 @@ const LEGS = {
     "place/west-gate": { who: "fellowship" },                   // FR II-3: the nine walkers
     // FR II-4, II-5: through the Mines of Moria from the West-gate to the East-gate, in the dark under the mountains
     // (Gandalf falls on the Bridge), then down the Dimrill Dale to Lórien
-    "place/caras-galadhon": { who: "fellowship-eight", via: ["place/east-gate"], dark: { to: "place/east-gate", words: t("Under the mountains, in the dark of Moria") } },
-    "place/argonath": { by: "boat" },                           // FR II-9: in three elven boats down the Great River
+    "place/caras-galadhon": { who: "fellowship", parts: [{ under: true, to: "place/east-gate", words: t("Under the mountains, in the dark of Moria") },
+      { by: "walk", who: "fellowship-eight" }] },
+    "place/argonath": { who: "fellowship-lorien", by: "boat" },  // FR II-8, II-9: in elven cloaks and three elven boats down the Great River
     "place/rauros": { by: "boat" },                             // FR II-9, II-10
   } },
   "journey/war-and-the-ring": { who: "hunters", legs: {
@@ -58,7 +67,10 @@ const LEGS = {
     "place/minas-tirith": { who: "gandalf-pippin", by: "ride" }, // RotK V-1: on Shadowfax
   } },
   "journey/paths-of-the-dead": { who: "grey-company", legs: {
-    "place/dunharrow": { by: "ride" }, "place/erech": { by: "ride" }, "place/pelargir": { by: "ride" },   // RotK V-2
+    "place/dunharrow": { by: "ride" }, "place/pelargir": { by: "ride" },   // RotK V-2
+    // RotK V-2: in at the Dark Door under the Dwimorberg, leading their horses through the dark, out into the head of
+    // the Morthond vale (where, ours: where the mountains fall to the vale), and riding down to the Stone at midnight
+    "place/erech": { parts: [{ under: true, by: "ride", to: [54, 37], words: t("Under the mountain, on the Paths of the Dead") }, { by: "ride" }] },
     "place/minas-tirith": { by: "boat" },                       // RotK V-6, V-9: up the Anduin in the black ships
   } },
   // Aman. Two of its journeys are tours of scenes, not one company's road (from the Trees to Taniquetil's summit and
@@ -79,49 +91,74 @@ const LEGS = {
 export const isTour = (journey) => !!LEGS[journey.id]?.tour;
 
 // ------------------------------------------------------------------ the companies
-// Hood and cloak colours where the text gives them: the dwarves' hoods (The Hobbit ch. 1, 2), Gandalf's grey and
-// later white, the elven cloaks of Lórien (FR II-8), Boromir's, the Rohirrim's green.
-const DWARF_HOODS = [[0x7ab3e0, 0x3a5a86], [0x2f5d36], [0xb32418], [0x6d4a9a], [0x6d4a9a], [0x8a8a8a], [0x7a5530], [0x7a5530],
-  [0xeeeeee], [0xd9b62a], [0xd9b62a], [0x9fce86], [0x3866a8], [0x3866a8]];       // Thorin (sky blue), Dwalin, Balin, ...
+// Hood and cloak colours where the text gives them: the dwarves' hoods (The Hobbit ch. 1, 2: Thorin's sky blue with a
+// silver tassel, Dwalin's dark green, Balin's scarlet, Fíli's and Kíli's blue; purple, grey, brown and white hoods for
+// Dori, Nori, Ori, Óin and Glóin, yellow for Bifur and Bofur, pale green for Bombur, which of them wore which is ours),
+// Gandalf's grey and later white, the elven cloaks of Lórien (FR II-8), Boromir's shield and horn (FR II-3), Sam's pack
+// and pans (FR II-3), Legolas's bow, Gimli's axe. `name`: shown over a figure when it is tapped (see `pick`).
 const M = (kind, cloak, hood, extra = {}) => ({ kind, cloak, hood, ...extra });
+const DWARVES = [
+  ["Thorin", 0x7ab3e0, 0x3a5a86, { beard: 0x3a2e28, p: ["axe"], tassel: 0xe8eef4 }], ["Dwalin", 0x2f5d36, null, { beard: 0x3a62a8, p: ["axe"] }],
+  ["Balin", 0xb32418, null, { beard: 0xeeeeea }], ["Dori", 0x6d4a9a], ["Nori", 0x6d4a9a], ["Ori", 0x8a8a8a], ["Óin", 0x7a5530], ["Glóin", 0xeeeeee, null, { beard: 0x8a3a1a }],
+  ["Bifur", 0xd9b62a], ["Bofur", 0xd9b62a], ["Bombur", 0x9fce86, null, { fat: true }], ["Fíli", 0x3866a8, null, { beard: 0xe0c050 }], ["Kíli", 0x3866a8, null, { beard: 0xe0c050 }],
+].map(([name, hood, cloak, x = {}]) => M("dwarf", cloak ?? 0x7a5636, hood, { name, ...x }));
+const GANDALF = M("wizard", 0x6a6a68, 0x5c5c5a, { name: "Gandalf", coat: 0x787876, p: ["staff"] });
+const GANDALF_W = M("wizard", 0xf2f0ea, 0xe8e6e0, { name: "Gandalf", coat: 0xf6f4ee, p: ["staff"], staff: 0xf4f2ea });
+const BILBO = M("hobbit", 0x2f5d36, 0x6a4a2c, { name: "Bilbo", coat: 0xa8452e });       // (Dwalin's spare dark-green hood and cloak: Hobbit ch. 2)
+const FRODO = M("hobbit", 0x4e6a3a, 0x3a2a1e, { name: "Frodo", coat: 0xd8d2bc, p: ["sting"] });
+const SAM = M("hobbit", 0x6b5a3c, 0x9a6a32, { name: "Sam", coat: 0x8a9a5a, p: ["pack"] });
+const MERRY = M("hobbit", 0x5a6f7a, 0x8a6a3a, { name: "Merry", coat: 0xc8a050 });
+const PIPPIN = M("hobbit", 0x7a4a3a, 0x7a5030, { name: "Pippin", coat: 0x6a8a4a });
+const ARAGORN = M("ranger", 0x3b4a32, 0x2e3a28, { name: "Aragorn", coat: 0x5a4a38, p: ["sword"], hair: 0x2a2018 });
+const LEGOLAS = M("elf", 0x5e7d4e, 0xe0c878, { name: "Legolas", coat: 0x7a9a5a, p: ["bow"] });
+const GIMLI = M("dwarf", 0x6a4a30, 0x9aa0a8, { name: "Gimli", beard: 0x8a3a1a, p: ["axe"], helm: true });
+const BOROMIR = M("man", 0x7a2a22, 0x5a3a22, { name: "Boromir", coat: 0x6a5a4a, p: ["sword", "shield", "horn"], hair: 0x5a3a22 });
+const LORIEN = 0x6e7d6a;                                                   // (the grey-green cloaks of Lórien: FR II-8)
+const cloaked = (m, c = LORIEN) => ({ ...m, cloak: c });
 const COMPANIES = {
-  thorin: [M("wizard", 0x8c8c8c, 0x7d7d7d), M("hobbit", 0x5c7a3a, 0x6a4a2c), ...DWARF_HOODS.slice(0, 13).map(([h, c]) => M("dwarf", c ?? 0x7a5636, h))],
-  hobbits: [M("hobbit", 0x4e6a3a, 0x6a4a2c), M("hobbit", 0x6b5a3c, 0x7a5a32), M("hobbit", 0x5a6f7a, 0x8a6a3a), M("hobbit", 0x7a4a3a, 0x6a4a2c)],
-  "hobbits-strider": [M("ranger", 0x3b4a32, 0x2e3a28), M("hobbit", 0x4e6a3a, 0x6a4a2c), M("hobbit", 0x6b5a3c, 0x7a5a32),
-    M("hobbit", 0x5a6f7a, 0x8a6a3a), M("hobbit", 0x7a4a3a, 0x6a4a2c)],
-  fellowship: [M("wizard", 0x8c8c8c, 0x7d7d7d), M("ranger", 0x3b4a32, 0x2e3a28), M("hobbit", 0x4e6a3a, 0x6a4a2c), M("hobbit", 0x6b5a3c, 0x7a5a32),
-    M("elf", 0x6e7d5e, 0xd8c070), M("dwarf", 0x6a4a30, 0x5a3a22), M("man", 0x7a2a22, 0x5a3a22), M("hobbit", 0x5a6f7a, 0x8a6a3a), M("hobbit", 0x7a4a3a, 0x6a4a2c)],
-  "fellowship-eight": [M("ranger", 0x6e7d6a, 0x5e6d5a), M("hobbit", 0x6e7d6a, 0x6a4a2c), M("hobbit", 0x6e7d6a, 0x7a5a32), M("elf", 0x6e7d6a, 0xd8c070),
-    M("dwarf", 0x6e7d6a, 0x5a3a22), M("man", 0x7a2a22, 0x5a3a22), M("hobbit", 0x6e7d6a, 0x8a6a3a), M("hobbit", 0x6e7d6a, 0x6a4a2c)],
-  hunters: [M("ranger", 0x6e7d6a, 0x5e6d5a), M("elf", 0x6e7d6a, 0xd8c070), M("dwarf", 0x6e7d6a, 0x5a3a22)],
-  "hunters-gandalf": [M("wizard", 0xf2f0ea, 0xe8e6e0), M("ranger", 0x6e7d6a, 0x5e6d5a), M("elf", 0x6e7d6a, 0xd8c070), M("dwarf", 0x6e7d6a, 0x5a3a22)],
-  rohirrim: Array.from({ length: 9 }, (_, k) => M("man", k === 0 ? 0xe8d8a0 : 0x3f6a32, k === 0 ? 0xd8c070 : 0x8a6a3a)),
-  "frodo-sam": [M("hobbit", 0x6e7d6a, 0x6a4a2c), M("hobbit", 0x6e7d6a, 0x7a5a32), M("gollum", 0x7f8a6a, 0x7f8a6a)],
-  "frodo-sam-two": [M("hobbit", 0x6e7d6a, 0x6a4a2c), M("hobbit", 0x6e7d6a, 0x7a5a32)],
-  sam: [M("hobbit", 0x6e7d6a, 0x7a5a32)],
+  thorin: [GANDALF, BILBO, ...DWARVES],
+  hobbits: [FRODO, SAM, PIPPIN, MERRY],
+  "hobbits-strider": [ARAGORN, FRODO, SAM, PIPPIN, MERRY],
+  fellowship: [GANDALF, ARAGORN, FRODO, SAM, LEGOLAS, GIMLI, BOROMIR, MERRY, PIPPIN],
+  // (from Moria to Lórien, Gandalf lost on the Bridge; the cloaks of Lórien given at their parting, for the River)
+  "fellowship-eight": [ARAGORN, FRODO, SAM, LEGOLAS, GIMLI, BOROMIR, MERRY, PIPPIN],
+  "fellowship-lorien": [ARAGORN, FRODO, SAM, LEGOLAS, GIMLI, BOROMIR, MERRY, PIPPIN].map((m) => (m === BOROMIR ? m : cloaked(m))),
+  hunters: [ARAGORN, LEGOLAS, GIMLI].map((m) => cloaked(m)),
+  "hunters-gandalf": [GANDALF_W, ...[ARAGORN, LEGOLAS, GIMLI].map((m) => cloaked(m))],
+  rohirrim: Array.from({ length: 9 }, (_, k) => M("man", k === 0 ? 0xe8d8a0 : 0x3f6a32, k === 0 ? 0xd8c070 : 0x8a6a3a,
+    k === 0 ? { name: "Théoden", coat: 0x3f6a32, p: ["sword"], crown: true } : { p: k % 3 ? ["spear"] : ["sword", "shield"], shield: 0x3f6a32 })),
+  "frodo-sam": [cloaked(FRODO), cloaked(SAM), M("gollum", 0x7f8a6a, 0x7f8a6a, { name: "Gollum" })],
+  "frodo-sam-two": [cloaked(FRODO), cloaked(SAM)],
+  sam: [cloaked(SAM)],
   // the Captains of the West (RotK V-10): Gandalf, Aragorn, Legolas, Gimli, Pippin in the Tower's black and silver,
   // Éomer in the Mark's green, Imrahil in the blue and silver of Dol Amroth
-  captains: [M("wizard", 0xf2f0ea, 0xe8e6e0), M("ranger", 0x2a2a2e, 0x2e3a28), M("elf", 0x6e7d6a, 0xd8c070), M("dwarf", 0x6e7d6a, 0x5a3a22),
-    M("hobbit", 0x26262a, 0x6a4a2c), M("man", 0x3f6a32, 0xd8c070), M("man", 0x3a5a8a, 0xc8ccd4)],
-  "merry-pippin": [M("hobbit", 0x6e7d6a, 0x8a6a3a), M("hobbit", 0x6e7d6a, 0x6a4a2c)],
-  ents: [M("ent", 0x5a4630, 0x4a7a3a), M("ent", 0x4e3e2a, 0x3f6a32), M("ent", 0x5e4a34, 0x5a8a42), M("hobbit", 0x6e7d6a, 0x8a6a3a), M("hobbit", 0x6e7d6a, 0x6a4a2c)],
-  "gandalf-pippin": [M("wizard", 0xf2f0ea, 0xe8e6e0), M("hobbit", 0x6e7d6a, 0x6a4a2c)],
+  captains: [GANDALF_W, { ...ARAGORN, cloak: 0x2a2a2e, p: ["sword"] }, cloaked(LEGOLAS), cloaked(GIMLI), { ...PIPPIN, cloak: 0x26262a, coat: 0xc8ccd4 },
+    M("man", 0x3f6a32, 0xd8c070, { name: "Éomer", coat: 0x5a7a3a, p: ["sword", "shield"], shield: 0x3f6a32, hair: 0xc8a050 }),
+    M("man", 0x3a5a8a, 0xc8ccd4, { name: "Imrahil", coat: 0xc8ccd4, p: ["sword", "shield"], shield: 0x3a5a8a, hair: 0x2a2018 })],
+  "merry-pippin": [cloaked(MERRY), cloaked(PIPPIN)],
+  ents: [M("ent", 0x5a4630, 0x4a7a3a, { name: "Treebeard" }), M("ent", 0x4e3e2a, 0x3f6a32), M("ent", 0x5e4a34, 0x5a8a42), cloaked(MERRY), cloaked(PIPPIN)],
+  "gandalf-pippin": [GANDALF_W, cloaked(PIPPIN)],
   eldar: [M("elf", 0xf0ece0, 0xe6c860), M("elf", 0x3a5a9a, 0x2a2420), M("elf", 0xcfd8e4, 0xd8dce4)],     // a Vanya, a Noldo, a Teler
-  "noldor-host": Array.from({ length: 12 }, (_, k) => M("elf", k < 4 ? 0x9a2a22 : k % 2 ? 0x3a5a9a : 0xb8c0cc, k === 0 ? 0x1a1614 : k % 5 === 4 ? 0xe6c860 : 0x2a2420)),
+  "noldor-host": Array.from({ length: 12 }, (_, k) => M("elf", k < 4 ? 0x9a2a22 : k % 2 ? 0x3a5a9a : 0xb8c0cc, k === 0 ? 0x1a1614 : k % 5 === 4 ? 0xe6c860 : 0x2a2420,
+    k === 0 ? { name: "Fëanor", p: ["sword"] } : k % 3 ? { p: ["spear"] } : {})),
   // The three hosts of the Great Journey. From the text: the Vanyar golden-haired (Silm ch. 5), Elwë the tallest of
   // his people, his hair grey silver (ch. 4, 5), Oromë a mighty hunter on Nahar, white in the sun and shining silver at
   // night (Valaquenta). The cloaks' colours are ours: white and gold, the blues of the Noldor, sea-greys of the Teleri.
-  vanyar: Array.from({ length: 8 }, (_, k) => M("elf", k === 0 ? 0xf6f2e6 : k % 2 ? 0xe9e2cc : 0xf0e8d2, k % 4 === 3 ? 0xd9b84a : 0xe6c860, k === 0 ? { tall: 1.12 } : {})),
-  noldor: Array.from({ length: 12 }, (_, k) => M("elf", k === 0 ? 0x2e4a8a : k % 3 === 1 ? 0x52689a : k % 3 ? 0x3a5a9a : 0x7a86a4, k % 6 === 5 ? 0x4a3628 : 0x2a2420, k === 0 ? { tall: 1.12 } : {})),
-  teleri: Array.from({ length: 16 }, (_, k) => M("elf", k < 2 ? 0xb9c4cf : k % 3 === 1 ? 0x8fb3b8 : k % 3 ? 0xcfd8e4 : 0xa9b7c4, k === 0 || k % 5 === 4 ? 0xd8dce4 : 0x3a322c, k === 0 ? { tall: 1.2 } : k === 1 ? { tall: 1.1 } : {})),
-  "grey-company": Array.from({ length: 9 }, (_, k) => M(k === 1 ? "elf" : k === 2 ? "dwarf" : "ranger", 0x5e6458, k === 1 ? 0xd8c070 : 0x4e5448)),
+  vanyar: Array.from({ length: 8 }, (_, k) => M("elf", k === 0 ? 0xf6f2e6 : k % 2 ? 0xe9e2cc : 0xf0e8d2, k % 4 === 3 ? 0xd9b84a : 0xe6c860, k === 0 ? { tall: 1.12, name: "Ingwë" } : {})),
+  noldor: Array.from({ length: 12 }, (_, k) => M("elf", k === 0 ? 0x2e4a8a : k % 3 === 1 ? 0x52689a : k % 3 ? 0x3a5a9a : 0x7a86a4, k % 6 === 5 ? 0x4a3628 : 0x2a2420, k === 0 ? { tall: 1.12, name: "Finwë" } : {})),
+  teleri: Array.from({ length: 16 }, (_, k) => M("elf", k < 2 ? 0xb9c4cf : k % 3 === 1 ? 0x8fb3b8 : k % 3 ? 0xcfd8e4 : 0xa9b7c4, k === 0 || k % 5 === 4 ? 0xd8dce4 : 0x3a322c,
+    k === 0 ? { tall: 1.2, name: "Elwë" } : k === 1 ? { tall: 1.1, name: "Olwë" } : {})),
+  "grey-company": [ARAGORN, ...Array.from({ length: 8 }, (_, k) => (k === 0 ? cloaked(LEGOLAS) : k === 1 ? cloaked(GIMLI)
+    : M("ranger", 0x5e6458, 0x4e5448, { p: ["sword"], coat: 0x4a4038 })))],
 };
-const OROME = M("man", 0x2f5d36, 0xd9b84a, { tall: 1.5, mount: 0xf4f4f0 });
+const OROME = M("man", 0x2f5d36, 0xd9b84a, { tall: 1.5, mount: 0xf4f4f0, name: "Oromë", p: ["spear"], coat: 0x2f5d36, hair: 0xd9b84a });
 COMPANIES["vanyar-orome"] = [OROME, ...COMPANIES.vanyar];
 COMPANIES["noldor-orome"] = [OROME, ...COMPANIES.noldor];
 
 // ------------------------------------------------------------------ figures (faceted, one colour per facet)
-const SKIN = 0xe2b48e;
+// Board-game figures, the head drawn large so who each is reads from afar: the wizard's hat and beard, the dwarves'
+// hoods and long beards, the hobbits' curly heads and big bare feet, the elves' long hair, the things each one carries.
+const SKIN = 0xe2b48e, EYE = 0x2a2018, BOOT = 0x3a2a1e, STEEL = 0xc0c4cc, WOOD = 0x6a4a2a, BELT = 0x3a2a1e;
 function part(geo, col) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   g.deleteAttribute("uv");
@@ -133,41 +170,123 @@ function part(geo, col) {
 const cyl = (rt, rb, h, n, y) => new THREE.CylinderGeometry(rt, rb, h, n).translate(0, y + h / 2, 0);
 const cone = (r, h, n, y) => new THREE.ConeGeometry(r, h, n).translate(0, y + h / 2, 0);
 const ball = (r, y, x = 0, z = 0) => new THREE.IcosahedronGeometry(r, 0).translate(x, y, z);
+const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
+/** A beard hanging from the chin: `len` long, `r` wide at the top. */
+const beard = (len, r, top = 0.73) => new THREE.ConeGeometry(r, len, 6).rotateX(Math.PI).translate(0, top - len / 2, 0.1);
 
 /** A walker about 1 unit tall (a man), facing +Z. */
 function walkerGeometry(m) {
   const P = [];
-  const k = m.kind;
+  const add = (g, c) => P.push(part(g, c));
+  const k = m.kind, has = (p) => (m.p || []).includes(p);
   if (k === "ent") {                                           // a tree-like herdsman of the trees (TT III-4): trunk, limbs, a crown
-    P.push(part(cyl(0.12, 0.2, 1.5, 6, 0), m.cloak), part(cyl(0.05, 0.07, 0.7, 5, 0).rotateZ(0.9).translate(0.2, 1.0, 0), m.cloak),
-      part(cyl(0.05, 0.07, 0.7, 5, 0).rotateZ(-0.9).translate(-0.2, 1.0, 0), m.cloak), part(ball(0.42, 1.75), m.hood),
-      part(ball(0.28, 1.5, 0.3, 0.1), m.hood), part(ball(0.06, 1.25, 0.06, 0.15), 0x3a2a1a), part(ball(0.06, 1.25, -0.06, 0.15), 0x3a2a1a));
+    add(cyl(0.12, 0.2, 1.5, 6, 0), m.cloak);
+    add(cyl(0.05, 0.07, 0.7, 5, 0).rotateZ(0.9).translate(0.2, 1.0, 0), m.cloak);
+    add(cyl(0.05, 0.07, 0.7, 5, 0).rotateZ(-0.9).translate(-0.2, 1.0, 0), m.cloak);
+    add(ball(0.42, 1.75), m.hood); add(ball(0.28, 1.5, 0.3, 0.1), m.hood);
+    add(ball(0.07, 1.25, 0.07, 0.17), 0x9a7a3a); add(ball(0.07, 1.25, -0.07, 0.17), 0x9a7a3a);   // the deep brown eyes, a green light in them
+    add(beard(0.5, 0.14, 1.15), 0x6a7a4a);                     // a mossy beard (TT III-4)
+    for (const s of [-1, 1]) add(cyl(0.06, 0.08, 0.35, 5, 0).translate(s * 0.1, -0.05, 0.02), m.cloak);
     return mergeGeometries(P).scale(1.3, 1.3, 1.3);
   }
-  if (k === "gollum") {                                        // small, crouched, grey-green
-    P.push(part(cyl(0.08, 0.14, 0.3, 6, 0), m.cloak), part(ball(0.1, 0.38, 0, 0.05), m.cloak), part(ball(0.025, 0.4, 0.04, 0.13), 0xd8e070),
-      part(ball(0.025, 0.4, -0.04, 0.13), 0xd8e070));
+  if (k === "gollum") {                                        // small, crouched, thin, grey-green, great pale eyes
+    add(cyl(0.07, 0.11, 0.26, 6, 0.06).rotateX(0.5).translate(0, 0.02, 0.02), m.cloak);
+    add(ball(0.11, 0.38, 0, 0.12), m.cloak);
+    add(ball(0.04, 0.4, 0.05, 0.21), 0xe8f0a0); add(ball(0.04, 0.4, -0.05, 0.21), 0xe8f0a0);
+    add(ball(0.016, 0.4, 0.055, 0.245), EYE); add(ball(0.016, 0.4, -0.055, 0.245), EYE);
+    for (const s of [-1, 1]) {
+      add(cyl(0.02, 0.022, 0.26, 4, 0).rotateZ(s * 0.5).rotateX(-0.4).translate(s * 0.12, 0.02, 0.12), m.cloak);   // arms reaching to the ground
+      add(cyl(0.022, 0.025, 0.2, 4, 0).rotateX(0.7).translate(s * 0.07, 0, -0.02), m.cloak);
+      add(box(0.06, 0.03, 0.12, s * 0.08, 0, 0.06), m.cloak);
+    }
     return mergeGeometries(P);
   }
-  P.push(part(cyl(0.15, 0.27, 0.62, 6, 0), m.cloak));                          // cloak, wider at the hem
-  P.push(part(ball(0.12, 0.74), SKIN));                                        // head
+  const small = k === "hobbit", robe = k === "wizard", coat = m.coat ?? m.cloak;
+  const legC = k === "dwarf" ? 0x5a4636 : small ? 0x8a7650 : 0x4a4038;
+  for (const s of [-1, 1]) {
+    if (small) {                                               // a hobbit's big bare feet, brown curly hair on them
+      add(box(0.12, 0.06, 0.22, s * 0.075, 0, 0.05), 0xd8a478);
+      add(box(0.1, 0.03, 0.12, s * 0.075, 0.06, 0.02), m.hood);
+    } else add(box(0.085, 0.07, 0.16, s * 0.07, 0, 0.03), BOOT);
+    if (!robe) add(cyl(0.045, 0.05, 0.28, 5, 0.06).translate(s * 0.07, 0, 0), legC);
+  }
+  if (robe) add(cyl(0.13, 0.22, 0.56, 7, 0.05), coat);         // the wizard's long robe
+  else add(cyl(0.12, 0.165, 0.32, 7, 0.3), coat);              // tunic or coat
+  add(cyl(0.168, 0.17, 0.045, 7, robe ? 0.36 : 0.33), BELT);
+  // the cloak, hanging behind from the shoulders (open to the front)
+  add(new THREE.CylinderGeometry(0.155, robe ? 0.25 : 0.23, 0.54, 8, 1, true, Math.PI * 0.42, Math.PI * 1.16).translate(0, 0.39, -0.01), m.cloak);
+  for (const s of [-1, 1]) {                                   // arms and hands
+    add(cyl(0.04, 0.045, 0.27, 5, 0).rotateZ(s * 0.18).translate(s * 0.165, 0.33, 0.02), coat);
+    add(ball(0.045, 0.33, s * 0.2, 0.03), SKIN);
+  }
+  // the head, drawn large, and its eyes
+  add(ball(0.145, 0.76), SKIN);
+  add(ball(0.02, 0.78, 0.055, 0.13), EYE); add(ball(0.02, 0.78, -0.055, 0.13), EYE);
   if (k === "wizard") {
-    P.push(part(cyl(0.3, 0.3, 0.025, 8, 0.82), m.hood), part(cone(0.15, 0.55, 6, 0.83), m.hood));   // broad brim, pointed hat
-    P.push(part(cone(0.08, 0.28, 5, 0.5).rotateX(Math.PI).translate(0, 1.28, 0.1), 0xdedad0));        // beard
-    P.push(part(cyl(0.018, 0.018, 1.25, 4, 0).translate(0.27, 0, 0.05), 0x6a4a2a));                   // staff
+    add(cyl(0.27, 0.27, 0.022, 9, 0.85), m.hood);              // broad brim, tall pointed hat
+    add(cone(0.14, 0.5, 7, 0.86).rotateX(-0.12), m.hood);
+    add(beard(0.42, 0.13), 0xe8e6e0);
+    add(ball(0.13, 0.76, 0, -0.04), 0xd8d6d0);                 // long grey hair behind
   } else if (k === "dwarf") {
-    P.push(part(cone(0.15, 0.34, 6, 0.74), m.hood));                           // hood with its tassel-tip
-    P.push(part(cone(0.1, 0.34, 5, 0.4).rotateX(Math.PI).translate(0, 1.08, 0.1), 0x7a5a3a));          // beard
+    if (m.helm) { add(ball(0.155, 0.8, 0, -0.01).scale(1, 0.85, 1), STEEL); add(cone(0.03, 0.1, 4, 0.9), STEEL); }
+    else {
+      add(cone(0.165, 0.34, 7, 0.78), m.hood);                   // the hood, its long point and tassel
+      add(cone(0.05, 0.28, 5, 0.95).rotateX(-0.9).translate(0, 0.62, -0.02).rotateX(0), m.hood);
+      add(ball(0.04, 1.12, 0, -0.16), m.tassel ?? 0xf0e6c8);
+    }
+    add(beard(0.44, 0.14), m.beard ?? 0x7a5a3a);
+    add(ball(0.05, 0.75, 0, 0.14), 0xd89a7a);                  // the nose
   } else if (k === "hobbit") {
-    P.push(part(ball(0.11, 0.82), m.hood));                                    // curly brown hair, no hat
+    add(ball(0.15, 0.82, 0, -0.02), m.hood);                   // curly brown hair, no hat
+    add(ball(0.07, 0.78, 0.13, -0.01), m.hood); add(ball(0.07, 0.78, -0.13, -0.01), m.hood);
+    add(ball(0.06, 0.88, 0.05, 0.07), m.hood); add(ball(0.06, 0.89, -0.06, 0.05), m.hood);
   } else if (k === "elf") {
-    P.push(part(ball(0.11, 0.8, 0, -0.03), m.hood), part(cyl(0.012, 0.012, 0.5, 4, 0.5).rotateX(0.4).translate(-0.12, 0.2, -0.2), 0x8a6a3a));   // golden hair, bow
-  } else {                                                                     // a man or a ranger: hood up
-    P.push(part(cone(0.16, 0.3, 6, 0.72), m.hood));
+    add(ball(0.15, 0.8, 0, -0.03), m.hood);                    // long hair down the back
+    add(box(0.2, 0.34, 0.06, 0, 0.5, -0.1), m.hood);
+    add(cone(0.03, 0.08, 4, 0).rotateZ(-1.2).translate(0.16, 0.78, -0.02), SKIN); add(cone(0.03, 0.08, 4, 0).rotateZ(1.2).translate(-0.16, 0.78, -0.02), SKIN);
+  } else if (k === "ranger") {                                 // hood up over dark hair
+    add(ball(0.17, 0.8, 0, -0.04), m.cloak);
+    add(cone(0.06, 0.2, 5, 0).rotateX(-2.2).translate(0, 0.88, -0.17), m.cloak);
+    add(beard(0.1, 0.1, 0.71), m.hair ?? 0x2a2018);            // a short dark beard
+  } else {                                                     // a man: hair, a helm or a crown
+    add(ball(0.15, 0.81, 0, -0.03), m.hair ?? m.hood);
+    if (m.crown) add(cyl(0.15, 0.15, 0.05, 8, 0.86), 0xd9b84a);
+  }
+  // what each carries
+  if (has("staff")) { add(cyl(0.017, 0.022, 1.2, 5, 0).translate(0.24, 0, 0.06), m.staff ?? WOOD); add(ball(0.04, 1.2, 0.24, 0.06), m.staff ?? 0x8a6a3a); }
+  if (has("sword")) {
+    add(box(0.035, 0.42, 0.02, 0, 0, 0).rotateZ(0.35).translate(-0.19, 0.1, 0.02), STEEL);
+    add(box(0.12, 0.025, 0.03, 0, 0, 0).rotateZ(0.35).translate(-0.12, 0.47, 0.02), 0x8a6a3a);
+  }
+  if (has("sting")) add(box(0.03, 0.22, 0.015, 0, 0, 0).rotateZ(0.4).translate(-0.17, 0.18, 0.04), 0xd8e4f0);
+  if (has("shield")) {
+    add(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 9).rotateX(Math.PI / 2).translate(0, 0.48, -0.2), m.shield ?? 0x7a2a22);
+    add(ball(0.045, 0.48, 0, -0.23), STEEL);
+  }
+  if (has("horn")) add(cone(0.05, 0.2, 5, 0).rotateZ(-1.9).translate(0.2, 0.44, 0.06), 0xe8e0c8);
+  if (has("bow")) {
+    for (let i = 0; i < 4; i++) {                              // a long bow on the back, bent in four
+      const a0 = -0.7 + i * 0.35, a1 = a0 + 0.35, r = 0.5;
+      const x0 = Math.sin(a0) * r, y0 = Math.cos(a0) * r, x1 = Math.sin(a1) * r, y1 = Math.cos(a1) * r;
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      add(new THREE.CylinderGeometry(0.014, 0.014, len, 4).rotateZ(-Math.atan2(x1 - x0, y1 - y0)).translate((x0 + x1) / 2 * 0.9, 0.05 + (y0 + y1) / 2, -0.19), 0x9a7a4a);
+    }
+    add(cyl(0.045, 0.04, 0.3, 6, 0).rotateZ(-0.35).translate(0.08, 0.38, -0.2), 0x7a5a3a);   // the quiver, white fletching
+    add(ball(0.05, 0.72, 0.17, -0.2), 0xf0ece0);
+  }
+  if (has("axe")) {
+    add(cyl(0.017, 0.017, 0.55, 4, 0).translate(0.21, 0.08, 0.08), WOOD);
+    add(box(0.16, 0.12, 0.025, 0.25, 0.52, 0.08), STEEL);
+  }
+  if (has("spear")) { add(cyl(0.014, 0.014, 1.3, 4, 0).translate(0.22, 0, 0.06), WOOD); add(cone(0.035, 0.14, 4, 1.3).translate(0.22, 0, 0.06), STEEL); }
+  if (has("pack")) {                                           // Sam's pack, a blanket rolled on it, a pan hanging
+    add(box(0.26, 0.28, 0.15, 0, 0.3, -0.22), 0x8a6a42);
+    add(cyl(0.06, 0.06, 0.3, 6, 0).rotateZ(Math.PI / 2).translate(0.15, 0.62, -0.22), 0x9a3a2a);
+    add(new THREE.CylinderGeometry(0.08, 0.08, 0.02, 8).rotateX(Math.PI / 2).translate(0.14, 0.38, -0.3), 0x2a2a2a);
   }
   const g = mergeGeometries(P);
-  // dwarves short and broad, hobbits small, elves tall
-  const s = { dwarf: [1.15, 0.78], hobbit: [0.85, 0.6], elf: [0.92, 1.06], wizard: [1, 1.02] }[k] || [1, 1];
+  // dwarves short and broad, hobbits small, elves tall (Bombur fat)
+  const s = { dwarf: [m.fat ? 1.45 : 1.15, 0.78], hobbit: [0.85, 0.6], elf: [0.92, 1.06], wizard: [1, 1.02] }[k] || [1, 1];
   const t = m.tall || 1;                                                       // (a lord taller than his people, a Vala than any)
   return g.scale(s[0] * (1 + (t - 1) * 0.6), s[1] * t, s[0] * (1 + (t - 1) * 0.6));
 }
@@ -365,7 +484,7 @@ export function wayHeight(atlas) {
 export function buildCompany(atlas) {
   const group = new THREE.Group();
   const { groundAt, waterAt } = surfaces(atlas);
-  const mat =new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, specularIntensity: 0.3 });
+  const mat = new THREE.MeshPhysicalNodeMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, specularIntensity: 0.3, side: THREE.DoubleSide });
   const geoCache = new Map();
   const geo = (key, make) => { if (!geoCache.has(key)) geoCache.set(key, make()); return geoCache.get(key); };
   let members = [], who = "", by = "";
@@ -389,7 +508,7 @@ export function buildCompany(atlas) {
         wings = [L, R];
         const rider = list[k * 3];
         if (rider) {                                           // a rider on its back, small against the great bird
-          const r = new THREE.Mesh(geo(`w:${rider.kind}:${rider.cloak}:${rider.hood}:${rider.tall || 1}`, () => walkerGeometry(rider)), mat);
+          const r = new THREE.Mesh(geo(`w:${JSON.stringify(rider)}`, () => walkerGeometry(rider)), mat);
           r.position.set(0, 0.12, 0.15);
           r.scale.setScalar(0.45);
           obj.add(r);
@@ -397,7 +516,7 @@ export function buildCompany(atlas) {
       } else if (mode === "isle") {                            // the whole host on the one island, standing about its green
         obj.add(obj.userData.isle = new THREE.Mesh(geo("isle", isleGeometry), mat));
         list.forEach((m, j) => {
-          const f = new THREE.Mesh(geo(`w:${m.kind}:${m.cloak}:${m.hood}:${m.tall || 1}`, () => walkerGeometry(m)), mat);
+          const f = new THREE.Mesh(geo(`w:${JSON.stringify(m)}`, () => walkerGeometry(m)), mat);
           const a = j * 2.4, r = 0.5 + 0.48 * Math.sqrt(j);
           f.position.set(Math.cos(a) * r - 0.3, ISLE_TOP, Math.sin(a) * r + 0.9);
           obj.add(f);
@@ -405,7 +524,7 @@ export function buildCompany(atlas) {
       } else if (mode === "boat" || mode === "sail") {
         obj.add(new THREE.Mesh(mode === "sail" ? geo("swan-ship", swanShipGeometry) : geo("boat", boatGeometry), mat));
         list.slice(k * 3, k * 3 + 3).forEach((m, j) => {
-          const f = new THREE.Mesh(geo(`w:${m.kind}:${m.cloak}:${m.hood}:${m.tall || 1}`, () => walkerGeometry(m)), mat);
+          const f = new THREE.Mesh(geo(`w:${JSON.stringify(m)}`, () => walkerGeometry(m)), mat);
           f.scale.setScalar(0.7); f.position.set(0, mode === "sail" ? 0.3 : 0.05, 0.6 - j * 0.6);
           obj.add(f);
         });
@@ -413,7 +532,7 @@ export function buildCompany(atlas) {
         obj.add(new THREE.Mesh(geo("barrel", barrelGeometry), mat));
       } else {
         const m = list[k];
-        const fig = new THREE.Mesh(geo(`w:${m.kind}:${m.cloak}:${m.hood}:${m.tall || 1}`, () => walkerGeometry(m)), mat);
+        const fig = new THREE.Mesh(geo(`w:${JSON.stringify(m)}`, () => walkerGeometry(m)), mat);
         if (m.mount && mode === "walk") {                      // one rider before a host on foot: Oromë on Nahar
           const hs = 1 + ((m.tall || 1) - 1) * 0.7;
           const horse = new THREE.Mesh(geo(`horse:${m.mount}`, () => horseGeometry(m.mount)), mat);
@@ -434,19 +553,23 @@ export function buildCompany(atlas) {
       obj.scale.multiplyScalar(SCALE);
       obj.traverse((o) => { if (o.isMesh) o.castShadow = true; });   // (their shadows set them on the ground)
       group.add(obj);
-      members.push({ obj, wings, k });
+      members.push({ obj, wings, k, m: mode === "eagles" ? null : mode === "walk" || mode === "ride" || mode === "wild" ? list[k] : null });
     }
     who = company;
   }
   /** Place the band along a path: `at(s)` gives [x, z] at s km; the leader at s. */
   // `grow`: zoomed out, the band grows into a token that can still be seen (as the miniatures do), spaced to match
-  function place(at, s, L, t, moving, grow = 1) {
+  // `opt.under`: [from, to] stretches (km, as s) under the earth, where a figure is out of sight; `opt.span`: the
+  // stretch the present way of going covers (the Eagles' flight rises and falls over it)
+  function place(at, s, L, t, moving, grow = 1, opt = {}) {
     const gap = (GAP[by] || 0.11) * grow;
     const air = by === "eagles";
+    const [a0, a1] = opt.span || [0, L];
     for (const m of members) {
       const one = by === "boat" || by === "isle" || by === "sail";      // (in single file)
       const row = Math.floor(m.k / 2), side = by === "eagles" ? ((m.k % 3) - 1) * 1.1 : by === "sail" ? (m.k % 2 ? 0.16 : -0.16) : one ? 0 : (m.k % 2 ? 0.06 : -0.06);
       const sk = s - (row + 0.5) * gap * (one || by === "eagles" ? 2 : 1);
+      m.obj.visible = !(opt.under || []).some(([u0, u1]) => sk > u0 + 0.05 && sk < u1 - 0.05);
       let x, z, hx, hz;
       if (sk >= 0) {
         [x, z] = at(Math.min(sk, L));
@@ -469,8 +592,8 @@ export function buildCompany(atlas) {
         y = SEA + (by === "sail" ? Math.sin(t * 1.5 + m.k) * 0.006 : 0);
       }
       else if (air) {
-        const u = Math.min(1, Math.max(0, sk / Math.max(L, 1e-6)));
-        y = Math.max(y, ...[0.25, 0.5, 0.75].map((f) => atlas.heightAt(...at(L * f)))) * 0.6 + y * 0.4 + 2.6 * Math.sin(Math.PI * u) + 0.4;
+        const u = Math.min(1, Math.max(0, (sk - a0) / Math.max(a1 - a0, 1e-6)));
+        y = Math.max(y, ...[0.25, 0.5, 0.75].map((f) => atlas.heightAt(...at(a0 + (a1 - a0) * f)))) * 0.6 + y * 0.4 + 2.6 * Math.sin(Math.PI * u) + 0.4;
       } else {
         y = Math.max(y, atlas.heightAt(x, z) + roadUniforms.lift.value);   // (on a road's surface, lifted over the relief)
         if (moving) y += Math.abs(Math.sin(t * (by === "ride" ? 9 : 7) + m.k * 1.3)) * 0.006;
@@ -481,7 +604,52 @@ export function buildCompany(atlas) {
       if (m.wings) { const f = Math.sin(t * 3.2 + m.k) * 0.45; m.wings[0].rotation.z = f; m.wings[1].rotation.z = -f; }
     }
   }
-  return { group, build, place, clear() { for (const m of members) group.remove(m.obj); members = []; who = ""; by = ""; } };
+  // A figure's name, only when it is tapped or clicked (Gandalf, Bilbo, Thorin...): over its head as the band goes,
+  // for a few seconds. Never all of them at once.
+  const tagBox = document.createElement("div");
+  tagBox.className = "company-tags";
+  document.body.append(tagBox);
+  const v = new THREE.Vector3();
+  const SHOW_MS = 4000;
+  let picked = null, pickedAt = 0;
+  const headAt = (q, out) => {
+    const h = { hobbit: 0.72, dwarf: 0.92, ent: 2.8, gollum: 0.55 }[q.m.kind] ?? 1.25;
+    return out.copy(q.obj.position).setY(q.obj.position.y + h * q.obj.scale.y * (q.obj.children.length > 1 ? 1.4 : 1));
+  };
+  /** A tap at (x, y) px: the named figure nearest it, within a finger's width of its body, shows its name. */
+  function pick(camera, x, y) {
+    let best = null, bd = 34;
+    for (const q of members) {
+      if (!q.m?.name || !q.obj.visible) continue;
+      for (const f of [0.35, 0.8]) {                          // (its middle or its head)
+        headAt(q, v);
+        v.y = q.obj.position.y + (v.y - q.obj.position.y) * f;
+        v.project(camera);
+        if (v.z > 1) continue;
+        const d = Math.hypot((v.x + 1) / 2 * innerWidth - x, (1 - v.y) / 2 * innerHeight - y);
+        if (d < bd) { bd = d; best = q; }
+      }
+    }
+    picked = best; pickedAt = performance.now();
+    return !!best;
+  }
+  function tags(camera, on) {
+    if (picked && (!members.includes(picked) || performance.now() - pickedAt > SHOW_MS)) picked = null;
+    const list = on && picked?.obj.visible ? [picked] : [];
+    while (tagBox.children.length < list.length) tagBox.append(document.createElement("span"));
+    [...tagBox.children].forEach((el, i) => {
+      const q = list[i];
+      if (!q) { el.hidden = true; return; }
+      headAt(q, v).project(camera);
+      if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { el.hidden = true; return; }
+      el.hidden = false;
+      const name = t(q.m.name);
+      if (el.textContent !== name) el.textContent = name;
+      el.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - v.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
+    });
+  }
+  return { group, build, place, tags, pick, get by() { return by; },
+    clear() { for (const m of members) group.remove(m.obj); members = []; who = ""; by = ""; tags(null, false); } };
 }
 
 /** How a leg is travelled and by whom (see LEGS), the company carried over from the legs before. */
@@ -493,6 +661,9 @@ export function legPlan(journey) {
     if (i === 0) return { by: "walk", who };
     const l = { ...(legs[s.place] || {}), ...(s.by ? { by: s.by } : {}), ...(s.who ? { who: s.who } : {}) };   // (or as the stop itself says)
     if (l.who) who = l.who;
-    return { by: l.by || J.by || "walk", who, via: l.via || [], dark: l.dark || null };
+    const after = l.parts?.findLast((p) => p.who)?.who;    // (the company as it comes out of a leg in parts, for the legs after)
+    const plan = { by: l.parts ? l.parts[0].by || "walk" : l.by || J.by || "walk", who, via: l.via || [], parts: l.parts || null };
+    if (after) who = after;
+    return plan;
   });
 }

@@ -33,9 +33,8 @@ one you chose:
   - **Stops.** The view waits on the side it came from, looking at the place, while its caption shows (jumping to a
     stop with ◂ ▸ frames it the same way). Setting out, it glides across the place's miniature to where the next leg
     begins, at its far edge. The caption folds away while you go on.
-  - **Under the earth.** A leg may go `dark` for a stretch (`LEGS` in `travel.js`): through Moria, from the West-gate
-    to the East-gate (FR II-4, II-5), the view goes black but for a faint wavering light, with a line to say where you
-    are, and opens again in the Dimrill Dale.
+  - **Under the earth.** A leg may go under the mountains for a part of it (see `parts` below): the view goes black
+    but for a faint wavering light, with a line to say where you are, and opens again on the far side.
 - **Fly over** is the older guided flight from one stop's miniature to the next.
 
 ## The way (`client/src/atlas/travel.js`, `makeRouter`)
@@ -62,10 +61,35 @@ and Rivendell (ch. 18, 19), not straight across Mirkwood and the Misty Mountains
 - The Fellowship goes in elven boats down the Anduin (FR II-9).
 - The Rohirrim ride to the Pelennor (RotK V-5).
 
+**A leg in parts.** `parts` splits a leg into stretches gone in different ways, each ending at a place or at an
+offset in km from the leg's start; the last ends at the stop. A part may change `by` and `who`. An `under` part runs
+straight under the earth: in Company mode the figures file into the gate one by one, are hidden while under, and file
+out at the far end, while the view dims (to 0.78) with the part's `words` and goes faster (×2.4). On the ribbon it
+shows as fine faint dots. There are three:
+
+- **Moria** (FR II-4 to II-6): all nine go in at the West-gate and eight come out at the East-gate, Gandalf lost on
+  the Bridge (the second part's `who`).
+- **The goblins' tunnels** (Hobbit ch. 4 to 6): from the Front Porch under the mountains, out by the back gate on the
+  eastern side, on foot down the slopes to the wolves' glade, then the Eagles to their eyrie. Where the back gate and
+  the glade lie is ours.
+- **The Paths of the Dead** (RotK V-2): from Dunharrow under the Dwimorberg, riding out where the mountains fall to
+  the Morthond vale, then on to Erech.
+
+A company "gathered at a stop" is the company of the leg ahead, so a change on the way belongs in a part, not in
+the next leg's `who` (or Gandalf is gone before Moria's gate).
+
 `COMPANIES` gives each band its figures: wizard, hobbit, dwarf, elf, man or ranger, ent, or Gollum. The colours come
-from the text where it gives them, such as the dwarves' hoods (Hobbit ch. 1) and the grey cloaks of Lórien (FR II-8).
-The figures are faceted pieces built in code, about 90 m tall at the map's scale, and they grow into a token when you
-zoom out.
+from the text where it gives them, such as the dwarves' hoods (Hobbit ch. 1) and the grey cloaks of Lórien (FR II-8,
+given at the parting, so worn only from the boats on).
+The figures are faceted board-game pieces built in code (`walkerGeometry`), about 90 m tall at the map's scale, and they
+grow into a token when you zoom out. Heads are drawn large so who each one is reads from afar. Each figure has its
+own features: Gandalf's hat, beard and staff (grey, then white), the dwarves' hooded points and long beards (Balin
+white, Dwalin blue, Fíli and Kíli yellow, Bombur fat), the hobbits' curly heads and big bare feet, the elves' long
+hair, Aragorn's hood and sword, Legolas's bow and quiver, Gimli's helm and axe, Boromir's shield and horn, and Sam's
+pack and pan. The things each carries are listed in `p`.
+
+A figure's `name` shows over its head only when it is tapped or clicked, for four seconds (`pick` and `tags`). The
+user does not want names shown all the time.
 
 A journey's entry may give a `by` for all its legs, and may be a `tour`: a round of scenes that no one company
 travelled (the Light of Valinor goes from the Trees to Taniquetil's summit and over the bay to Eressëa; the Darkening

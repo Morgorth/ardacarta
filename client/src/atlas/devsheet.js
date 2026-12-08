@@ -11,6 +11,7 @@ export function installDevSheet(A) {
     A.camera.position.set(x + Math.sin(br) * Math.cos(er) * d, y + Math.sin(er) * d, z - Math.cos(br) * Math.cos(er) * d);
     A.controls.update();
   };
+  window.__h = (x, z) => A.atlas.heightAt(x, z);                 // (the land's height, km)
   window.__place = (id) => [...A.meta.places, ...(A.meta.areas || [])].find((p) => p.id === id);
   /** Look at a place's piece from k times its radius (at least 22 km), bearing b, elevation e. */
   window.__lk = (id, k = 3.2, b = 165, e = 32) => {

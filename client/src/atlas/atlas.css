@@ -305,3 +305,9 @@ body.night .al { text-shadow: 0 0 3px rgba(239, 226, 196, .75), 0 0 7px rgba(239
   .tilt-down { border: 2px solid var(--ink); border-radius: 2px; }
   body:has(#panel:not([hidden])) .tilt-ctl, body:has(.journey-bar:not([hidden])) .tilt-ctl { height: 22%; }
 }
+
+/* ---- the travelling company's names, over their heads close in (travel.js tags) */
+.company-tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.company-tags span { position: absolute; left: 0; top: 0; padding: 1px 6px; border-radius: 8px; white-space: nowrap;
+  font: 600 12px Cinzel, serif; letter-spacing: .5px; color: #3a2a18; background: rgba(251, 238, 221, .82);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }

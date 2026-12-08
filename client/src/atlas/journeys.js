@@ -31,7 +31,7 @@ const W = 0.16;              // km: built width; widened per frame to stay a few
 export const journeyUniforms = { halfWidth: uniform(W / 2), lift: uniform(0.25), near: uniform(1) };
 
 /** A draped ribbon through the stops; `progress` (km along) lights the part already travelled. */
-function routeRibbon(atlas, pts, col) {
+function routeRibbon(atlas, pts, col, under = []) {
   const dense = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
@@ -44,7 +44,7 @@ function routeRibbon(atlas, pts, col) {
       dense[i] = [(dense[i - 1][0] + 2 * dense[i][0] + dense[i + 1][0]) / 4, (dense[i - 1][1] + 2 * dense[i][1] + dense[i + 1][1]) / 4];
     }
   }
-  const pos = [], idx = [], acr = [], alg = [], stopAt = [], sd = [];
+  const pos = [], idx = [], acr = [], alg = [], stopAt = [], sd = [], und = [];
   let s = 0;
   for (let i = 0; i < dense.length; i++) {
     const [x, z] = dense[i];
@@ -55,6 +55,8 @@ function routeRibbon(atlas, pts, col) {
     const ox = -tz * W / 2, oz = tx * W / 2;
     pos.push(x + ox, atlas.heightAt(x + ox, z + oz) + 0.25, z + oz, x - ox, atlas.heightAt(x - ox, z - oz) + 0.25, z - oz);
     acr.push(-1, 1); alg.push(s, s); sd.push(-tz, tx, -tz, tx);
+    const u = under.some(([a, b]) => s > a && s < b) ? 1 : 0;
+    und.push(u, u);
     if (i > 0) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   }
   // Distance along the ribbon at each stop (nearest dense point).
@@ -72,6 +74,7 @@ function routeRibbon(atlas, pts, col) {
   geo.setAttribute("jAcross", new THREE.Float32BufferAttribute(acr, 1));
   geo.setAttribute("jAlong", new THREE.Float32BufferAttribute(alg, 1));
   geo.setAttribute("jSide", new THREE.Float32BufferAttribute(sd, 2));
+  geo.setAttribute("jUnder", new THREE.Float32BufferAttribute(und, 1));
   geo.setIndex(idx);
   const progress = uniform(0);
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
@@ -86,7 +89,10 @@ function routeRibbon(atlas, pts, col) {
   const dash = smoothstep(0.35, 0.5, fract(along.div(4.0))).mul(float(1).sub(smoothstep(0.75, 0.9, fract(along.div(4.0)))));
   const pulse = smoothstep(0.9, 1.0, fract(along.div(60).sub(time.mul(0.25)))).mul(done);
   m.colorNode = mix(color(col), color(0xfff4d0), pulse.mul(0.7));
-  m.opacityNode = float(1).sub(smoothstep(0.6, 1.0, edge)).mul(mix(dash.mul(0.35), float(0.95), done)).mul(journeyUniforms.near);
+  // (under the earth, the way the company cannot be seen to go: fine dots, fainter)
+  const dots = smoothstep(0.3, 0.45, fract(along.div(1.2))).mul(float(1).sub(smoothstep(0.55, 0.7, fract(along.div(1.2)))));
+  const deep = attribute("jUnder", "float");
+  m.opacityNode = float(1).sub(smoothstep(0.6, 1.0, edge)).mul(mix(mix(dash.mul(0.35), float(0.95), done), dots.mul(mix(0.3, 0.7, done)), deep)).mul(journeyUniforms.near);
   const mesh = new THREE.Mesh(geo, m);
   mesh.renderOrder = 4;
   mesh.frustumCulled = false;
@@ -127,6 +133,15 @@ export function buildJourneys(atlas, { goTo, rig }) {
       lastUser = performance.now();
       if (active) active.reset = false;
     }, { passive: true, capture: true });
+  }
+  // A tap or click on one of the company (not a drag): that figure's name, for a few seconds (travel.js pick).
+  if (rig?.canvas) {
+    let down = null;
+    rig.canvas.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; }, { passive: true });
+    rig.canvas.addEventListener("pointerup", (e) => {
+      if (active && mode === "travel" && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) company.pick(rig.camera, e.clientX, e.clientY);
+      down = null;
+    }, { passive: true });
   }
   // Along the way (no company): the height of the way, the pace, and from far out a seal on the land where you are.
   const heightOf = wayHeight(atlas);
@@ -232,26 +247,46 @@ export function buildJourneys(atlas, { goTo, rig }) {
     active.legs = j.stops.map((s, i) => {
       if (i === 0 || !P[i] || !P[i - 1]) return null;
       const via = [...(s.via || []), ...active.plan[i].via.map((id) => byId[id]).filter(Boolean).map((p) => [p.x, p.z])];
-      const pts = route(P[i - 1], P[i], active.plan[i].by, via);
+      const plan = active.plan[i];
+      let pts, ends = null;
+      if (plan.parts) {
+        // (a leg in parts: each routed its own way, under the earth straight on)
+        pts = []; ends = [];
+        let A = P[i - 1];
+        plan.parts.forEach((p, k) => {
+          const last = k === plan.parts.length - 1, to = typeof p.to === "string" ? byId[p.to] : null;
+          const B = last ? P[i] : to ? [to.x, to.z] : [P[i - 1][0] + p.to[0], P[i - 1][1] + p.to[1]];
+          const seg = route(A, B, p.under ? "wild" : p.by || "walk", last ? via : []);
+          pts.push(...(pts.length ? seg.slice(1) : seg));
+          ends.push(pts.length - 1);
+          A = B;
+        });
+      } else pts = route(P[i - 1], P[i], plan.by, via);
       const cum = [0];
       for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
       const full = cum[cum.length - 1];
-      // (the company sets out from the edge of a stop's miniature and halts at the next one's, not inside them)
+      // (the company sets out from the edge of a stop's miniature and halts at the next one's, not inside them; but
+      // into a gate under the earth from the gate itself)
       const rA = rig?.pieceR?.(j.stops[i - 1].place) || 0, rB = rig?.pieceR?.(s.place) || 0;
-      const s0 = Math.min(rA * 1.25, full * 0.35), s1 = full - Math.min(rB * 1.25, full * 0.35);
-      // (a stretch under the earth, from the leg's start to the place named: km along the way)
-      let dark = null;
-      const dTo = active.plan[i].dark && byId[active.plan[i].dark.to];
-      if (dTo) {
-        let best = 0, bd = Infinity;
-        pts.forEach(([x, z], k) => { const d = Math.hypot(x - dTo.x, z - dTo.z); if (d < bd) { bd = d; best = cum[k]; } });
-        dark = { to: best, words: active.plan[i].dark.words };
-      }
-      return { pts, cum, full, s0, L: Math.max(0.01, s1 - s0), dark };
+      const s0 = plan.parts?.[0].under ? 0 : Math.min(rA * 1.25, full * 0.35), s1 = full - Math.min(rB * 1.25, full * 0.35);
+      // (the parts in km along the way, as travelled: from the trimmed start)
+      let partWho = plan.who;
+      const parts = ends && plan.parts.map((p, k) => ({ by: p.by || "walk", who: (partWho = p.who || partWho), under: !!p.under, words: p.words,
+        a: (k ? cum[ends[k - 1]] : 0) - s0, b: cum[ends[k]] - s0 }));
+      const under = (parts || []).filter((p) => p.under).map((p) => [p.a, p.b]);
+      return { pts, cum, full, s0, L: Math.max(0.01, s1 - s0), parts, under };
     });
     active.legStart = [0];
     for (let i = 1; i < j.stops.length; i++) active.legStart.push(active.legStart[i - 1] + (active.legs[i]?.full || 0));
   }
+  /** The part of a leg the company is in at u km (as `along`), or null for a leg gone one way. */
+  const partAt = (leg, u) => leg.parts?.find((p) => u <= p.b) || leg.parts?.[leg.parts.length - 1] || null;
+  /** How far under the earth at u km (0 out in the open, 1 deep in), and the words for it: coming on and lifting over
+   * a `fade` km at each end. */
+  const underAt = (leg, u, fade) => {
+    const p = leg.parts?.find((q) => q.under && u > q.a && u < q.b);
+    return p ? [THREE.MathUtils.clamp(Math.min(u - p.a, p.b - u) / fade, 0, 1), p.words] : [0, null];
+  };
   /** Position at u km into a leg's travelled part (from its trimmed start). */
   const along = (leg) => (u) => {
     const { pts, cum } = leg;
@@ -382,7 +417,9 @@ export function buildJourneys(atlas, { goTo, rig }) {
       const way = [];
       active.legs.forEach((l) => { if (l) way.push(...(way.length ? l.pts.slice(1) : l.pts)); });
       if (way.length < 2) way.push(...j.stops.map((s) => byId[s.place]).filter(Boolean).map((p) => [p.x, p.z]));
-      active.ribbon = routeRibbon(atlas, way, j.colour || "#8c2f1c");
+      const under = [];
+      active.legs.forEach((l, n) => { for (const [a, b] of l?.under || []) under.push([active.legStart[n - 1] + l.s0 + a, active.legStart[n - 1] + l.s0 + b]); });
+      active.ribbon = routeRibbon(atlas, way, j.colour || "#8c2f1c", under);
       active.ribbon.k = active.ribbon.length / Math.max(1e-6, active.legStart[active.legStart.length - 1]);
       sealMat.color = new THREE.Color(j.colour || "#8c2f1c");
       active.mapLegs = active.legs.map((l, n) => (l ? n : -1)).filter((n) => n > 0);
@@ -439,6 +476,7 @@ export function buildJourneys(atlas, { goTo, rig }) {
     if (!active) return;
     wayMap.show(mode === "follow");
     if (mode !== "follow") setDark(0);
+    company.tags(rig?.camera, false);
     const { ribbon, i, j } = active;
     // (reading aloud, the journey waits for the end of the caption before it moves on)
     const dwellDone = active.arrivedAt && now - active.arrivedAt > DWELL && !(voiceOn && isSpeaking());
@@ -459,15 +497,22 @@ export function buildJourneys(atlas, { goTo, rig }) {
     }
     if (!leg) { if (active.following && rig) rig.controls.minDistance = 0.8; return; }
     const way = along(leg);
+    // (a leg in parts: the company goes each part its own way; under the earth it is out of sight, the view darkened)
+    const part = partAt(leg, active.s);
+    if (part) company.build(part.who, part.by);                // (no change unless the part goes otherwise, or by others)
+    const [deep, words] = underAt(leg, active.s, 2.5);
+    setDark(0.78 * THREE.MathUtils.smoothstep(deep, 0, 1), words);
     if (active.playing && active.moving && active.following) {
-      // ~25 s a leg at the first speed (long legs faster, short ones slower), easing in and out
-      const v = THREE.MathUtils.clamp(leg.L / 25, 2.5, Math.max(30, leg.L / 45)) * SPEEDS[speedK];   // (a sea crossing: 45 s at most)
+      // ~25 s a leg at the first speed (long legs faster, short ones slower), easing in and out; under the earth faster
+      const v = THREE.MathUtils.clamp(leg.L / 25, 2.5, Math.max(30, leg.L / 45)) * SPEEDS[speedK] * (deep > 0 ? 2.4 : 1);   // (a sea crossing: 45 s at most)
       const ease = Math.min(1, 0.25 + Math.min(active.s, leg.L - active.s) / Math.max(4, leg.L * 0.06));
       active.s = Math.min(leg.L, active.s + v * ease * dt);
       if (active.s >= leg.L) { arriveTravel(i + 1, false); return; }
     }
     const camD = rig ? rig.camera.position.distanceTo(rig.controls.target) : 2;
-    company.place(way, active.s, leg.L, now / 1000, active.moving && active.playing, THREE.MathUtils.clamp(Math.pow(camD / 2, 0.8), 1, 30));
+    company.place(way, active.s, leg.L, now / 1000, active.moving && active.playing, THREE.MathUtils.clamp(Math.pow(camD / 2, 0.8), 1, 30),
+      { under: leg.under, span: part ? [part.a, part.b] : null });
+    if (rig) company.tags(rig.camera, deep < 0.5);
     ribbon.progress.value = ((active.legStart[i] || 0) + leg.s0 + active.s) * ribbon.k;
     if (!active.following || !rig) return;
     rig.controls.minDistance = 0.8;                       // (close enough to walk beside them; 7 km again after)
@@ -505,11 +550,12 @@ export function buildJourneys(atlas, { goTo, rig }) {
       if (leg) { active.moving = true; active.arrivedAt = null; show(); } else { active.playing = false; show(); }
     }
     if (!leg) { seal.visible = false; if (active.following && rig) rig.controls.minDistance = 0.8; return; }
-    const way = along(leg), by = active.plan[i + 1].by;
+    const way = along(leg), part = partAt(leg, active.s), by = part ? part.by : active.plan[i + 1].by;
     // Waiting at a stop, the view stays on the side it came from, looking at the place while its caption shows; setting
     // out, it glides across the place's miniature to where the next leg begins, at its far edge.
     const came = !active.moving && active.legs[i] ? active.legs[i] : null;
-    const W = came || leg, wayW = came ? along(came) : way, sW = came ? came.L : active.s, byW = came ? active.plan[i].by : by;
+    const W = came || leg, wayW = came ? along(came) : way, sW = came ? came.L : active.s;
+    const pW = partAt(W, sW), byW = pW ? pW.by : came ? active.plan[i].by : by;
     // (a new pace is taken up over a second or so, not at a lurch)
     const want_v = PACES[paceK][0] * LEAGUE;
     active.v = (active.v ?? want_v) + (want_v - (active.v ?? want_v)) * Math.min(1, dt * 1.5);
@@ -525,8 +571,10 @@ export function buildJourneys(atlas, { goTo, rig }) {
     const look = THREE.MathUtils.clamp(v * 1.5, 1.2, 6);
     const [ax, az] = wayW(Math.max(0, sW - look)), [bx, bz] = wayW(Math.min(W.L, sW + look));
     const hd = Math.hypot(bx - ax, bz - az) || 1;
-    W.mid ??= [0.25, 0.5, 0.75].map((f) => atlas.heightAt(...wayW(W.L * f)));
-    const y = heightOf(x, z, (bx - ax) / hd, (bz - az) / hd, byW, sW / W.L, W.mid);
+    // (the Eagles' flight rises and falls over its own part of a leg)
+    const [fa, fb] = pW ? [pW.a, pW.b] : [0, W.L], key = pW || W;
+    key.mid ??= [0.25, 0.5, 0.75].map((f) => atlas.heightAt(...wayW(fa + (fb - fa) * f)));
+    const y = heightOf(x, z, (bx - ax) / hd, (bz - az) / hd, byW, (sW - fa) / Math.max(fb - fa, 1e-6), key.mid);
     ribbon.progress.value = ((active.legStart[i] || 0) + leg.s0 + active.s) * ribbon.k;
     if (!rig) return;
     const { camera, controls } = rig;
@@ -539,11 +587,10 @@ export function buildJourneys(atlas, { goTo, rig }) {
     seal.position.set(x, y + 0.05, z);
     seal.scale.setScalar(kmPerPx * 9);
     // (under the earth: dark, coming on and lifting over the first and last stretch)
-    const u = leg.s0 + active.s, dk = leg.dark;
-    // (from the start of the leg as travelled, the edge of the gate's miniature: at the stop the gate itself is seen)
     const fade = Math.max(3, v * 1.5);                      // (over a second and a half's going at least)
-    const inDark = dk && active.moving ? THREE.MathUtils.clamp(Math.min(active.s, dk.to - u) / fade, 0, 1) : 0;
-    setDark(THREE.MathUtils.smoothstep(inDark, 0, 1), dk?.words);
+    const [deep, words] = active.moving ? underAt(leg, active.s, fade) : [0, null];
+    const inDark = deep;
+    setDark(THREE.MathUtils.smoothstep(inDark, 0, 1), words);
     // (a few times a second: what you are passing and how far on the next stop is; the little map)
     if (now - (active.hudAt || 0) > 250) {
       active.hudAt = now;
