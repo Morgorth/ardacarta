@@ -23,7 +23,7 @@ The frame:
   * Within. Valmar in the midst of the plain, the Green Mound and the Ring of Doom before its western gates
     (ch. 1); Aulë's mansions in the midst of the land; Yavanna's pastures in the south, Oromë's woods east of
     them under Hyarmentir (ch. 8); Mandos and Nienna on the shore of the Outer Sea in the west (Valaquenta);
-    Formenos in the hills of the north (ch. 7).
+    Formenos in the hills of the north (ch. 7), under the Pelóri north of the pass.
   * Without. Eldamar about the pass, with Alqualondë north of it (ch. 5); Tol Eressëa in the Bay of Eldamar;
     Araman north, a wider land of barren plains running to the Helcaraxë, where Aman's shore curved east and
     Middle-earth's bore west until a narrow sea divided them (ch. 9); Avathar south, a narrow dark strip
@@ -225,8 +225,9 @@ relief = [
     peak("tuna", 0, 0, 330, 3.5, name="Túna", sources=[S5],
          notes="The high green hill raised in the Calacirya, Tirion on its crown (Silm ch. 5). In the client its "
          "piece stands on a levelled pad."),
-    hills("formenos-hills", blob(-230, 430, 62, 40, seed=5), 420, style="rugged", name=None, sources=[S7],
-          notes="Fëanor made his stronghold in the hills in the north of Valinor (Silm ch. 7)."),
+    hills("formenos-hills", blob(-108, 332, 46, 34, seed=5), 420, style="rugged", name=None, sources=[S7],
+          notes="Fëanor made his stronghold in the hills in the north of Valinor (Silm ch. 7). Drawn under the inner "
+          "feet of the Pelóri north of the Calacirya, the Great Sea just beyond the wall: where exactly is not told."),
     hills("mandos-shore", blob(-508, 70, 20, 28, seed=7), 260, style="rugged", name=None, sources=[SV],
           notes="High ground on the shore of the Outer Sea for the caverns of Mandos. Interpretation."),
     hills("eressea-downs", blob(125, -5, 13, 34, seed=9), 160, name=None, valid=V("YT 1151", "SA 3319"), sources=[S5],
@@ -377,10 +378,11 @@ places = [
           "sea; the Eldar who returned after the War of Wrath lived there (Akallabêth). Not on the map of the Years "
           "of the Trees."),
     place("bay-of-eldamar", 92, -110, "water", [{"name": "Bay of Eldamar"}], "Bay of Eldamar", [S5]),
-    place("formenos", -228, 428, "fortress", [{"name": "Formenos"}], "Formenos", [S7, S9, AA],
+    place("formenos", -106, 330, "fortress", [{"name": "Formenos"}], "Formenos", [S7, S9, AA],
           valid=V("YT 1490", "SA 3319"), dates="canon", featured=True, culture="elf",
           notes="The stronghold and treasury of Fëanor in the hills of the north of Valinor, built at his banishment "
-          "(YT 1490); Finwë was slain at its doors (Silm ch. 7, 9)."),
+          "(YT 1490); Finwë was slain at its doors (Silm ch. 7, 9). Placed under the Pelóri some 330 miles north of "
+          "Tirion, near the mountain wall and the sea beyond it; the text gives no distance."),
     # ---- the shadow, and the road into exile
     place("ungoliants-ravine", 22, -455, "landmark", [{"name": "Ungoliant's Ravine"}], "Ungoliant", [S8],
           valid=V(None, "YT 1495"), dates="inferred", culture="dark",
