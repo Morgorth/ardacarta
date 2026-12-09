@@ -350,3 +350,12 @@ The Two Trees (`tools/blender/aman_trees.py`) are the first pieces that shine. L
   the lights follow.
 - **The Light tier** has no bloom and fewer motes (no sparks): the piece must look lit by its emissive faces alone.
   Check it with `?quality=low`.
+- **Tirion** (`aman_eldar.py`, `tirion`): Túna is a steep faceted green hill (its brow 128 m up, its foot at 350 m),
+  the city crowning it in three white walled terraces stepping 18 m each to the great square at 206 m, the crystal
+  stair climbing a spur on the seaward side (+Z) and flights up each terrace wall. The Mindon's lamp is in the glow
+  material, and so are the tips of the crystal spires along the stair. A flat ring-city on a wide disc read as no
+  hill at all: the houses are kept low so each terrace's white wall shows over the roofs below it.
+- **Ungoliant's ravine** (`ungoliants_ravine`): the spider herself is the piece. She straddles the cleft's head over
+  her pit, legs planted on the crags (three jointed lengths each, the knees high, violet bands at the joints), her
+  eyes in the glow material. A black body on dark rock lost its shape: `_sheen` lights the faces that look up in a
+  dull violet, so the abdomen, the head and the legs read against the near-black, purplish crags.

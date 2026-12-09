@@ -22,7 +22,7 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_map_free as F  # noqa: E402
-from make_map_free import (AUTUMN, B, Elf, Frame, GOLD, GRASSP, LIFT, PAINT, ROCKP, STONE, WHITE, beam, bole,  # noqa: E402
+from make_map_free import (AUTUMN, B, Elf, Frame, GLOW, GOLD, GRASSP, LIFT, PAINT, ROCKP, STONE, WHITE, beam, bole,  # noqa: E402
                            circle, cone, cyl, elf_arcade, elf_hall, elf_house, elf_pavilion, elf_tower, faded, fbm,
                            field, frustum, house2, ico, mul, obox, path_wall, prism, quay, radial, revolve, smooth,
                            tree, win)
@@ -31,7 +31,7 @@ from numenor_pieces import dome  # noqa: E402
 # Palettes. Colours in PAINT are linear; a flat face of paint bluer than it is red by 0.15 is water to the atlas
 # (settlements.js), so the pale blues here stay under that, and the strong blues go on upright faces only.
 TW = (0.97, 0.97, 0.95)                                        # Tirion's white walls
-TS = [(0.5, 0.56, 0.6), (0.58, 0.63, 0.66), (0.44, 0.5, 0.55), (0.64, 0.68, 0.7)]       # its roofs, silver-grey
+TS = [(0.37, 0.44, 0.5), (0.43, 0.5, 0.56), (0.33, 0.4, 0.46), (0.48, 0.54, 0.59)]      # its roofs, silver-blue slate
 SILVER = (0.88, 0.9, 0.93)
 CRYSTAL_T = (0.86, 0.95, 0.97)                                 # crystal: the treads (flat: barely blue)
 CRYSTAL_R = (0.42, 0.72, 0.95)                                 # crystal: risers and sides (upright)
@@ -48,7 +48,6 @@ PEARL_D = [[(1.0, 0.74, 0.74), (1.0, 0.93, 0.9)],               # shell domes: r
            [(1.0, 0.98, 0.93), (0.84, 0.88, 0.9)],              # pearl,
            [(1.0, 0.9, 0.7), (1.0, 0.97, 0.9)]]                 # a warm gleam
 GEMS = [(1.0, 1.0, 1.0), (0.78, 0.92, 1.0), (0.8, 1.0, 0.9), (1.0, 0.8, 0.9), (1.0, 0.95, 0.7), (0.96, 0.97, 0.99)]
-BLACK = (0.02, 0.018, 0.026)
 LAWN = (0.6, 0.745, 0.42)                                       # (paint's greens are darkened: this comes out a lawn)
 
 
@@ -173,42 +172,51 @@ def banner(b, x, y, z, h, w, col, yaw=0.6, band=LAMP_GOLD, pole=(0.3, 0.26, 0.22
 
 
 # ============================================================ Tirion upon Túna
-TUNA_R = 380.0                                      # the hill's foot: 760 m across
-T_CROWN, T_MID, T_LOW, T_FOOT = 110.0, 94.0, 78.0, 62.0   # the great square, the two terraces, the shoulder under the wall
-R1, R2, R3 = 48.0, 92.0, 136.0                      # the terraces' rims (each wall 4 m thick in plan)
-T_HILL = R3 + 4.0                                   # where the green hill begins, under the city wall
-T_SPUR = 66.0                                       # the spur the crystal stair climbs: its length from the wall
-MINDON = (0.0, -19.0)                               # the Mindon Eldaliéva on the square
+TUNA_R = 380.0                                      # the piece's rim: 760 m across
+TUNA_FOOT = 350.0                                   # the hill's foot; flat beyond (the map's own ground shows there)
+RT = (46.0, 82.0, 118.0, 154.0)                     # the rims: the great square, the upper, middle and lowest terraces
+YT = (206.0, 188.0, 170.0, 152.0)                   # their floors (each terrace wall 18 m, the city wall 24 m)
+T_WALL = 2.5                                        # a terrace wall's batter in plan
+T_HILL = RT[3] + 3.0                                # where the green hill begins, under the city wall
+T_BROW = 128.0                                      # the hill's brow at the city wall's foot
+MINDON = (0.0, -16.0)                               # the Mindon Eldaliéva on the square
 GALATHILION = (0.0, 23.0)                           # the White Tree before it
 
 
-def _tuna_flank(r):
-    """The green hill below the city: a round shoulder under the wall, steep flanks, a long skirt."""
-    t = min(1.0, max(0.0, (r - T_HILL) / (TUNA_R - 14 - T_HILL))) ** 1.3
-    return T_FOOT * (1 - t * t * (3 - 2 * t))
+def _tuna_flank(x, z):
+    """The green hill below the city: a round brow under the wall, steep faceted flanks in a few broad lobes, a
+    short skirt flaring at the foot."""
+    r = math.hypot(x, z)
+    a = math.atan2(x, z)
+    t = min(1.0, max(0.0, (r - T_HILL) / (TUNA_FOOT - T_HILL)))
+    t = min(1.0, t * (1 + t * (0.05 * math.sin(5 * a + 0.8) + 0.035 * math.sin(3 * a + 2.1))))
+    y = T_BROW * max(0.0, 1 - t ** 1.25) ** 1.35
+    return y + 4.0 * fbm(x, z, 70, 3, 3.0) * math.sin(math.pi * t) + 1.2 * (1 + fbm(x, z, 40, 2, 5.0)) * smooth(TUNA_FOOT - 30, TUNA_FOOT, r) * smooth(TUNA_FOOT + 12, TUNA_FOOT - 10, r)
+
+
+def _tuna_spur(z):
+    """The spur under the crystal stair: a straight ridge from the gate down to the hill's foot (+Z)."""
+    u = min(1.0, max(0.0, (z - RT[3] + 1) / (TUNA_FOOT + 4 - RT[3] + 1)))
+    return YT[3] - 0.6 - (YT[3] - 1.6) * u
 
 
 def _tuna(x, z):
     r = math.hypot(x, z)
-    if r <= R1 + 0.01:
-        return T_CROWN
-    if r < R1 + 3.99:
-        return T_CROWN + (T_MID - T_CROWN) * (r - R1) / 4
-    if r <= R2 + 0.01:
-        return T_MID
-    if r < R2 + 3.99:
-        return T_MID + (T_LOW - T_MID) * (r - R2) / 4
-    if r <= R3 + 0.01:
-        return T_LOW
-    y = _tuna_flank(r) + 2.5 * fbm(x, z, 60, 3, 3.0) * smooth(T_HILL, T_HILL + 60, r) * smooth(TUNA_R, TUNA_R - 60, r)
-    if z > 0 and abs(x) < 36 and r < T_HILL + T_SPUR:                         # the spur under the stair, up to the gate
-        u = max(0.0, (r - R3) / (T_SPUR + 4))
-        spur = T_LOW - 1.0 + (_tuna_flank(T_HILL + T_SPUR) - T_LOW + 1.0) * u
+    for i in range(4):
+        if r <= RT[i] + 0.01:
+            return YT[i]
+        lo = YT[i + 1] if i < 3 else T_BROW
+        end = RT[i] + (T_WALL if i < 3 else T_HILL - RT[3])
+        if r < end:
+            return YT[i] + (lo - YT[i]) * (r - RT[i]) / (end - RT[i])
+        if i < 3 and r <= RT[i + 1] + 0.01:
+            return YT[i + 1]
+    y = _tuna_flank(x, z)
+    if z > 0 and abs(x) < 40:
+        spur = _tuna_spur(z)
         if spur > y:
-            return y + (spur - y) * (1 - smooth(9, 34, abs(x)))
-    if r < T_HILL - 0.01:
-        return T_LOW + (y - T_LOW) * (r - R3) / 4
-    return y
+            y += (spur - y) * (1 - smooth(10, 36, abs(x)))
+    return y * smooth(TUNA_FOOT + 14, TUNA_FOOT, r)                       # (level beyond the foot: the map's ground)
 
 
 def crystal_box(b, x0, x1, y0, y1, z0, z1, k=0):
@@ -230,21 +238,21 @@ def crystal_flight(b, zt, yt, zb, yb, hw, n, floor, x=0.0):
 
 
 def crystal_spire(b, x, y, z, h, r=1.8):
-    """A standing crystal: a tall glassy point, a silver light at its tip."""
+    """A standing crystal: a tall glassy point, a silver light at its tip (light itself: it shines by night)."""
     revolve(b, x, y - 3, z, [(r, 0), (r * 0.8, 3 + h * 0.6), (0, 3 + h)], 5, PAINT, CRYSTAL_R, shade=0.3)
-    gem(b, x, y + h + r * 0.5, z, r * 0.9, LAMP_SILVER, n=4)
+    gem(b, x, y + h + r * 0.5, z, r * 0.9, LAMP_SILVER, mat=GLOW, n=4)
 
 
 def mindon(b, x, z, y0, K):
     """The Mindon Eldaliéva, the Tower of Ingwë (Silm: Of Eldamar): the highest tower of Tirion, slender and white,
     in three diminishing stages with galleries; at its top a great silver lamp held in a crown of white prongs, seen
-    from every side and from above. Returns the lamp's height."""
+    from every side and from above (in the glow material: it shines by night). Returns the lamp's height."""
     n = 10
     w = (1.0, 1.0, 0.99)
-    revolve(b, x, y0 - 4, z, [(14.5, 0), (14.5, 6.5), (12.5, 6.5), (12.5, 9.5), (10.5, 9.5)], n, WHITE, mul(w, 0.97))
-    y = y0 + 5.5
+    revolve(b, x, y0 - 4, z, [(16.5, 0), (16.5, 6.5), (14.0, 6.5), (14.0, 10.0), (11.5, 10.0)], n, WHITE, mul(w, 0.97))
+    y = y0 + 6.0
     ap = math.cos(math.pi / n)
-    for ra, rb, h in ((9.0, 7.4, 60.0), (6.7, 5.5, 44.0), (4.9, 4.1, 30.0)):
+    for ra, rb, h in ((10.0, 8.2, 74.0), (7.4, 6.0, 56.0), (5.4, 4.4, 38.0)):
         frustum(b, circle(x, z, ra, n), circle(x, z, rb, n), y, y + h, WHITE, w, top=False)
         for k in range(0, n, 2):
             a = math.tau * (k + 0.5) / n
@@ -252,17 +260,20 @@ def mindon(b, x, z, y0, K):
 
             def at(s, yy, o=o, t=t, ra=ra, rb=rb, y=y, h=h):
                 return Vector((x, yy, z)) + o * ((ra + (rb - ra) * (yy - y) / h) * ap + 0.12) + t * s
-            win(b, at, -0.6, 0.6, y + h * 0.4, y + h * 0.62, K, o)
+            for f0, f1 in ((0.2, 0.34), (0.5, 0.7)):
+                win(b, at, -0.7, 0.7, y + h * f0, y + h * f1, K, o)
         y += h
-        rc = rb * 1.55
-        revolve(b, x, y, z, [(rb, -rb * 0.9), (rc, 0), (rc, 1.6), (rb * 0.9, 1.6)], n, WHITE, mul(w, 1.03))
+        rc = rb * 1.6
+        revolve(b, x, y, z, [(rb, -rb * 0.9), (rc, 0), (rc, 1.8), (rc - 0.5, 2.8), (rb * 0.9, 2.8)], n, WHITE,
+                mul(w, 1.03))
+        y += 1.0
     for k in range(6):                                                       # the crown of prongs that holds the lamp
         a = math.tau * k / 6
-        bole(b, (x + 3.8 * math.cos(a), y + 1.4, z + 3.8 * math.sin(a)), (x + 7.0 * math.cos(a), y + 10.0, z + 7.0 * math.sin(a)),
-             0.75, 0.3, WHITE, w, n=4)
-    yl = y + 9.5
-    revolve(b, x, yl, z, [(0, -7.2), (6.8, 0), (4.2, 4.6), (0, 6.4)], 8, PAINT, LAMP_SILVER, shade=0.08)   # the silver lamp
-    cone(b, x, z, 0.9, yl + 5.8, yl + 18, 5, PAINT, SILVER)
+        bole(b, (x + 3.8 * math.cos(a), y + 1.4, z + 3.8 * math.sin(a)), (x + 7.6 * math.cos(a), y + 11.0, z + 7.6 * math.sin(a)),
+             0.8, 0.3, WHITE, w, n=4)
+    yl = y + 10.0
+    revolve(b, x, yl, z, [(0, -7.6), (7.4, 0), (4.6, 5.0), (0, 7.0)], 8, GLOW, LAMP_SILVER, shade=0.08)   # the silver lamp
+    cone(b, x, z, 0.9, yl + 6.4, yl + 20, 5, PAINT, SILVER)
     return yl
 
 
@@ -271,141 +282,156 @@ def tirion():
     its crown the Elves built Tirion, of white walls and terraces, with stairs of crystal; the highest of its towers
     was the Mindon Eldaliéva, the Tower of Ingwë, whose silver lamp shone far out into the mists of the sea; beneath
     the Mindon, in the great square, grew Galathilion, the White Tree Yavanna made in the image of Telperion; the house
-    of Finwë stood by the square. The whole hill is in the piece: its green flanks, the white city on the crown and
-    the two terraces under it, each with gardens along its rim, and the long crystal stair climbing a spur on the
-    side toward the sea (+Z) to the gate and on up to the square. Original design."""
+    of Finwë stood by the square. The whole hill is in the piece: a steep green hill, faceted, and the white city
+    crowning it in three terraces climbing to the great square, each walled in white, its houses roofed in silver;
+    the long crystal stair climbs a spur of the hill on the side toward the sea (+Z) to the gate, and flights of
+    crystal go on up each terrace wall to the square. Original design."""
     b = B(9801)
     rng = b.rng
     K = Elf(wall_col=TW, roof_col=TS[0], terrace_col=(0.88, 0.88, 0.86), trim=PAINT, trim_col=SILVER)
-    G1, G2 = R2 - 9, R3 - 9                                                  # the gardens along the terraces' rims
 
     def paint(x, z, y, n):
         r = math.hypot(x, z)
         v = 0.93 + 0.1 * fbm(x, z, 30, 3, 4.0)
         if r < T_HILL + 0.5:
             if n.y < 0.7:
-                return WHITE, mul((0.9, 0.9, 0.88), v)                       # the terraces' white walls
-            if r < R1 + 0.5:
+                return WHITE, mul((0.92, 0.92, 0.9), v)                      # the terraces' white walls
+            if r < RT[0] + 0.5:
                 return WHITE, mul((0.99, 0.99, 0.98), v)                     # the great square
-            if (G1 < r < R2 or G2 < r < R3) and not (abs(x) < 12 and z > 0):
-                return GRASSP, mul((0.8, 0.94, 0.6), v)                      # gardens
+            for i in range(3):                                               # a garden under each terrace wall
+                if RT[i] + T_WALL - 0.5 < r < RT[i] + T_WALL + 8 and not (abs(x) < 10 and z > 0):
+                    return GRASSP, mul((0.8, 0.94, 0.6), v)
             return WHITE, mul((0.86, 0.86, 0.83), v)                         # paved streets
-        # (the light of the Trees fell on Túna's western face: a shade brighter behind, toward Valinor)
-        # and brighter toward the top, so the hill's swell is seen from above
-        return GRASSP, mul((0.74, 0.88, 0.56), v * (1.0 - 0.07 * z / TUNA_R) * (0.76 + 0.36 * min(1.0, y / T_FOOT)))
-    rings = [0, 24, R1, R1 + 4, 68, G1, R2, R2 + 4, 112, G2, R3, T_HILL, 154, 170, 188, 206, 224, 242, 260, 278, 296,
-             314, 332, 350, 366, TUNA_R]
-    radial(b, 0, 0, TUNA_R, 0, 72, _tuna, paint, rings=rings)
-    yc, ym, yl = T_CROWN + LIFT, T_MID + LIFT, T_LOW + LIFT
+        # the hill: greener and brighter toward the brow, so its swell reads from above; a shade brighter behind,
+        # toward Valinor, where the light of the Trees fell on Túna's western face
+        up = min(1.0, y / T_BROW)
+        facet = 0.95 + 0.1 * ((math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1.0) + 0.08 * (n.x * 0.6 - n.z * 0.3)
+        return GRASSP, mul((0.7, 0.88, 0.5), v * facet * (1.0 - 0.06 * z / TUNA_R) * (0.74 + 0.34 * up) * (0.82 + 0.18 * n.y))
+    rings = [0, 24, RT[0], RT[0] + T_WALL, 64, RT[1], RT[1] + T_WALL, 100, RT[2], RT[2] + T_WALL, 136, RT[3],
+             T_HILL, 168, 184, 202, 222, 244, 268, 292, 314, 334, TUNA_FOOT, 366, TUNA_R]
+    radial(b, 0, 0, TUNA_R, 0, 48, _tuna, paint, rings=rings)
+    yc = YT[0] + LIFT
+    ys = [y + LIFT for y in YT]
 
-    # --- the city wall: a parapet on the lowest terrace's rim with slim turrets, the gate toward the sea
+    # --- the city wall on the hill's brow: a tall white parapet with slim turrets, the gate toward the sea
     N = 48
-    ring = [((R3 - 1.2) * math.sin(a), (R3 - 1.2) * math.cos(a)) for a in (math.tau * (k + 0.5) / N for k in range(N))]
-    path_wall(b, ring, lambda x, z: yl, 2.6, 2.0, WHITE, TW, closed=True, skip=(N - 1,))
-    for k in range(2, N - 2, 4):
+    ring = [((RT[3] - 1.2) * math.sin(a), (RT[3] - 1.2) * math.cos(a)) for a in (math.tau * (k + 0.5) / N for k in range(N))]
+    path_wall(b, ring, lambda x, z: ys[3], 3.4, 2.4, WHITE, TW, closed=True, merlon=3.0, skip=(N - 1,))
+    for k in range(2, N - 2, 3):
         a = math.tau * (k + 0.5) / N
-        turret(b, (R3 + 1.5) * math.sin(a), (R3 + 1.5) * math.cos(a), yl, 4.2, 16 + 4 * (k % 8 == 2), TS[k % 4],
-               base=-22)
+        turret(b, (RT[3] + 1.5) * math.sin(a), (RT[3] + 1.5) * math.cos(a), ys[3], 4.4, 18 + 5 * (k % 2), TS[k % 4],
+               base=-30)
     for s in (-1, 1):                                                        # the gate at the stair's head
-        elf_tower(b, s * 14, R3 + 0.5, yl, 5.6, 30, K, n=8, spire=17, base=-8)
-    obox(b, Frame(0, yl, R3, 0), -10, 10, 14, 19, -2.2, 2.2, WHITE, TW)
-    obox(b, Frame(0, yl, R3, 0), -11.5, 11.5, 19, 20.5, -3, 3, WHITE, mul(TW, 1.03))
+        elf_tower(b, s * 15, RT[3] + 1.0, ys[3], 6.2, 34, K, n=8, spire=18, base=-28)
+    obox(b, Frame(0, ys[3], RT[3], 0), -11, 11, 15, 20, -2.4, 2.4, WHITE, TW)
+    obox(b, Frame(0, ys[3], RT[3], 0), -12.5, 12.5, 20, 21.6, -3.2, 3.2, WHITE, mul(TW, 1.03))
 
-    # --- the stairs of crystal: the long stair up the spur on the hill's seaward side, then on up the terraces
+    # --- the terraces' walls: white parapets along each rim, slim turrets on the middle one, a gate at each flight
+    for i, (nn, tur) in enumerate(((20, False), (30, True), (40, True))):
+        rr = RT[i] - 1.0
+        pts = [(rr * math.sin(a), rr * math.cos(a)) for a in (math.tau * (k + 0.5) / nn for k in range(nn))]
+        path_wall(b, pts, lambda x, z, i=i: ys[i], 2.2, 1.6, WHITE, mul(TW, 0.99), closed=True, skip=(nn - 1,))
+        if tur:
+            for k in range(1, nn - 1, 5 if i == 1 else 4):
+                a = math.tau * (k + 0.5) / nn
+                turret(b, (RT[i] + 0.8) * math.sin(a), (RT[i] + 0.8) * math.cos(a), ys[i], 3.4, 11, TS[(k + i) % 4],
+                       base=-20, sweep=3.8)
+
+    # --- the stairs of crystal: the long stair up the spur on the hill's seaward side, then up each terrace wall
     hw = 8.5
-    z, k = R3 + 1.0, 0
-    while z < TUNA_R - 14:
+    z, k = RT[3] + 1.0, 0
+    while z < TUNA_FOOT + 2:
         zc = z + 4.0
         ya, yb = _tuna(0, z) + LIFT, _tuna(0, zc) + LIFT
-        wide = 3.5 if k % 12 == 11 else 0.0
-        crystal_box(b, -hw - wide, hw + wide, yb - 2.5, max(ya, yb) + 0.9, z, zc, k)
-        if k % 12 == 11 or k == 0:
+        wide = 3.5 if k % 10 == 9 else 0.0
+        crystal_box(b, -hw - wide, hw + wide, yb - 9.0, max(ya, yb) + 0.9, z, zc, k)
+        if k % 10 == 9 or k == 0:
             for s in (-1, 1):
-                crystal_spire(b, s * (hw + wide + 2.2), ya, z + 2, 11 if k else 13, r=1.9)
+                crystal_spire(b, s * (hw + wide + 2.2), ya, z + 2, 12 if k else 15, r=2.0)
         z, k = zc, k + 1
     for s in (-1, 1):
-        crystal_spire(b, s * (hw + 3), _tuna(s * (hw + 3), z + 1) + LIFT, z + 1, 14, r=2.3)
-    crystal_flight(b, R2 + 2, ym, R2 + 30, T_LOW, 6.5, 9, T_LOW)
-    crystal_flight(b, R1 + 2, yc, R1 + 30, T_MID, 6.5, 9, T_MID)
-    for zz, yy in ((R2 + 32, yl), (R1 + 32, ym)):
+        crystal_spire(b, s * (hw + 3), _tuna(s * (hw + 3), z + 1) + LIFT, z + 1, 15, r=2.4)
+    for i in range(3):
+        crystal_flight(b, RT[i] + 1.5, YT[i], RT[i] + 27, YT[i + 1], 6.0, 9, YT[i + 1])
         for s in (-1, 1):
-            crystal_spire(b, s * 9.5, yy, zz, 8, r=1.4)
+            crystal_spire(b, s * 9.0, ys[i + 1], RT[i] + 29, 8, r=1.4)
 
     # --- the crown: the great square, the Mindon, Galathilion beneath it, the house of Finwë beside the square
     lamp_y = mindon(b, MINDON[0], MINDON[1], yc, K)
     gx, gz = GALATHILION
-    prism(b, circle(gx, gz, 12.4, 12), yc - 1, yc + 0.5, WHITE, (0.86, 0.86, 0.84))      # the tree's round bed
-    prism(b, circle(gx, gz, 11.2, 12), yc, yc + 0.8, PAINT, LAWN)
-    great_white_tree(b, gx, yc + 0.8, gz, 33, rng)
-    elf_hall(b, Frame(-31, yc, 3, math.pi / 2), 17, 26, 14, K, rise=16)                  # the house of Finwë
-    elf_tower(b, -38, -11, yc, 3.4, 28, K, n=8, spire=13, balcony=False)
-    elf_house(b, Frame(31, yc, 4, -math.pi / 2), 13, 20, 11, K, turret=-1, balcony=False)
-    for k in range(9):                                                       # silver lights about the square
-        a = math.radians(30 + 37.5 * k)
-        lamp(b, 43.5 * math.sin(a), yc, 43.5 * math.cos(a), h=7, r=1.5, col=LAMP_SILVER)
-    used = [(MINDON[0], MINDON[1], 15), (gx, gz, 13), (-31, 3, 16), (31, 4, 13)]
+    prism(b, circle(gx, gz, 11.4, 12), yc - 1, yc + 0.5, WHITE, (0.86, 0.86, 0.84))      # the tree's round bed
+    prism(b, circle(gx, gz, 10.2, 12), yc, yc + 0.8, PAINT, LAWN)
+    great_white_tree(b, gx, yc + 0.8, gz, 30, rng)
+    elf_hall(b, Frame(-29, yc, 2, math.pi / 2), 15, 24, 13, K, rise=15)                  # the house of Finwë
+    elf_tower(b, -33, -18, yc, 3.4, 30, K, n=8, spire=14, balcony=False)
+    elf_house(b, Frame(29, yc, 3, -math.pi / 2), 12, 18, 11, K, turret=-1, balcony=False)
+    for k in range(8):                                                       # silver lights about the square
+        a = math.radians(32 + 42 * k)
+        lamp(b, 41.5 * math.sin(a), yc, 41.5 * math.cos(a), h=7, r=1.5, col=LAMP_SILVER)
+    used = [(MINDON[0], MINDON[1], 17), (gx, gz, 12), (-29, 2, 15), (29, 3, 12)]
 
     def free(x, z, r):
         return all(math.hypot(x - px, z - pz) > r + pr for px, pz, pr in used)
 
-    # --- the lesser towers of the city, on the upper terrace and the lower
-    for a, h in ((0.75, 42), (1.75, 36), (2.7, 46), (3.6, 38), (4.55, 44), (5.5, 36)):
-        x, z = 70 * math.sin(a), 70 * math.cos(a)
-        elf_tower(b, x, z, ym, 4.4, h, K, n=8, spire=h * 0.42, base=-4)
+    # --- the lesser towers: a ring of them on the upper terrace, fewer on the middle one, none as tall as the Mindon
+    for a, h in ((0.75, 44), (1.75, 38), (2.7, 48), (3.6, 40), (4.55, 46), (5.5, 38)):
+        x, z = 68 * math.sin(a), 68 * math.cos(a)
+        elf_tower(b, x, z, ys[1], 4.4, h, K, n=8, spire=h * 0.42, base=-6)
         used.append((x, z, 6))
-    for a in (1.2, 2.25, 3.14, 4.05, 5.1):
-        x, z = 113 * math.sin(a), 113 * math.cos(a)
-        turret(b, x, z, yl, 3.6, 25, TS[2], base=-3, sweep=4.2)
-        used.append((x, z, 5))
+    for a, h in ((1.25, 30), (2.3, 34), (3.3, 28), (4.1, 32), (5.15, 30)):
+        x, z = 104 * math.sin(a), 104 * math.cos(a)
+        elf_tower(b, x, z, ys[2], 4.0, h, K, n=8, spire=h * 0.45, base=-6)
+        used.append((x, z, 5.5))
 
-    # --- streets of white houses in rings on the terraces: silver roofs, flat-roofed and stepped blocks, small domes
+    # --- white houses along each terrace, under the next wall: silver roofs, flat-roofed and stepped blocks, small
+    # domes; low, so the white wall of the terrace above shows over them
     def houses(r, n, yb, big):
         a0 = rng.uniform(0, 1)
         for j in range(n):
             a = math.tau * (j + a0) / n + rng.uniform(-0.02, 0.02)
             x, z = r * math.sin(a), r * math.cos(a)
-            if abs(x) < 15 and z > 0 or not free(x, z, 6.5):
+            if abs(x) < 15 and z > 0 or not free(x, z, 6.0):
                 continue
-            w, d, h = rng.uniform(10, 13) + big, rng.uniform(10, 12.5), rng.uniform(8, 12) + 2 * big
+            w, d, h = rng.uniform(10, 13) + big, rng.uniform(9, 11), rng.uniform(7.5, 10.5) + big
             f = Frame(x, yb, z, a)
             col = mul(TW, rng.uniform(0.95, 1.0))
             style = rng.random()
-            if style < 0.16:
+            if style < 0.14:
                 obox(b, f, -w / 2, w / 2, -3, h, -d / 2, d / 2, WHITE, col)
                 dome(b, x, yb + h, z, min(w, d) * 0.4, PAINT, rng.choice(TS), n=6)
-            elif style < 0.36:
+            elif style < 0.3:
                 obox(b, f, -w / 2, w / 2, -3, h * 0.7, -d / 2, d / 2, WHITE, col)
                 obox(b, f, -w * 0.36, w * 0.36, h * 0.7, h * 1.3, -d / 2, d * 0.12, WHITE, mul(col, 1.02))
             else:
-                house2(b, f, w, d, h, 32, WHITE, PAINT, col, rng.choice(TS), base=-3, hipped=True, over=1.0)
-            used.append((x, z, 6.5))
-    houses(104, 27, yl, 0)
-    houses(119, 31, yl, 0)
-    houses(60, 15, ym, 1.5)
-    houses(75, 19, ym, 1.5)
+                house2(b, f, w, d, h, 34, WHITE, PAINT, col, rng.choice(TS), base=-3, hipped=True, over=1.0)
+            used.append((x, z, 6.0))
+    houses(RT[3] - 9, 40, ys[3], 0)
+    houses(RT[2] - 9, 30, ys[2], 0.5)
+    houses(RT[1] - 9, 21, ys[1], 1.0)
 
-    # --- trees in the gardens along the terraces' rims, and groves low on the hill's green flanks
-    for r0, yb, n in ((R2 - 4.5, ym, 22), (R3 - 5.5, yl, 34)):
+    # --- trees in the gardens under each terrace wall, and groves on the hill's green flanks
+    for i, n in ((0, 12), (1, 18), (2, 24)):
+        r0 = RT[i] + T_WALL + 4.5
         for j in range(n):
             a = math.tau * (j + 0.5) / n + rng.uniform(-0.03, 0.03)
             x, z = r0 * math.sin(a), r0 * math.cos(a)
-            if abs(x) < 13 and z > 0 or rng.random() < 0.2:
+            if abs(x) < 12 and z > 0 or rng.random() < 0.2 or not free(x, z, 2.5):
                 continue
-            tree(b, x, yb, z, rng.uniform(9, 13), rng.uniform(3.0, 4.0), rng.choice(GREENS),
+            tree(b, x, ys[i + 1], z, rng.uniform(8, 11), rng.uniform(2.8, 3.6), rng.choice(GREENS),
                  kind=rng.choice(("tall", "round", "round")))
     placed = 0
-    for _ in range(900):
-        if placed >= 46:
+    for _ in range(1200):
+        if placed >= 60:
             break
-        a, r = rng.uniform(0, math.tau), rng.uniform(236, 366)
+        a, r = rng.uniform(0, math.tau), rng.uniform(176, TUNA_FOOT - 8)
         x, z = r * math.sin(a), r * math.cos(a)
-        if abs(x) < 36 and z > 0 or fbm(x, z, 110, 2, 12.0) < 0.08:
+        if abs(x) < 40 and z > 0 or fbm(x, z, 90, 2, 12.0) < 0.1:          # (in groves, not dotted all over)
             continue
-        tree(b, x, _tuna(x, z), z, rng.uniform(14, 20), rng.uniform(5, 7), rng.choice(GREENS),
+        tree(b, x, _tuna(x, z), z, rng.uniform(14, 20), rng.uniform(5.5, 7.5), rng.choice(GREENS),
              kind=rng.choice(("round", "round", "tall")))
         placed += 1
     SPOTS["tirion"] = {"lamp": (MINDON[0], round(lamp_y, 1), MINDON[1]), "white_tree": (gx, round(yc + 0.8, 1), gz)}
-    return b, (2 * TUNA_R, 2 * TUNA_R), lamp_y + 18
+    return b, (2 * TUNA_R, 2 * TUNA_R), lamp_y + 20
 
 
 # ============================================================ Alqualondë
@@ -1037,36 +1063,51 @@ def white_tree_of_eressea():
 
 # ============================================================ Ungoliant's ravine
 UN_E = 160.0
-UN_LAIR = (-34.0, 54.0)             # the hollow at the cleft's head: its z, its rim's radius
+UN_LAIR = (-44.0, 24.0)             # the pit at the cleft's head: its z, its rim's radius
+UN_ROCK = (0.23, 0.2, 0.27)        # the rock of Avathar: near-black, a little purple
+UN_HIDE = (0.055, 0.045, 0.07)      # Ungoliant's hide
+UN_JOINT = (0.2, 0.11, 0.26)        # the bands at her joints, a dull violet
+UN_EYE = (0.78, 0.96, 0.86)         # her eyes: pale, a little green (glow: they shine in the dark)
+UN_FANG = (0.74, 0.7, 0.62)
+UN_WEB = (0.02, 0.018, 0.026)
 
 
 def _un_axis(z):
-    return 15 * math.sin((z + 34) / 52.0)
+    return 9 * math.sin((z + 44) / 58.0)
 
 
 def _un_width(z):
-    return 7 + 16 * smooth(0, 125, z)
+    """The cleft's floor, half its width."""
+    return 6 + 13 * smooth(-40, 150, z)
+
+
+def _un_floor(z):
+    return 4 + 16 * smooth(150, -40, z)
 
 
 def _un_top(x, z):
-    """The spur of rock itself, uncut."""
-    rise = smooth(128, 30, z) * (1 - 0.85 * smooth(-74, -150, z))
-    return 12 + 50 * rise * (1 - 0.95 * smooth(40, 136, abs(x))) + 12 * fbm(x, z, 42, 3, 2.0)
+    """The rock itself, uncut: two arms of crag flanking the cleft, high at its head and low at its mouth (+Z), and
+    the mountains' foot rising behind into a wall."""
+    d = abs(x - _un_axis(z))
+    back = smooth(-30, -125, z)
+    ridge = 64 - 36 * smooth(-10, 150, z) + 50 * back
+    fall = 1 - 0.85 * smooth(58 + 70 * back, 158, d)
+    return 8 + (ridge - 8) * fall + 11 * fbm(x, z, 36, 3, 2.0)
 
 
 def _un_raw(x, z):
     m = _un_top(x, z)
     lz, lr = UN_LAIR
-    dish = _un_top(_un_axis(lz), lz) - 17                                    # the hollow's floor
-    floor = min(3 + (dish - 3) * smooth(122, lz + lr - 6, z), m)
+    floor = min(_un_floor(z), m)
     d = abs(x - _un_axis(z))
-    s = smooth(_un_width(z), _un_width(z) + 10 + 0.1 * m, d) if z > lz else 1.0
+    w = _un_width(z)
+    s = smooth(w, w + 8 + 0.22 * (m - floor), d) if z > lz else 1.0
     dl = math.hypot(x - _un_axis(lz), z - lz)
-    s = min(s, smooth(lr - 13, lr, dl))                                      # the lair: a broad hollow at the cleft's head
+    s = min(s, smooth(lr - 9, lr + 2, dl))                                   # the pit at the cleft's head
     return floor + (m - floor) * s
 
 
-def web_net(b, loop, hub, rings=3, r=0.7, col=BLACK):
+def web_net(b, loop, hub, rings=3, r=0.7, col=UN_WEB):
     """A spider's web: threads from the hub out to its anchors, and rings of thread joining them."""
     for p in loop:
         beam(b, hub, p, r, PAINT, col)
@@ -1077,7 +1118,7 @@ def web_net(b, loop, hub, rings=3, r=0.7, col=BLACK):
             beam(b, a, c, r * 0.8, PAINT, col)
 
 
-def web_veil(b, a, c, drop, rng, n=7, sag=0.16, col=BLACK, col2=(0.035, 0.032, 0.042)):
+def web_veil(b, a, c, drop, rng, n=7, sag=0.16, col=UN_WEB, col2=(0.035, 0.032, 0.042), rope=0.65):
     """A sheet of web hung from a sagging rope between two anchors: tattered, in strips of uneven length."""
     tp = []
     for i in range(n + 1):
@@ -1086,41 +1127,123 @@ def web_veil(b, a, c, drop, rng, n=7, sag=0.16, col=BLACK, col2=(0.035, 0.032, 0
         p.y -= (a - c).length * sag * 4 * u * (1 - u)
         tp.append(p)
     for i in range(n):
-        beam(b, tp[i], tp[i + 1], 0.65, PAINT, col2)
+        beam(b, tp[i], tp[i + 1], rope, PAINT, col2)
         if i in (0, n - 1) or rng.random() < 0.2:
             continue
         d0 = drop * math.sin(math.pi * (i + 0.5) / n) * rng.uniform(0.45, 1.0)
         mid = tp[i].lerp(tp[i + 1], 0.5)
         two_sided(b, [tp[i], tp[i + 1], Vector((mid.x + rng.uniform(-1.5, 1.5), mid.y - d0, mid.z + rng.uniform(-3, 3)))],
                   PAINT, col, col2)
+    return tp
 
 
-def great_spider(b, x, y, z, s, foot_y):
-    """Ungoliant in spider's form, as a dark shape only: a swollen body, eight long bent legs spread on her web."""
-    ico(b, (x, y + 8 * s, z - 13 * s), 14 * s, PAINT, BLACK, squash=(1.0, 0.7, 1.25), jitter=0.08, sub=1)
-    ico(b, (x, y + 7 * s, z + 6 * s), 8 * s, PAINT, mul(BLACK, 1.4), squash=(1.0, 0.75, 1.15), jitter=0.06)
+def _sheen(b, f0, k=2.8):
+    """Light the dark faces made since face index f0 by how much they look up: a dull violet sheen on the crown of
+    every round part, so a black body still shows its shape against dark rock."""
+    for fi in range(f0, len(b.F)):
+        if b.M[fi] != PAINT:
+            continue
+        idx = b.F[fi]
+        c = b.C[idx[0]]
+        if c[0] + c[1] + c[2] > 0.4:
+            continue
+        nrm = F.arch.newell([b.V[i] for i in idx])
+        up = max(0.0, nrm.y / max(1e-6, nrm.length)) ** 1.3
+        c2 = mul(c, 1 + k * up)
+        for i in idx:
+            b.C[i] = c2
+
+
+def _shard(b, x, z, y0, h, r, rng, col, lean=(0.0, 0.0), n=5):
+    """A jagged spike of rock: a leaning, faceted point on a broad uneven foot."""
+    rings = []
+    ph0 = rng.uniform(0, math.tau)
+    for fr, rr in ((0.0, 1.0), (0.4, 0.64), (0.74, 0.32)):
+        ph = ph0 + rng.uniform(-0.15, 0.15)
+        jj = [rng.uniform(0.86, 1.16) for _ in range(n)]
+        cx, cz, yy = x + lean[0] * h * fr, z + lean[1] * h * fr, y0 + h * fr - (6 if fr == 0 else 0)
+        rings.append([(cx + r * rr * jj[i] * math.cos(ph + math.tau * i / n), yy,
+                       cz + r * rr * jj[i] * math.sin(ph + math.tau * i / n)) for i in range(n)])
+    tip = (x + lean[0] * h, y0 + h, z + lean[1] * h)
+    cen = (x, y0 + h * 0.4, z)
+    for k in range(len(rings)):
+        for i in range(n):
+            j = (i + 1) % n
+            q = [rings[k][i], rings[k][j], tip] if k == len(rings) - 1 else                 [rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]]
+            b.face(q, ROCKP, mul(col, rng.uniform(0.8, 1.15)), away=cen)
+
+
+def great_spider(b, x, y, z, s, foot_at, rng):
+    """Ungoliant in spider's form (Silm: Of the Darkening of Valinor), as a board-game monster: a great swollen
+    abdomen behind, bristling along its back; the cephalothorax and a raised head in front (+Z), a cluster of eight
+    pale eyes on its brow (glow), two heavy jaws with pale fangs, two short palps; eight long legs, each in three
+    jointed lengths, the knees high above the body and the feet planted wide on the rock. (x, y, z): the
+    cephalothorax's centre; s: scale (1: some 160 m across the legs); foot_at(x, z) -> the ground under a foot."""
+    def P(dx, dy, dz):
+        return Vector((x + dx * s, y + dy * s, z + dz * s))
+    f0 = len(b.F)
+    hide, sheen = UN_HIDE, mul(UN_HIDE, 1.6)
+    # the abdomen: swollen, faceted, a dull violet sheen on its crown and a ridge of bristles along it
+    ico(b, tuple(P(0, 15, -40)), 27 * s, PAINT, hide, squash=(1.0, 0.9, 1.22), sub=1, jitter=0.07)
+    ico(b, tuple(P(0, 30, -42)), 15 * s, PAINT, UN_JOINT, squash=(0.9, 0.46, 1.5), jitter=0.06)
+    for k in range(7):
+        t = (k - 3) / 3.0
+        for side in ((0,) if k % 2 else (-1, 1)):
+            bx, bz = side * 9.0, -40 + 28 * t
+            by = 15 + 24 * math.sqrt(max(0.0, 1 - (t * 0.92) ** 2)) - abs(side) * 3.5
+            cone(b, x + bx * s, z + bz * s, 3.0 * s, y + (by - 1.5) * s, y + (by + 8 - 2.5 * abs(t)) * s, 4, PAINT, sheen)
+    bole(b, P(0, 6, -71), P(0, 1, -77), 4.0 * s, 1.3 * s, PAINT, sheen, n=5)          # the spinnerets
+    # the waist and the cephalothorax, the head raised a little at its front
+    bole(b, P(0, 4, -15), P(0, 2, -6), 6.0 * s, 6.0 * s, PAINT, hide, n=6)
+    ico(b, tuple(P(0, 0, 0)), 15 * s, PAINT, sheen, squash=(1.05, 0.66, 1.12), sub=1, jitter=0.05)
+    ico(b, tuple(P(0, 4, 10)), 8.5 * s, PAINT, hide, squash=(1.0, 0.8, 0.95), jitter=0.05)
+    # the eyes: two great ones in front, two beside them, four small ones above
+    for ex, ey, ez, er in ((3.4, 6.5, 17.4, 3.3), (8.3, 7.6, 14.2, 2.3), (3.0, 11.0, 15.0, 1.7), (6.6, 10.6, 11.6, 1.5)):
+        for side in (-1, 1):
+            ico(b, tuple(P(side * ex, ey, ez)), er * s, GLOW, UN_EYE, jitter=0.04)
+    # the jaws: heavy chelicerae under the face, the fangs curving in, pale at the tips
     for side in (-1, 1):
-        for q, deg in enumerate((24, 58, 100, 144)):
+        j0, j1 = P(side * 3.6, 1.0, 15.0), P(side * 3.4, -8.5, 19.0)
+        bole(b, j0, j1, 3.3 * s, 2.5 * s, PAINT, sheen, n=5)
+        bole(b, j1, P(side * 1.2, -15.5, 16.8), 1.5 * s, 0.15 * s, PAINT, UN_FANG, n=4)
+    # the palps, short legs either side of the jaws
+    for side in (-1, 1):
+        p0, p1, p2 = P(side * 6.5, -1.0, 12.0), P(side * 10.5, 4.5, 22.0), P(side * 10.0, -9.0, 29.0)
+        bole(b, p0, p1, 1.9 * s, 1.6 * s, PAINT, hide, n=5)
+        ico(b, tuple(p1), 2.0 * s, PAINT, UN_JOINT, jitter=0.05)
+        bole(b, p1, p2, 1.6 * s, 0.9 * s, PAINT, hide, n=5)
+    # the legs: from the front pair reaching forward to the last pair reaching back
+    for side in (-1, 1):
+        for q, (deg, reach, lift) in enumerate(((26, 76, 27), (64, 80, 31), (106, 78, 30), (144, 74, 25))):
             a = math.radians(deg)
             dx, dz = side * math.sin(a), math.cos(a)
-            hip = (x + dx * 6 * s, y + 7 * s, z + (6 - 4 * q) * s * 0.6 + dz * 3 * s)
-            knee = (x + dx * 21 * s, y + (20 + 3 * (q % 2)) * s, z + dz * 21 * s)
-            fx, fz = x + dx * 38 * s, z + dz * 38 * s
-            bole(b, hip, knee, 2.3 * s, 1.7 * s, PAINT, mul(BLACK, 1.3), n=4)
-            bole(b, knee, (fx, foot_y(fx, fz), fz), 1.7 * s, 0.5 * s, PAINT, BLACK, n=4)
+            hip = P(dx * 9.5, 1.0, dz * 7.0)
+            fx, fz = x + (dx * reach + dx * 9.5) * s, z + (dz * reach + dz * 7.0) * s
+            fy = foot_at(fx, fz)
+            knee = Vector((x + (dx * (9.5 + reach * 0.36)) * s, y + lift * s, z + (dz * (7.0 + reach * 0.36)) * s))
+            ank = Vector((x + (dx * (9.5 + reach * 0.74)) * s, max(fy + 24 * s, y + (lift - 14) * s),
+                          z + (dz * (7.0 + reach * 0.74)) * s))
+            foot = Vector((fx, fy - 0.5, fz))
+            bole(b, hip, knee, 5.2 * s, 4.2 * s, PAINT, hide, n=5)                  # the thigh, rising
+            ico(b, tuple(knee), 5.2 * s, PAINT, UN_JOINT, jitter=0.05)               # the knee, a violet band
+            bole(b, knee, ank, 4.0 * s, 3.0 * s, PAINT, sheen, n=5)                 # the shank, running out and down
+            ico(b, tuple(ank), 3.6 * s, PAINT, UN_JOINT, jitter=0.05)
+            bole(b, ank, foot, 2.9 * s, 0.6 * s, PAINT, hide, n=5)                  # the foot, planted steeply
+    _sheen(b, f0)
 
 
 def ungoliants_ravine():
     """Silm: Of the Darkening of Valinor: in Avathar, the narrow land under the eastern feet of the Pelóri south of the
     Bay of Eldamar, whose shadows were the deepest in the world, Ungoliant had made her abode in a ravine, in a
     spider's form, weaving her black webs in a cleft of the mountains, and sucking up all the light she could find.
-    A spur of bare grey rock split by a winding cleft, its mouth to the front (+Z), climbing back to a hollow at its
-    head; ropes and tattered sheets of black web hang from wall to wall; across the hollow her great web, and a dark
-    many-legged shape at its heart. No green thing. Original design."""
+    Near-black, purplish crags split by a winding cleft, its mouth to the front (+Z), climbing back to a pit at its
+    head under a cliff of the mountains' foot; thick ropes and tattered sheets of black web from wall to wall; and
+    Ungoliant herself, huge, straddling the cleft's head over her pit, her legs planted on the crags either side and
+    her pale eyes (glow) looking out down the ravine. No green thing. Original design."""
     b = B(9806)
     rng = b.rng
     E = UN_E
-    ground = faded(_un_raw, -E, E, -E, E, 34)
+    ground = faded(_un_raw, -E, E, -E, E, 30)
     LZ, LR = UN_LAIR
     lx = _un_axis(LZ)
 
@@ -1129,38 +1252,55 @@ def ungoliants_ravine():
 
     def paint(x, z, y, n):
         v = 0.86 + 0.18 * fbm(x, z, 24, 3, 4.0)
+        facet = 0.94 + 0.12 * ((math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1.0)
         w = _un_width(z)
-        deep = (1 - smooth(w, w + 16, abs(x - _un_axis(z)))) * smooth(LZ, LZ + 30, z)
-        k = (0.5 + 0.5 * n.y) * v * (1 - 0.5 * deep)                         # shadow pooled in the cleft
-        if n.y < 0.7:
-            return ROCKP, mul((0.46, 0.44, 0.5), k)
-        return ROCKP, mul((0.6, 0.58, 0.62), k)
-    field(b, -E, E, -E, E, 50, 50, ground, paint, jitter=0.25)
+        deep = (1 - smooth(w, w + 14, abs(x - _un_axis(z)))) * smooth(LZ - 10, LZ + 26, z)
+        pit = 1 - smooth(LR - 10, LR + 6, math.hypot(x - lx, z - LZ))
+        low = 1 - smooth(_un_floor(z) + 2, _un_floor(z) + 26, y)
+        k = (0.5 + 0.5 * n.y) * v * facet * (1 - 0.72 * max(deep * (0.5 + 0.5 * low), pit))   # shadow pooled deep
+        if n.y < 0.72:
+            return ROCKP, mul(UN_ROCK, k * (0.9 + 0.1 * n.x))
+        return ROCKP, mul((0.31, 0.28, 0.35), k)
+    field(b, -E, E, -E, E, 40, 40, ground, paint, jitter=0.3)
 
-    def rim(z, side, out=10.0):
+    # crags along the arms' crests and on the mountains' wall behind: jagged, so the cleft reads from afar
+    for cx, cz, h, r in ((-66, -96, 50, 17), (-20, -122, 60, 19), (38, -104, 54, 18), (82, -78, 38, 15),
+                         (-88, -40, 32, 14), (70, -24, 28, 13), (-60, 40, 22, 12), (56, 66, 18, 11), (-44, 104, 13, 10),
+                         (-100, -110, 34, 14), (100, -116, 30, 14), (8, -140, 36, 16)):
+        y0 = top(cx, cz) - 2
+        _shard(b, cx, cz, y0, h, r, rng, mul(UN_ROCK, 1.1), lean=(cx * 0.0012, cz * 0.0012), n=6)
+
+    def rim(z, side, out=8.0):
         x = _un_axis(z) + side * (_un_width(z) + out)
         return Vector((x, top(x, z) - 0.6, z))
-    # ropes and tattered sheets of web from wall to wall down the cleft, and a lesser web across its mouth
-    for z0, drop in ((124, 9), (96, 16), (70, 20), (46, 22), (26, 18)):
-        web_veil(b, rim(z0 + rng.uniform(-5, 5), -1, rng.uniform(5, 10)), rim(z0 + rng.uniform(-5, 5), 1, rng.uniform(5, 10)),
-                 drop, rng)
-    for z0 in (110, 58):
-        a, c = rim(z0 - 8, -1, 12), rim(z0 + 8, 1, 12)
-        mid = (a + c) / 2 - Vector((0, 5, 0))
-        beam(b, a, mid, 0.6, PAINT, BLACK)
-        beam(b, mid, c, 0.6, PAINT, BLACK)
-    # the lair: her great web across the hollow, and the dark shape at its heart
+    # thick ropes and tattered sheets of web from wall to wall down the cleft
+    for z0, drop, out in ((132, 9, 9), (104, 14, 10), (78, 18, 11), (52, 20, 12), (30, 16, 16)):
+        web_veil(b, rim(z0 + rng.uniform(-5, 5), -1, out), rim(z0 + rng.uniform(-5, 5), 1, out), drop, rng, rope=1.1)
+    for z0 in (118, 66, 40):                                                 # single ropes slung across, criss-cross
+        a, c = rim(z0 - 10, -1, 14), rim(z0 + 10, 1, 14)
+        mid = (a + c) / 2 - Vector((0, 6, 0))
+        beam(b, a, mid, 0.9, PAINT, UN_WEB)
+        beam(b, mid, c, 0.9, PAINT, UN_WEB)
+    # the pit under her: a funnel of web down into the dark
     loop = []
-    for k in range(12):
-        a = math.tau * (k + 0.5) / 12
-        x, z = lx + (LR + 5) * math.sin(a), LZ + (LR + 5) * math.cos(a)
-        loop.append(Vector((x, top(x, z) - 0.6, z)))
-    hub = Vector((lx, top(lx, LZ) + 7.0, LZ))
-    web_net(b, loop, hub, rings=3, r=0.8)
-    rimy = sum(p.y for p in loop) / len(loop)
-    great_spider(b, lx, hub.y + 1.0, LZ + 3, 0.92,
-                 lambda x, z: hub.y + (rimy - hub.y) * math.hypot(x - lx, z - LZ) / (LR + 5) + 0.6)
-    return b, (2 * E, 2 * E), 90
+    for k in range(10):
+        a = math.tau * (k + 0.5) / 10
+        x, z = lx + (LR + 6) * math.sin(a), LZ + (LR + 6) * math.cos(a)
+        loop.append(Vector((x, top(x, z) - 0.8, z)))
+    hub = Vector((lx, top(lx, LZ) + 2.0, LZ))
+    web_net(b, loop, hub, rings=3, r=0.75)
+
+    # Ungoliant, straddling the head of the cleft over her pit, looking down it to the mouth
+    sx, sz, s = _un_axis(-4), -4.0, 1.12
+    sy = max(top(sx - 50, sz), top(sx + 50, sz)) - 4
+    great_spider(b, sx, sy, sz, s, top, rng)
+    sp = Vector((sx, sy + 3 * s, sz - 76 * s))                               # draglines from her spinnerets to the wall
+    for ax, az in ((-30, -112), (22, -118), (0, -96)):
+        beam(b, sp, Vector((ax, top(ax, az) - 1, az)), 0.8, PAINT, UN_WEB)
+    for side in (-1, 1):                                                     # and two guy-ropes from her web to the crags
+        a = Vector((side * 64, top(side * 64, 10) - 1, 10))
+        beam(b, a, Vector((sx + side * 16, sy - 12, sz + 18)), 0.8, PAINT, UN_WEB)
+    return b, (2 * E, 2 * E), sy + 50
 
 
 # ============================================================ the Doom of Mandos
@@ -1357,9 +1497,10 @@ def halls_of_nienna():
 ELD = "Silm: Of Eldamar and the Princes of the Eldalië"
 CATALOG = [
     ("tirion", tirion, "elf", "city", "place/tirion",
-     f"{ELD}: Tirion upon Túna, the green hill the Valar raised in the Calacirya: the city of white walls and terraces "
-     "on its crown, the stairs of crystal climbing the seaward side to the gate, the Mindon Eldaliéva (the Tower of "
-     "Ingwë), highest of its towers, with its silver lamp; Galathilion the White Tree in the great square beneath the "
+     f"{ELD}: Tirion upon Túna, the high green hill the Valar raised in the Calacirya: the city of white walls and "
+     "terraces crowning it, three walled terraces stepping up to the great square, the stairs of crystal climbing a "
+     "spur on the seaward side to the gate and up each terrace wall, the Mindon Eldaliéva (the Tower of Ingwë), "
+     "highest of its towers, with its silver lamp (glow); Galathilion the White Tree in the great square beneath the "
      "Mindon, the house of Finwë beside the square. The whole hill is in the piece. Original design."),
     ("alqualonde", alqualonde, "elf", "haven", "place/alqualonde",
      f"{ELD}; Silm: Of the Flight of the Noldor: Alqualondë, the Haven of the Swans, city of the Teleri north of the "
@@ -1385,8 +1526,9 @@ CATALOG = [
     ("ungoliants-ravine", ungoliants_ravine, "dark", "landmark", "place/ungoliants-ravine",
      "Silm: Of the Darkening of Valinor: in Avathar, the dark narrow land under the eastern feet of the Pelóri south "
      "of the Bay of Eldamar, Ungoliant made her abode in a ravine, in spider's form, weaving black webs in a cleft of "
-     "the mountains: a dark cleft in bare rock, sheets and ropes of black web from wall to wall, a great dark "
-     "many-legged shape in the pit at its head. The mouth faces +Z. Original design."),
+     "the mountains: a winding cleft in near-black crags, thick ropes and sheets of black web from wall to wall, and "
+     "Ungoliant herself, a monstrous spider straddling the cleft's head over her pit, legs planted on the crags, her "
+     "pale eyes (glow) looking down the ravine. The mouth faces +Z. Original design."),
     ("doom-of-mandos", doom_of_mandos, "elf", "landmark", "place/doom-of-mandos",
      "Silm: Of the Flight of the Noldor: in Araman, the cold waste shore north of Eldamar, the Noldor saw a dark "
      "figure standing high upon a rock that looked down upon the shore, and heard the Prophecy of the North, the Doom "

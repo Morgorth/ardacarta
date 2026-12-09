@@ -160,12 +160,12 @@
   "kind": "city",
   "hero_for": "place/tirion",
   "size_m": [
-   717,
-   722
+   700,
+   708
   ],
-  "height_m": 277.8,
-  "tris": 18940,
-  "notes": "Silm: Of Eldamar and the Princes of the Eldali\u00eb: Tirion upon T\u00fana, the green hill the Valar raised in the Calacirya: the city of white walls and terraces on its crown, the stairs of crystal climbing the seaward side to the gate, the Mindon Eldali\u00e9va (the Tower of Ingw\u00eb), highest of its towers, with its silver lamp; Galathilion the White Tree in the great square beneath the Mindon, the house of Finw\u00eb beside the square. The whole hill is in the piece. Original design."
+  "height_m": 413.8,
+  "tris": 28587,
+  "notes": "Silm: Of Eldamar and the Princes of the Eldali\u00eb: Tirion upon T\u00fana, the high green hill the Valar raised in the Calacirya: the city of white walls and terraces crowning it, three walled terraces stepping up to the great square, the stairs of crystal climbing a spur on the seaward side to the gate and up each terrace wall, the Mindon Eldali\u00e9va (the Tower of Ingw\u00eb), highest of its towers, with its silver lamp (glow); Galathilion the White Tree in the great square beneath the Mindon, the house of Finw\u00eb beside the square. The whole hill is in the piece. Original design."
  },
  {
   "id": "alqualonde",
@@ -230,12 +230,12 @@
   "kind": "landmark",
   "hero_for": "place/ungoliants-ravine",
   "size_m": [
-   310,
-   310
+   309,
+   311
   ],
-  "height_m": 74.1,
-  "tris": 6574,
-  "notes": "Silm: Of the Darkening of Valinor: in Avathar, the dark narrow land under the eastern feet of the Pel\u00f3ri south of the Bay of Eldamar, Ungoliant made her abode in a ravine, in spider's form, weaving black webs in a cleft of the mountains: a dark cleft in bare rock, sheets and ropes of black web from wall to wall, a great dark many-legged shape in the pit at its head. The mouth faces +Z. Original design."
+  "height_m": 172.5,
+  "tris": 6005,
+  "notes": "Silm: Of the Darkening of Valinor: in Avathar, the dark narrow land under the eastern feet of the Pel\u00f3ri south of the Bay of Eldamar, Ungoliant made her abode in a ravine, in spider's form, weaving black webs in a cleft of the mountains: a winding cleft in near-black crags, thick ropes and sheets of black web from wall to wall, and Ungoliant herself, a monstrous spider straddling the cleft's head over her pit, legs planted on the crags, her pale eyes (glow) looking down the ravine. The mouth faces +Z. Original design."
  },
  {
   "id": "doom-of-mandos",
