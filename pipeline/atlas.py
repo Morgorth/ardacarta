@@ -29,6 +29,7 @@ from .arda.raster import line_mask, polygon_mask
 from .arda.sources import SOURCES, at, load_layer, of_kind
 from .arda.composite import is_all, shown_when
 from .arda.timeline import exists_at
+from .battles import battles_for
 from .build import BUILD, build_snapshot, slug
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -336,11 +337,13 @@ def build_atlas(aid: str, only: str | None = None) -> None:
                     stops.append(s)
                 if len(stops) >= 2:
                     journeys_out.append({**{k: j[k] for k in ("id", "title", "subtitle", "colour") if k in j}, "stops": stops})
+        # The great battles as a military map (data/battles): phases of arrows, marks and burning land.
+        battles_out = battles_for(aid, is_all(when), places, cx, cy)
         meta = {"id": aid, "label": spec["label"], "subtitle": spec.get("subtitle", "of Middle-earth"),
                 "age": spec.get("age", "Third Age"), "when": when, "era": spec["eras"].get(when, ""),
                 **({"start": spec["start"]} if spec.get("start") else {}),      # (the place the map opens on)
                 "origin_km": [cx / 1000, cy / 1000],
-                "rivers": rivers_out, "roads": roads_out, "journeys": journeys_out,
+                "rivers": rivers_out, "roads": roads_out, "journeys": journeys_out, "battles": battles_out,
                 "width": W, "height": H, "res_km": km, "size_km": [W * km, H * km], "hmax": hmax,
                 "exaggeration": ex, "places": places, "areas": areas, "portals": portals, "outlines": outlines,
                 "biomes": [b["id"] for b in BIOMES],

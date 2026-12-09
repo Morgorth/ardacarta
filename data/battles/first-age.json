@@ -1,0 +1,410 @@
+{
+ "comment": "The great battles of the First Age as a military map (pipeline/battles.py, client/src/atlas/battles.js). Each phase: arrows (the hosts' movements), marks (host, clash, fall, hold, death, taken, fire), fires (land set burning) and a caption in our own words, English and French, from the chapters cited. A point is a place id or [x, y] in miles from Hobbiton (x east, y north). Where a host went is from the text; the arrows' exact lines across the land, and where a mark stands within the place the text names, are ours. Side colours are ours: the texts give none but Fingon's silver and blue, used here for Fingolfin's house.",
+ "sides": {
+  "morgoth": {"colour": "#231c26", "edge": "#e0482a", "name": {"en": "Morgoth's hosts", "fr": "Les armées de Morgoth"}},
+  "flame": {"colour": "#ff8a1e", "edge": "#9a1e0c", "name": {"en": "Morgoth's fire", "fr": "Le feu de Morgoth"}},
+  "feanor": {"colour": "#c0392b", "edge": "#4a0e08", "name": {"en": "Fëanor and his sons", "fr": "Fëanor et ses fils"}},
+  "noldor": {"colour": "#3a72d8", "edge": "#10224a", "name": {"en": "Fingolfin's Noldor", "fr": "Les Noldor de Fingolfin"}},
+  "finarfin": {"colour": "#e0aa22", "edge": "#5a3a06", "name": {"en": "Finarfin's house and Nargothrond", "fr": "La maison de Finarfin et Nargothrond"}},
+  "gondolin": {"colour": "#f4f6f8", "edge": "#56606a", "name": {"en": "Gondolin", "fr": "Gondolin"}},
+  "edain": {"colour": "#3f9a44", "edge": "#123a14", "name": {"en": "The Edain (Men)", "fr": "Les Edain (les Hommes)"}},
+  "sindar": {"colour": "#8cc4d6", "edge": "#1e4a5a", "name": {"en": "Círdan's Elves", "fr": "Les Elfes de Círdan"}},
+  "dwarves": {"colour": "#9a6430", "edge": "#3a2008", "name": {"en": "The Dwarves", "fr": "Les Nains"}},
+  "easterlings": {"colour": "#8a7a3a", "edge": "#2e2810", "name": {"en": "The Easterlings", "fr": "Les Orientaux"}},
+  "eagles": {"colour": "#d8c08a", "edge": "#5a4420", "name": {"en": "The Eagles", "fr": "Les Aigles"}}
+ },
+ "battles": [
+  {
+   "id": "battle/dagor-nuin-giliath",
+   "atlas": ["first-age"],
+   "title": {"en": "The Battle under Stars", "fr": "La Bataille sous les Étoiles"},
+   "subtitle": {"en": "Dagor-nuin-Giliath: Fëanor's first battle in Middle-earth", "fr": "Dagor-nuin-Giliath : la première bataille de Fëanor en Terre du Milieu"},
+   "when": {"en": "Before the first rising of the Moon", "fr": "Avant le premier lever de la Lune"},
+   "colour": "#c0392b",
+   "sources": ["Silm: Of the Return of the Noldor"],
+   "phases": [
+    {
+     "title": {"en": "The ships burn", "fr": "Les navires brûlent"},
+     "caption": {"en": "The Noldor have come back to Middle-earth. Fëanor lands his people at Losgar and burns the ships behind him, so that his half-brother Fingolfin cannot follow. Then he marches inland and camps by Lake Mithrim, under the stars: there is no Sun and no Moon yet.",
+                 "fr": "Les Noldor sont revenus en Terre du Milieu. Fëanor débarque son peuple à Losgar et brûle les navires derrière lui, pour que son demi-frère Fingolfin ne puisse pas le suivre. Puis il s'avance dans les terres et campe au bord du lac Mithrim, sous les étoiles : il n'y a encore ni Soleil ni Lune."},
+     "sources": ["Silm: Of the Flight of the Noldor", "Silm: Of the Return of the Noldor"],
+     "arrows": [{"side": "feanor", "path": ["place/losgar", [-870, 392], [-815, 386], [-760, 378]]}],
+     "marks": [
+      {"kind": "fire", "side": "feanor", "at": "place/losgar", "label": {"en": "The ships burn", "fr": "Les navires brûlent"}},
+      {"kind": "host", "side": "feanor", "at": [-748, 377], "label": {"en": "Fëanor", "fr": "Fëanor"}}
+     ]
+    },
+    {
+     "title": {"en": "Morgoth strikes", "fr": "Morgoth frappe"},
+     "caption": {"en": "Before the camp can be walled, Morgoth's Orcs pour out of Angband, cross the plain of Ard-galen and come over the passes of the Mountains of Shadow to fall on Fëanor's people. Another host goes south down the vale of Sirion to besiege the havens of Círdan the Shipwright.",
+                 "fr": "Avant que le camp ne soit fortifié, les Orques de Morgoth sortent d'Angband, traversent la plaine d'Ard-galen et franchissent les cols des Montagnes de l'Ombre pour se jeter sur le peuple de Fëanor. Une autre armée descend la vallée du Sirion vers le sud, pour assiéger les ports de Círdan le Charpentier de navires."},
+     "sources": ["Silm: Of the Return of the Noldor"],
+     "arrows": [
+      {"side": "morgoth", "path": ["place/angband", [-620, 492], [-690, 452], [-722, 412], [-742, 384]], "w": 8},
+      {"side": "morgoth", "path": ["place/angband", [-610, 470], [-662, 404], [-656, 330], [-648, 250], [-690, 150], [-750, 66]]}
+     ],
+     "marks": [
+      {"kind": "host", "side": "feanor", "at": [-748, 377], "label": {"en": "Fëanor", "fr": "Fëanor"}},
+      {"kind": "hold", "side": "sindar", "at": "place/eglarest", "label": {"en": "Círdan besieged", "fr": "Círdan assiégé"}}
+     ]
+    },
+    {
+     "title": {"en": "Ten days of battle", "fr": "Dix jours de bataille"},
+     "caption": {"en": "The Noldor are fewer, but the light of Valinor is still in their eyes. In a battle of ten days they drive the Orcs out of Mithrim, over the mountains and across the plain. Celegorm, a son of Fëanor, comes down out of the hills near Eithel Sirion on the Orcs that went south, and drives them into the Fen of Serech.",
+                 "fr": "Les Noldor sont moins nombreux, mais la lumière de Valinor brille encore dans leurs yeux. En une bataille de dix jours, ils chassent les Orques de Mithrim, par-dessus les montagnes et à travers la plaine. Celegorm, un fils de Fëanor, descend des collines près d'Eithel Sirion sur les Orques partis vers le sud, et les rejette dans les Marais de Serech."},
+     "sources": ["Silm: Of the Return of the Noldor"],
+     "arrows": [
+      {"side": "feanor", "path": [[-748, 380], [-724, 414], [-690, 452], [-636, 482], [-600, 498]], "w": 8},
+      {"side": "feanor", "path": [[-690, 404], [-668, 386], [-654, 362]], "w": 5},
+      {"side": "morgoth", "kind": "retreat", "path": [[-660, 300], [-656, 330], [-650, 352]], "w": 5}
+     ],
+     "marks": [
+      {"kind": "clash", "side": "feanor", "at": "place/mithrim", "label": {"en": "Mithrim", "fr": "Mithrim"}},
+      {"kind": "clash", "side": "feanor", "at": [-650, 356], "label": {"en": "Celegorm at the Fen of Serech", "fr": "Celegorm aux Marais de Serech"}}
+     ]
+    },
+    {
+     "title": {"en": "The death of Fëanor", "fr": "La mort de Fëanor"},
+     "caption": {"en": "In his fury Fëanor rides on ahead with only a few, right up to Angband. Balrogs, demons of fire, come out against him, and their lord Gothmog strikes him down. His sons drive them off and carry him back, but on the mountain path near Eithel Sirion Fëanor dies. His spirit was so fiery that his body falls to ash.",
+                 "fr": "Dans sa fureur, Fëanor galope en avant avec quelques-uns seulement, jusqu'aux portes d'Angband. Des Balrogs, démons de feu, sortent contre lui, et leur seigneur Gothmog l'abat. Ses fils les repoussent et le ramènent, mais sur le chemin de la montagne près d'Eithel Sirion, Fëanor meurt. Son esprit était si ardent que son corps tombe en cendres."},
+     "sources": ["Silm: Of the Return of the Noldor"],
+     "arrows": [
+      {"side": "feanor", "path": [[-600, 498], [-580, 516], [-566, 528]], "w": 4},
+      {"side": "feanor", "kind": "retreat", "path": [[-585, 514], [-630, 470], [-676, 412]], "w": 4}
+     ],
+     "marks": [
+      {"kind": "clash", "side": "morgoth", "at": [-570, 524], "label": {"en": "The Balrogs", "fr": "Les Balrogs"}},
+      {"kind": "death", "side": "feanor", "at": "place/barad-eithel", "label": {"en": "Fëanor dies", "fr": "Fëanor meurt"}}
+     ]
+    }
+   ]
+  },
+  {
+   "id": "battle/dagor-aglareb",
+   "atlas": ["first-age"],
+   "title": {"en": "The Glorious Battle", "fr": "La Bataille Glorieuse"},
+   "subtitle": {"en": "Dagor Aglareb, and the Siege of Angband", "fr": "Dagor Aglareb, et le Siège d'Angband"},
+   "when": {"en": "First Age 60", "fr": "Premier Âge 60"},
+   "colour": "#3a72d8",
+   "sources": ["Silm: Of the Return of the Noldor", "Silm: Of Beleriand and its Realms"],
+   "phases": [
+    {
+     "title": {"en": "Morgoth tries the Noldor", "fr": "Morgoth met les Noldor à l'épreuve"},
+     "date": "FA 60",
+     "caption": {"en": "Sixty years after the first sunrise, the earth shakes in the north and fire comes from the Iron Mountains. Then a great host of Orcs pours out of Angband. Bands of them slip through the Pass of Sirion and through Maglor's Gap to raid Beleriand, while the main host attacks the highlands of Dorthonion.",
+                 "fr": "Soixante ans après le premier lever du Soleil, la terre tremble au nord et le feu jaillit des Montagnes de Fer. Puis une grande armée d'Orques sort d'Angband. Des bandes se glissent par la passe du Sirion et par la Brèche de Maglor pour piller le Beleriand, tandis que le gros de l'armée attaque les hautes terres de Dorthonion."},
+     "sources": ["Silm: Of the Return of the Noldor"],
+     "arrows": [
+      {"side": "morgoth", "path": ["place/angband", [-556, 470], [-552, 412]], "w": 9},
+      {"side": "morgoth", "path": ["place/angband", [-616, 470], [-662, 404], [-656, 330], [-652, 260]], "w": 4},
+      {"side": "morgoth", "path": ["place/angband", [-480, 480], [-380, 420], [-322, 340], [-330, 260]], "w": 4}
+     ],
+     "marks": [
+      {"kind": "fire", "side": "flame", "at": [-470, 590], "label": {"en": "Fire from the Iron Mountains", "fr": "Le feu des Montagnes de Fer"}}
+     ]
+    },
+    {
+     "title": {"en": "From both sides", "fr": "Des deux côtés"},
+     "date": "FA 60",
+     "caption": {"en": "But the Noldor are watchful. While others hunt down the raiding bands in Beleriand, Fingolfin comes from the west and Maedhros from the east, and they fall on the main host from both sides.",
+                 "fr": "Mais les Noldor veillent. Tandis que d'autres traquent les bandes de pillards dans le Beleriand, Fingolfin arrive de l'ouest et Maedhros de l'est, et ils tombent ensemble sur la grande armée, des deux côtés à la fois."},
+     "sources": ["Silm: Of the Return of the Noldor"],
+     "arrows": [
+      {"side": "noldor", "path": ["place/barad-eithel", [-640, 424], [-588, 420]], "w": 8},
+      {"side": "feanor", "path": ["place/himring", [-440, 380], [-480, 412], [-522, 418]], "w": 8}
+     ],
+     "marks": [
+      {"kind": "host", "side": "noldor", "at": [-650, 418], "label": {"en": "Fingolfin", "fr": "Fingolfin"}},
+      {"kind": "host", "side": "feanor", "at": [-470, 404], "label": {"en": "Maedhros", "fr": "Maedhros"}},
+      {"kind": "clash", "side": "morgoth", "at": [-555, 418], "label": {"en": "The host of Angband", "fr": "L'armée d'Angband"}}
+     ]
+    },
+    {
+     "title": {"en": "In sight of Angband", "fr": "Sous les yeux d'Angband"},
+     "date": "FA 60",
+     "caption": {"en": "The Orcs break and run. The Elves chase them across the plain of Ard-galen and destroy them to the last, within sight of the gates of Angband. The Elves call it Dagor Aglareb, the Glorious Battle.",
+                 "fr": "Les Orques rompent et s'enfuient. Les Elfes les poursuivent à travers la plaine d'Ard-galen et les détruisent jusqu'au dernier, sous les yeux mêmes des portes d'Angband. Les Elfes l'appellent Dagor Aglareb, la Bataille Glorieuse."},
+     "sources": ["Silm: Of the Return of the Noldor"],
+     "arrows": [
+      {"side": "noldor", "path": [[-590, 430], [-580, 480], [-570, 512]], "w": 7},
+      {"side": "feanor", "path": [[-520, 428], [-540, 478], [-552, 512]], "w": 7},
+      {"side": "morgoth", "kind": "retreat", "path": [[-556, 440], [-560, 490], [-560, 520]], "w": 6}
+     ],
+     "marks": [
+      {"kind": "clash", "side": "noldor", "at": [-560, 512], "label": {"en": "Dagor Aglareb", "fr": "Dagor Aglareb"}}
+     ]
+    },
+    {
+     "title": {"en": "The Siege of Angband", "fr": "Le Siège d'Angband"},
+     "date": "FA 60–455",
+     "caption": {"en": "After the Glorious Battle the Noldor close a ring round Angband that holds for almost four hundred years. Fingolfin's horsemen ride the plain, and the princes keep watch from their strongholds, from Hithlum in the west to the hill of Himring and beyond in the east.",
+                 "fr": "Après la Bataille Glorieuse, les Noldor referment autour d'Angband un cercle qui tient près de quatre cents ans. Les cavaliers de Fingolfin parcourent la plaine, et les princes montent la garde dans leurs places fortes, depuis le Hithlum à l'ouest jusqu'à la colline de Himring et au-delà, à l'est."},
+     "sources": ["Silm: Of the Return of the Noldor", "Silm: Of Beleriand and its Realms"],
+     "arrows": [
+      {"side": "noldor", "kind": "front", "path": [[-712, 446], [-650, 470], [-560, 478], [-480, 466], [-440, 420], [-400, 384], [-320, 352], [-250, 330]], "w": 4}
+     ],
+     "marks": [
+      {"kind": "host", "side": "noldor", "at": "place/barad-eithel", "label": {"en": "Fingon at Eithel Sirion", "fr": "Fingon à Eithel Sirion"}},
+      {"kind": "host", "side": "noldor", "at": [-640, 452], "label": {"en": "Fingolfin's horsemen", "fr": "Les cavaliers de Fingolfin"}},
+      {"kind": "host", "side": "finarfin", "at": "place/tol-sirion", "label": {"en": "Tol Sirion", "fr": "Tol Sirion"}},
+      {"kind": "host", "side": "finarfin", "at": [-560, 400], "label": {"en": "Angrod and Aegnor", "fr": "Angrod et Aegnor"}},
+      {"kind": "host", "side": "feanor", "at": "place/pass-of-aglon", "label": {"en": "Celegorm and Curufin", "fr": "Celegorm et Curufin"}},
+      {"kind": "host", "side": "feanor", "at": "place/himring", "label": {"en": "Maedhros", "fr": "Maedhros"}},
+      {"kind": "host", "side": "feanor", "at": "place/maglors-gap", "label": {"en": "Maglor", "fr": "Maglor"}},
+      {"kind": "host", "side": "feanor", "at": "place/mount-rerir", "label": {"en": "Caranthir", "fr": "Caranthir"}}
+     ]
+    }
+   ]
+  },
+  {
+   "id": "battle/dagor-bragollach",
+   "atlas": ["first-age"],
+   "title": {"en": "The Battle of Sudden Flame", "fr": "La Bataille de la Flamme Soudaine"},
+   "subtitle": {"en": "Dagor Bragollach: the Siege of Angband is broken", "fr": "Dagor Bragollach : le Siège d'Angband est brisé"},
+   "when": {"en": "First Age 455", "fr": "Premier Âge 455"},
+   "colour": "#e0482a",
+   "sources": ["Silm: Of the Ruin of Beleriand and the Fall of Fingolfin"],
+   "phases": [
+    {
+     "title": {"en": "Rivers of flame", "fr": "Des fleuves de flammes"},
+     "date": "FA 455",
+     "caption": {"en": "On a night of midwinter, Morgoth sends rivers of flame pouring down from Thangorodrim, faster than Balrogs. The green plain of Ard-galen burns from end to end, and many of the Noldor are caught in the fire. Ever after, the plain is called Anfauglith, the Gasping Dust.",
+                 "fr": "Par une nuit du milieu de l'hiver, Morgoth fait jaillir de Thangorodrim des fleuves de flammes, plus rapides que des Balrogs. La verte plaine d'Ard-galen brûle d'un bout à l'autre, et beaucoup de Noldor sont pris dans le feu. Depuis, la plaine s'appelle Anfauglith, la Poussière Suffocante."},
+     "sources": ["Silm: Of the Ruin of Beleriand and the Fall of Fingolfin"],
+     "fires": [{"ring": [[-700, 400], [-712, 440], [-730, 482], [-680, 505], [-620, 515], [-520, 518], [-460, 505], [-440, 470], [-450, 402], [-520, 400], [-600, 398], [-640, 392]]}],
+     "arrows": [
+      {"side": "flame", "path": ["place/thangorodrim", [-610, 490], [-670, 440]], "w": 7},
+      {"side": "flame", "path": ["place/thangorodrim", [-580, 470], [-575, 412]], "w": 7},
+      {"side": "flame", "path": ["place/thangorodrim", [-520, 480], [-470, 430]], "w": 7}
+     ],
+     "marks": [
+      {"kind": "fire", "side": "flame", "at": [-580, 452], "label": {"en": "Ard-galen burns", "fr": "Ard-galen brûle"}}
+     ]
+    },
+    {
+     "title": {"en": "Glaurung leads the host", "fr": "Glaurung mène l'armée"},
+     "date": "FA 455",
+     "caption": {"en": "Behind the fire comes Glaurung the golden, father of dragons, with Balrogs after him and the black armies of the Orcs behind them. They fall on the highlands of Dorthonion. Angrod and Aegnor, Finrod's brothers, fight there and fall.",
+                 "fr": "Derrière le feu vient Glaurung le doré, père des dragons, suivi des Balrogs, et derrière eux les noires armées des Orques. Ils se jettent sur les hautes terres de Dorthonion. Angrod et Aegnor, les frères de Finrod, y combattent et y tombent."},
+     "sources": ["Silm: Of the Ruin of Beleriand and the Fall of Fingolfin"],
+     "arrows": [
+      {"side": "morgoth", "path": ["place/angband", [-562, 470], [-552, 404], [-546, 350]], "w": 10}
+     ],
+     "marks": [
+      {"kind": "host", "side": "morgoth", "at": [-560, 470], "label": {"en": "Glaurung", "fr": "Glaurung"}},
+      {"kind": "death", "side": "finarfin", "at": [-552, 392], "label": {"en": "Angrod and Aegnor fall", "fr": "Angrod et Aegnor tombent"}}
+     ]
+    },
+    {
+     "title": {"en": "Barahir saves Finrod", "fr": "Barahir sauve Finrod"},
+     "date": "FA 455",
+     "caption": {"en": "Finrod hurries north from Nargothrond to help, but he is cut off in the Fen of Serech. Barahir, a lord of Men, breaks through with the bravest of his men and makes a wall of spears around him. Finrod gives Barahir his ring, and swears to help his family in any need.",
+                 "fr": "Finrod accourt vers le nord depuis Nargothrond pour aider les siens, mais il est encerclé dans les Marais de Serech. Barahir, un seigneur des Hommes, perce jusqu'à lui avec les plus braves de ses hommes et forme autour de lui un mur de lances. Finrod donne son anneau à Barahir et jure d'aider sa famille en cas de besoin."},
+     "sources": ["Silm: Of the Ruin of Beleriand and the Fall of Fingolfin"],
+     "arrows": [
+      {"side": "finarfin", "path": ["place/nargothrond", [-670, 190], [-656, 290], [-650, 346]], "w": 6},
+      {"side": "edain", "path": [[-590, 372], [-622, 364], [-644, 358]], "w": 5},
+      {"side": "morgoth", "path": [[-600, 440], [-640, 400], [-650, 366]], "w": 6}
+     ],
+     "marks": [
+      {"kind": "hold", "side": "edain", "at": [-650, 356], "label": {"en": "Barahir's wall of spears", "fr": "Le mur de lances de Barahir"}}
+     ]
+    },
+    {
+     "title": {"en": "The east breaks", "fr": "L'est cède"},
+     "date": "FA 455",
+     "caption": {"en": "In the east the Orcs force the Pass of Aglon, and Glaurung bursts through Maglor's Gap into East Beleriand. Celegorm and Curufin flee west to Nargothrond. Caranthir and the twins Amrod and Amras fall back south to the hill of Amon Ereb. Maglor joins Maedhros, and the hill of Himring holds.",
+                 "fr": "À l'est, les Orques forcent le Col d'Aglon, et Glaurung s'engouffre par la Brèche de Maglor dans le Beleriand oriental. Celegorm et Curufin s'enfuient vers l'ouest, jusqu'à Nargothrond. Caranthir et les jumeaux Amrod et Amras se replient au sud, sur la colline d'Amon Ereb. Maglor rejoint Maedhros, et la colline de Himring tient bon."},
+     "sources": ["Silm: Of the Ruin of Beleriand and the Fall of Fingolfin"],
+     "arrows": [
+      {"side": "morgoth", "path": ["place/angband", [-470, 470], [-380, 410], [-322, 336], [-320, 250]], "w": 9},
+      {"side": "morgoth", "path": [[-500, 470], [-470, 400], [-450, 342], [-458, 290]], "w": 6},
+      {"side": "feanor", "kind": "retreat", "path": [[-452, 330], [-500, 250], [-596, 150], [-676, 106]], "w": 5},
+      {"side": "feanor", "kind": "retreat", "path": ["place/mount-rerir", [-285, 236], [-350, 140], [-388, 66]], "w": 5},
+      {"side": "feanor", "kind": "retreat", "path": [[-322, 334], [-408, 332]], "w": 4}
+     ],
+     "marks": [
+      {"kind": "fall", "side": "feanor", "at": "place/maglors-gap", "label": {"en": "Maglor's Gap broken", "fr": "La Brèche de Maglor est forcée"}},
+      {"kind": "hold", "side": "feanor", "at": "place/himring", "label": {"en": "Himring holds", "fr": "Himring tient bon"}},
+      {"kind": "host", "side": "feanor", "at": "place/amon-ereb", "label": {"en": "Amon Ereb", "fr": "Amon Ereb"}}
+     ]
+    },
+    {
+     "title": {"en": "Hithlum holds", "fr": "Le Hithlum tient bon"},
+     "date": "FA 455",
+     "caption": {"en": "In the west, Fingolfin and Fingon are driven back from the plain to the walls of the Mountains of Shadow. Old Hador, lord of the Men of Dor-lómin, falls defending Eithel Sirion with his son Gundor. But the Orcs cannot break into Hithlum.",
+                 "fr": "À l'ouest, Fingolfin et Fingon sont repoussés de la plaine jusqu'aux murailles des Montagnes de l'Ombre. Le vieux Hador, seigneur des Hommes de Dor-lómin, tombe en défendant Eithel Sirion avec son fils Gundor. Mais les Orques ne parviennent pas à entrer dans le Hithlum."},
+     "sources": ["Silm: Of the Ruin of Beleriand and the Fall of Fingolfin"],
+     "arrows": [
+      {"side": "morgoth", "path": ["place/angband", [-630, 470], [-668, 420]], "w": 8},
+      {"side": "noldor", "kind": "retreat", "path": [[-630, 440], [-664, 412], [-690, 402]], "w": 6}
+     ],
+     "marks": [
+      {"kind": "hold", "side": "noldor", "at": [-700, 410], "label": {"en": "Fingolfin and Fingon", "fr": "Fingolfin et Fingon"}},
+      {"kind": "death", "side": "edain", "at": "place/barad-eithel", "label": {"en": "Hador falls", "fr": "Hador tombe"}}
+     ]
+    },
+    {
+     "title": {"en": "Fingolfin's last ride", "fr": "La dernière chevauchée de Fingolfin"},
+     "date": "FA 455",
+     "caption": {"en": "When Fingolfin hears that all seems lost, he rides alone across Anfauglith to the gates of Angband and calls Morgoth out to fight. Morgoth comes, huge and dark, with his great hammer Grond. Seven times Fingolfin wounds him before he falls. Thorondor, King of Eagles, carries his body to a mountain-top above the hidden vale of Gondolin.",
+                 "fr": "Quand Fingolfin apprend que tout semble perdu, il traverse seul l'Anfauglith jusqu'aux portes d'Angband et défie Morgoth en combat. Morgoth sort, immense et sombre, avec son grand marteau Grond. Sept fois Fingolfin le blesse avant de tomber. Thorondor, le Roi des Aigles, emporte son corps au sommet d'une montagne qui domine la vallée cachée de Gondolin."},
+     "sources": ["Silm: Of the Ruin of Beleriand and the Fall of Fingolfin"],
+     "arrows": [
+      {"side": "noldor", "path": ["place/barad-eithel", [-640, 452], [-596, 500], [-568, 526]], "w": 4},
+      {"side": "eagles", "path": [[-566, 528], [-590, 440], [-604, 350], [-608, 294]], "w": 4}
+     ],
+     "marks": [
+      {"kind": "death", "side": "noldor", "at": [-566, 528], "label": {"en": "Fingolfin falls", "fr": "Fingolfin tombe"}},
+      {"kind": "host", "side": "eagles", "at": [-610, 290], "label": {"en": "Fingolfin's cairn", "fr": "Le cairn de Fingolfin"}}
+     ]
+    },
+    {
+     "title": {"en": "The Isle of Werewolves", "fr": "L'Île des Loups-garous"},
+     "date": "FA 457",
+     "caption": {"en": "Two years later Sauron, Morgoth's greatest servant, comes against Finrod's tower on Tol Sirion with a cloud of fear and an army of werewolves, and takes it. Orodreth escapes to Nargothrond, and the island becomes Tol-in-Gaurhoth, the Isle of Werewolves. The Siege of Angband is over.",
+                 "fr": "Deux ans plus tard, Sauron, le plus grand des serviteurs de Morgoth, attaque la tour de Finrod sur Tol Sirion avec un nuage d'épouvante et une armée de loups-garous, et la prend. Orodreth s'enfuit à Nargothrond, et l'île devient Tol-in-Gaurhoth, l'Île des Loups-garous. Le Siège d'Angband est fini."},
+     "sources": ["Silm: Of the Ruin of Beleriand and the Fall of Fingolfin"],
+     "arrows": [
+      {"side": "morgoth", "path": ["place/angband", [-640, 440], [-662, 380], [-657, 336]], "w": 7},
+      {"side": "finarfin", "kind": "retreat", "path": [[-655, 318], [-664, 230], [-680, 112]], "w": 4}
+     ],
+     "marks": [
+      {"kind": "fall", "side": "finarfin", "at": "place/tol-sirion", "label": {"en": "Tol Sirion taken", "fr": "Tol Sirion est prise"}},
+      {"kind": "host", "side": "morgoth", "at": [-660, 360], "label": {"en": "Sauron", "fr": "Sauron"}}
+     ]
+    }
+   ]
+  },
+  {
+   "id": "battle/nirnaeth-arnoediad",
+   "atlas": ["first-age"],
+   "title": {"en": "The Unnumbered Tears", "fr": "Les Larmes Innombrables"},
+   "subtitle": {"en": "Nirnaeth Arnoediad: the Union of Maedhros against Morgoth", "fr": "Nirnaeth Arnoediad : l'Union de Maedhros contre Morgoth"},
+   "when": {"en": "First Age 472", "fr": "Premier Âge 472"},
+   "colour": "#5a6a8a",
+   "sources": ["Silm: Of the Fifth Battle: Nirnaeth Arnoediad"],
+   "phases": [
+    {
+     "title": {"en": "The Union of Maedhros", "fr": "L'Union de Maedhros"},
+     "date": "FA 472",
+     "caption": {"en": "Maedhros gathers the greatest alliance ever raised against Morgoth: Elves, Men and Dwarves. In the east, the sons of Fëanor with the Dwarves of Belegost and Nogrod and the Men of the East. In the west, behind the Mountains of Shadow, Fingon with the Noldor of Hithlum, Húrin and Huor with the Men of Dor-lómin, the men of Brethil, and Gwindor with a company from Nargothrond.",
+                 "fr": "Maedhros réunit la plus grande alliance jamais levée contre Morgoth : des Elfes, des Hommes et des Nains. À l'est, les fils de Fëanor, avec les Nains de Belegost et de Nogrod et les Hommes de l'Est. À l'ouest, derrière les Montagnes de l'Ombre, Fingon avec les Noldor du Hithlum, Húrin et Huor avec les Hommes de Dor-lómin, les hommes de Brethil, et Gwindor avec une compagnie de Nargothrond."},
+     "sources": ["Silm: Of the Fifth Battle: Nirnaeth Arnoediad"],
+     "arrows": [
+      {"side": "dwarves", "path": ["place/belegost", [-260, 280], [-340, 330], [-390, 345]], "w": 5},
+      {"side": "easterlings", "path": ["place/thargelion", [-310, 300], [-370, 340]], "w": 5},
+      {"side": "edain", "path": [[-654, 210], [-662, 300], [-676, 386]], "w": 5},
+      {"side": "finarfin", "path": ["place/nargothrond", [-672, 220], [-668, 320], [-676, 392]], "w": 4},
+      {"side": "edain", "path": ["place/dor-lomin", [-760, 370], [-700, 398]], "w": 5}
+     ],
+     "marks": [
+      {"kind": "host", "side": "feanor", "at": [-420, 350], "label": {"en": "Maedhros", "fr": "Maedhros"}},
+      {"kind": "host", "side": "dwarves", "at": [-380, 360], "label": {"en": "Azaghâl of Belegost", "fr": "Azaghâl de Belegost"}},
+      {"kind": "host", "side": "easterlings", "at": [-350, 330], "label": {"en": "Bór and Ulfang", "fr": "Bór et Ulfang"}},
+      {"kind": "host", "side": "noldor", "at": "place/barad-eithel", "label": {"en": "Fingon", "fr": "Fingon"}},
+      {"kind": "host", "side": "edain", "at": [-706, 392], "label": {"en": "Húrin and Huor", "fr": "Húrin et Huor"}}
+     ]
+    },
+    {
+     "title": {"en": "Turgon comes", "fr": "Turgon arrive"},
+     "date": "FA 472",
+     "caption": {"en": "On the morning of midsummer, trumpets ring out from the south: Turgon has come out of hidden Gondolin with ten thousand warriors, and Fingon cries out for joy. Turgon's host camps to guard the Pass of Sirion. But Maedhros is late: Uldor the Easterling has held him back with lies.",
+                 "fr": "Au matin du solstice d'été, des trompettes sonnent au sud : Turgon est sorti de Gondolin la cachée avec dix mille guerriers, et Fingon pousse un cri de joie. L'armée de Turgon campe pour garder la passe du Sirion. Mais Maedhros est en retard : Uldor l'Oriental l'a retardé par ses mensonges."},
+     "sources": ["Silm: Of the Fifth Battle: Nirnaeth Arnoediad"],
+     "arrows": [
+      {"side": "gondolin", "path": ["place/gondolin", [-640, 292], [-652, 318]], "w": 7}
+     ],
+     "marks": [
+      {"kind": "host", "side": "gondolin", "at": [-654, 330], "label": {"en": "Turgon", "fr": "Turgon"}},
+      {"kind": "host", "side": "noldor", "at": "place/barad-eithel", "label": {"en": "Fingon", "fr": "Fingon"}},
+      {"kind": "host", "side": "easterlings", "at": [-380, 344], "label": {"en": "Uldor holds Maedhros back", "fr": "Uldor retient Maedhros"}}
+     ]
+    },
+    {
+     "title": {"en": "Gwindor's charge", "fr": "La charge de Gwindor"},
+     "date": "FA 472",
+     "caption": {"en": "Morgoth sends a host toward Hithlum to draw the Elves out. His captains bring out Gelmir, a prisoner from Nargothrond, and kill him before Fingon's walls. His brother Gwindor charges in fury, and the whole western host goes with him. They sweep across the plain, and Gwindor breaks right into the gates of Angband, where he is taken.",
+                 "fr": "Morgoth envoie une armée vers le Hithlum pour attirer les Elfes au-dehors. Ses capitaines amènent Gelmir, un prisonnier de Nargothrond, et le tuent devant les murs de Fingon. Son frère Gwindor charge, fou de colère, et toute l'armée de l'ouest le suit. Ils balaient la plaine, et Gwindor force jusqu'aux portes mêmes d'Angband, où il est fait prisonnier."},
+     "sources": ["Silm: Of the Fifth Battle: Nirnaeth Arnoediad"],
+     "arrows": [
+      {"side": "morgoth", "path": ["place/angband", [-620, 470], [-662, 424]], "w": 6},
+      {"side": "finarfin", "path": [[-672, 410], [-620, 470], [-570, 524]], "w": 5},
+      {"side": "noldor", "path": [[-680, 404], [-630, 452], [-596, 488]], "w": 9}
+     ],
+     "marks": [
+      {"kind": "death", "side": "finarfin", "at": [-668, 414], "label": {"en": "Gelmir", "fr": "Gelmir"}},
+      {"kind": "taken", "side": "finarfin", "at": [-566, 528], "label": {"en": "Gwindor taken", "fr": "Gwindor est pris"}}
+     ]
+    },
+    {
+     "title": {"en": "The trap closes", "fr": "Le piège se referme"},
+     "date": "FA 472",
+     "caption": {"en": "Then Morgoth lets loose the great host he had hidden, and Fingon is driven back across the plain. Turgon breaks through from the south to join his brother, and at last the trumpets of Maedhros sound from the east. For a moment it seems the Elves might still win.",
+                 "fr": "Alors Morgoth lâche la grande armée qu'il tenait cachée, et Fingon est repoussé à travers la plaine. Turgon perce depuis le sud pour rejoindre son frère, et enfin les trompettes de Maedhros sonnent à l'est. Un instant, on croit que les Elfes pourraient encore l'emporter."},
+     "sources": ["Silm: Of the Fifth Battle: Nirnaeth Arnoediad"],
+     "arrows": [
+      {"side": "morgoth", "path": ["place/angband", [-590, 480], [-632, 440]], "w": 12},
+      {"side": "noldor", "kind": "retreat", "path": [[-600, 484], [-640, 446], [-662, 424]], "w": 6},
+      {"side": "gondolin", "path": [[-654, 336], [-650, 390], [-642, 426]], "w": 7},
+      {"side": "feanor", "path": [[-430, 360], [-470, 420], [-530, 448]], "w": 8}
+     ],
+     "marks": [
+      {"kind": "clash", "side": "noldor", "at": [-640, 434], "label": {"en": "Fingon and Turgon", "fr": "Fingon et Turgon"}},
+      {"kind": "host", "side": "feanor", "at": [-500, 436], "label": {"en": "Maedhros", "fr": "Maedhros"}}
+     ]
+    },
+    {
+     "title": {"en": "Treachery", "fr": "La trahison"},
+     "date": "FA 472",
+     "caption": {"en": "Morgoth sends out his last strength: wolves, Balrogs and dragons, with Glaurung before them. Then Uldor and the sons of Ulfang turn against Maedhros and attack him from behind. The eastern host breaks, and the sons of Fëanor, all wounded, flee east. Only the Dwarves of Belegost stand firm: their lord Azaghâl wounds Glaurung and drives him off, but is slain.",
+                 "fr": "Morgoth lance ses dernières forces : des loups, des Balrogs et des dragons, avec Glaurung en tête. Alors Uldor et les fils d'Ulfang se retournent contre Maedhros et l'attaquent par-derrière. L'armée de l'est se disloque, et les fils de Fëanor, tous blessés, s'enfuient vers l'est. Seuls les Nains de Belegost tiennent bon : leur seigneur Azaghâl blesse Glaurung et le met en fuite, mais il est tué."},
+     "sources": ["Silm: Of the Fifth Battle: Nirnaeth Arnoediad"],
+     "arrows": [
+      {"side": "morgoth", "path": ["place/angband", [-520, 480], [-500, 440]], "w": 10},
+      {"side": "easterlings", "path": [[-410, 360], [-450, 400], [-484, 428]], "w": 6},
+      {"side": "feanor", "kind": "retreat", "path": [[-480, 420], [-400, 340], [-300, 260], [-214, 202]], "w": 6}
+     ],
+     "marks": [
+      {"kind": "host", "side": "morgoth", "at": [-512, 452], "label": {"en": "Glaurung", "fr": "Glaurung"}},
+      {"kind": "death", "side": "dwarves", "at": [-490, 440], "label": {"en": "Azaghâl falls", "fr": "Azaghâl tombe"}},
+      {"kind": "host", "side": "easterlings", "at": [-430, 380], "label": {"en": "Uldor turns traitor", "fr": "Uldor trahit"}}
+     ]
+    },
+    {
+     "title": {"en": "Húrin's stand", "fr": "Le dernier combat de Húrin"},
+     "date": "FA 472",
+     "caption": {"en": "In the west Fingon falls fighting Gothmog, lord of Balrogs. Turgon turns south to escape down the Pass of Sirion. Húrin and Huor with the Men of Dor-lómin hold the way behind him at the Fen of Serech, to the last man. Huor falls, and Húrin is taken alive. Turgon comes safe to Gondolin.",
+                 "fr": "À l'ouest, Fingon tombe en combattant Gothmog, le seigneur des Balrogs. Turgon se tourne vers le sud pour s'échapper par la passe du Sirion. Húrin et Huor, avec les Hommes de Dor-lómin, lui couvrent la retraite aux Marais de Serech, jusqu'au dernier homme. Huor tombe, et Húrin est pris vivant. Turgon regagne Gondolin sain et sauf."},
+     "sources": ["Silm: Of the Fifth Battle: Nirnaeth Arnoediad"],
+     "arrows": [
+      {"side": "gondolin", "kind": "retreat", "path": [[-644, 420], [-656, 340], [-648, 290], [-620, 274]], "w": 7},
+      {"side": "morgoth", "path": [[-610, 452], [-632, 400], [-646, 366]], "w": 9}
+     ],
+     "marks": [
+      {"kind": "death", "side": "noldor", "at": [-640, 440], "label": {"en": "Fingon falls", "fr": "Fingon tombe"}},
+      {"kind": "hold", "side": "edain", "at": [-650, 356], "label": {"en": "Húrin and Huor", "fr": "Húrin et Huor"}},
+      {"kind": "taken", "side": "edain", "at": [-638, 362], "label": {"en": "Húrin taken", "fr": "Húrin est pris"}}
+     ]
+    },
+    {
+     "title": {"en": "The Hill of Slain", "fr": "La Colline des Morts"},
+     "date": "FA 472–473",
+     "caption": {"en": "It is the worst defeat the Elves ever suffered. In the middle of the plain the Orcs pile up the fallen into a great mound, the Hill of Slain, and grass grows long and green there alone in all the desert. Hithlum is given to the Easterlings, and the next year the havens of the Falas fall. Círdan escapes by sea to the Isle of Balar.",
+                 "fr": "C'est la pire défaite que les Elfes aient jamais subie. Au milieu de la plaine, les Orques entassent les morts en un grand tertre, la Colline des Morts, et l'herbe y repousse longue et verte, seule dans tout le désert. Le Hithlum est livré aux Orientaux, et l'année suivante les ports des Falas tombent. Círdan s'échappe par la mer jusqu'à l'île de Balar."},
+     "sources": ["Silm: Of the Fifth Battle: Nirnaeth Arnoediad"],
+     "arrows": [
+      {"side": "easterlings", "path": [[-690, 404], [-740, 400], [-780, 380]], "w": 5},
+      {"side": "morgoth", "path": [[-656, 330], [-650, 250], [-700, 150], [-760, 70]], "w": 7},
+      {"side": "sindar", "kind": "retreat", "path": ["place/eglarest", [-720, -10], [-650, -60]], "w": 4}
+     ],
+     "marks": [
+      {"kind": "death", "side": "morgoth", "at": [-600, 462], "label": {"en": "The Hill of Slain", "fr": "La Colline des Morts"}},
+      {"kind": "fall", "side": "sindar", "at": "place/eglarest", "label": {"en": "Eglarest falls", "fr": "Eglarest tombe"}},
+      {"kind": "fall", "side": "sindar", "at": "place/brithombar", "label": {"en": "Brithombar falls", "fr": "Brithombar tombe"}}
+     ]
+    }
+   ]
+  }
+ ]
+}

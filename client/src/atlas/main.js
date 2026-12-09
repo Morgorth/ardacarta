@@ -25,6 +25,7 @@ import { buildEffects } from "./effects.js";
 import { shine } from "./tree-shine.js";
 import { buildWalls } from "./walls.js";
 import { buildJourneys, journeyUniforms } from "./journeys.js";
+import { buildBattles } from "./battles.js";
 import { loadHeroCatalog, datedHeroes, heroPads, areaGround, rangeGround, placeLandforms, extraRoutes, extraJourneys, extraPoints, clearings, riverCuts,
   snapToRivers, roadCuts } from "./heroes.js";
 import { buildRivers, riverUniforms } from "./rivers.js";
@@ -368,6 +369,9 @@ rig: { canvas, get camera() { return camera; }, get controls() { return controls
   // (how far off a place's miniature is framed whole, km: as a click on it frames it)
   frameDist: (pl) => closeUp(pl, true).dist }, effects });
 scene.add(journeys.group);
+// The great battles as a military map (the First Age's): phases of inked arrows, marks and burning land.
+const battles = buildBattles(atlas, { rig: { canvas, get camera() { return camera; }, get controls() { return controls; }, flyTo: (...a) => flyTo(...a) } });
+scene.add(battles.group);
 lap("walls+journeys", true);
 step("woods");
 await breathe();
@@ -1501,6 +1505,7 @@ renderer.setAnimationLoop(() => {
   // Smoke and flyers grow with the models, and keep growing from afar so Mount Doom's plume reads.
   prof("effects", () => effects.update(1 + 1.4 * THREE.MathUtils.smoothstep(dist, 150, 700) + Math.max(0, kmPerPx - 0.45) * 2.6));
   journeys.update();
+  battles.update();
   settlements.group.visible = far < 0.6;
   walls.group.visible = dist < 900;
   prof("settlements", () => settlements.update(dist, kmPerPx, controls.target, terrain.surfaceAt, camera.position));
