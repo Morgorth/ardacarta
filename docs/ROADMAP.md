@@ -10,8 +10,8 @@
 ## v0.x: make the foundation trustworthy
 
 - [x] **Validator**: `tools/validate.py` checks unique ids, vocabularies, date ranges, required properties per kind, geometry types and citations.
-- [ ] **CI**: run the validator, `tools/link_wiki.py --check` and a build smoke test on every pull request. Add a check that rivers end in water.
-- [ ] **Distance checks**: a table of textual distances (Shire 40 × 50 leagues, Hollin 45 leagues from Rivendell, …) asserted against the data, so moving one place can't silently break another.
+- [x] **CI** (`.github/workflows/checks.yml`): the validator and the distance checks on every push and pull request. Still to add: `tools/link_wiki.py --check`, a build smoke test, a check that rivers end in water.
+- [x] **Distance checks** (`data/checks/distances.json`, `tools/check_distances.py --all`): textual distances and compass directions in every age, so moving one place can't silently break another. Known conflicts between the books and Tolkien's own maps are listed, not hidden. Open: Pelargir sits some 20 miles too far down the Anduin (RotK V-9).
 - [ ] **Refine the sketch region by region**: Eriador, Rhovanion, Rohan & Gondor, Mordor, Beleriand, Númenor. Each is a good first contribution.
 - [ ] **Ask for permissions**: ME-GIS (andrewheiss), bburns/Arda and Pete Lewis, ME-DEM authors, ArdaCraft. Anything granted gets an importer that keeps provenance.
 - [ ] Geology layer (`data/sources/geology`) driving rock colour.
@@ -78,4 +78,4 @@ Next, by visual impact:
 
 - [ ] **3D models**: glTF 2.0 with a placement JSON (position, heading, ages, sources, licence) per model, rendered in the viewer.
 - [ ] **Walk mode**: step from the map into a three.js scene (3DTilesRendererJS) with the same terrain and models.
-- [ ] **Events and journeys**: the Fellowship's route, battles and voyages on the map, through time.
+- [ ] **Events and journeys**: the Fellowship's route, battles and voyages on the map, through time. Journeys done (docs/JOURNEYS.md); the First Age's four great battles told as a military map (docs/BATTLES.md); the Third Age's battles next.

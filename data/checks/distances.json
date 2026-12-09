@@ -1,5 +1,5 @@
 {
- "comment": "Distances the map must honour, each from the books (text) or, where the text gives none, measured off Tolkien's own map scale as stated on Tolkien Gateway (source 'map scale'). Checked by tools/check_distances.py. Miles; 1 league = 3 miles. 'tol' is the allowed error (fraction).",
+ "comment": "Distances and directions the map must honour, each from the books (text) or, where the text gives none, measured off Tolkien's own map scale as stated on Tolkien Gateway (source 'map scale'). Checked by tools/check_distances.py (also in CI). Miles; 1 league = 3 miles. 'tol' is the allowed error (fraction); a bearing is degrees clockwise from north, within 'tol_deg'. 'status': 'conflict' marks a place where the books disagree with themselves or with Tolkien's own map: shown, never failing; 'open' marks a fault found in our map and not yet mended, shown with its note until it is.",
  "checks": [
   {
    "label": "Minas Tirith lies 600 miles south of Hobbiton",
@@ -309,25 +309,299 @@
    "source": "UT, map of Númenor (via Tolkien Gateway): some 200 miles from the Mittalmar's border (85 miles north of its centre) to the Cape",
    "age": "SA"
   },
- {
-  "label": "Cuiviénen some 450 miles east or south-east of the Sea of Rhûn",
-  "kind": "point-line",
-  "a": "place/cuivienen",
-  "b": "hydro/sea-of-rhun",
-  "miles": 450,
-  "tol": 0.1,
-  "source": "NoME, The March of the Quendi (via Tolkien Gateway): about 450 miles' march",
-  "age": "YT"
- },
- {
-  "label": "Cuiviénen some 2,000 miles from Eglarest as the crow flies",
-  "kind": "point-point",
-  "a": "place/cuivienen",
-  "b": "place/eglarest",
-  "miles": 2000,
-  "tol": 0.12,
-  "source": "NoME (via Tolkien Gateway): about 2,000 miles; a tenth long here, since the 450 miles from Rhûn are kept (docs/research/2026-12-great-journey.md)",
-  "age": "YT"
- }
-]
+  {
+   "label": "Cuiviénen some 450 miles east or south-east of the Sea of Rhûn",
+   "kind": "point-line",
+   "a": "place/cuivienen",
+   "b": "hydro/sea-of-rhun",
+   "miles": 450,
+   "tol": 0.1,
+   "source": "NoME, The March of the Quendi (via Tolkien Gateway): about 450 miles' march",
+   "age": "YT"
+  },
+  {
+   "label": "Cuiviénen some 2,000 miles from Eglarest as the crow flies",
+   "kind": "point-point",
+   "a": "place/cuivienen",
+   "b": "place/eglarest",
+   "miles": 2000,
+   "tol": 0.12,
+   "source": "NoME (via Tolkien Gateway): about 2,000 miles; a tenth long here, since the 450 miles from Rhûn are kept (docs/research/2026-12-great-journey.md)",
+   "age": "YT"
+  },
+  {
+   "label": "Pelargir to the landings of the Harlond, up the Anduin",
+   "kind": "river-between",
+   "a": "hydro/anduin",
+   "b": "place/pelargir",
+   "c": "place/harlond",
+   "miles": 126,
+   "tol": 0.15,
+   "source": "RotK V-9: two and forty leagues from Pelargir to the landings in the Harlond",
+   "status": "open",
+   "note": "Pelargir lies 135 miles from the Harlond as the crow flies on our map, more than the 126 the river should run: Pelargir (and the Sirith's mouth) want moving some 20 miles up the Anduin"
+  },
+  {
+   "label": "Bree lies east of the Shire",
+   "kind": "bearing",
+   "age": "TA",
+   "a": "place/hobbiton",
+   "b": "place/bree",
+   "deg": 90,
+   "tol_deg": 45,
+   "source": "FR I-9"
+  },
+  {
+   "label": "Weathertop east of Bree, on the Road",
+   "kind": "bearing",
+   "age": "TA",
+   "a": "place/bree",
+   "b": "place/weathertop",
+   "deg": 90,
+   "tol_deg": 45,
+   "source": "FR I-11"
+  },
+  {
+   "label": "Rivendell east of Weathertop",
+   "kind": "bearing",
+   "age": "TA",
+   "a": "place/weathertop",
+   "b": "place/rivendell",
+   "deg": 90,
+   "tol_deg": 45,
+   "source": "FR I-12"
+  },
+  {
+   "label": "Moria's West-gate south of Rivendell",
+   "kind": "bearing",
+   "age": "TA",
+   "a": "place/rivendell",
+   "b": "place/west-gate",
+   "deg": 180,
+   "tol_deg": 45,
+   "source": "FR II-3"
+  },
+  {
+   "label": "Lórien east of Moria, down the Dimrill Dale",
+   "kind": "bearing",
+   "age": "TA",
+   "a": "place/west-gate",
+   "b": "place/caras-galadhon",
+   "deg": 100,
+   "tol_deg": 50,
+   "source": "FR II-6"
+  },
+  {
+   "label": "Isengard north-west of Helm's Deep",
+   "kind": "bearing",
+   "age": "TA",
+   "a": "place/helms-deep",
+   "b": "place/isengard",
+   "deg": 330,
+   "tol_deg": 50,
+   "source": "TT III-7, III-8"
+  },
+  {
+   "label": "Minas Tirith east of Edoras",
+   "kind": "bearing",
+   "age": "TA",
+   "a": "place/edoras",
+   "b": "place/minas-tirith",
+   "deg": 100,
+   "tol_deg": 40,
+   "source": "RotK V-3"
+  },
+  {
+   "label": "Barad-dûr north-east of Mount Doom, on its spur of the Ash Mountains",
+   "kind": "bearing",
+   "age": "TA",
+   "a": "place/mount-doom",
+   "b": "place/barad-dur",
+   "deg": 60,
+   "tol_deg": 45,
+   "source": "RotK VI-3"
+  },
+  {
+   "label": "The Lonely Mountain east of the Elvenking's halls",
+   "kind": "bearing",
+   "age": "TA",
+   "a": "place/elvenking-halls",
+   "b": "place/erebor",
+   "deg": 90,
+   "tol_deg": 45,
+   "source": "Hobbit ch. 9, 10"
+  },
+  {
+   "label": "Dol Guldur across the Anduin from Lórien, to the east",
+   "kind": "bearing",
+   "age": "TA",
+   "a": "place/caras-galadhon",
+   "b": "place/dol-guldur",
+   "deg": 80,
+   "tol_deg": 50,
+   "source": "FR II-6; Appendix A"
+  },
+  {
+   "label": "The Falls of Sirion to the Gates of Sirion (the river underground)",
+   "kind": "point-point",
+   "age": "FA",
+   "a": "place/falls-of-sirion",
+   "b": "place/gates-of-sirion",
+   "miles": 9,
+   "tol": 0.3,
+   "source": "Silm: Of Beleriand and its Realms (three leagues underground)"
+  },
+  {
+   "label": "The bridge of Menegroth to the gates of Angband",
+   "kind": "point-point",
+   "age": "FA",
+   "a": "place/menegroth",
+   "b": "place/angband",
+   "miles": 450,
+   "tol": 0.1,
+   "status": "conflict",
+   "source": "Silm: Of Beleriand and its Realms (a hundred and fifty leagues)",
+   "note": "the text says 150 leagues; Tolkien's own Silmarillion map, whose scale the rest of Beleriand follows (Sirion, Dorthonion, the Narog), gives nearer 120"
+  },
+  {
+   "label": "Angband north of Dorthonion, across Ard-galen",
+   "kind": "bearing",
+   "age": "FA",
+   "a": "place/dorthonion",
+   "b": "place/angband",
+   "deg": 0,
+   "tol_deg": 30,
+   "source": "Silm: Of Beleriand and its Realms"
+  },
+  {
+   "label": "Losgar west of Mithrim, in the Firth of Drengist",
+   "kind": "bearing",
+   "age": "FA",
+   "a": "place/mithrim",
+   "b": "place/losgar",
+   "deg": 270,
+   "tol_deg": 50,
+   "source": "Silm: Of the Return of the Noldor"
+  },
+  {
+   "label": "Hithlum north-west of the Pass of Sirion",
+   "kind": "bearing",
+   "age": "FA",
+   "a": "place/tol-sirion",
+   "b": "place/hithlum",
+   "deg": 315,
+   "tol_deg": 50,
+   "source": "Silm: Of Beleriand and its Realms"
+  },
+  {
+   "label": "Nargothrond west of Doriath, beyond Sirion",
+   "kind": "bearing",
+   "age": "FA",
+   "a": "place/doriath",
+   "b": "place/nargothrond",
+   "deg": 255,
+   "tol_deg": 50,
+   "source": "Silm: Of Beleriand and its Realms"
+  },
+  {
+   "label": "Himring east of Dorthonion",
+   "kind": "bearing",
+   "age": "FA",
+   "a": "place/dorthonion",
+   "b": "place/himring",
+   "deg": 90,
+   "tol_deg": 40,
+   "source": "Silm: Of Beleriand and its Realms"
+  },
+  {
+   "label": "Amon Ereb far south of Himring, in East Beleriand",
+   "kind": "bearing",
+   "age": "FA",
+   "a": "place/himring",
+   "b": "place/amon-ereb",
+   "deg": 180,
+   "tol_deg": 40,
+   "source": "Silm: Of the Ruin of Beleriand"
+  },
+  {
+   "label": "Eglarest south-east of Brithombar, along the Falas",
+   "kind": "bearing",
+   "age": "FA",
+   "a": "place/brithombar",
+   "b": "place/eglarest",
+   "deg": 135,
+   "tol_deg": 60,
+   "source": "Silm: Of Beleriand and its Realms"
+  },
+  {
+   "label": "Formenos north of Tirion, in the hills of the north of Valinor",
+   "kind": "bearing",
+   "age": "YT",
+   "a": "place/tirion",
+   "b": "place/formenos",
+   "deg": 315,
+   "tol_deg": 60,
+   "source": "Silm: Of the Silmarils and the Unrest of the Noldor"
+  },
+  {
+   "label": "Formenos north of Valmar",
+   "kind": "bearing",
+   "age": "YT",
+   "a": "place/valmar",
+   "b": "place/formenos",
+   "deg": 0,
+   "tol_deg": 45,
+   "source": "Silm: Of the Silmarils and the Unrest of the Noldor"
+  },
+  {
+   "label": "Alqualondë north of the Calacirya, on the coast",
+   "kind": "bearing",
+   "age": "YT",
+   "a": "place/tirion",
+   "b": "place/alqualonde",
+   "deg": 30,
+   "tol_deg": 50,
+   "source": "Silm: Of Eldamar"
+  },
+  {
+   "label": "The Halls of Mandos in the west, by the Outer Sea",
+   "kind": "bearing",
+   "age": "YT",
+   "a": "place/valmar",
+   "b": "place/halls-of-mandos",
+   "deg": 270,
+   "tol_deg": 45,
+   "source": "Silm: Valaquenta"
+  },
+  {
+   "label": "The Pastures of Yavanna in the south of Valinor",
+   "kind": "bearing",
+   "age": "YT",
+   "a": "place/valmar",
+   "b": "cover/pastures-of-yavanna",
+   "deg": 195,
+   "tol_deg": 50,
+   "source": "Silm: Of the Darkening of Valinor"
+  },
+  {
+   "label": "Hyarmentir far to the south of Taniquetil",
+   "kind": "bearing",
+   "age": "YT",
+   "a": "place/taniquetil",
+   "b": "place/hyarmentir",
+   "deg": 180,
+   "tol_deg": 25,
+   "source": "Silm: Of the Darkening of Valinor"
+  },
+  {
+   "label": "Araman north of Eldamar, outside the mountains",
+   "kind": "bearing",
+   "age": "YT",
+   "a": "place/tirion",
+   "b": "place/araman",
+   "deg": 20,
+   "tol_deg": 45,
+   "source": "Silm: Of the Flight of the Noldor"
+  }
+ ]
 }

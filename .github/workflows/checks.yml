@@ -1,0 +1,21 @@
+# Every push and pull request: the data must be well formed (tools/validate.py) and the map must keep the
+# distances and directions the books give (tools/check_distances.py, data/checks/distances.json), in every age.
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Validate the sources
+        run: python tools/validate.py
+      - name: Distances and directions from the books
+        run: python tools/check_distances.py --all
