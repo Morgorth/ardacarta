@@ -8,7 +8,7 @@ import { color, float, attribute, uniform, smoothstep, abs, fract, mix, time, po
 import { makeRouter, buildCompany, legPlan, wayHeight, isTour } from "./travel.js";
 import { buildWayMap } from "./waymap.js";
 import { buildScenes } from "./scenes.js";
-import { canopyAt } from "./forest.js";
+import { canopyAt, seeThrough } from "./forest.js";
 import { localDate } from "./sky-cycle.js";
 import { t, tName, FR } from "../i18n.js";
 
@@ -220,6 +220,7 @@ export function buildJourneys(atlas, { goTo, rig, effects }) {
     bar.hidden = true;
     menu.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
   }
+  addEventListener("ardacarta:story", (e) => { if (e.detail !== "journey" && active) stop(); });
   const BY_WORD = { walk: t("on foot"), wild: t("on foot, off the road"), ride: t("riding"), boat: t("by boat"), barrels: t("in barrels"),
     eagles: t("borne by the Eagles"), ship: t("in the tall ships of Númenor"), isle: t("on the island Ulmo drew over the sea"), sail: t("in the swan-ships") };
   // (the pace: "⅛ league a second"; in French a fraction of a league is "⅛ de lieue")
@@ -429,6 +430,7 @@ export function buildJourneys(atlas, { goTo, rig, effects }) {
       const was = active?.j === j;
       stop();
       if (was) return;
+      dispatchEvent(new CustomEvent("ardacarta:story", { detail: "journey" }));      // (a battle under way ends: battles.js)
       mode = isTour(j) && wanted === "travel" ? "fly" : wanted;
       if (mode === "fly" && rig?.controls) rig.controls.minDistance = 7;
       active = { j, i: 0, arrivedAt: null, playing: true, s: 0 };
@@ -488,10 +490,27 @@ export function buildJourneys(atlas, { goTo, rig, effects }) {
       c.rotateSpeed = savedButtons.speed;
     }
   }
+  /** In a wood the company walks under crowns that stand far taller than they do (trees are drawn ~180 times life, the
+   * figures far less): the trees between the eye and the company, and about them, bow down out of the way (forest.js
+   * `seeThrough`), a clearing that goes along with them. Only with the company on the map, never in the other modes. */
+  function seeCompany(dt) {
+    const on = !!active && mode !== "fly" && mode !== "follow" && company.group.visible !== false && company.members.length > 0;
+    if (on) {
+      const c = seeThrough.at.value.set(0, 0, 0);
+      let r = 0;
+      for (const q of company.members) c.add(q.obj.position);
+      c.divideScalar(company.members.length);
+      for (const q of company.members) r = Math.max(r, Math.hypot(q.obj.position.x - c.x, q.obj.position.z - c.z));
+      seeThrough.r.value = 0.55 + r;                            // (the band's own spread, and a crown's width about it)
+    }
+    seeThrough.on.value += ((on ? 1 : 0) - seeThrough.on.value) * Math.min(1, dt * 2.5);
+    if (!on && seeThrough.on.value < 0.01) seeThrough.on.value = 0;
+  }
   let lastT = performance.now();
   function update() {
     const now = performance.now(), dt = Math.min((now - lastT) / 1000, 0.1);
     lastT = now;
+    seeCompany(dt);
     lookControls(!!active && mode === "follow");
     if (!active) return;
     wayMap.show(mode === "follow");
@@ -599,9 +618,12 @@ export function buildJourneys(atlas, { goTo, rig, effects }) {
     let wood = 0;
     for (const f of [-0.6, -0.2, 0.2, 0.6, 1.0]) if (canopyAt(P.x + H[0] * f, P.z + H[1] * f) > 0) wood += 0.2;
     cine.wood = (cine.wood ?? wood) + (wood - (cine.wood ?? wood)) * (1 - Math.exp(-dt * 0.8));
-    let e = THREE.MathUtils.degToRad(CHASE_E + 11 * a + 30 * cine.wood * (1 - a));
+    // (the crowns in the way bow down about the company (forest.js seeThrough), so the eye need not climb so steep: it
+    // stays low enough to see the wood stand tall about them and ahead)
+    const woodE = seeThrough.on.value > 0.5 ? 16 : 30;
+    let e = THREE.MathUtils.degToRad(CHASE_E + 11 * a + woodE * cine.wood * (1 - a));
     const frameD = D ? THREE.MathUtils.clamp(Math.min(dP * 1.1 + R * 2.4, rig.frameDist?.(D) ?? 40), CHASE_D, 45) : CHASE_D;
-    cine.base = THREE.MathUtils.lerp(CHASE_D * (1 + 0.9 * cine.wood), frameD, a);
+    cine.base = THREE.MathUtils.lerp(CHASE_D * (1 + (seeThrough.on.value > 0.5 ? 0.5 : 0.9) * cine.wood), frameD, a);
     const d = cine.base * cine.zoom;
     // what is looked at: a little ahead of the company, drawn toward the place as they come to it
     const T = new THREE.Vector3(P.x + H[0] * AHEAD * (1 - a), P.y, P.z + H[1] * AHEAD * (1 - a));
@@ -615,7 +637,9 @@ export function buildJourneys(atlas, { goTo, rig, effects }) {
       let clear = true;
       for (const f of [0.12, 0.28, 0.44, 0.6, 0.74]) {      // (not the last stretch: the land the company stands on)
         const x = C.x + (T.x - C.x) * f, z = C.z + (T.z - C.z) * f, y = C.y + (T.y - C.y) * f;
-        if (atlas.heightAt(x, z) + Math.max(0.05, canopyAt(x, z) + 0.05) > y) { clear = false; break; }
+        // (the crowns in the lane to the company have bowed out of the way: forest.js seeThrough)
+        const crown = seeThrough.on.value > 0.5 ? 0.05 : canopyAt(x, z) + 0.05;
+        if (atlas.heightAt(x, z) + Math.max(0.05, crown) > y) { clear = false; break; }
       }
       if (clear) break;
       e = Math.min(e + THREE.MathUtils.degToRad(5), THREE.MathUtils.degToRad(62));

@@ -90,6 +90,24 @@ const VERGE = 0.22, VERGE_FADE = 0.7;          // km: clear, then trees stepping
 /** The top of the near wood at (x, z), km above the ground, once the forest is built (see `canopy` below). */
 let canopyOf = null;
 export const canopyAt = (x, z) => (canopyOf ? canopyOf(x, z) : 0);
+/** A company on the map (journeys.js): the near trees standing between the eye and it, or about it, bow down to a
+ * low thicket, so the figures are seen walking in the wood rather than hidden under its roof. `at`: the company's
+ * middle (km); `r`: how far about it and about the line to the eye; `on`: 0..1, eased in and out. */
+export const seeThrough = { at: uniform(new THREE.Vector3()), r: uniform(0.8), on: uniform(0) };
+const SEE_LOW = 0.16;                          // (a tree in the way bows to a sixth of its height: a thicket, not a stump)
+/** 1 for a tree left standing, down to LOW for one in the way of the view of the company (TSL, from its foot `b`). */
+function seeFactor(b) {
+  const P = seeThrough.at, E = cameraPosition;
+  const ax = E.x.sub(P.x), az = E.z.sub(P.z), L2 = ax.mul(ax).add(az.mul(az)).max(1e-6);
+  const bx = b.x.sub(P.x), bz = b.z.sub(P.z);
+  // (the lane runs from the company to a little past the eye: a crown beside the eye would fill the view)
+  const t = bx.mul(ax).add(bz.mul(az)).div(L2).clamp(0, 1.25);
+  const dx = bx.sub(ax.mul(t)), dz = bz.sub(az.mul(t));
+  const d = dx.mul(dx).add(dz.mul(dz)).sqrt();
+  const R = seeThrough.r.mul(float(1).add(t.mul(0.35)));
+  const inWay = float(1).sub(smoothstep(R.mul(0.6), R, d)).mul(float(1).sub(smoothstep(1.1, 1.25, t)));
+  return mix(float(1), float(SEE_LOW), inWay.mul(seeThrough.on));
+}
 
 export async function buildForest(atlas, clear = [], lanes = []) {
   // the lanes' segments, bucketed by chunk
@@ -131,7 +149,7 @@ export async function buildForest(atlas, clear = [], lanes = []) {
     // A breath of wind: crowns sway a little, each tree in its own time, more toward the top.
     const ph = float(instanceIndex).mul(2.399), up = positionGeometry.y.div(22).clamp(0, 2.5);
     const sway = vec3(sin(time.mul(1.3).add(ph)), 0, cos(time.mul(0.9).add(ph.mul(1.7))).mul(0.6)).mul(up.mul(up).mul(0.016));
-    treeMat.positionNode = positionLocal.sub(iB.xyz).add(sway).mul(f).add(iB.xyz);
+    treeMat.positionNode = positionLocal.sub(iB.xyz).add(sway).mul(f.mul(seeFactor(iB.xyz))).add(iB.xyz);
     // autumn in the broadleaf woods, snow on the crowns (weather.js)
     treeMat.colorNode = seasonLook(attribute("color", "vec3"), normalGeometry.y, { leaf: true, seed: hash(instanceIndex.add(311)) });
     farMat.colorNode = treeMat.colorNode;
@@ -351,7 +369,7 @@ export async function buildForest(atlas, clear = [], lanes = []) {
   {
     const ip = attribute("iPos", "vec3"), pr = attribute("iPrm", "vec4"), ic = attribute("iCol", "vec3");
     const fade = float(1).sub(smoothstep(FU.keep.mul(0.7), FU.keep, pr.z)).mul(smoothstep(FU.k, FU.k.mul(1.4), pr.w));
-    const sc = pr.y.mul(FU.k).mul(SCALE * TREE_M).mul(fade);
+    const sc = pr.y.mul(FU.k).mul(SCALE * TREE_M).mul(fade).mul(seeFactor(ip));
     const c = cos(pr.x), sn = sin(pr.x), g = positionGeometry.mul(sc);
     giantMat.positionNode = vec3(g.x.mul(c).add(g.z.mul(sn)), g.y, g.z.mul(c).sub(g.x.mul(sn))).add(ip);
     const gc = attribute("color", "vec3").mul(ic);

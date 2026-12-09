@@ -45,6 +45,9 @@ one you chose:
 - **Waiting at a stop:** it turns slowly about the place.
 - **Clear views:** it lifts its angle until no ridge or wood roof stands between it and the company. In woods it
   stands further off and higher, to see down between the crowns.
+- **In the woods:** the trees between the eye and the company, and about them, bow down to a low thicket
+  (`seeThrough` in `forest.js`): a clearing that goes along with the company, and an open aisle back to the eye. So
+  the view need not climb steep over the roof of Mirkwood: it stays low enough to see the wood stand tall about them.
 - **The reader's own moves:** a drag or the wheel leaves the view alone for 3.5 s, and the reader's zoom is kept
   when the camera takes over again.
 
