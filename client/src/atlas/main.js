@@ -26,6 +26,7 @@ import { shine } from "./tree-shine.js";
 import { buildWalls } from "./walls.js";
 import { buildJourneys, journeyUniforms } from "./journeys.js";
 import { buildBattles } from "./battles.js";
+import { buildRealms, politicalTexture } from "./realms.js";
 import { loadHeroCatalog, datedHeroes, heroPads, areaGround, rangeGround, placeLandforms, extraRoutes, extraJourneys, extraPoints, clearings, riverCuts,
   snapToRivers, roadCuts } from "./heroes.js";
 import { buildRivers, riverUniforms } from "./rivers.js";
@@ -305,6 +306,8 @@ lap("tarns", true);   // mountain tarns, painted as water by the ground shader
 // The ground opens with a lighter shader: every photo layer by its average colour, as the land reads from the opening
 // height (the same weights, tints, snow and coasts). The full ground's shader (~330 KB, some 15 s for a laptop's driver
 // to build from cold, longer on a phone) is built in the background after the first frame and swapped in (warmUp).
+// (the realms of the age as a political map: its texture is sampled by the ground's shader, so made before it)
+const political = politicalTexture(atlas);
 const groundOpts = { lite: Q.tier === "low", renderer };
 const openingGround = params.get("ground") === "full" ? null : groundMaterial(atlas, sampler, sets, clouds, { ...groundOpts, flat: true });
 const terrain = buildTerrain(atlas, openingGround ?? groundMaterial(atlas, sampler, sets, clouds, groundOpts), sampler);
@@ -372,6 +375,9 @@ scene.add(journeys.group);
 // The great battles as a military map (the First Age's): phases of inked arrows, marks and burning land.
 const battles = buildBattles(atlas, { rig: { canvas, get camera() { return camera; }, get controls() { return controls; }, flyTo: (...a) => flyTo(...a) } });
 scene.add(battles.group);
+// The realms through the age as a political map (the Third Age's): moment by moment, washed over the land.
+const realms = buildRealms(atlas, political, { rig: { canvas, get camera() { return camera; }, get controls() { return controls; }, flyTo: (...a) => flyTo(...a) } });
+scene.add(realms.group);
 lap("walls+journeys", true);
 step("woods");
 await breathe();
@@ -1506,6 +1512,7 @@ renderer.setAnimationLoop(() => {
   prof("effects", () => effects.update(1 + 1.4 * THREE.MathUtils.smoothstep(dist, 150, 700) + Math.max(0, kmPerPx - 0.45) * 2.6));
   journeys.update();
   battles.update();
+  realms.update();
   settlements.group.visible = far < 0.6;
   walls.group.visible = dist < 900;
   prof("settlements", () => settlements.update(dist, kmPerPx, controls.target, terrain.surfaceAt, camera.position));

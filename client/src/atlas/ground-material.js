@@ -50,6 +50,7 @@ export const groundUniforms = {
   snowy: uniform(0),        // snow lying on the land (weather.js)
   lorien: uniform(new THREE.Vector2(1e6, 1e6)),   // set from the place data (km)
   redhorn: uniform(new THREE.Vector3(1e6, 1e6, 1)),   // Caradhras: x, z, radius (km)
+  political: uniform(0),    // the realms of the age washed over the land (realms.js), 0 when the history is closed
 };
 
 /** 0 on the map, 1 past its edge: the edges dissolve into the parchment (with a slightly
@@ -860,12 +861,30 @@ export function groundMaterial(atlas, sampler, sets, clouds, { lite = false, ren
   albedo = mix(albedo, vec3(0.86, 0.89, 0.94), snowPatch.mul(smoothstep(0.0, 0.06, snowG)).mul(0.85));   // (none at all without snow)
   // (the ice's look goes over the fresh snow: on the ice waste winter's snow always lies, and it blanked it)
   albedo = albedo.mul(mix(vec3(1), iceLook, iceW));
+  // ---- the realms of the age as a political map (realms.js: atlas.politicalTex, painted for each moment of its
+  // history): each realm's colour washed over its land, deeper along its borders, the borders inked; read only while
+  // the history is told (the uniform is uniform across the draw, so the branch costs nothing when it is closed)
+  const pol = atlas.politicalTex ? Fn(() => {
+    const v = vec4(0).toVar();
+    // (read texel by texel and blended here: the ground's shader already holds the 16 samplers a stage may have)
+    If(groundUniforms.political.greaterThan(0.001), () => {
+      const T = atlas.politicalTex, PW = T.image.width, PH = T.image.height;
+      const q = clamp(uvA.mul(vec2(PW, PH)).sub(0.5), vec2(0, 0), vec2(PW - 1.001, PH - 1.001)), q0 = floor(q), f = q.sub(q0);
+      const ix = q0.x.toInt(), iy = q0.y.toInt();
+      const ld = (dx, dy) => textureLoad(T, ivec2(ix.add(dx), iy.add(dy)));
+      v.assign(mix(mix(ld(0, 0), ld(1, 0), f.x), mix(ld(0, 1), ld(1, 1), f.x), f.y));
+    });
+    return v;
+  })() : null;
+  const polW = pol ? pol.a.mul(groundUniforms.political).mul(float(1).sub(mapEdge(atlas, p))) : null;   // (none past the sheet's ragged edge)
+  if (pol) albedo = mix(albedo, pol.rgb.mul(mix(float(1), dot(albedo, vec3(0.3, 0.59, 0.11)).mul(3.2).clamp(0.6, 1.1), 0.35)), polW);
   m.colorNode = albedo.mul(float(1).sub(far));
-  const paper = Fn(() => {
+  const paperRaw = Fn(() => {
     const v = vec3(0).toVar();
     If(far.greaterThan(0.001), () => { v.assign(paperColorNode(atlas, n, p)); });
     return v;
   })();
+  const paper = pol ? mix(paperRaw, pol.rgb, polW.mul(0.85)) : paperRaw;
   // (the fires of Orodruin through the cracks of Gorgoroth: a dim red by day, glowing by night)
   m.emissiveNode = paper.mul(far).add(vec3(1.0, 0.22, 0.02).mul(lavaGlow).mul(0.75).mul(float(1).sub(far)));
   // (the light of the Two Trees lying on the land about Ezellohar: tree-shine.js; only where they stand alive)

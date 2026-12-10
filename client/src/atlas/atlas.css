@@ -330,3 +330,24 @@ body.night .al { text-shadow: 0 0 3px rgba(239, 226, 196, .75), 0 0 7px rgba(239
 .bmark span { font-family: "IM Fell English", serif; font-size: 13px; font-style: italic; color: #2a1e12; padding: 1px 6px 1px 5px;
   background: rgba(251, 238, 221, .9); border: 1px solid rgba(90, 60, 30, .5); border-left: 3px solid var(--bc); border-radius: 3px; }
 .bmark.death span, .bmark.fall span, .bmark.taken span { color: #7a1a10; }
+
+/* The realms of an age (realms.js): the legend's swatches, the timeline on the card, and the realms' names over the land */
+.realms-bar .blegend { gap: 2px 9px; max-height: 64px; overflow-y: auto; }
+.realms-bar .blegend i { border: 1px solid rgba(42, 29, 18, .55); opacity: .9; }
+.journey-bar.realms-bar .rtl { display: flex; gap: 0; margin: 3px -4px 1px; overflow-x: auto; scrollbar-width: none; }
+.journey-bar.realms-bar .rtl button { flex: 1 0 auto; min-width: 0; height: 30px; padding: 0 2px; border: none; border-radius: 4px; background: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-family: "IM Fell English", serif; font-size: 10.5px; color: var(--ink-soft); position: relative; }
+.journey-bar.realms-bar .rtl button::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; border-top: 1px solid rgba(90, 60, 30, .35); z-index: -1; }
+.journey-bar.realms-bar .rtl button i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ink-soft); background: #fbeedd; }
+.journey-bar.realms-bar .rtl button:hover:not(:disabled) { background: rgba(140, 47, 28, .08); color: var(--red); }
+.journey-bar.realms-bar .rtl button[aria-pressed="true"] { color: var(--red); font-weight: 700; }
+.journey-bar.realms-bar .rtl button[aria-pressed="true"] i { background: var(--red); border-color: var(--red); }
+.realm-name { position: absolute; left: 0; top: 0; font-family: Cinzel, serif; font-weight: 700; letter-spacing: .24em; text-transform: uppercase;
+  white-space: nowrap; color: #24170c; opacity: .9; pointer-events: none;
+  text-shadow: 0 0 2px rgba(251, 241, 222, .95), 0 0 6px rgba(251, 241, 222, .8), 0 0 12px rgba(251, 241, 222, .45); }
+@media (max-width: 640px) {
+  .realms-bar .blegend { display: none; }
+  .journey-bar.realms-bar .rtl button { font-size: 9.5px; }
+}
+body.realms-open #labels .al.realm { opacity: 0 !important; pointer-events: none; }

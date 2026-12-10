@@ -106,6 +106,24 @@ def main() -> int:
                     errors.append(f"{where}: {kind} needs '{r}'")
             if layer == "cover" and p.get("biome") not in BIOMES:
                 errors.append(f"{where}: unknown biome {p.get('biome')!r}")
+    # The realms' histories (data/realms): every land's ring, place and line resolves, every moment's realm, land and
+    # side is defined, and every caption, title and name has its French.
+    from pipeline.realms import DATA as REALMS, realms_for
+    for f in sorted(REALMS.glob("*.json")):
+        doc = json.loads(f.read_text(encoding="utf-8"))
+        for aid in doc.get("atlas", []):
+            try:
+                h = realms_for(aid, 0.0, 0.0)
+            except KeyError as e:
+                errors.append(f"realms/{f.name}: {e}")
+                continue
+            texts = [("title", h["title"])] + [(f"realm {k}", r["name"]) for k, r in h["realms"].items()]
+            for i, m in enumerate(h["moments"]):
+                texts += [(f"moment {i} {key}", m[key]) for key in ("title", "caption")]
+                texts += [(f"moment {i} mark", k["label"]) for k in m["marks"]]
+            for where, tx in texts:
+                if not (isinstance(tx, dict) and tx.get("en") and tx.get("fr")):
+                    errors.append(f"realms/{f.name}: {where} needs its English and French")
     for e in errors:
         print("ERROR", e)
     print(f"{n} features checked, {len(errors)} problem(s)")

@@ -1,0 +1,5410 @@
+{
+ "comment": "The realms of the Third Age as a political map, moment by moment (pipeline/realms.py, client/src/atlas/realms.js, docs/REALMS.md). Each land is a ring of points: a place id, [x, y] in miles from Hobbiton (x east, y north), or a stretch of a drawn river, road or range ({\"along\": id, \"from\": point, \"to\": point}), so a border the texts set on a river lies on it. Where the texts give a border (Appendix A: Arthedain, Cardolan and Rhudaur; Gondor at its height; Calenardhon given to Eorl) it is followed; where they give none (the north of Arnor, the edge of Harlindon, Angmar's reach, the lands of the Easterlings and of Harad) the line is ours, kept wide and plain, and the land's notes say so. Realms are painted in order: a later realm in a moment's list covers an earlier one where they overlap. Colours are ours.",
+ "atlas": [
+  "third-age"
+ ],
+ "title": {
+  "en": "The realms of the Third Age",
+  "fr": "Les royaumes du Troisième Âge"
+ },
+ "realms": {
+  "gondor": {
+   "name": {
+    "en": "Gondor",
+    "fr": "Gondor"
+   },
+   "colour": "#2a56b0",
+   "people": "men"
+  },
+  "arnor": {
+   "name": {
+    "en": "Arnor",
+    "fr": "Arnor"
+   },
+   "colour": "#3d9ad6",
+   "people": "men"
+  },
+  "arthedain": {
+   "name": {
+    "en": "Arthedain",
+    "fr": "Arthedain"
+   },
+   "colour": "#3d9ad6",
+   "people": "men"
+  },
+  "cardolan": {
+   "name": {
+    "en": "Cardolan",
+    "fr": "Cardolan"
+   },
+   "colour": "#8a63c4",
+   "people": "men"
+  },
+  "rhudaur": {
+   "name": {
+    "en": "Rhudaur",
+    "fr": "Rhudaur"
+   },
+   "colour": "#d0a030",
+   "people": "men"
+  },
+  "reunited": {
+   "name": {
+    "en": "The Reunited Kingdom",
+    "fr": "Le Royaume Réunifié"
+   },
+   "colour": "#2a56b0",
+   "people": "men"
+  },
+  "rohan": {
+   "name": {
+    "en": "Rohan",
+    "fr": "Rohan"
+   },
+   "colour": "#2f8a2a",
+   "people": "men"
+  },
+  "ithilien": {
+   "name": {
+    "en": "Ithilien",
+    "fr": "Ithilien"
+   },
+   "colour": "#4c7fd0",
+   "people": "men"
+  },
+  "lindon": {
+   "name": {
+    "en": "Lindon",
+    "fr": "Lindon"
+   },
+   "colour": "#2fb5a5",
+   "people": "elves"
+  },
+  "rivendell": {
+   "name": {
+    "en": "Rivendell",
+    "fr": "Fondcombe"
+   },
+   "colour": "#7fd6d0",
+   "people": "elves"
+  },
+  "lorien": {
+   "name": {
+    "en": "Lothlórien",
+    "fr": "Lothlórien"
+   },
+   "colour": "#e8c547",
+   "people": "elves"
+  },
+  "woodland": {
+   "name": {
+    "en": "The Woodland Realm",
+    "fr": "Le Royaume Sylvestre"
+   },
+   "colour": "#1f6a5f",
+   "people": "elves"
+  },
+  "greenwood": {
+   "name": {
+    "en": "Greenwood the Great",
+    "fr": "Vert-Bois le Grand"
+   },
+   "colour": "#1f6a5f",
+   "people": "elves"
+  },
+  "moria": {
+   "name": {
+    "en": "Khazad-dûm",
+    "fr": "Khazad-dûm"
+   },
+   "colour": "#a0603a",
+   "people": "dwarves"
+  },
+  "erebor": {
+   "name": {
+    "en": "Erebor",
+    "fr": "Erebor"
+   },
+   "colour": "#a0603a",
+   "people": "dwarves"
+  },
+  "iron-hills": {
+   "name": {
+    "en": "The Iron Hills",
+    "fr": "Les Monts du Fer"
+   },
+   "colour": "#a0603a",
+   "people": "dwarves"
+  },
+  "dale": {
+   "name": {
+    "en": "Dale",
+    "fr": "Dale"
+   },
+   "colour": "#d07a50",
+   "people": "men"
+  },
+  "shire": {
+   "name": {
+    "en": "The Shire",
+    "fr": "La Comté"
+   },
+   "colour": "#b9d86a",
+   "people": "hobbits"
+  },
+  "rhovanion": {
+   "name": {
+    "en": "Rhovanion",
+    "fr": "Rhovanion"
+   },
+   "colour": "#c8a070",
+   "people": "men"
+  },
+  "eotheod": {
+   "name": {
+    "en": "The Éothéod",
+    "fr": "Les Éothéod"
+   },
+   "colour": "#9ac05a",
+   "people": "men"
+  },
+  "beornings": {
+   "name": {
+    "en": "The Beornings",
+    "fr": "Les Béornides"
+   },
+   "colour": "#c8a070",
+   "people": "men"
+  },
+  "angmar": {
+   "name": {
+    "en": "Angmar",
+    "fr": "Angmar"
+   },
+   "colour": "#4b3a6b",
+   "people": "shadow"
+  },
+  "mordor": {
+   "name": {
+    "en": "Mordor",
+    "fr": "Mordor"
+   },
+   "colour": "#8a1f1a",
+   "people": "shadow"
+  },
+  "dol-guldur": {
+   "name": {
+    "en": "Dol Guldur",
+    "fr": "Dol Guldur"
+   },
+   "colour": "#5b4a3a",
+   "people": "shadow"
+  },
+  "isengard": {
+   "name": {
+    "en": "Isengard",
+    "fr": "Isengard"
+   },
+   "colour": "#505058",
+   "people": "shadow"
+  },
+  "dunland": {
+   "name": {
+    "en": "Dunland",
+    "fr": "Pays de Dun"
+   },
+   "colour": "#9a7b50",
+   "people": "men"
+  },
+  "umbar": {
+   "name": {
+    "en": "Umbar",
+    "fr": "Umbar"
+   },
+   "colour": "#23475f",
+   "people": "men"
+  },
+  "corsairs": {
+   "name": {
+    "en": "The Corsairs of Umbar",
+    "fr": "Les Corsaires d'Umbar"
+   },
+   "colour": "#23475f",
+   "people": "men"
+  },
+  "harad": {
+   "name": {
+    "en": "Harad",
+    "fr": "Harad"
+   },
+   "colour": "#d9663a",
+   "people": "men",
+   "label": [
+    820,
+    -1120
+   ]
+  },
+  "rhun": {
+   "name": {
+    "en": "Rhûn",
+    "fr": "Rhûn"
+   },
+   "colour": "#a84a6a",
+   "people": "men",
+   "label": [
+    1200,
+    -230
+   ]
+  },
+  "wainriders": {
+   "name": {
+    "en": "The Wainriders",
+    "fr": "Les Gens des Chariots"
+   },
+   "colour": "#a84a6a",
+   "people": "men",
+   "label": [
+    880,
+    -300
+   ]
+  },
+  "ents": {
+   "name": {
+    "en": "Fangorn",
+    "fr": "Fangorn"
+   },
+   "colour": "#6b5a2e",
+   "people": "ents"
+  },
+  "east-lorien": {
+   "name": {
+    "en": "East Lórien",
+    "fr": "Lórien de l'Est"
+   },
+   "colour": "#e8c547",
+   "people": "elves"
+  },
+  "nurn": {
+   "name": {
+    "en": "Nurn",
+    "fr": "Núrn"
+   },
+   "colour": "#c09a6a",
+   "people": "men"
+  }
+ },
+ "sides": {
+  "gondor": {
+   "colour": "#2a56b0",
+   "edge": "#0c1a3a",
+   "name": {
+    "en": "Gondor",
+    "fr": "Gondor"
+   }
+  },
+  "arnor": {
+   "colour": "#3d9ad6",
+   "edge": "#0e2c44",
+   "name": {
+    "en": "The Dúnedain of the North",
+    "fr": "Les Dúnedain du Nord"
+   }
+  },
+  "elves": {
+   "colour": "#e8f0ff",
+   "edge": "#3a5a80",
+   "name": {
+    "en": "The Elves",
+    "fr": "Les Elfes"
+   }
+  },
+  "rohan": {
+   "colour": "#2f8a2a",
+   "edge": "#183a10",
+   "name": {
+    "en": "The Rohirrim",
+    "fr": "Les Rohirrim"
+   }
+  },
+  "northmen": {
+   "colour": "#c8a070",
+   "edge": "#4a3418",
+   "name": {
+    "en": "The Northmen",
+    "fr": "Les Hommes du Nord"
+   }
+  },
+  "dwarves": {
+   "colour": "#a0603a",
+   "edge": "#3a1e0c",
+   "name": {
+    "en": "The Dwarves",
+    "fr": "Les Nains"
+   }
+  },
+  "hobbits": {
+   "colour": "#b9d86a",
+   "edge": "#3a4a14",
+   "name": {
+    "en": "The Hobbits",
+    "fr": "Les Hobbits"
+   }
+  },
+  "ents": {
+   "colour": "#7a6a3a",
+   "edge": "#2a2410",
+   "name": {
+    "en": "The Ents",
+    "fr": "Les Ents"
+   }
+  },
+  "angmar": {
+   "colour": "#4b3a6b",
+   "edge": "#d8c8f0",
+   "name": {
+    "en": "Angmar",
+    "fr": "Angmar"
+   }
+  },
+  "mordor": {
+   "colour": "#231c26",
+   "edge": "#e0482a",
+   "name": {
+    "en": "Sauron's hosts",
+    "fr": "Les armées de Sauron"
+   }
+  },
+  "isengard": {
+   "colour": "#505058",
+   "edge": "#f0f0f0",
+   "name": {
+    "en": "Saruman's hosts",
+    "fr": "Les armées de Saroumane"
+   }
+  },
+  "easterlings": {
+   "colour": "#a84a6a",
+   "edge": "#3a0e1e",
+   "name": {
+    "en": "The Easterlings",
+    "fr": "Les Orientaux"
+   }
+  },
+  "harad": {
+   "colour": "#d9663a",
+   "edge": "#4a1a08",
+   "name": {
+    "en": "The Haradrim",
+    "fr": "Les Haradrim"
+   }
+  },
+  "corsairs": {
+   "colour": "#23475f",
+   "edge": "#c8e0f0",
+   "name": {
+    "en": "The Corsairs",
+    "fr": "Les Corsaires"
+   }
+  },
+  "dunland": {
+   "colour": "#9a7b50",
+   "edge": "#2a1e0c",
+   "name": {
+    "en": "The Dunlendings",
+    "fr": "Les Dunlandais"
+   }
+  },
+  "orcs": {
+   "colour": "#3a3a2a",
+   "edge": "#c0b050",
+   "name": {
+    "en": "The Orcs",
+    "fr": "Les Orques"
+   }
+  },
+  "dragon": {
+   "colour": "#e0482a",
+   "edge": "#3a0a04",
+   "name": {
+    "en": "The Dragon",
+    "fr": "Le Dragon"
+   }
+  }
+ },
+ "lands": {
+  "lindon": {
+   "sources": [
+    "LotR: Appendix A I(iii)",
+    "FR: Prologue"
+   ],
+   "notes": "West of the Lune (Arthedain's border) and, south of the Gulf, Harlindon: where Harlindon ends and Eriador begins the texts do not say; the line from the Grey Havens south to the sea is ours.",
+   "ring": [
+    [
+     -180,
+     330
+    ],
+    {
+     "along": "hydro/lhun",
+     "from": [
+      -180,
+      250
+     ],
+     "to": [
+      -142,
+      -2
+     ]
+    },
+    [
+     -138,
+     -30
+    ],
+    [
+     -124,
+     -90
+    ],
+    [
+     -112,
+     -215
+    ],
+    [
+     -300,
+     -330
+    ],
+    [
+     -520,
+     -200
+    ],
+    [
+     -520,
+     330
+    ]
+   ]
+  },
+  "arnor": {
+   "sources": [
+    "LotR: Appendix A I(iii)",
+    "UT: The History of Galadriel and Celeborn (Glanduin)"
+   ],
+   "notes": "The Lune west, the Misty Mountains east, the Greyflood and the Glanduin south (the Glanduin was Arnor's southern bound in early days). The north is not bounded in the texts: the line north of Evendim and the North Downs is ours.",
+   "ring": [
+    {
+     "along": "hydro/lhun",
+     "from": [
+      -142,
+      -2
+     ],
+     "to": [
+      -180,
+      250
+     ]
+    },
+    [
+     -180,
+     250
+    ],
+    [
+     -100,
+     252
+    ],
+    [
+     50,
+     258
+    ],
+    [
+     200,
+     250
+    ],
+    [
+     330,
+     228
+    ],
+    [
+     430,
+     215
+    ],
+    [
+     458,
+     215
+    ],
+    {
+     "along": "relief/misty-mountains",
+     "from": [
+      458,
+      215
+     ],
+     "to": [
+      442,
+      -160
+     ]
+    },
+    {
+     "along": "hydro/glanduin",
+     "from": [
+      425,
+      -170
+     ],
+     "to": [
+      250,
+      -195
+     ]
+    },
+    {
+     "along": "hydro/mitheithel-gwathlo",
+     "from": [
+      250,
+      -180
+     ],
+     "to": [
+      100,
+      -330
+     ]
+    },
+    [
+     70,
+     -350
+    ],
+    [
+     -20,
+     -300
+    ],
+    [
+     -112,
+     -215
+    ],
+    [
+     -124,
+     -90
+    ],
+    [
+     -138,
+     -30
+    ]
+   ]
+  },
+  "arthedain": {
+   "sources": [
+    "LotR: Appendix A I(iii)"
+   ],
+   "notes": "'Arthedain was in the North-west and included all the land between Brandywine and Lune, and also the land north of the Great Road as far as the Weather Hills.' Its north is ours, as Arnor's.",
+   "ring": [
+    {
+     "along": "hydro/lhun",
+     "from": [
+      -142,
+      -2
+     ],
+     "to": [
+      -180,
+      250
+     ]
+    },
+    [
+     -180,
+     250
+    ],
+    [
+     -100,
+     252
+    ],
+    [
+     50,
+     258
+    ],
+    [
+     205,
+     250
+    ],
+    [
+     205,
+     75
+    ],
+    {
+     "along": "relief/weather-hills",
+     "from": [
+      205,
+      75
+     ],
+     "to": "place/weathertop"
+    },
+    {
+     "along": "route/east-road",
+     "from": "place/weathertop",
+     "to": "place/brandywine-bridge"
+    },
+    {
+     "along": "hydro/baranduin",
+     "from": "place/brandywine-bridge",
+     "to": [
+      8,
+      -262
+     ]
+    },
+    [
+     -10,
+     -300
+    ],
+    [
+     -112,
+     -215
+    ],
+    [
+     -124,
+     -90
+    ],
+    [
+     -138,
+     -30
+    ]
+   ]
+  },
+  "cardolan": {
+   "sources": [
+    "LotR: Appendix A I(iii)"
+   ],
+   "notes": "'Cardolan was in the South, its bounds being the Brandywine, the Greyflood, and the Great Road' (the Hoarwell above the Greyflood, up to the Last Bridge).",
+   "ring": [
+    {
+     "along": "route/east-road",
+     "from": "place/brandywine-bridge",
+     "to": "place/last-bridge"
+    },
+    {
+     "along": "hydro/mitheithel-gwathlo",
+     "from": "place/last-bridge",
+     "to": [
+      100,
+      -330
+     ]
+    },
+    [
+     70,
+     -350
+    ],
+    [
+     -10,
+     -300
+    ],
+    {
+     "along": "hydro/baranduin",
+     "from": [
+      8,
+      -262
+     ],
+     "to": "place/brandywine-bridge"
+    }
+   ]
+  },
+  "rhudaur": {
+   "sources": [
+    "LotR: Appendix A I(iii)"
+   ],
+   "notes": "'Rhudaur was in the North-east and lay between the Ettenmoors, the Weather Hills, and the Misty Mountains, but included also the Angle between the Hoarwell and the Loudwater.' Its line along the south of the Ettenmoors is ours.",
+   "ring": [
+    {
+     "along": "relief/weather-hills",
+     "from": "place/weathertop",
+     "to": [
+      205,
+      75
+     ]
+    },
+    [
+     262,
+     112
+    ],
+    [
+     330,
+     140
+    ],
+    [
+     375,
+     150
+    ],
+    [
+     420,
+     186
+    ],
+    [
+     457,
+     192
+    ],
+    {
+     "along": "relief/misty-mountains",
+     "from": [
+      457,
+      192
+     ],
+     "to": [
+      450,
+      30
+     ]
+    },
+    {
+     "along": "hydro/bruinen",
+     "from": [
+      440,
+      25
+     ],
+     "to": [
+      285,
+      -120
+     ]
+    },
+    {
+     "along": "hydro/mitheithel-gwathlo",
+     "from": [
+      282,
+      -112
+     ],
+     "to": "place/last-bridge"
+    },
+    {
+     "along": "route/east-road",
+     "from": "place/last-bridge",
+     "to": "place/weathertop"
+    }
+   ]
+  },
+  "angmar": {
+   "sources": [
+    "LotR: Appendix A I(iii)",
+    "LotR: Appendix A I(iv)"
+   ],
+   "notes": "'In the far north beyond the Ettenmoors', 'on both sides of the Mountains', Carn Dûm its fortress. Its bounds are not given: the ring is ours.",
+   "ring": [
+    [
+     232,
+     258
+    ],
+    [
+     300,
+     214
+    ],
+    [
+     372,
+     196
+    ],
+    [
+     430,
+     205
+    ],
+    [
+     470,
+     222
+    ],
+    [
+     525,
+     260
+    ],
+    [
+     548,
+     330
+    ],
+    [
+     525,
+     372
+    ],
+    [
+     430,
+     385
+    ],
+    [
+     330,
+     372
+    ],
+    [
+     262,
+     330
+    ],
+    [
+     228,
+     290
+    ]
+   ]
+  },
+  "rivendell": {
+   "sources": [
+    "FR II-1",
+    "LotR: Appendix A I(iii)"
+   ],
+   "notes": "Elrond's valley and the woods about it; the extent is ours.",
+   "ring": [
+    {
+     "circle": "place/rivendell",
+     "r": 15,
+     "n": 16
+    }
+   ]
+  },
+  "lorien": {
+   "sources": [
+    "FR II-6",
+    "UT: The History of Galadriel and Celeborn"
+   ],
+   "notes": "The wood itself (cover/lothlorien), in the angle of the Silverlode and the Anduin.",
+   "ring": [
+    {
+     "outline": "cover/lothlorien"
+    }
+   ]
+  },
+  "greenwood": {
+   "sources": [
+    "LotR: Appendix B",
+    "UT: The Disaster of the Gladden Fields"
+   ],
+   "notes": "The whole forest (cover/greenwood); Thranduil's people dwelt in it, and it was not yet darkened.",
+   "ring": [
+    {
+     "outline": "cover/greenwood"
+    }
+   ]
+  },
+  "woodland": {
+   "sources": [
+    "The Hobbit 8",
+    "LotR: Appendix B",
+    "UT: The History of Galadriel and Celeborn"
+   ],
+   "notes": "The north of Mirkwood, beyond the Mountains of Mirkwood, where Thranduil withdrew when the Shadow came; its southern line, from the mountains to the eaves, is ours.",
+   "ring": [
+    [
+     548,
+     300
+    ],
+    [
+     640,
+     320
+    ],
+    [
+     720,
+     318
+    ],
+    [
+     782,
+     296
+    ],
+    [
+     790,
+     250
+    ],
+    [
+     765,
+     205
+    ],
+    [
+     775,
+     160
+    ],
+    [
+     760,
+     112
+    ],
+    [
+     720,
+     92
+    ],
+    [
+     690,
+     108
+    ],
+    [
+     640,
+     148
+    ],
+    [
+     600,
+     140
+    ],
+    [
+     552,
+     128
+    ]
+   ]
+  },
+  "woodland-3019": {
+   "sources": [
+    "LotR: Appendix B (The Fourth Age)"
+   ],
+   "notes": "'Thranduil's realm ... all the northern forest as far as the mountains'; south of them to the Narrows the Beornings and the Woodmen; East Lórien south of the Narrows. The lines are ours.",
+   "ring": [
+    [
+     548,
+     300
+    ],
+    [
+     640,
+     320
+    ],
+    [
+     720,
+     318
+    ],
+    [
+     782,
+     296
+    ],
+    [
+     790,
+     250
+    ],
+    [
+     765,
+     205
+    ],
+    [
+     775,
+     160
+    ],
+    [
+     760,
+     112
+    ],
+    [
+     720,
+     92
+    ],
+    [
+     690,
+     108
+    ],
+    [
+     640,
+     148
+    ],
+    [
+     600,
+     140
+    ],
+    [
+     552,
+     128
+    ]
+   ]
+  },
+  "east-lorien": {
+   "sources": [
+    "LotR: Appendix B (The Fourth Age)"
+   ],
+   "notes": "The south of the forest, as far as the Narrows, given to Celeborn; the Narrows' line is ours.",
+   "ring": [
+    [
+     552,
+     -235
+    ],
+    [
+     600,
+     -250
+    ],
+    [
+     660,
+     -238
+    ],
+    [
+     700,
+     -195
+    ],
+    [
+     735,
+     -120
+    ],
+    [
+     700,
+     -110
+    ],
+    [
+     640,
+     -120
+    ],
+    [
+     560,
+     -105
+    ]
+   ]
+  },
+  "dol-guldur": {
+   "sources": [
+    "LotR: Appendix B",
+    "The Hobbit 1"
+   ],
+   "notes": "The Necromancer's hill and the south-west of the forest darkened about it; the extent is ours.",
+   "ring": [
+    {
+     "circle": "place/dol-guldur",
+     "r": 45,
+     "n": 18
+    }
+   ]
+  },
+  "moria": {
+   "sources": [
+    "FR II-4",
+    "LotR: Appendix A III"
+   ],
+   "notes": "Khazad-dûm under the mountains, between its West-gate and its East-gate, and Dimrill Dale; the extent is ours.",
+   "ring": [
+    [
+     405,
+     -140
+    ],
+    [
+     430,
+     -132
+    ],
+    [
+     460,
+     -140
+    ],
+    [
+     470,
+     -168
+    ],
+    [
+     462,
+     -188
+    ],
+    [
+     438,
+     -192
+    ],
+    [
+     410,
+     -180
+    ],
+    [
+     398,
+     -160
+    ]
+   ]
+  },
+  "erebor": {
+   "sources": [
+    "The Hobbit 1",
+    "LotR: Appendix A III"
+   ],
+   "notes": "The Lonely Mountain and its spurs; the extent is ours.",
+   "ring": [
+    {
+     "circle": "place/erebor",
+     "r": 18,
+     "n": 16
+    }
+   ]
+  },
+  "dale": {
+   "sources": [
+    "The Hobbit 1",
+    "The Hobbit 14",
+    "LotR: Appendix B"
+   ],
+   "notes": "Dale under the Mountain, and the Long Lake and the lands about it where the Men of Dale and of the Lake dwelt; the extent is ours.",
+   "ring": [
+    [
+     762,
+     252
+    ],
+    [
+     820,
+     252
+    ],
+    [
+     842,
+     205
+    ],
+    [
+     835,
+     140
+    ],
+    [
+     800,
+     130
+    ],
+    [
+     770,
+     150
+    ],
+    [
+     764,
+     200
+    ]
+   ]
+  },
+  "dale-3019": {
+   "sources": [
+    "LotR: Appendix B (The Fourth Age)",
+    "LotR: Appendix A III"
+   ],
+   "notes": "Dale's realm reached far south and east of Esgaroth in the days of Brand; the extent is ours.",
+   "ring": [
+    [
+     762,
+     252
+    ],
+    [
+     830,
+     252
+    ],
+    [
+     880,
+     200
+    ],
+    [
+     880,
+     120
+    ],
+    [
+     840,
+     60
+    ],
+    [
+     790,
+     70
+    ],
+    [
+     770,
+     150
+    ],
+    [
+     764,
+     200
+    ]
+   ]
+  },
+  "iron-hills": {
+   "sources": [
+    "LotR: Appendix A III"
+   ],
+   "notes": "The hills themselves; the extent is ours.",
+   "ring": [
+    [
+     868,
+     238
+    ],
+    [
+     940,
+     236
+    ],
+    [
+     1005,
+     240
+    ],
+    [
+     1010,
+     272
+    ],
+    [
+     940,
+     282
+    ],
+    [
+     868,
+     272
+    ]
+   ]
+  },
+  "shire": {
+   "sources": [
+    "FR: Prologue",
+    "LotR: Appendix B (TA 1601)"
+   ],
+   "notes": "'Forty leagues it stretched from the Far Downs to the Brandywine Bridge, and fifty from the northern moors to the marshes in the south' (FR: Prologue); granted by Argeleb II. The Brandywine is its east; the rest of its line is ours, within the sources' Shire.",
+   "ring": [
+    [
+     -58,
+     52
+    ],
+    [
+     -30,
+     60
+    ],
+    [
+     5,
+     62
+    ],
+    [
+     35,
+     58
+    ],
+    {
+     "along": "hydro/baranduin",
+     "from": [
+      42,
+      51
+     ],
+     "to": [
+      40,
+      -95
+     ]
+    },
+    [
+     10,
+     -98
+    ],
+    [
+     -25,
+     -93
+    ],
+    [
+     -50,
+     -70
+    ],
+    [
+     -62,
+     -30
+    ],
+    [
+     -60,
+     10
+    ]
+   ]
+  },
+  "rhovanion-vales": {
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "UT: Cirion and Eorl"
+   ],
+   "notes": "The Northmen of the vales of Anduin, between the Carrock and the Gladden Fields; the extent is ours.",
+   "ring": [
+    [
+     470,
+     60
+    ],
+    [
+     550,
+     62
+    ],
+    [
+     560,
+     0
+    ],
+    [
+     552,
+     -100
+    ],
+    [
+     520,
+     -125
+    ],
+    [
+     480,
+     -110
+    ],
+    [
+     470,
+     -40
+    ]
+   ]
+  },
+  "rhovanion-east": {
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "UT: Cirion and Eorl"
+   ],
+   "notes": "Vidugavia's kingdom 'between Mirkwood and the River Running', and the open lands south of it toward the Sea of Rhûn where the Northmen lived until the Wainriders came; the extent is ours.",
+   "ring": [
+    [
+     780,
+     140
+    ],
+    [
+     840,
+     150
+    ],
+    [
+     858,
+     60
+    ],
+    [
+     852,
+     -20
+    ],
+    [
+     830,
+     -60
+    ],
+    [
+     780,
+     -110
+    ],
+    [
+     745,
+     -80
+    ],
+    [
+     768,
+     20
+    ],
+    [
+     770,
+     100
+    ]
+   ]
+  },
+  "eotheod-north": {
+   "sources": [
+    "LotR: Appendix A II",
+    "UT: Cirion and Eorl"
+   ],
+   "notes": "The land of the Éothéod in the north, 'between the Misty Mountains and the northernmost parts of Mirkwood', where the Langwell and the Greylin meet; the extent is ours.",
+   "ring": [
+    [
+     478,
+     232
+    ],
+    [
+     535,
+     236
+    ],
+    [
+     565,
+     290
+    ],
+    [
+     560,
+     335
+    ],
+    [
+     500,
+     340
+    ],
+    [
+     472,
+     300
+    ]
+   ]
+  },
+  "beornings": {
+   "sources": [
+    "The Hobbit 7",
+    "LotR: Appendix B (The Fourth Age)"
+   ],
+   "notes": "Beorn's land about the Carrock and the Old Ford, and the vales the Beornings kept open; the extent is ours.",
+   "ring": [
+    [
+     478,
+     80
+    ],
+    [
+     552,
+     82
+    ],
+    [
+     560,
+     0
+    ],
+    [
+     550,
+     -60
+    ],
+    [
+     500,
+     -60
+    ],
+    [
+     478,
+     -10
+    ]
+   ]
+  },
+  "gondor-south": {
+   "sources": [
+    "RotK V-1",
+    "LotR: Appendix A I(iv)",
+    "UT: Cirion and Eorl"
+   ],
+   "notes": "The lands south of the White Mountains, from Andrast and Anfalas to the Anduin: Lamedon, Belfalas, Lebennin, Lossarnach. Its west, along the mountains' westward arm to Andrast, follows the range as drawn.",
+   "ring": [
+    [
+     252,
+     -775
+    ],
+    {
+     "along": "relief/white-mountains-west",
+     "from": [
+      262,
+      -755
+     ],
+     "to": [
+      365,
+      -572
+     ]
+    },
+    {
+     "along": "relief/white-mountains",
+     "from": [
+      365,
+      -572
+     ],
+     "to": [
+      693,
+      -603
+     ]
+    },
+    [
+     706,
+     -604
+    ],
+    {
+     "along": "hydro/anduin",
+     "from": "place/harlond",
+     "to": [
+      723,
+      -819
+     ]
+    },
+    [
+     705,
+     -850
+    ],
+    [
+     450,
+     -810
+    ],
+    [
+     252,
+     -800
+    ]
+   ]
+  },
+  "anorien": {
+   "sources": [
+    "RotK V-1",
+    "RotK V-3",
+    "UT: Cirion and Eorl"
+   ],
+   "notes": "Between the White Mountains and the Anduin, from the Mering Stream and the mouths of the Entwash (Rohan's border) to Minas Tirith and Osgiliath.",
+   "ring": [
+    {
+     "along": "hydro/mering",
+     "from": [
+      540,
+      -612
+     ],
+     "to": [
+      542,
+      -571
+     ]
+    },
+    {
+     "along": "hydro/entwash-mouths-south",
+     "from": [
+      535,
+      -573
+     ],
+     "to": [
+      618,
+      -534
+     ]
+    },
+    {
+     "along": "hydro/anduin",
+     "from": [
+      618,
+      -534
+     ],
+     "to": "place/harlond"
+    },
+    [
+     706,
+     -604
+    ],
+    {
+     "along": "relief/white-mountains",
+     "from": [
+      693,
+      -603
+     ],
+     "to": [
+      540,
+      -622
+     ]
+    }
+   ]
+  },
+  "calenardhon": {
+   "sources": [
+    "UT: Cirion and Eorl",
+    "LotR: Appendix A II"
+   ],
+   "notes": "'Calenardhon ... between the Isen and the Anduin, the Limlight and the White Mountains', given to Eorl in TA 2510. Fangorn is the Ents' (drawn apart).",
+   "ring": [
+    "place/fords-of-isen",
+    {
+     "along": "hydro/isen",
+     "from": "place/fords-of-isen",
+     "to": [
+      380,
+      -480
+     ]
+    },
+    [
+     388,
+     -462
+    ],
+    {
+     "along": "relief/misty-mountains",
+     "from": [
+      388,
+      -462
+     ],
+     "to": [
+      410,
+      -370
+     ]
+    },
+    {
+     "along": "hydro/limlight",
+     "from": [
+      416,
+      -381
+     ],
+     "to": [
+      553,
+      -416
+     ]
+    },
+    {
+     "along": "hydro/anduin",
+     "from": [
+      553,
+      -416
+     ],
+     "to": [
+      618,
+      -534
+     ]
+    },
+    {
+     "along": "hydro/entwash-mouths-south",
+     "from": [
+      618,
+      -534
+     ],
+     "to": [
+      535,
+      -573
+     ]
+    },
+    {
+     "along": "hydro/mering",
+     "from": [
+      542,
+      -571
+     ],
+     "to": [
+      540,
+      -612
+     ]
+    },
+    {
+     "along": "relief/white-mountains",
+     "from": [
+      540,
+      -622
+     ],
+     "to": [
+      365,
+      -572
+     ]
+    },
+    {
+     "along": "relief/white-mountains-north-arm",
+     "from": [
+      365,
+      -572
+     ],
+     "to": [
+      393,
+      -528
+     ]
+    }
+   ]
+  },
+  "fangorn": {
+   "sources": [
+    "TT III-4"
+   ],
+   "notes": "The forest (cover/fangorn), no part of any realm of Men.",
+   "ring": [
+    {
+     "outline": "cover/fangorn"
+    }
+   ]
+  },
+  "isengard": {
+   "sources": [
+    "TT III-8",
+    "LotR: Appendix A II"
+   ],
+   "notes": "Nan Curunír, the Wizard's Vale, and the Gap of Rohan about it that Saruman held by 3018; the extent is ours.",
+   "ring": [
+    [
+     360,
+     -455
+    ],
+    [
+     392,
+     -450
+    ],
+    [
+     402,
+     -485
+    ],
+    [
+     398,
+     -512
+    ],
+    [
+     372,
+     -520
+    ],
+    [
+     352,
+     -495
+    ]
+   ]
+  },
+  "ithilien": {
+   "sources": [
+    "TT IV-4",
+    "LotR: Appendix A I(iv)"
+   ],
+   "notes": "Between the Anduin and the Ephel Dúath, from the Dead Marshes and the Morannon to the Poros. The north edge is ours.",
+   "ring": [
+    [
+     632,
+     -540
+    ],
+    {
+     "along": "hydro/anduin",
+     "from": [
+      633,
+      -541
+     ],
+     "to": [
+      740,
+      -760
+     ]
+    },
+    [
+     758,
+     -793
+    ],
+    {
+     "along": "hydro/poros",
+     "from": [
+      760,
+      -795
+     ],
+     "to": [
+      870,
+      -775
+     ]
+    },
+    {
+     "along": "relief/ephel-duath",
+     "from": [
+      812,
+      -760
+     ],
+     "to": [
+      792,
+      -462
+     ]
+    },
+    [
+     760,
+     -476
+    ],
+    [
+     705,
+     -498
+    ],
+    [
+     660,
+     -520
+    ]
+   ]
+  },
+  "harondor": {
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "RotK V-6"
+   ],
+   "notes": "South Gondor, between the Poros and the Harnen. The Harnen is not drawn in the sources: its line here, from the southern Ephel Dúath west to the Bay of Belfalas, is ours.",
+   "ring": [
+    {
+     "along": "hydro/poros",
+     "from": [
+      870,
+      -775
+     ],
+     "to": [
+      760,
+      -795
+     ]
+    },
+    [
+     740,
+     -812
+    ],
+    [
+     710,
+     -840
+    ],
+    [
+     700,
+     -880
+    ],
+    [
+     760,
+     -890
+    ],
+    [
+     830,
+     -878
+    ],
+    [
+     900,
+     -842
+    ],
+    [
+     900,
+     -790
+    ]
+   ]
+  },
+  "harad-coast": {
+   "sources": [
+    "LotR: Appendix A I(iv)"
+   ],
+   "notes": "'South to the River Harnen, and thence along the coast to the peninsula and haven of Umbar': the coastlands south of the Harnen. The inland edge is ours.",
+   "ring": [
+    [
+     700,
+     -880
+    ],
+    [
+     760,
+     -890
+    ],
+    [
+     770,
+     -940
+    ],
+    [
+     730,
+     -990
+    ],
+    [
+     660,
+     -970
+    ],
+    [
+     670,
+     -920
+    ]
+   ]
+  },
+  "umbar": {
+   "sources": [
+    "LotR: Appendix A I(iv)"
+   ],
+   "notes": "The haven, its firth and the peninsula; the inland edge is ours.",
+   "ring": [
+    [
+     350,
+     -980
+    ],
+    [
+     560,
+     -950
+    ],
+    [
+     660,
+     -955
+    ],
+    [
+     740,
+     -995
+    ],
+    [
+     700,
+     -1060
+    ],
+    [
+     560,
+     -1090
+    ],
+    [
+     350,
+     -1090
+    ]
+   ]
+  },
+  "enedwaith": {
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "UT: The History of Galadriel and Celeborn (Tharbad)"
+   ],
+   "notes": "Between the Greyflood and the Isen. Gondor at its height reached 'west to the Greyflood'.",
+   "ring": [
+    {
+     "along": "hydro/mitheithel-gwathlo",
+     "from": [
+      250,
+      -180
+     ],
+     "to": [
+      100,
+      -330
+     ]
+    },
+    [
+     60,
+     -380
+    ],
+    [
+     110,
+     -540
+    ],
+    [
+     200,
+     -665
+    ],
+    {
+     "along": "hydro/isen",
+     "from": [
+      222,
+      -640
+     ],
+     "to": "place/fords-of-isen"
+    },
+    [
+     388,
+     -505
+    ],
+    [
+     388,
+     -462
+    ],
+    {
+     "along": "relief/misty-mountains",
+     "from": [
+      388,
+      -462
+     ],
+     "to": [
+      442,
+      -160
+     ]
+    },
+    {
+     "along": "hydro/glanduin",
+     "from": [
+      425,
+      -170
+     ],
+     "to": [
+      250,
+      -195
+     ]
+    }
+   ]
+  },
+  "dunland": {
+   "sources": [
+    "TT III-7",
+    "LotR: Appendix A II",
+    "UT: The Battles of the Fords of Isen"
+   ],
+   "notes": "The western foothills of the southern Misty Mountains, down to the Isen; the extent is ours.",
+   "ring": [
+    [
+     300,
+     -330
+    ],
+    [
+     370,
+     -300
+    ],
+    [
+     412,
+     -360
+    ],
+    [
+     398,
+     -448
+    ],
+    [
+     376,
+     -478
+    ],
+    [
+     340,
+     -520
+    ],
+    [
+     290,
+     -500
+    ],
+    [
+     272,
+     -420
+    ]
+   ]
+  },
+  "field-of-celebrant": {
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "UT: Cirion and Eorl"
+   ],
+   "notes": "Between the Silverlode and the Limlight, west of the Anduin, south of Lórien: Gondor's at its height ('north to the Field of Celebrant').",
+   "ring": [
+    {
+     "along": "hydro/anduin",
+     "from": [
+      521,
+      -224
+     ],
+     "to": [
+      553,
+      -416
+     ]
+    },
+    {
+     "along": "hydro/limlight",
+     "from": [
+      553,
+      -416
+     ],
+     "to": [
+      416,
+      -381
+     ]
+    },
+    [
+     420,
+     -320
+    ],
+    [
+     452,
+     -262
+    ],
+    [
+     478,
+     -236
+    ],
+    [
+     505,
+     -236
+    ]
+   ]
+  },
+  "east-of-anduin": {
+   "sources": [
+    "LotR: Appendix A I(iv)"
+   ],
+   "notes": "Gondor at its height: 'north to ... the southern eaves of Mirkwood; ... east to the inland Sea of Rhûn'. The Brown Lands, the Emyn Muil, Dagorlad and the open lands to the sea's southern shore. Its eastern line, from the sea to the Ash Mountains, is ours.",
+   "ring": [
+    {
+     "along": "hydro/anduin",
+     "from": [
+      521,
+      -224
+     ],
+     "to": [
+      633,
+      -541
+     ]
+    },
+    [
+     660,
+     -520
+    ],
+    [
+     705,
+     -498
+    ],
+    [
+     760,
+     -476
+    ],
+    [
+     792,
+     -462
+    ],
+    {
+     "along": "relief/ered-lithui",
+     "from": [
+      792,
+      -462
+     ],
+     "to": [
+      1040,
+      -436
+     ]
+    },
+    [
+     1050,
+     -300
+    ],
+    [
+     1010,
+     -160
+    ],
+    [
+     930,
+     -140
+    ],
+    [
+     850,
+     -112
+    ],
+    [
+     790,
+     -150
+    ],
+    [
+     720,
+     -200
+    ],
+    [
+     655,
+     -242
+    ],
+    [
+     560,
+     -246
+    ]
+   ]
+  },
+  "mordor": {
+   "sources": [
+    "RotK VI-2",
+    "LotR: Appendix A I(iv)"
+   ],
+   "notes": "Within the Ephel Dúath and the Ered Lithui; open to the east, where the line is ours.",
+   "ring": [
+    {
+     "along": "relief/ered-lithui",
+     "from": [
+      792,
+      -462
+     ],
+     "to": [
+      1150,
+      -470
+     ]
+    },
+    [
+     1170,
+     -600
+    ],
+    [
+     1150,
+     -730
+    ],
+    {
+     "along": "relief/ephel-duath",
+     "from": [
+      1130,
+      -720
+     ],
+     "to": [
+      792,
+      -462
+     ]
+    }
+   ]
+  },
+  "morgul-vale": {
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "TT IV-8"
+   ],
+   "notes": "Minas Morgul and the vale below it, and the ruined lands of Ithilien it darkened; the extent is ours.",
+   "ring": [
+    [
+     792,
+     -580
+    ],
+    [
+     800,
+     -630
+    ],
+    [
+     770,
+     -640
+    ],
+    [
+     750,
+     -610
+    ],
+    [
+     770,
+     -585
+    ]
+   ]
+  },
+  "rhun": {
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "RotK V-6"
+   ],
+   "notes": "The lands east of the Sea of Rhûn and of Mordor, from which the Easterlings came, out to the edge of the map; the lines are ours.",
+   "ring": [
+    [
+     1030,
+     120
+    ],
+    [
+     1520,
+     140
+    ],
+    [
+     1520,
+     -748
+    ],
+    [
+     1170,
+     -748
+    ],
+    [
+     1160,
+     -600
+    ],
+    [
+     1160,
+     -440
+    ],
+    [
+     1060,
+     -300
+    ],
+    [
+     1020,
+     -160
+    ],
+    [
+     1040,
+     -40
+    ]
+   ]
+  },
+  "wainriders": {
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "UT: Cirion and Eorl"
+   ],
+   "notes": "The Wainriders overran the lands east of the Anduin, from the Sea of Rhûn to the Brown Lands; the extent is ours.",
+   "ring": [
+    [
+     560,
+     -246
+    ],
+    [
+     655,
+     -242
+    ],
+    [
+     720,
+     -200
+    ],
+    [
+     790,
+     -150
+    ],
+    [
+     850,
+     -112
+    ],
+    [
+     930,
+     -140
+    ],
+    [
+     1010,
+     -160
+    ],
+    [
+     1050,
+     -300
+    ],
+    [
+     1040,
+     -436
+    ],
+    {
+     "along": "relief/ered-lithui",
+     "from": [
+      1040,
+      -436
+     ],
+     "to": [
+      792,
+      -462
+     ]
+    },
+    [
+     760,
+     -476
+    ],
+    [
+     705,
+     -498
+    ],
+    [
+     660,
+     -520
+    ],
+    {
+     "along": "hydro/anduin",
+     "from": [
+      633,
+      -541
+     ],
+     "to": [
+      521,
+      -224
+     ]
+    }
+   ]
+  },
+  "harad": {
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "RotK V-6"
+   ],
+   "notes": "The Southrons' lands beyond the Harnen and Khand south-east of Mordor, out to the edge of the map; the lines are ours.",
+   "ring": [
+    [
+     760,
+     -890
+    ],
+    [
+     830,
+     -878
+    ],
+    [
+     900,
+     -842
+    ],
+    [
+     960,
+     -800
+    ],
+    [
+     1060,
+     -772
+    ],
+    [
+     1170,
+     -748
+    ],
+    [
+     1520,
+     -748
+    ],
+    [
+     1520,
+     -1500
+    ],
+    [
+     350,
+     -1500
+    ],
+    [
+     350,
+     -1100
+    ],
+    [
+     700,
+     -1060
+    ],
+    [
+     740,
+     -995
+    ],
+    [
+     770,
+     -940
+    ]
+   ]
+  },
+  "arnor-reunited": {
+   "sources": [
+    "LotR: Appendix A I(v)",
+    "LotR: Appendix B (The Fourth Age)"
+   ],
+   "notes": "Arnor, its line as in the early days, less the Shire (under the King's protection, closed to Men).",
+   "ring": [
+    {
+     "along": "hydro/lhun",
+     "from": [
+      -142,
+      -2
+     ],
+     "to": [
+      -180,
+      250
+     ]
+    },
+    [
+     -180,
+     250
+    ],
+    [
+     -100,
+     252
+    ],
+    [
+     50,
+     258
+    ],
+    [
+     200,
+     250
+    ],
+    [
+     330,
+     228
+    ],
+    [
+     430,
+     215
+    ],
+    [
+     458,
+     215
+    ],
+    {
+     "along": "relief/misty-mountains",
+     "from": [
+      458,
+      215
+     ],
+     "to": [
+      442,
+      -160
+     ]
+    },
+    {
+     "along": "hydro/glanduin",
+     "from": [
+      425,
+      -170
+     ],
+     "to": [
+      250,
+      -195
+     ]
+    },
+    {
+     "along": "hydro/mitheithel-gwathlo",
+     "from": [
+      250,
+      -180
+     ],
+     "to": [
+      100,
+      -330
+     ]
+    },
+    [
+     70,
+     -350
+    ],
+    [
+     -20,
+     -300
+    ],
+    [
+     -112,
+     -215
+    ],
+    [
+     -124,
+     -90
+    ],
+    [
+     -138,
+     -30
+    ]
+   ]
+  },
+  "nurn": {
+   "sources": [
+    "RotK VI-5"
+   ],
+   "notes": "The fields of Nurn about the Sea of Núrnen, given to the freed slaves of Sauron (cover/fields-of-nurn).",
+   "ring": [
+    {
+     "outline": "cover/fields-of-nurn"
+    }
+   ]
+  },
+  "buckland": {
+   "sources": [
+    "FR I-5",
+    "FR: Prologue"
+   ],
+   "notes": "Between the Brandywine and the High Hay, settled by the Oldbucks in TA 2340; its line is ours.",
+   "ring": [
+    {
+     "along": "hydro/baranduin",
+     "from": "place/brandywine-bridge",
+     "to": [
+      47,
+      -30
+     ]
+    },
+    [
+     55,
+     -32
+    ],
+    [
+     60,
+     -22
+    ],
+    [
+     60,
+     -6
+    ],
+    [
+     56,
+     -3
+    ]
+   ]
+  }
+ },
+ "moments": [
+  {
+   "date": "TA 2",
+   "title": {
+    "en": "The Two Kingdoms",
+    "fr": "Les deux royaumes"
+   },
+   "caption": {
+    "en": "Sauron is overthrown, and the heirs of Elendil rule two great kingdoms of the Dúnedain: Arnor in the North, its king at Annúminas, and Gondor in the South, its king at Osgiliath. Gondor keeps watch on Mordor from its forts. But going north to Arnor, Isildur is ambushed by Orcs at the Gladden Fields and slain, and the One Ring slips into the Anduin.",
+    "fr": "Sauron est vaincu, et les héritiers d'Elendil règnent sur deux grands royaumes des Dúnedain : l'Arnor au nord, dont le roi siège à Annúminas, et le Gondor au sud, dont le roi siège à Osgiliath. Le Gondor surveille le Mordor depuis ses forts. Mais en remontant vers l'Arnor, Isildur tombe dans une embuscade d'Orques aux Champs aux Iris et il est tué, et l'Anneau Unique glisse dans l'Anduin."
+   },
+   "sources": [
+    "LotR: Appendix A I(iii)",
+    "LotR: Appendix B (TA 2)",
+    "UT: The Disaster of the Gladden Fields"
+   ],
+   "realms": [
+    {
+     "realm": "arnor",
+     "lands": [
+      "arnor"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien"
+     ]
+    },
+    {
+     "realm": "lindon",
+     "lands": [
+      "lindon"
+     ]
+    },
+    {
+     "realm": "rivendell",
+     "lands": [
+      "rivendell"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "greenwood",
+     "lands": [
+      "greenwood"
+     ]
+    },
+    {
+     "realm": "moria",
+     "lands": [
+      "moria"
+     ]
+    },
+    {
+     "realm": "umbar",
+     "lands": [
+      "umbar"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "rhun",
+     "lands": [
+      "rhun"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "mordor"
+     ],
+     "style": "watched",
+     "label": false
+    }
+   ],
+   "arrows": [
+    {
+     "side": "gondor",
+     "path": [
+      "place/osgiliath",
+      [
+       690,
+       -585
+      ],
+      [
+       630,
+       -540
+      ],
+      [
+       578,
+       -480
+      ],
+      [
+       556,
+       -398
+      ],
+      [
+       532,
+       -300
+      ],
+      [
+       520,
+       -200
+      ],
+      [
+       514,
+       -112
+      ]
+     ]
+    }
+   ],
+   "marks": [
+    {
+     "kind": "hold",
+     "at": "place/annuminas",
+     "label": {
+      "en": "Annúminas, the King's seat",
+      "fr": "Annúminas, siège du roi"
+     },
+     "side": "arnor"
+    },
+    {
+     "kind": "hold",
+     "at": "place/osgiliath",
+     "label": {
+      "en": "Osgiliath, the King's seat",
+      "fr": "Osgiliath, siège du roi"
+     },
+     "side": "gondor"
+    },
+    {
+     "kind": "death",
+     "at": [
+      512,
+      -108
+     ],
+     "label": {
+      "en": "Isildur falls; the Ring is lost",
+      "fr": "Isildur tombe ; l'Anneau est perdu"
+     },
+     "side": "orcs"
+    }
+   ]
+  },
+  {
+   "date": "TA 861",
+   "title": {
+    "en": "Arnor divided",
+    "fr": "L'Arnor divisé"
+   },
+   "caption": {
+    "en": "King Eärendur of Arnor dies and his three sons quarrel over the kingdom. It is split in three: Arthedain, whose kings rule from Fornost; Cardolan in the south; and Rhudaur in the north-east. All three want the tower of Amon Sûl on Weathertop, where the chief seeing-stone of the North is kept, and they are soon at strife.",
+    "fr": "Le roi Eärendur d'Arnor meurt et ses trois fils se disputent le royaume. Il est partagé en trois : l'Arthedain, dont les rois règnent depuis Fornost ; le Cardolan au sud ; et le Rhudaur au nord-est. Tous trois veulent la tour d'Amon Sûl, sur le Mont Venteux, où est gardée la principale pierre de vision du Nord, et ils se querellent bientôt."
+   },
+   "sources": [
+    "LotR: Appendix A I(iii)",
+    "LotR: Appendix B (TA 861)"
+   ],
+   "realms": [
+    {
+     "realm": "arthedain",
+     "lands": [
+      "arthedain"
+     ]
+    },
+    {
+     "realm": "cardolan",
+     "lands": [
+      "cardolan"
+     ]
+    },
+    {
+     "realm": "rhudaur",
+     "lands": [
+      "rhudaur"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien"
+     ]
+    },
+    {
+     "realm": "lindon",
+     "lands": [
+      "lindon"
+     ]
+    },
+    {
+     "realm": "rivendell",
+     "lands": [
+      "rivendell"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "greenwood",
+     "lands": [
+      "greenwood"
+     ]
+    },
+    {
+     "realm": "moria",
+     "lands": [
+      "moria"
+     ]
+    },
+    {
+     "realm": "umbar",
+     "lands": [
+      "umbar"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "rhun",
+     "lands": [
+      "rhun"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "mordor"
+     ],
+     "style": "watched",
+     "label": false
+    }
+   ],
+   "arrows": [],
+   "marks": [
+    {
+     "kind": "hold",
+     "at": "place/fornost",
+     "label": {
+      "en": "Fornost, Arthedain's king",
+      "fr": "Fornost, roi d'Arthedain"
+     },
+     "side": "arnor"
+    },
+    {
+     "kind": "hold",
+     "at": "place/weathertop",
+     "label": {
+      "en": "Amon Sûl and its seeing-stone",
+      "fr": "Amon Sûl et sa pierre de vision"
+     },
+     "side": "arnor"
+    }
+   ],
+   "view": {
+    "at": [
+     150,
+     -40
+    ],
+    "span": 700
+   }
+  },
+  {
+   "date": "TA 1050",
+   "title": {
+    "en": "Gondor at its height",
+    "fr": "Le Gondor à son apogée"
+   },
+   "caption": {
+    "en": "King Hyarmendacil, the Victor of the South, has crushed the Haradrim, and Gondor is at the height of its power. It stretches north to the Field of Celebrant and the eaves of Greenwood, west to the Greyflood, east to the Sea of Rhûn, and south to the River Harnen, and along the coast to the haven of Umbar; the kings of Harad pay it homage. But a shadow falls on Greenwood: an evil power has come to Dol Guldur, and the forest begins to be called Mirkwood. In those years the Hobbits cross the Misty Mountains into Eriador.",
+    "fr": "Le roi Hyarmendacil, le Vainqueur du Sud, a écrasé les Haradrim, et le Gondor est au sommet de sa puissance. Il s'étend au nord jusqu'au Champ de Celebrant et aux lisières de Vert-Bois, à l'ouest jusqu'au Grisfleuve, à l'est jusqu'à la Mer de Rhûn, et au sud jusqu'au fleuve Harnen, puis le long de la côte jusqu'au port d'Umbar ; les rois du Harad lui rendent hommage. Mais une ombre tombe sur Vert-Bois : une puissance mauvaise s'est installée à Dol Guldur, et l'on commence à appeler la forêt la Forêt Noire. En ces années-là, les Hobbits franchissent les Monts Brumeux et entrent en Eriador."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "LotR: Appendix B (TA 1050)",
+    "FR: Prologue"
+   ],
+   "realms": [
+    {
+     "realm": "arthedain",
+     "lands": [
+      "arthedain"
+     ]
+    },
+    {
+     "realm": "cardolan",
+     "lands": [
+      "cardolan"
+     ]
+    },
+    {
+     "realm": "rhudaur",
+     "lands": [
+      "rhudaur"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "field-of-celebrant",
+      "east-of-anduin",
+      "enedwaith",
+      "harondor",
+      "harad-coast",
+      "umbar"
+     ]
+    },
+    {
+     "realm": "lindon",
+     "lands": [
+      "lindon"
+     ]
+    },
+    {
+     "realm": "rivendell",
+     "lands": [
+      "rivendell"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    },
+    {
+     "realm": "dol-guldur",
+     "lands": [
+      "dol-guldur"
+     ]
+    },
+    {
+     "realm": "moria",
+     "lands": [
+      "moria"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "rhun",
+     "lands": [
+      "rhun"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "mordor"
+     ],
+     "style": "watched",
+     "label": false
+    }
+   ],
+   "arrows": [
+    {
+     "side": "hobbits",
+     "path": [
+      [
+       520,
+       30
+      ],
+      [
+       470,
+       10
+      ],
+      [
+       420,
+       -30
+      ],
+      [
+       330,
+       -70
+      ],
+      [
+       220,
+       -90
+      ]
+     ],
+     "w": 5
+    }
+   ],
+   "marks": [
+    {
+     "kind": "hold",
+     "at": "place/osgiliath",
+     "label": {
+      "en": "Hyarmendacil, the Victor of the South",
+      "fr": "Hyarmendacil, le Vainqueur du Sud"
+     },
+     "side": "gondor"
+    },
+    {
+     "kind": "host",
+     "at": "place/dol-guldur",
+     "label": {
+      "en": "A shadow in Dol Guldur",
+      "fr": "Une ombre à Dol Guldur"
+     },
+     "side": "mordor"
+    },
+    {
+     "kind": "host",
+     "at": [
+      300,
+      -60
+     ],
+     "label": {
+      "en": "The Hobbits come west",
+      "fr": "Les Hobbits arrivent à l'ouest"
+     },
+     "side": "hobbits"
+    }
+   ]
+  },
+  {
+   "date": "TA 1409",
+   "title": {
+    "en": "The Witch-king of Angmar",
+    "fr": "Le Roi-Sorcier d'Angmar"
+   },
+   "caption": {
+    "en": "About the year 1300 an evil realm has arisen in the far north beyond the Ettenmoors: Angmar, with its fortress at Carn Dûm. Its lord is the Witch-king, chief of the Ringwraiths, and he means to destroy the Dúnedain of the North. Rhudaur has fallen to wicked Hill-men in league with him. In 1409 a great host comes out of Angmar: the tower on Weathertop is burned and King Arveleg is slain, and Cardolan is laid waste. Arthedain holds Fornost and the North Downs with the help of Círdan, and the Elves of Rivendell come over the Mountains.",
+    "fr": "Vers l'an 1300, un royaume du mal s'est levé dans le grand nord, au-delà des Landes d'Etten : l'Angmar, avec sa forteresse de Carn Dûm. Son seigneur est le Roi-Sorcier, chef des Spectres de l'Anneau, et il veut détruire les Dúnedain du Nord. Le Rhudaur est tombé aux mains de méchants Hommes des collines, ses alliés. En 1409, une grande armée sort d'Angmar : la tour du Mont Venteux est brûlée, le roi Arveleg est tué, et le Cardolan est dévasté. L'Arthedain tient Fornost et les Hauts du Nord avec l'aide de Círdan, et les Elfes de Fondcombe franchissent les montagnes."
+   },
+   "sources": [
+    "LotR: Appendix A I(iii)",
+    "LotR: Appendix B (TA 1300, 1409)"
+   ],
+   "realms": [
+    {
+     "realm": "arthedain",
+     "lands": [
+      "arthedain"
+     ]
+    },
+    {
+     "realm": "cardolan",
+     "lands": [
+      "cardolan"
+     ],
+     "style": "contested"
+    },
+    {
+     "realm": "angmar",
+     "lands": [
+      "angmar"
+     ]
+    },
+    {
+     "realm": "angmar",
+     "lands": [
+      "rhudaur"
+     ],
+     "style": "occupied",
+     "label": false
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "field-of-celebrant",
+      "east-of-anduin",
+      "enedwaith",
+      "harondor",
+      "harad-coast",
+      "umbar"
+     ]
+    },
+    {
+     "realm": "lindon",
+     "lands": [
+      "lindon"
+     ]
+    },
+    {
+     "realm": "rivendell",
+     "lands": [
+      "rivendell"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    },
+    {
+     "realm": "dol-guldur",
+     "lands": [
+      "dol-guldur"
+     ]
+    },
+    {
+     "realm": "moria",
+     "lands": [
+      "moria"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "angmar",
+     "path": [
+      "place/carn-dum",
+      [
+       350,
+       230
+      ],
+      [
+       290,
+       130
+      ],
+      [
+       240,
+       40
+      ],
+      [
+       210,
+       -5
+      ]
+     ],
+     "w": 8
+    },
+    {
+     "side": "angmar",
+     "path": [
+      [
+       300,
+       170
+      ],
+      [
+       250,
+       80
+      ],
+      [
+       215,
+       10
+      ],
+      [
+       175,
+       -60
+      ],
+      [
+       125,
+       -110
+      ]
+     ],
+     "w": 6
+    },
+    {
+     "side": "elves",
+     "path": [
+      [
+       -130,
+       -5
+      ],
+      [
+       -60,
+       30
+      ],
+      [
+       20,
+       65
+      ],
+      [
+       90,
+       80
+      ]
+     ],
+     "w": 5
+    },
+    {
+     "side": "elves",
+     "path": [
+      "place/rivendell",
+      [
+       340,
+       30
+      ],
+      [
+       275,
+       55
+      ],
+      [
+       235,
+       60
+      ]
+     ],
+     "w": 5
+    }
+   ],
+   "marks": [
+    {
+     "kind": "host",
+     "at": "place/carn-dum",
+     "label": {
+      "en": "The Witch-king",
+      "fr": "Le Roi-Sorcier"
+     },
+     "side": "angmar"
+    },
+    {
+     "kind": "fall",
+     "at": "place/weathertop",
+     "label": {
+      "en": "Amon Sûl burned; Arveleg slain",
+      "fr": "Amon Sûl brûlée ; Arveleg tué"
+     },
+     "side": "arnor"
+    },
+    {
+     "kind": "hold",
+     "at": "place/fornost",
+     "label": {
+      "en": "Fornost holds",
+      "fr": "Fornost tient bon"
+     },
+     "side": "arnor"
+    },
+    {
+     "kind": "hold",
+     "at": [
+      74,
+      -30
+     ],
+     "label": {
+      "en": "The last of Cardolan in the Barrow-downs",
+      "fr": "Les derniers du Cardolan aux Hauts des Galgals"
+     },
+     "side": "arnor"
+    }
+   ]
+  },
+  {
+   "date": "TA 1448",
+   "title": {
+    "en": "The Kin-strife",
+    "fr": "La Lutte Fratricide"
+   },
+   "caption": {
+    "en": "Gondor tears itself apart. King Eldacar, whose mother was of the Northmen, is driven out by the usurper Castamir; Osgiliath burns, its great dome falls and its seeing-stone is lost in the river. Eldacar comes back with an army of the North and wins his throne again at the Crossings of Erui. Castamir's sons flee to Umbar and hold it against Gondor: from now on they are the Corsairs of Umbar, its bitter enemies on the sea, and South Gondor becomes a land fought over.",
+    "fr": "Le Gondor se déchire. Le roi Eldacar, dont la mère était une femme du Nord, est chassé par l'usurpateur Castamir ; Osgiliath brûle, son grand dôme s'écroule et sa pierre de vision se perd dans le fleuve. Eldacar revient avec une armée du Nord et reprend son trône aux Gués de l'Erui. Les fils de Castamir s'enfuient à Umbar et le tiennent contre le Gondor : désormais ce sont les Corsaires d'Umbar, ses ennemis acharnés sur la mer, et le Sud du Gondor devient une terre disputée."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv) (The Kin-strife)",
+    "LotR: Appendix B (TA 1432-1448)"
+   ],
+   "realms": [
+    {
+     "realm": "arthedain",
+     "lands": [
+      "arthedain"
+     ]
+    },
+    {
+     "realm": "cardolan",
+     "lands": [
+      "cardolan"
+     ],
+     "style": "contested"
+    },
+    {
+     "realm": "angmar",
+     "lands": [
+      "angmar"
+     ]
+    },
+    {
+     "realm": "angmar",
+     "lands": [
+      "rhudaur"
+     ],
+     "style": "occupied",
+     "label": false
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "field-of-celebrant",
+      "east-of-anduin",
+      "enedwaith"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "corsairs",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "lindon",
+     "lands": [
+      "lindon"
+     ]
+    },
+    {
+     "realm": "rivendell",
+     "lands": [
+      "rivendell"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    },
+    {
+     "realm": "dol-guldur",
+     "lands": [
+      "dol-guldur"
+     ]
+    },
+    {
+     "realm": "moria",
+     "lands": [
+      "moria"
+     ]
+    },
+    {
+     "realm": "rhovanion",
+     "lands": [
+      "rhovanion-vales",
+      "rhovanion-east"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "rhun",
+     "lands": [
+      "rhun"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "mordor"
+     ],
+     "style": "watched",
+     "label": false
+    }
+   ],
+   "arrows": [
+    {
+     "side": "northmen",
+     "path": [
+      [
+       800,
+       40
+      ],
+      [
+       740,
+       -150
+      ],
+      [
+       660,
+       -330
+      ],
+      [
+       640,
+       -470
+      ],
+      [
+       690,
+       -560
+      ],
+      "place/crossings-of-erui"
+     ],
+     "w": 7
+    },
+    {
+     "side": "corsairs",
+     "path": [
+      "place/pelargir",
+      [
+       735,
+       -790
+      ],
+      [
+       705,
+       -880
+      ],
+      [
+       650,
+       -950
+      ],
+      "place/umbar"
+     ],
+     "kind": "retreat",
+     "w": 6
+    }
+   ],
+   "marks": [
+    {
+     "kind": "fire",
+     "at": "place/osgiliath",
+     "label": {
+      "en": "Osgiliath burns",
+      "fr": "Osgiliath brûle"
+     },
+     "side": "gondor"
+    },
+    {
+     "kind": "clash",
+     "at": "place/crossings-of-erui",
+     "label": {
+      "en": "Eldacar wins back his throne",
+      "fr": "Eldacar reprend son trône"
+     },
+     "side": "northmen"
+    },
+    {
+     "kind": "taken",
+     "at": "place/umbar",
+     "label": {
+      "en": "Umbar lost to the Corsairs",
+      "fr": "Umbar perdu, aux mains des Corsaires"
+     },
+     "side": "corsairs"
+    }
+   ]
+  },
+  {
+   "date": "TA 1601–1640",
+   "title": {
+    "en": "The Shire and the Great Plague",
+    "fr": "La Comté et la Grande Peste"
+   },
+   "caption": {
+    "en": "In 1601 two Hobbit brothers, Marcho and Blanco, are given the land beyond the Brandywine by the King at Fornost: the Shire is born, and its folk keep the King's laws and roads. Then in 1636 the Great Plague comes out of the East. Gondor's king and all his children die, and the guards on the borders of Mordor are left empty. In the North the last Dúnedain of Cardolan perish, and evil spirits from Angmar creep into the barrows of their kings. In 1640 Gondor's kings leave ruined Osgiliath for Minas Anor.",
+    "fr": "En 1601, deux frères hobbits, Marcho et Blanco, reçoivent du roi de Fornost les terres au-delà du Brandevin : la Comté est née, et ses habitants respectent les lois et les routes du roi. Puis, en 1636, la Grande Peste arrive de l'Est. Le roi du Gondor et tous ses enfants meurent, et les gardes aux frontières du Mordor sont abandonnées. Au nord, les derniers Dúnedain du Cardolan périssent, et des esprits mauvais venus d'Angmar se glissent dans les tombes de leurs rois. En 1640, les rois du Gondor quittent Osgiliath en ruine pour Minas Anor."
+   },
+   "sources": [
+    "FR: Prologue",
+    "LotR: Appendix A I(iii)",
+    "LotR: Appendix A I(iv)",
+    "LotR: Appendix B (TA 1601, 1636, 1640)"
+   ],
+   "realms": [
+    {
+     "realm": "arthedain",
+     "lands": [
+      "arthedain"
+     ]
+    },
+    {
+     "realm": "shire",
+     "lands": [
+      "shire"
+     ]
+    },
+    {
+     "realm": "angmar",
+     "lands": [
+      "angmar"
+     ]
+    },
+    {
+     "realm": "angmar",
+     "lands": [
+      "rhudaur"
+     ],
+     "style": "occupied",
+     "label": false
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "field-of-celebrant",
+      "east-of-anduin"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "corsairs",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "lindon",
+     "lands": [
+      "lindon"
+     ]
+    },
+    {
+     "realm": "rivendell",
+     "lands": [
+      "rivendell"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    },
+    {
+     "realm": "dol-guldur",
+     "lands": [
+      "dol-guldur"
+     ]
+    },
+    {
+     "realm": "moria",
+     "lands": [
+      "moria"
+     ]
+    },
+    {
+     "realm": "rhovanion",
+     "lands": [
+      "rhovanion-vales",
+      "rhovanion-east"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "rhun",
+     "lands": [
+      "rhun"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "hobbits",
+     "path": [
+      "place/bree",
+      [
+       75,
+       -8
+      ],
+      "place/brandywine-bridge",
+      [
+       20,
+       -4
+      ]
+     ],
+     "w": 4
+    }
+   ],
+   "marks": [
+    {
+     "kind": "host",
+     "at": "place/brandywine-bridge",
+     "label": {
+      "en": "Marcho and Blanco cross the Bridge",
+      "fr": "Marcho et Blanco passent le Pont"
+     },
+     "side": "hobbits"
+    },
+    {
+     "kind": "death",
+     "at": [
+      75,
+      -30
+     ],
+     "label": {
+      "en": "Cardolan's last Dúnedain die",
+      "fr": "Les derniers Dúnedain du Cardolan meurent"
+     },
+     "side": "arnor"
+    },
+    {
+     "kind": "death",
+     "at": "place/osgiliath",
+     "label": {
+      "en": "The Great Plague",
+      "fr": "La Grande Peste"
+     },
+     "side": "gondor"
+    },
+    {
+     "kind": "hold",
+     "at": "place/minas-tirith",
+     "label": {
+      "en": "The King moves to Minas Anor",
+      "fr": "Le roi s'installe à Minas Anor"
+     },
+     "side": "gondor"
+    }
+   ],
+   "view": {
+    "at": [
+     400,
+     -300
+    ],
+    "span": 1500
+   }
+  },
+  {
+   "date": "TA 1856–1944",
+   "title": {
+    "en": "The Wainriders",
+    "fr": "Les Gens des Chariots"
+   },
+   "caption": {
+    "en": "A people of the East, the Wainriders, who live and fight from great wagons, sweep over the lands east of the Anduin and enslave the Northmen there. Gondor loses all its lands beyond the river. In 1944 they come again, with the men of Khand and Harad: King Ondoher is slain before the Black Gate, but Eärnil, his captain in the south, defeats the Southrons, marches north and falls upon the Wainriders feasting in their camp. Gondor is saved.",
+    "fr": "Un peuple de l'Est, les Gens des Chariots, qui vivent et combattent dans de grands chariots, déferle sur les terres à l'est de l'Anduin et réduit en esclavage les Hommes du Nord qui y vivent. Le Gondor perd toutes ses terres au-delà du fleuve. En 1944, ils reviennent, avec les hommes du Khand et du Harad : le roi Ondoher est tué devant la Porte Noire, mais Eärnil, son capitaine du sud, bat les Suderons, remonte vers le nord et surprend les Gens des Chariots en pleine fête dans leur camp. Le Gondor est sauvé."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "UT: Cirion and Eorl (The Northmen and the Wainriders)",
+    "LotR: Appendix B (TA 1856, 1944)"
+   ],
+   "realms": [
+    {
+     "realm": "arthedain",
+     "lands": [
+      "arthedain"
+     ]
+    },
+    {
+     "realm": "shire",
+     "lands": [
+      "shire"
+     ]
+    },
+    {
+     "realm": "angmar",
+     "lands": [
+      "angmar"
+     ]
+    },
+    {
+     "realm": "angmar",
+     "lands": [
+      "rhudaur"
+     ],
+     "style": "occupied",
+     "label": false
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "field-of-celebrant"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "wainriders",
+     "lands": [
+      "wainriders",
+      "rhun"
+     ]
+    },
+    {
+     "realm": "corsairs",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "lindon",
+     "lands": [
+      "lindon"
+     ]
+    },
+    {
+     "realm": "rivendell",
+     "lands": [
+      "rivendell"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    },
+    {
+     "realm": "dol-guldur",
+     "lands": [
+      "dol-guldur"
+     ]
+    },
+    {
+     "realm": "moria",
+     "lands": [
+      "moria"
+     ]
+    },
+    {
+     "realm": "rhovanion",
+     "lands": [
+      "rhovanion-vales"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "easterlings",
+     "path": [
+      [
+       1000,
+       -250
+      ],
+      [
+       920,
+       -330
+      ],
+      [
+       850,
+       -420
+      ],
+      [
+       800,
+       -462
+      ]
+     ],
+     "w": 9
+    },
+    {
+     "side": "harad",
+     "path": [
+      [
+       880,
+       -880
+      ],
+      [
+       820,
+       -830
+      ],
+      [
+       790,
+       -790
+      ]
+     ],
+     "w": 7
+    },
+    {
+     "side": "gondor",
+     "path": [
+      "place/pelargir",
+      [
+       770,
+       -700
+      ],
+      [
+       775,
+       -620
+      ],
+      [
+       775,
+       -540
+      ],
+      [
+       775,
+       -480
+      ]
+     ],
+     "w": 6
+    }
+   ],
+   "marks": [
+    {
+     "kind": "death",
+     "at": "place/morannon",
+     "label": {
+      "en": "King Ondoher falls",
+      "fr": "Le roi Ondoher tombe"
+     },
+     "side": "gondor"
+    },
+    {
+     "kind": "clash",
+     "at": [
+      800,
+      -785
+     ],
+     "label": {
+      "en": "Eärnil defeats the South",
+      "fr": "Eärnil bat le Sud"
+     },
+     "side": "gondor"
+    },
+    {
+     "kind": "clash",
+     "at": [
+      760,
+      -480
+     ],
+     "label": {
+      "en": "The Battle of the Camp",
+      "fr": "La Bataille du Camp"
+     },
+     "side": "gondor"
+    }
+   ],
+   "view": {
+    "at": [
+     800,
+     -450
+    ],
+    "span": 900
+   }
+  },
+  {
+   "date": "TA 1974",
+   "title": {
+    "en": "The fall of the North Kingdom",
+    "fr": "La chute du Royaume du Nord"
+   },
+   "caption": {
+    "en": "In the winter of 1974 the Witch-king strikes again. Fornost is taken and Arthedain is overrun. Arvedui, the last king of the North, flees to the icy bay of Forochel, where the Snowmen shelter him in their huts of snow. In the spring a ship from Círdan comes for him, but it is caught in the ice and lost with him, and the seeing-stones of the North sink in the sea.",
+    "fr": "Pendant l'hiver 1974, le Roi-Sorcier frappe de nouveau. Fornost est prise et l'Arthedain envahi. Arvedui, le dernier roi du Nord, s'enfuit jusqu'à la baie glacée de Forochel, où les Hommes des Neiges l'abritent dans leurs huttes de neige. Au printemps, un navire de Círdan vient le chercher, mais il est pris dans les glaces et sombre avec lui, et les pierres de vision du Nord s'enfoncent dans la mer."
+   },
+   "sources": [
+    "LotR: Appendix A I(iii)",
+    "LotR: Appendix B (TA 1974-1975)"
+   ],
+   "realms": [
+    {
+     "realm": "angmar",
+     "lands": [
+      "angmar"
+     ]
+    },
+    {
+     "realm": "angmar",
+     "lands": [
+      "rhudaur",
+      "arthedain"
+     ],
+     "style": "occupied",
+     "label": false
+    },
+    {
+     "realm": "shire",
+     "lands": [
+      "shire"
+     ]
+    },
+    {
+     "realm": "lindon",
+     "lands": [
+      "lindon"
+     ]
+    },
+    {
+     "realm": "rivendell",
+     "lands": [
+      "rivendell"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "angmar",
+     "path": [
+      "place/carn-dum",
+      [
+       300,
+       220
+      ],
+      [
+       190,
+       140
+      ],
+      "place/fornost"
+     ],
+     "w": 9
+    },
+    {
+     "side": "arnor",
+     "path": [
+      "place/fornost",
+      [
+       95,
+       190
+      ],
+      [
+       100,
+       330
+      ],
+      "place/forochel"
+     ],
+     "kind": "retreat",
+     "w": 5
+    }
+   ],
+   "marks": [
+    {
+     "kind": "taken",
+     "at": "place/fornost",
+     "label": {
+      "en": "Fornost taken",
+      "fr": "Fornost prise"
+     },
+     "side": "angmar"
+    },
+    {
+     "kind": "host",
+     "at": "place/forochel",
+     "label": {
+      "en": "Arvedui with the Snowmen",
+      "fr": "Arvedui chez les Hommes des Neiges"
+     },
+     "side": "arnor"
+    }
+   ],
+   "view": {
+    "at": [
+     130,
+     150
+    ],
+    "span": 800
+   }
+  },
+  {
+   "date": "TA 1975",
+   "title": {
+    "en": "The Battle of Fornost",
+    "fr": "La Bataille de Fornost"
+   },
+   "caption": {
+    "en": "Too late to save Arvedui, a great fleet from Gondor under Prince Eärnur lands at the Grey Havens. With the Elves of Lindon and the last Dúnedain they march on Fornost, and Glorfindel rides from Rivendell. The host of Angmar is destroyed, and the Witch-king flees into the dark; Glorfindel foretells that 'not by the hand of man will he fall'. Angmar is gone, but so is the North Kingdom: its people become the Rangers, keeping watch in the wild.",
+    "fr": "Trop tard pour sauver Arvedui, une grande flotte du Gondor menée par le prince Eärnur débarque aux Havres Gris. Avec les Elfes du Lindon et les derniers Dúnedain, elle marche sur Fornost, et Glorfindel arrive à cheval de Fondcombe. L'armée d'Angmar est détruite, et le Roi-Sorcier s'enfuit dans les ténèbres ; Glorfindel prédit que « ce n'est pas de la main d'un homme qu'il tombera ». L'Angmar n'est plus, mais le Royaume du Nord non plus : son peuple devient les Rôdeurs, qui veillent dans les terres sauvages."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv) (Eärnur)",
+    "LotR: Appendix A I(iii)",
+    "LotR: Appendix B (TA 1975)"
+   ],
+   "realms": [
+    {
+     "realm": "shire",
+     "lands": [
+      "shire"
+     ]
+    },
+    {
+     "realm": "lindon",
+     "lands": [
+      "lindon"
+     ]
+    },
+    {
+     "realm": "rivendell",
+     "lands": [
+      "rivendell"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "gondor",
+     "path": [
+      [
+       -330,
+       -120
+      ],
+      [
+       -230,
+       -50
+      ],
+      "place/grey-havens"
+     ],
+     "w": 6
+    },
+    {
+     "side": "gondor",
+     "path": [
+      "place/grey-havens",
+      [
+       -60,
+       30
+      ],
+      [
+       30,
+       70
+      ],
+      [
+       90,
+       82
+      ]
+     ],
+     "w": 8
+    },
+    {
+     "side": "elves",
+     "path": [
+      "place/rivendell",
+      [
+       320,
+       30
+      ],
+      [
+       210,
+       70
+      ],
+      [
+       115,
+       88
+      ]
+     ],
+     "w": 6
+    },
+    {
+     "side": "angmar",
+     "path": [
+      [
+       110,
+       95
+      ],
+      [
+       210,
+       150
+      ],
+      [
+       330,
+       230
+      ],
+      "place/carn-dum"
+     ],
+     "kind": "retreat",
+     "w": 6
+    }
+   ],
+   "marks": [
+    {
+     "kind": "clash",
+     "at": "place/fornost",
+     "label": {
+      "en": "The host of Angmar destroyed",
+      "fr": "L'armée d'Angmar détruite"
+     },
+     "side": "gondor"
+    },
+    {
+     "kind": "fall",
+     "at": "place/carn-dum",
+     "label": {
+      "en": "Angmar is no more",
+      "fr": "L'Angmar n'est plus"
+     },
+     "side": "angmar"
+    }
+   ],
+   "view": {
+    "at": [
+     100,
+     80
+    ],
+    "span": 800
+   }
+  },
+  {
+   "date": "TA 1980–2050",
+   "title": {
+    "en": "Morgul and the Stewards",
+    "fr": "Morgul et les Intendants"
+   },
+   "caption": {
+    "en": "In Moria the Dwarves delve too deep and wake a Balrog; Khazad-dûm is abandoned, and Thráin I founds a new kingdom under the Lonely Mountain, Erebor. In the South the Ringwraiths gather in Mordor, and in 2002 they take Minas Ithil: it becomes Minas Morgul, the Tower of Sorcery, and its sister city is named Minas Tirith, the Tower of Guard. In 2050 the Witch-king lures King Eärnur into Minas Morgul, and he is never seen again. From then on Gondor is ruled by its Stewards.",
+    "fr": "Dans la Moria, les Nains creusent trop profond et réveillent un Balrog ; Khazad-dûm est abandonnée, et Thráin Ier fonde un nouveau royaume sous la Montagne Solitaire, Erebor. Au sud, les Spectres de l'Anneau se rassemblent en Mordor et, en 2002, prennent Minas Ithil : elle devient Minas Morgul, la Tour de Sorcellerie, et sa cité sœur est nommée Minas Tirith, la Tour de Garde. En 2050, le Roi-Sorcier attire le roi Eärnur dans Minas Morgul, et on ne le revoit jamais. Dès lors, le Gondor est gouverné par ses Intendants."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "LotR: Appendix A III",
+    "LotR: Appendix B (TA 1980-2050)"
+   ],
+   "realms": [
+    {
+     "realm": "shire",
+     "lands": [
+      "shire"
+     ]
+    },
+    {
+     "realm": "lindon",
+     "lands": [
+      "lindon"
+     ]
+    },
+    {
+     "realm": "rivendell",
+     "lands": [
+      "rivendell"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    },
+    {
+     "realm": "dol-guldur",
+     "lands": [
+      "dol-guldur"
+     ]
+    },
+    {
+     "realm": "eotheod",
+     "lands": [
+      "eotheod-north"
+     ]
+    },
+    {
+     "realm": "erebor",
+     "lands": [
+      "erebor"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "field-of-celebrant"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "corsairs",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "rhun",
+     "lands": [
+      "rhun"
+     ]
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "dwarves",
+     "path": [
+      "place/east-gate",
+      [
+       510,
+       -100
+      ],
+      [
+       522,
+       40
+      ],
+      [
+       540,
+       240
+      ],
+      [
+       650,
+       318
+      ],
+      [
+       760,
+       270
+      ],
+      "place/erebor"
+     ],
+     "w": 6
+    },
+    {
+     "side": "mordor",
+     "path": [
+      "place/barad-dur",
+      [
+       830,
+       -590
+      ],
+      "place/minas-morgul"
+     ],
+     "w": 6
+    }
+   ],
+   "marks": [
+    {
+     "kind": "fall",
+     "at": "place/moria",
+     "label": {
+      "en": "The Balrog: Moria abandoned",
+      "fr": "Le Balrog : la Moria abandonnée"
+     },
+     "side": "dwarves"
+    },
+    {
+     "kind": "host",
+     "at": "place/erebor",
+     "label": {
+      "en": "Thráin I, King under the Mountain",
+      "fr": "Thráin Ier, Roi sous la Montagne"
+     },
+     "side": "dwarves"
+    },
+    {
+     "kind": "taken",
+     "at": "place/minas-morgul",
+     "label": {
+      "en": "Minas Ithil becomes Minas Morgul",
+      "fr": "Minas Ithil devient Minas Morgul"
+     },
+     "side": "mordor"
+    },
+    {
+     "kind": "hold",
+     "at": "place/minas-tirith",
+     "label": {
+      "en": "Minas Tirith: the Stewards rule",
+      "fr": "Minas Tirith : les Intendants gouvernent"
+     },
+     "side": "gondor"
+    }
+   ]
+  },
+  {
+   "date": "TA 2510",
+   "title": {
+    "en": "Eorl the Young: the birth of Rohan",
+    "fr": "Eorl le Jeune : la naissance du Rohan"
+   },
+   "caption": {
+    "en": "Wild men of the East, the Balchoth, cross the Anduin, and Orcs from the Mountains fall on Gondor's army from behind: it is trapped on the Field of Celebrant. Far in the north, Eorl the Young hears Gondor's call and rides south with all the horsemen of the Éothéod. They come out of the north like a storm and win the battle. To thank him, the Steward Cirion gives Eorl the empty land of Calenardhon, sworn on the hill of Halifirien. It becomes the Mark of the Riders: Rohan.",
+    "fr": "Des hommes sauvages de l'Est, les Balchoth, franchissent l'Anduin, et des Orques descendus des montagnes attaquent l'armée du Gondor par-derrière : elle est prise au piège sur le Champ de Celebrant. Loin au nord, Eorl le Jeune entend l'appel du Gondor et descend vers le sud avec tous les cavaliers des Éothéod. Ils surgissent du nord comme une tempête et gagnent la bataille. Pour le remercier, l'Intendant Cirion donne à Eorl la terre vide de Calenardhon, par un serment prêté sur la colline de Halifirien. Elle devient la Marche des Cavaliers : le Rohan."
+   },
+   "sources": [
+    "LotR: Appendix A II",
+    "UT: Cirion and Eorl",
+    "LotR: Appendix B (TA 2510)"
+   ],
+   "realms": [
+    {
+     "realm": "shire",
+     "lands": [
+      "shire"
+     ]
+    },
+    {
+     "realm": "lindon",
+     "lands": [
+      "lindon"
+     ]
+    },
+    {
+     "realm": "rivendell",
+     "lands": [
+      "rivendell"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    },
+    {
+     "realm": "dol-guldur",
+     "lands": [
+      "dol-guldur"
+     ]
+    },
+    {
+     "realm": "rohan",
+     "lands": [
+      "calenardhon"
+     ]
+    },
+    {
+     "realm": "ents",
+     "lands": [
+      "fangorn"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "ithilien"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "corsairs",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "rhun",
+     "lands": [
+      "rhun"
+     ]
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "rohan",
+     "path": [
+      [
+       515,
+       300
+      ],
+      [
+       505,
+       150
+      ],
+      [
+       500,
+       0
+      ],
+      [
+       492,
+       -150
+      ],
+      [
+       478,
+       -262
+      ]
+     ],
+     "w": 9
+    },
+    {
+     "side": "easterlings",
+     "path": [
+      [
+       720,
+       -240
+      ],
+      [
+       630,
+       -265
+      ],
+      [
+       560,
+       -285
+      ],
+      [
+       505,
+       -300
+      ]
+     ],
+     "w": 8
+    },
+    {
+     "side": "gondor",
+     "path": [
+      "place/minas-tirith",
+      [
+       610,
+       -520
+      ],
+      [
+       555,
+       -410
+      ],
+      [
+       520,
+       -320
+      ]
+     ],
+     "w": 6
+    }
+   ],
+   "marks": [
+    {
+     "kind": "clash",
+     "at": [
+      500,
+      -295
+     ],
+     "label": {
+      "en": "The Battle of the Field of Celebrant",
+      "fr": "La Bataille du Champ de Celebrant"
+     },
+     "side": "rohan"
+    },
+    {
+     "kind": "hold",
+     "at": [
+      542,
+      -603
+     ],
+     "label": {
+      "en": "The Oath of Cirion and Eorl",
+      "fr": "Le Serment de Cirion et d'Eorl"
+     },
+     "side": "rohan"
+    }
+   ],
+   "view": {
+    "at": [
+     540,
+     -300
+    ],
+    "span": 800
+   }
+  },
+  {
+   "date": "TA 2758–2770",
+   "title": {
+    "en": "The Long Winter and the Dragon",
+    "fr": "Le Long Hiver et le Dragon"
+   },
+   "caption": {
+    "en": "In 2758 Rohan is overrun from the west by the Dunlendings under Wulf, while the Corsairs land on Gondor's coasts. King Helm Hammerhand holds out in the Hornburg through the Long Winter. When spring comes Saruman the White offers his help, and Gondor gives him the keys of Orthanc: Isengard is his. Then in 2770 Smaug the Golden, the greatest dragon of the age, swoops down on Erebor and Dale and drives out the Dwarves and the Men.",
+    "fr": "En 2758, le Rohan est envahi par l'ouest par les Dunlandais de Wulf, tandis que les Corsaires débarquent sur les côtes du Gondor. Le roi Helm Main-de-Marteau tient bon dans le Fort-le-Cor pendant le Long Hiver. Au printemps, Saroumane le Blanc offre son aide, et le Gondor lui remet les clés d'Orthanc : Isengard est à lui. Puis, en 2770, Smaug le Doré, le plus grand dragon de son temps, s'abat sur Erebor et Dale et en chasse les Nains et les Hommes."
+   },
+   "sources": [
+    "LotR: Appendix A II",
+    "LotR: Appendix A III",
+    "LotR: Appendix B (TA 2758-2770)"
+   ],
+   "realms": [
+    {
+     "realm": "shire",
+     "lands": [
+      "shire",
+      "buckland"
+     ]
+    },
+    {
+     "realm": "lindon",
+     "lands": [
+      "lindon"
+     ]
+    },
+    {
+     "realm": "rivendell",
+     "lands": [
+      "rivendell"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    },
+    {
+     "realm": "dol-guldur",
+     "lands": [
+      "dol-guldur"
+     ]
+    },
+    {
+     "realm": "rohan",
+     "lands": [
+      "calenardhon"
+     ]
+    },
+    {
+     "realm": "dunland",
+     "lands": [
+      "dunland"
+     ]
+    },
+    {
+     "realm": "ents",
+     "lands": [
+      "fangorn"
+     ]
+    },
+    {
+     "realm": "isengard",
+     "lands": [
+      "isengard"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "ithilien"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "iron-hills",
+     "lands": [
+      "iron-hills"
+     ]
+    },
+    {
+     "realm": "corsairs",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "rhun",
+     "lands": [
+      "rhun"
+     ]
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "dunland",
+     "path": [
+      [
+       320,
+       -440
+      ],
+      "place/fords-of-isen",
+      [
+       440,
+       -560
+      ],
+      "place/edoras"
+     ],
+     "w": 8
+    },
+    {
+     "side": "corsairs",
+     "path": [
+      "place/umbar",
+      [
+       640,
+       -900
+      ],
+      [
+       700,
+       -820
+      ],
+      "place/pelargir"
+     ],
+     "w": 6
+    },
+    {
+     "side": "dragon",
+     "path": [
+      [
+       730,
+       420
+      ],
+      [
+       770,
+       320
+      ],
+      "place/erebor"
+     ],
+     "w": 7
+    }
+   ],
+   "marks": [
+    {
+     "kind": "hold",
+     "at": "place/helms-deep",
+     "label": {
+      "en": "Helm holds the Hornburg",
+      "fr": "Helm tient le Fort-le-Cor"
+     },
+     "side": "rohan"
+    },
+    {
+     "kind": "taken",
+     "at": "place/edoras",
+     "label": {
+      "en": "Wulf takes Edoras",
+      "fr": "Wulf prend Edoras"
+     },
+     "side": "dunland"
+    },
+    {
+     "kind": "host",
+     "at": "place/isengard",
+     "label": {
+      "en": "Saruman in Isengard",
+      "fr": "Saroumane à Isengard"
+     },
+     "side": "isengard"
+    },
+    {
+     "kind": "fire",
+     "at": "place/erebor",
+     "label": {
+      "en": "Smaug takes Erebor and Dale",
+      "fr": "Smaug prend Erebor et Dale"
+     },
+     "side": "dragon"
+    }
+   ]
+  },
+  {
+   "date": "TA 2941",
+   "title": {
+    "en": "The Hobbit",
+    "fr": "Bilbo le Hobbit"
+   },
+   "caption": {
+    "en": "Bilbo Baggins sets off with Thorin and his Dwarves. They wake the dragon: Smaug burns Lake-town and is slain by Bard the Bowman. At the Battle of Five Armies, Dwarves, Men and Elves, with the Eagles and Beorn, defeat the Goblins and Wargs, and Erebor and Dale rise again. The same year the White Council drives the Necromancer out of Dol Guldur. But he is Sauron, and he has only gone home to Mordor.",
+    "fr": "Bilbo Sacquet part avec Thorin et ses Nains. Ils réveillent le dragon : Smaug brûle Esgaroth et il est tué par Bard l'Archer. À la Bataille des Cinq Armées, Nains, Hommes et Elfes, avec les Aigles et Beorn, battent les Gobelins et les Wargs, et Erebor et Dale renaissent. La même année, le Conseil Blanc chasse le Nécromancien de Dol Guldur. Mais c'est Sauron, et il est seulement rentré chez lui, en Mordor."
+   },
+   "sources": [
+    "The Hobbit",
+    "LotR: Appendix A III",
+    "LotR: Appendix B (TA 2941)"
+   ],
+   "realms": [
+    {
+     "realm": "shire",
+     "lands": [
+      "shire",
+      "buckland"
+     ]
+    },
+    {
+     "realm": "lindon",
+     "lands": [
+      "lindon"
+     ]
+    },
+    {
+     "realm": "rivendell",
+     "lands": [
+      "rivendell"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    },
+    {
+     "realm": "beornings",
+     "lands": [
+      "beornings"
+     ]
+    },
+    {
+     "realm": "dale",
+     "lands": [
+      "dale"
+     ]
+    },
+    {
+     "realm": "erebor",
+     "lands": [
+      "erebor"
+     ]
+    },
+    {
+     "realm": "iron-hills",
+     "lands": [
+      "iron-hills"
+     ]
+    },
+    {
+     "realm": "rohan",
+     "lands": [
+      "calenardhon"
+     ]
+    },
+    {
+     "realm": "dunland",
+     "lands": [
+      "dunland"
+     ]
+    },
+    {
+     "realm": "ents",
+     "lands": [
+      "fangorn"
+     ]
+    },
+    {
+     "realm": "isengard",
+     "lands": [
+      "isengard"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "ithilien"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "corsairs",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "rhun",
+     "lands": [
+      "rhun"
+     ]
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "orcs",
+     "path": [
+      "place/gundabad",
+      [
+       600,
+       335
+      ],
+      [
+       720,
+       305
+      ],
+      [
+       790,
+       245
+      ]
+     ],
+     "w": 8
+    },
+    {
+     "side": "dwarves",
+     "path": [
+      [
+       930,
+       250
+      ],
+      [
+       860,
+       238
+      ],
+      [
+       805,
+       224
+      ]
+     ],
+     "w": 6
+    },
+    {
+     "side": "elves",
+     "path": [
+      "place/elvenking-halls",
+      [
+       750,
+       195
+      ],
+      [
+       788,
+       212
+      ]
+     ],
+     "w": 6
+    },
+    {
+     "side": "elves",
+     "path": [
+      "place/lothlorien",
+      [
+       555,
+       -200
+      ],
+      [
+       588,
+       -196
+      ]
+     ],
+     "w": 5
+    },
+    {
+     "side": "mordor",
+     "path": [
+      "place/dol-guldur",
+      [
+       700,
+       -330
+      ],
+      [
+       820,
+       -480
+      ],
+      "place/barad-dur"
+     ],
+     "kind": "retreat",
+     "w": 5
+    }
+   ],
+   "marks": [
+    {
+     "kind": "clash",
+     "at": [
+      797,
+      212
+     ],
+     "label": {
+      "en": "The Battle of Five Armies",
+      "fr": "La Bataille des Cinq Armées"
+     },
+     "side": "dwarves"
+    },
+    {
+     "kind": "death",
+     "at": "place/lake-town",
+     "label": {
+      "en": "Smaug slain by Bard",
+      "fr": "Smaug tué par Bard"
+     },
+     "side": "northmen"
+    },
+    {
+     "kind": "taken",
+     "at": "place/dol-guldur",
+     "label": {
+      "en": "The Necromancer driven out",
+      "fr": "Le Nécromancien chassé"
+     },
+     "side": "elves"
+    }
+   ]
+  },
+  {
+   "date": "TA 3019",
+   "title": {
+    "en": "The War of the Ring",
+    "fr": "La Guerre de l'Anneau"
+   },
+   "caption": {
+    "en": "Sauron has risen again in Mordor and sends his armies against the West; Saruman has betrayed the Wise and attacks Rohan from Isengard, and Corsairs, Southrons and Easterlings march with Mordor. Rohan holds Helm's Deep and the Ents destroy Isengard. The Rohirrim ride to Gondor's aid on the Pelennor Fields, and Aragorn comes up the river in the Corsairs' black ships. While the Captains of the West march to the Black Gate, Frodo and Sam reach Mount Doom: the Ring is destroyed, and Barad-dûr falls.",
+    "fr": "Sauron s'est relevé en Mordor et lance ses armées contre l'Ouest ; Saroumane a trahi les Sages et attaque le Rohan depuis Isengard, et Corsaires, Suderons et Orientaux marchent avec le Mordor. Le Rohan tient le Gouffre de Helm et les Ents détruisent Isengard. Les Rohirrim volent au secours du Gondor aux Champs du Pelennor, et Aragorn remonte le fleuve sur les navires noirs des Corsaires. Pendant que les Capitaines de l'Ouest marchent vers la Porte Noire, Frodon et Sam atteignent la Montagne du Destin : l'Anneau est détruit, et Barad-dûr s'effondre."
+   },
+   "sources": [
+    "The Lord of the Rings",
+    "LotR: Appendix B (TA 3019)"
+   ],
+   "realms": [
+    {
+     "realm": "shire",
+     "lands": [
+      "shire",
+      "buckland"
+     ]
+    },
+    {
+     "realm": "lindon",
+     "lands": [
+      "lindon"
+     ]
+    },
+    {
+     "realm": "rivendell",
+     "lands": [
+      "rivendell"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    },
+    {
+     "realm": "beornings",
+     "lands": [
+      "beornings"
+     ]
+    },
+    {
+     "realm": "dale",
+     "lands": [
+      "dale"
+     ]
+    },
+    {
+     "realm": "erebor",
+     "lands": [
+      "erebor"
+     ]
+    },
+    {
+     "realm": "iron-hills",
+     "lands": [
+      "iron-hills"
+     ]
+    },
+    {
+     "realm": "rohan",
+     "lands": [
+      "calenardhon"
+     ]
+    },
+    {
+     "realm": "isengard",
+     "lands": [
+      "dunland"
+     ],
+     "style": "occupied",
+     "label": false
+    },
+    {
+     "realm": "ents",
+     "lands": [
+      "fangorn"
+     ]
+    },
+    {
+     "realm": "isengard",
+     "lands": [
+      "isengard"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "ithilien"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "dol-guldur",
+     "lands": [
+      "dol-guldur"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad",
+      "harondor"
+     ]
+    },
+    {
+     "realm": "corsairs",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "rhun",
+     "lands": [
+      "rhun"
+     ]
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "isengard",
+     "path": [
+      "place/isengard",
+      [
+       390,
+       -505
+      ],
+      "place/helms-deep"
+     ],
+     "w": 6
+    },
+    {
+     "side": "ents",
+     "path": [
+      [
+       432,
+       -470
+      ],
+      [
+       405,
+       -478
+      ],
+      "place/isengard"
+     ],
+     "w": 5
+    },
+    {
+     "side": "mordor",
+     "path": [
+      "place/minas-morgul",
+      [
+       760,
+       -600
+      ],
+      "place/osgiliath",
+      [
+       718,
+       -596
+      ]
+     ],
+     "w": 9
+    },
+    {
+     "side": "rohan",
+     "path": [
+      "place/edoras",
+      [
+       560,
+       -590
+      ],
+      [
+       650,
+       -578
+      ],
+      [
+       705,
+       -588
+      ]
+     ],
+     "w": 8
+    },
+    {
+     "side": "gondor",
+     "path": [
+      "place/pelargir",
+      [
+       742,
+       -690
+      ],
+      [
+       724,
+       -640
+      ],
+      "place/harlond"
+     ],
+     "w": 6
+    },
+    {
+     "side": "gondor",
+     "path": [
+      "place/minas-tirith",
+      [
+       763,
+       -599
+      ],
+      [
+       772,
+       -520
+      ],
+      "place/morannon"
+     ],
+     "w": 6
+    },
+    {
+     "side": "easterlings",
+     "path": [
+      [
+       1000,
+       0
+      ],
+      [
+       900,
+       140
+      ],
+      [
+       810,
+       205
+      ]
+     ],
+     "w": 7
+    },
+    {
+     "side": "mordor",
+     "path": [
+      "place/dol-guldur",
+      [
+       545,
+       -205
+      ],
+      [
+       515,
+       -210
+      ]
+     ],
+     "w": 6
+    }
+   ],
+   "marks": [
+    {
+     "kind": "hold",
+     "at": "place/helms-deep",
+     "label": {
+      "en": "Helm's Deep holds",
+      "fr": "Le Gouffre de Helm tient"
+     },
+     "side": "rohan"
+    },
+    {
+     "kind": "taken",
+     "at": "place/isengard",
+     "label": {
+      "en": "The Ents take Isengard",
+      "fr": "Les Ents prennent Isengard"
+     },
+     "side": "ents"
+    },
+    {
+     "kind": "clash",
+     "at": [
+      722,
+      -590
+     ],
+     "label": {
+      "en": "The Battle of the Pelennor Fields",
+      "fr": "La Bataille des Champs du Pelennor"
+     },
+     "side": "gondor"
+    },
+    {
+     "kind": "fire",
+     "at": "place/mount-doom",
+     "label": {
+      "en": "The Ring is destroyed",
+      "fr": "L'Anneau est détruit"
+     },
+     "side": "hobbits"
+    },
+    {
+     "kind": "fall",
+     "at": "place/barad-dur",
+     "label": {
+      "en": "Barad-dûr falls",
+      "fr": "Barad-dûr s'effondre"
+     },
+     "side": "mordor"
+    },
+    {
+     "kind": "clash",
+     "at": "place/dale",
+     "label": {
+      "en": "The Battle of Dale",
+      "fr": "La Bataille de Dale"
+     },
+     "side": "dwarves"
+    }
+   ]
+  },
+  {
+   "date": "TA 3019 – FoA 1",
+   "title": {
+    "en": "The Reunited Kingdom",
+    "fr": "Le Royaume Réunifié"
+   },
+   "caption": {
+    "en": "Aragorn is crowned King Elessar, and Gondor and Arnor are one realm again; Annúminas is rebuilt. He makes peace with the Easterlings and the Southrons, and frees the slaves of Mordor, giving them the lands about the Sea of Núrnen. Faramir becomes Prince of Ithilien, Rohan is a free ally for ever, and the Shire is a free land under the King's protection, where no Big People may go. Mirkwood is cleansed and named the Wood of Greenleaves: Thranduil holds its north, the Beornings and the Woodmen its middle, and Celeborn its south.",
+    "fr": "Aragorn est couronné roi Elessar, et le Gondor et l'Arnor ne forment plus qu'un seul royaume ; Annúminas est rebâtie. Il fait la paix avec les Orientaux et les Suderons, et libère les esclaves du Mordor en leur donnant les terres autour de la mer de Núrnen. Faramir devient prince d'Ithilien, le Rohan est à jamais un allié libre, et la Comté est un pays libre sous la protection du roi, où les Grandes Gens ne peuvent entrer. La Forêt Noire est purifiée et nommée le Bois aux Feuilles Vertes : Thranduil en tient le nord, les Béornides et les Hommes des Bois le milieu, et Celeborn le sud."
+   },
+   "sources": [
+    "LotR: Appendix A I(v)",
+    "LotR: Appendix B (The Fourth Age)",
+    "RotK VI-5"
+   ],
+   "realms": [
+    {
+     "realm": "reunited",
+     "lands": [
+      "arnor-reunited",
+      "gondor-south",
+      "anorien"
+     ]
+    },
+    {
+     "realm": "ithilien",
+     "lands": [
+      "ithilien"
+     ]
+    },
+    {
+     "realm": "shire",
+     "lands": [
+      "shire",
+      "buckland"
+     ]
+    },
+    {
+     "realm": "lindon",
+     "lands": [
+      "lindon"
+     ]
+    },
+    {
+     "realm": "rivendell",
+     "lands": [
+      "rivendell"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland-3019"
+     ]
+    },
+    {
+     "realm": "beornings",
+     "lands": [
+      "beornings"
+     ]
+    },
+    {
+     "realm": "east-lorien",
+     "lands": [
+      "east-lorien"
+     ]
+    },
+    {
+     "realm": "dale",
+     "lands": [
+      "dale-3019"
+     ]
+    },
+    {
+     "realm": "erebor",
+     "lands": [
+      "erebor"
+     ]
+    },
+    {
+     "realm": "iron-hills",
+     "lands": [
+      "iron-hills"
+     ]
+    },
+    {
+     "realm": "rohan",
+     "lands": [
+      "calenardhon"
+     ]
+    },
+    {
+     "realm": "ents",
+     "lands": [
+      "fangorn"
+     ]
+    },
+    {
+     "realm": "nurn",
+     "lands": [
+      "nurn"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "rhun",
+     "lands": [
+      "rhun"
+     ]
+    }
+   ],
+   "arrows": [],
+   "marks": [
+    {
+     "kind": "host",
+     "at": "place/minas-tirith",
+     "label": {
+      "en": "King Elessar crowned",
+      "fr": "Le roi Elessar couronné"
+     },
+     "side": "gondor"
+    },
+    {
+     "kind": "hold",
+     "at": "place/annuminas",
+     "label": {
+      "en": "Annúminas rebuilt",
+      "fr": "Annúminas rebâtie"
+     },
+     "side": "arnor"
+    },
+    {
+     "kind": "hold",
+     "at": [
+      735,
+      -618
+     ],
+     "label": {
+      "en": "Faramir, Prince of Ithilien",
+      "fr": "Faramir, prince d'Ithilien"
+     },
+     "side": "gondor"
+    }
+   ]
+  }
+ ]
+}

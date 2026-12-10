@@ -79,3 +79,4 @@ Next, by visual impact:
 - [ ] **3D models**: glTF 2.0 with a placement JSON (position, heading, ages, sources, licence) per model, rendered in the viewer.
 - [ ] **Walk mode**: step from the map into a three.js scene (3DTilesRendererJS) with the same terrain and models.
 - [ ] **Events and journeys**: the Fellowship's route, battles and voyages on the map, through time. Journeys done (docs/JOURNEYS.md); the First Age's four great battles told as a military map (docs/BATTLES.md); the Third Age's battles next.
+- [ ] **Political maps**: the realms through an age, moment by moment, washed over the land. The Third Age done, TA 2 to the Fourth Age (docs/REALMS.md); the Second and First Ages next.

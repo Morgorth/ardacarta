@@ -18,7 +18,7 @@ const DWELL = 14000;           // ms a phase is held, at least, once drawn (play
 const PITCH = 58;              // degrees: the view on the field, steep enough to read it as a map
 /** The arrows widen as the view draws back (their widths are for a field some 700 km off), so a wide phase's
  * arrows read as well as a near one's. */
-const zoomW = uniform(1);
+export const zoomW = uniform(1);
 
 /** Chaikin's corner cutting: a few passes round off the data's corners into a sweeping line, keeping the ends. */
 function smoothLine(pts, passes = 3) {
@@ -55,7 +55,7 @@ function resample(pts, step) {
  * side's colour with an ink edge, and a light running along it the way it goes. `kind`: "retreat" (dashed, a host
  * falling back or fleeing), "front" (a held line: no head, dashed), or an advance (the default).
  */
-function arrowMesh(atlas, a, side) {
+export function arrowMesh(atlas, a, side) {
   const w = (a.w ?? 6) * MI;
   const { pts, len } = resample(smoothLine(a.path), Math.max(0.8, w * 0.25));
   const head = a.kind === "front" ? 0 : Math.min(w * 2.6, len * 0.4), headW = w * 1.2;
@@ -166,7 +166,7 @@ function fireMesh(atlas, ring) {
 }
 
 // The marks' little signs, in the side's colours (inline SVG, so they read the same on every device).
-const ICON = {
+export const ICON = {
   host: '<path d="M5 2.5v15" stroke-width="1.6" fill="none"/><path d="M5.5 3.5h10l-3 3.6 3 3.6h-10z"/>',
   clash: '<path d="M3.5 3.5l13 13M16.5 3.5l-13 13" stroke-width="2.4" fill="none"/><path d="M2.5 11.5l6 6M17.5 11.5l-6 6" stroke-width="1.8" fill="none"/>',
   death: '<path d="M10 1.5l2.2 6.3 6.3 2.2-6.3 2.2L10 18.5l-2.2-6.3L1.5 10l6.3-2.2z"/>',
