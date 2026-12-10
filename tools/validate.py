@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -121,6 +122,37 @@ def main() -> int:
             for i, m in enumerate(h["moments"]):
                 texts += [(f"moment {i} {key}", m[key]) for key in ("title", "caption")]
                 texts += [(f"moment {i} mark", k["label"]) for k in m["marks"]]
+            # the pieces set to each moment's date (client/src/atlas/period.js): models in the catalogues, places in
+            # the sources, dates that parse, a spot for a piece the map has no place for, sources and notes
+            models = set()
+            for d in ("free", "shadow", "first-age", "beleriand", "numenor", "aman"):
+                cat = ROOT / "client" / "src" / "assets" / "models" / "map" / d / "catalog.json"
+                if cat.exists():
+                    models |= {e["id"] for e in json.loads(cat.read_text(encoding="utf-8"))}
+            from pipeline.realms import _lines_and_places
+            _, every = _lines_and_places()
+            date_re = re.compile(r"^(TA|FoA) \d+$")
+            for pc, raw in zip(h.get("pieces", []), doc.get("pieces", [])):
+                where = f"realms/{f.name}: piece {pc.get('id')}"
+                if not raw.get("sources") or not raw.get("notes"):
+                    errors.append(f"{where} needs sources and notes")
+                if not raw.get("places") and not raw.get("culture") and "at" not in raw:
+                    errors.append(f"{where} needs places, a culture or a spot (at)")
+                for q in raw.get("places", []):
+                    if q not in every:
+                        errors.append(f"{where}: place {q} is not in the sources")
+                for k, st in enumerate(raw.get("states", [])):
+                    for key in ("from", "until"):
+                        if key in st and not date_re.match(st[key]):
+                            errors.append(f"{where}: state {k} {key} {st[key]!r} is no 'TA n' or 'FoA n'")
+                    if st.get("model") and st["model"] not in models:
+                        errors.append(f"{where}: state {k} model {st['model']!r} is in no catalogue")
+                    if st.get("model") and "at" not in pc and not raw.get("culture"):
+                        errors.append(f"{where}: a piece of its own needs a spot (its place in the sources, or at)")
+                    if "label" in st:
+                        texts.append((f"piece {pc.get('id')} state {k} label", st["label"]))
+                if "label" in raw:
+                    texts.append((f"piece {pc.get('id')} label", raw["label"]))
             for where, tx in texts:
                 if not (isinstance(tx, dict) and tx.get("en") and tx.get("fr")):
                     errors.append(f"realms/{f.name}: {where} needs its English and French")

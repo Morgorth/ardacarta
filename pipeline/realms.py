@@ -16,6 +16,13 @@ exactly. `{"outline": "cover/lothlorien"}` is the whole outline of a land drawn 
 `{"circle": "place/rivendell", "r": 14}` a ring of radius r miles round a point (a stronghold and its lands).
 Rings may run out over the sea: the client washes only the land.
 
+The pieces (`pieces`) set the map's miniatures to each moment's date (client/src/atlas/period.js): a place's piece
+standing whole before its ruin, a fortress only while its realm stood, nothing before a place was founded. Each entry
+names its place(s) or a spot (`at`: a point as above, `{"near": place, "offset": [dx, dy]}` in miles, or
+`{"line": "relief/...", "t": 0.4}`, a share of the way along a drawn line), and `states`, the first whose `from`
+(inclusive) and `until` (exclusive) hold the moment's date winning: `model` a catalogue model, null for none, absent
+for the map's own piece; an optional `label` names the place so at that date.
+
 `pipeline.atlas` writes them into each date's meta.json too (`realms_for`).
 """
 from __future__ import annotations
@@ -84,6 +91,27 @@ def along(item: dict) -> list[tuple[float, float]]:
     i, j = near(a), near(b)
     seg = pts[i:j + 1] if i <= j else pts[j:i + 1][::-1]
     return seg
+
+
+def spot(q) -> tuple[float, float]:
+    """A piece's spot in miles: a point (miles), a place's spot offset by [dx, dy] miles, or a share of a line."""
+    if isinstance(q, dict) and "near" in q:
+        x, y = miles(q["near"])
+        return (x + q["offset"][0], y + q["offset"][1])
+    if isinstance(q, dict) and "line" in q:
+        lines, _ = _lines_and_places()
+        if q["line"] not in lines:
+            raise KeyError(f"piece spot on {q['line']!r}: no such line in the sources")
+        pts = lines[q["line"]]
+        seg = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:])]
+        left = q["t"] * sum(seg)
+        for (a, b), L in zip(zip(pts, pts[1:]), seg):
+            if left <= L:
+                k = left / L if L else 0.0
+                return (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k)
+            left -= L
+        return pts[-1]
+    return miles(q)
 
 
 def ring_miles(ring: list) -> list[tuple[float, float]]:
@@ -185,7 +213,23 @@ def realms_for(aid: str, cx: float, cy: float) -> dict | None:
         if "view" in m:
             out["view"] = {"at": pt(m["view"]["at"]), "span": m["view"]["span"] * MI / 1000}
         moments.append(out)
-    return {"title": doc["title"], "realms": realms, "sides": sides, "lands": lands, "moments": moments}
+    pieces = []
+    for pc in doc.get("pieces", []):
+        here = f"{doc['_file']}: piece {pc.get('id')}"
+        out = {k: v for k, v in pc.items() if k not in ("at", "sources", "notes")}
+        try:
+            if "at" in pc:
+                out["at"] = km(spot(pc["at"]))
+            elif pc.get("places"):
+                _, places = _lines_and_places()
+                known = [q for q in pc["places"] if q in places]
+                if known:
+                    out["at"] = km(places[known[0]])
+        except KeyError as e:
+            raise KeyError(f"{here}: {e}") from None
+        pieces.append(out)
+    return {"title": doc["title"], "realms": realms, "sides": sides, "lands": lands, "moments": moments,
+            **({"pieces": pieces} if pieces else {})}
 
 
 def refresh(aid: str) -> None:

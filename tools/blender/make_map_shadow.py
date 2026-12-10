@@ -204,6 +204,8 @@ def build_materials(s):
     M["dale_stone"] = make_mat("dale_stone", *A.ashlar(s, 7, 1132, (0.8, 0.76, 0.68), 3, (1.3, 2.6)), 0.84, 9.0)
     sl = A.slate(s, 1133)
     M["dale_roof"] = make_mat("dale_roof", np.clip(sl[0] * 2.3, 0, 1), sl[1], 0.66, 7.0)
+    M["ithil_glow"] = make_mat("ithil_glow", *tex_flat(s, 1134, (0.86, 0.9, 0.98), 0.1), 0.5, 10.0,
+                               emit=(0.8, 0.86, 1.0), estr=2.0)
     return M
 
 
@@ -997,7 +999,7 @@ def barad_dur_ruins(M):
     return b, [1760, 1760], Y0 + 150
 
 
-def minas_morgul(M):
+def minas_morgul(M, ithil=False):
     """TT IV-8 'The Stairs of Cirith Ungol': the city at the head of the Morgul Vale, high on a rocky seat (the
     atlas's landform, imladMorgul: the seat's top is y = 0, the vale floor before it 130 m below); walls and
     towers, a pale light from within, the tower turning as it rises; from the gate the road runs out and down
@@ -1010,6 +1012,9 @@ def minas_morgul(M):
     stream = [(-205, 395), (-150, 420), (-90, 452), (-30, 478), (25, 500), (62, 530), (78, 570), (82, 620)]
     drape_ribbon(b, stream, lambda t: 22 + 10 * t, lambda x, z: FLOOR, "water", lift=4.5)   # (clear of the terrain's fine relief)
     MS, MG, HOLE = "morgul_stone", "morgul_glow", "shadow_basalt"
+    MR = MS                                                                   # (the roofs: the walls' stone)
+    if ithil:                     # Minas Ithil, the Tower of the Moon: white stone, slate roofs, windows of silver light
+        MS, MG, HOLE, MR = "dale_stone", "ithil_glow", "dale_roof", "dale_roof"
     EZ = 190 / 225                                                            # (the seat's oval: z over x)
 
     def oval(r, n=28, a0=0.2):
@@ -1018,15 +1023,15 @@ def minas_morgul(M):
     wall = ngon(0, 0, 225, 10, 0.2, rz=190, jitter=0.04, rng=rng)
     curtain(b, wall, 10, Y - 14, Y + 30, MS, merlon=(4.5, 4.5))
     for (x, z) in wall:
-        tower(b, x, z, 11, Y - 14, Y + 58, MS, n=8, taper=0.86, crown=(1.6, 4), roof=MS, roof_h=30, shade=0.92)
+        tower(b, x, z, 11, Y - 14, Y + 58, MS, n=8, taper=0.86, crown=(1.6, 4), roof=MR, roof_h=30, shade=0.92)
         ang = math.atan2(z, x)
         obox(b, (x + 10.2 * math.cos(ang), Y + 44, z + 10.2 * math.sin(ang)), (2.2, 6, 0.6), HOLE, 0.5, yaw=-ang + math.pi / 2)
     # the gate, shaped as a mouth: two towers, a pale-lit maw, a row of teeth hanging over it
     for s_ in (-1, 1):
-        tower(b, s_ * 26, 190, 13, Y - 14, Y + 64, MS, n=8, taper=0.86, crown=(1.6, 4), roof=MS, roof_h=34, shade=0.95)
+        tower(b, s_ * 26, 190, 13, Y - 14, Y + 64, MS, n=8, taper=0.86, crown=(1.6, 4), roof=MR, roof_h=34, shade=0.95)
     obox(b, (0, Y + 20, 190), (40, 44, 18), MS, 0.85)
     obox(b, (0, Y + 10, 199.4), (16, 22, 1.4), MG, 0.95)
-    for q in range(7):
+    for q in range(0 if ithil else 7):
         x = -7 + q * 2.33
         pyramid(b, ngon(x, 200.2, 1.0, 4, math.pi / 4), Y + 21.5, (x, Y + 15.5 - 2.5 * (q % 2), 200.2), MS, 1.0)
     # two terraces within: the inner wall, and the citadel's about the tower
@@ -1036,7 +1041,7 @@ def minas_morgul(M):
         curtain(b, oval(rr - 2), 5, yb, yb + 7, MS, merlon=(3.0, 3.0), shade=0.88)
         for k in range(0, 28, 4):
             x, z = ring[k]
-            tower(b, x, z, 7.5, yb - 6, yb + 22 + (14 if rr < 60 else 0), MS, n=6, taper=0.86, roof=MS, roof_h=18, shade=0.9)
+            tower(b, x, z, 7.5, yb - 6, yb + 22 + (14 if rr < 60 else 0), MS, n=6, taper=0.86, roof=MR, roof_h=18, shade=0.9)
         obox(b, (0, (ya + yb) / 2, rr * EZ + 2), (14, yb - ya, 10), MS, 0.75)           # the ramp up to the next gate
     # streets of tall stone houses on rings about the hill, steep-roofed, a way left clear toward the gate and across
 
@@ -1051,11 +1056,11 @@ def minas_morgul(M):
                 if rng.random() < 0.18:                                            # a tower-house
                     hh = rng.uniform(hmax + 6, hmax + 18)
                     prism(b, ngon(x, z, 6.5, 4, -yaw + math.pi / 4), y0 - 4, y0 + hh, MS, rng.uniform(0.78, 0.92), top=False)
-                    pyramid(b, ngon(x, z, 7.2, 4, -yaw + math.pi / 4), y0 + hh, (x, y0 + hh + 11, z), MS, 0.55)
+                    pyramid(b, ngon(x, z, 7.2, 4, -yaw + math.pi / 4), y0 + hh, (x, y0 + hh + 11, z), MR, 0.55 if not ithil else 0.9)
                     obox(b, (x + 4.7 * math.cos(a), y0 + hh - 6, z + 4.7 * EZ * math.sin(a)), (2, 4.5, 0.6), HOLE, 0.5, yaw=-a + math.pi / 2)
                 else:
                     gable_house(b, x, z, y0, w, rng.uniform(14, 20), rng.uniform(hmin, hmax), 58, yaw,
-                                rng.uniform(0.76, 0.92), rng.uniform(0.44, 0.58), wall_mat=MS, roof_mat=MS)
+                                rng.uniform(0.76, 0.92), rng.uniform(0.44, 0.58) * (1.6 if ithil else 1.0), wall_mat=MS, roof_mat=MR)
             a += (w + rng.uniform(2.5, 5)) / rr
     houses(190, Y, 10, 16)
     houses(160, Y, 11, 18)
@@ -1080,7 +1085,8 @@ def minas_morgul(M):
         r = 24 - (y - T0) * 0.052 + 0.35
         for f in range(8):
             a = TAU * f / 8
-            obox(b, (r * math.cos(a), y, r * math.sin(a)), (2.6, 8, 0.6), HOLE, 0.5, yaw=-a + math.pi / 2)
+            obox(b, (r * math.cos(a), y, r * math.sin(a)), (2.6, 8, 0.6), MG if ithil else HOLE, 0.9 if ithil else 0.5,
+                 yaw=-a + math.pi / 2)
     CY = T0 + 176                                                                 # the crown
     prism(b, ngon(0, 0, 15.5, 8, math.pi / 8), CY, CY + 4, MS, 0.8, poly_top=ngon(0, 0, 21, 8, math.pi / 8), top=False)
     prism(b, ngon(0, 0, 21, 8, math.pi / 8), CY + 4, CY + 22, MS, 1.0, top=False)
@@ -1097,29 +1103,36 @@ def minas_morgul(M):
 
     def deck_y(z):
         return Y if z <= Z1 else Y + (FLOOR - Y) * (z - Z1) / (Z2 - Z1)
-    obox(b, (0, Y - 2, (Z0 + Z1) / 2), (22, 4, Z1 - Z0), "morgul_stone", 0.9)
+    obox(b, (0, Y - 2, (Z0 + Z1) / 2), (22, 4, Z1 - Z0), MS, 0.9)
     n = 12
     for k in range(n):
         za, zb = Z1 + (Z2 - Z1) * k / n, Z1 + (Z2 - Z1) * (k + 1) / n
         ya, yb = deck_y(za), deck_y(zb)
         for side in (-1, 1):                                                  # deck and parapets
             b.face([(side * 11, ya, za), (side * 11, yb, zb), (side * 11, yb + 6, zb), (side * 11, ya + 6, za)],
-                   "morgul_stone", 0.88, d=(side, 0, 0))
+                   MS, 0.88, d=(side, 0, 0))
             b.face([(side * 11, ya - 4, za), (side * 11, yb - 4, zb), (side * 11, yb, zb), (side * 11, ya, za)],
-                   "morgul_stone", 0.72, d=(side, 0, 0))
-        b.face([(-11, ya, za), (11, ya, za), (11, yb, zb), (-11, yb, zb)], "morgul_stone", 0.95, d=(0, 1, 0))
+                   MS, 0.72, d=(side, 0, 0))
+        b.face([(-11, ya, za), (11, ya, za), (11, yb, zb), (-11, yb, zb)], MS, 0.95, d=(0, 1, 0))
         zm = (za + zb) / 2                                                    # a pier under each span
         if zm > Z1 + 25:
             yp = deck_y(zm) - 4
-            obox(b, (0, (yp + FLOOR - 10) / 2, zm), (17, yp - FLOOR + 10, 7), "morgul_stone", 0.74)
+            obox(b, (0, (yp + FLOOR - 10) / 2, zm), (17, yp - FLOOR + 10, 7), MS, 0.74)
         for side in (-1, 1):                                                  # carved figures on the parapets
             if k % 2 == 0:
-                obox(b, (side * 11, (ya + yb) / 2 + 9, zm), (3, 7, 3), "morgul_stone", 0.98)
+                obox(b, (side * 11, (ya + yb) / 2 + 9, zm), (3, 7, 3), MS, 0.98)
     for side in (-1, 1):                                                      # gate-posts at the bridge's foot
-        obox(b, (side * 13, FLOOR + 10, Z2 + 4), (6, 28, 6), "morgul_stone", 0.9)
-        obox(b, (side * 13, FLOOR + 26, Z2 + 4), (3, 3, 3), "morgul_glow", 0.9)
+        obox(b, (side * 13, FLOOR + 10, Z2 + 4), (6, 28, 6), MS, 0.9)
+        obox(b, (side * 13, FLOOR + 26, Z2 + 4), (3, 3, 3), MG, 0.9)
     b.dark_fn = lambda p: 0.72 + 0.28 * min(max((p.y + 60) / 300, 0), 1)
     return b, [520, 900], 270
+
+
+def minas_ithil(M):
+    """LotR Appendix A I(iv); TT IV-8: Minas Ithil, the Tower of the Rising Moon, Isildur's city on its seat in the
+    Ephel Dúath, before the Nazgûl took it (TA 2002) and it became Minas Morgul: the same walls, towers, terraces and
+    tower over the long white bridge, in white stone under slate, its windows lit silver as the moon. Original design."""
+    return minas_morgul(M, ithil=True)
 
 
 def durthang(M):
@@ -3480,6 +3493,12 @@ CAT = [
      "steep-roofed stone houses and tower-houses; the eight-sided buttressed tower, its windows black holes looking "
      "inward into emptiness, its topmost course a crown with moon-horns that turned slowly; the long white bridge "
      "down from the gate over the stream to the vale floor, carved figures on its parapets. Original design."),
+    ("minas-ithil", minas_ithil, "gondor", "city", None, None,
+     "LotR Appendix A I(iv); TT IV-8: Minas Ithil, the Tower of the Rising Moon, before the Nazgûl took it (TA 2002) "
+     "and it became Minas Morgul: the walled city on its rocky seat at the head of the vale, wall towers under slate, "
+     "two terraces to the citadel, ring streets of tall houses, the eight-sided buttressed tower with its crown, its "
+     "windows lit silver; the long white bridge over the stream. Minas Morgul's layout in white stone. Shown by the "
+     "political map of the Third Age (client/src/atlas/period.js). Original design."),
     ("durthang", durthang, "dark", "fortress", "place/durthang", None,
      "RotK VI-2 'The Land of Shadow': the old castle of Durthang high in the hills above Udun, held by orcs: a dark "
      "crag thrust out from the mountainside, an old curtain wall with round towers and a tall square keep on its top, "

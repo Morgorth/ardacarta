@@ -6744,6 +6744,33 @@ CATALOG = [
      "the gate-house between two great round towers, the arch and its dark doors, the Stewards' white banner; within, "
      "the fort that guards it, a square keep under slate, barracks and stables, a walled yard. Forannest, the North "
      "Gate, and the Causeway Forts on the road from Osgiliath. The wall runs on as the map's own. Original design."),
+    # The realms in their days of power (arnor_pieces.py): whole cities the political map of the Third Age shows in
+    # place of their ruins (client/src/atlas/period.js); no place of their own (the place keeps its ruin).
+    ("annuminas-whole", _late("arnor_pieces", "annuminas_whole"), "arnor", "city", None,
+     "LotR Appendix A I(ii)-(iii); UT 'The Palantíri': Annúminas, the city of the Kings of Arnor at the foot of Lake "
+     "Evendim, as it stood until the realm was divided (TA 861): quays and two moles on the lake, a beacon-tower; a "
+     "ring of walls with many towers and the great south gate; on a raised court the King's House with its colonnade "
+     "and the Tower of the chief palantír of the North; streets of houses under slate. The ruin's layout, whole. "
+     "Original design."),
+    ("fornost-whole", _late("arnor_pieces", "fornost_whole"), "arnor", "city", None,
+     "LotR Appendix A I(iii)-(iv), Prologue: Fornost Erain, Norbury of the Kings, on the North Downs, the seat of the "
+     "kings of Arthedain (TA 861-1974): the ring wall about the crown of the down, its gate to the south, towers under "
+     "slate, the kings' hall, the keep and a tall tower with the kings' banner, the city's houses. The ruin's layout, "
+     "whole. Original design."),
+    ("amon-sul", _late("arnor_pieces", "amon_sul"), "arnor", "fortress", None,
+     "FR I-11, LotR Appendix A I(iii): the great watch-tower of Amon Sûl on Weathertop, where the chief palantír of the "
+     "North was kept, before it was burned and broken (TA 1409): the ring of walls about the hill's top with seven "
+     "towers, a hall within, the great round tower with the stone's chamber under its crown. Original design."),
+    ("tharbad-whole", _late("arnor_pieces", "tharbad_whole"), "arnor", "town", None,
+     "UT 'The History of Galadriel and Celeborn', LotR Appendix A: Tharbad, the fortified town and river-port at the "
+     "crossing of the Greyflood, kept by Arnor and Gondor together, before the floods ruined it (TA 2912): the long "
+     "bridge of many arches, the causeways over the fens, the bridge-towers, the walled towns on both banks with their "
+     "quays and boats. The ruin's layout, whole. Original design."),
+    ("osgiliath-whole", _late("arnor_pieces", "osgiliath_whole"), "gondor", "city", None,
+     "LotR Appendix A I(iv), RotK V-4: Osgiliath, the Citadel of the Stars, chief city of Gondor, on both banks of the "
+     "Anduin before the Kin-strife burned it (TA 1437): the great bridge with its towers and mid-stream gate, the "
+     "quays, walled quarters of streets, towers and domed halls, colonnades from the bridge-heads, and the Dome of "
+     "Stars where the palantír was kept. The ruin's layout, whole. Original design."),
     ("town-rohan", town_rohan, "rohan", "town", None, "Palisaded hill town of timber halls with thatch and a chief's hall."),
     ("village-rohan", village_rohan, "rohan", "village", None, "Timber and thatch steading with a fence and fields."),
     ("town-northmen", town_northmen, "northmen", "town", None, "Dale-like walled town of stone and timber with towers."),

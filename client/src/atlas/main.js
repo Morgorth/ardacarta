@@ -27,6 +27,7 @@ import { buildWalls } from "./walls.js";
 import { buildJourneys, journeyUniforms } from "./journeys.js";
 import { buildBattles } from "./battles.js";
 import { buildRealms, politicalTexture } from "./realms.js";
+import { buildPeriod, periodPads } from "./period.js";
 import { loadHeroCatalog, datedHeroes, heroPads, areaGround, rangeGround, placeLandforms, extraRoutes, extraJourneys, extraPoints, clearings, riverCuts,
   snapToRivers, roadCuts } from "./heroes.js";
 import { buildRivers, riverUniforms } from "./rivers.js";
@@ -92,7 +93,7 @@ const atlas = await loadAtlas(ATLAS, slug, (meta) => {
   extraPoints(meta, heroCatalog);
   extraJourneys(meta);
   return (pads = [...heroPads(meta.places, heroCatalog, meta), ...areaGround(meta.areas), ...rangeGround(meta.places),
-    ...placeLandforms(meta.places, meta.areas)]);
+    ...placeLandforms(meta.places, meta.areas), ...periodPads(meta, heroCatalog)]);
 }, { terrainStride: Q.terrainStep, halfMaps: Q.tier === "low", onMeta: (m) => prefetchModels(m, heroCatalog) });
 // The land meets the sea where the map's coastline says (coasts.js), before anything is built on the heights.
 lap("atlas loaded", true);
@@ -626,6 +627,30 @@ function hudBoxes() {
   return hudCache.slice();
 }
 const rankGroups = RANK_ORDER.map((r) => labels.filter((L) => L.rank === r)).filter((g) => g.length);
+// The names as the political map's moments have them (period.js): renamed at a date, hidden, or given to a place
+// this sheet does not have (Tharbad, Carn Dûm), shown only while the political map shows its piece.
+const placeNames = {
+  rename(id, text) {
+    const L = labels.find((q) => q.pl.id === id);
+    const span = L?.el.querySelector("span");
+    if (!span || span.textContent === (text ?? L.pl.label)) return;
+    span.textContent = text ?? L.pl.label;
+    L.w = 0;
+  },
+  hide(id, on) { const L = labels.find((q) => q.pl.id === id); if (L) L.gone = on; },
+  add(id, text, x, z) {
+    const pl = { id, label: text, type: "city", x, z };
+    const el = document.createElement("div");
+    el.className = "al place";
+    el.innerHTML = `${svg("city")}<span>${esc(text)}</span>`;
+    labelRoot.append(el);
+    const L = { pl, el, area: false, rank: 4, pri: 150, gone: true, shown: false, pos: new THREE.Vector3(x, atlas.heightAt(x, z) + 4, z) };
+    labels.push(L);
+    (rankGroups.find((g) => g[0]?.rank === 4) || (rankGroups.push([]), rankGroups.at(-1))).push(L);
+    return { show(on) { L.gone = !on; } };
+  },
+};
+realms.period = buildPeriod(atlas, settlements, heroCatalog, placeNames, (y) => walls.date(y));
 const OFF = { centre: "-50%,-50%", place: "-9px,-50%", below: "-50%,0", left: "calc(-100% + 9px),-50%" };
 function updateLabels(dist, kmPerPx) {
   const W = innerWidth, H = innerHeight;
@@ -638,6 +663,7 @@ function updateLabels(dist, kmPerPx) {
     let want = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && (
       L.rank <= 1 ? dist > 100 : L.rank === 2 ? dist < 3200 : L.rank === 3 ? dist < 2600 : dist < 1700);
     if (L.maxDist && dist > L.maxDist) want = false;
+    if (L.gone) want = false;                                   // (not there at the political map's date: period.js)
     // Close in, name what is near the view, not places far off behind the mountains.
     if (want && L.rank > 0 && dist < 400) {
       // (lands and rivers too: Lamedon, beyond the White Mountains, was named through them from the plain of Edoras)

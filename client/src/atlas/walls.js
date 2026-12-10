@@ -26,7 +26,7 @@ export function buildWalls(atlas, ys) {
   const byId = Object.fromEntries(atlas.meta.places.map((p) => [p.id, p]));
   const mat = new THREE.MeshStandardNodeMaterial({ color: 0xcbc3b0, roughness: 0.92 });
   const towerMat = new THREE.MeshStandardNodeMaterial({ color: 0xc2baa6, roughness: 0.9 });
-  const towers = [];
+  const towers = [], whens = [];
   const T = onSheet(atlas.meta);                          // (the runs were drawn on the Third Age's sheet)
   for (const wall0 of WALLS) {
     const wall = { ...wall0, runs: wall0.runs.map((run) => run.map(T)),
@@ -69,6 +69,8 @@ export function buildWalls(atlas, ys) {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.material.side = THREE.DoubleSide;
     mesh.castShadow = mesh.receiveShadow = true;
+    mesh.userData.when = wall.when;
+    whens.push(wall.when);
     group.add(mesh);
     for (const [x, z, k] of wall.gates) towers.push([x, atlas.heightAt(x, z), z, k === 2 ? 2.2 : 1.6, 0]);
   }
@@ -83,7 +85,11 @@ export function buildWalls(atlas, ys) {
       im.setMatrixAt(i, m4);
     });
     im.castShadow = im.receiveShadow = true;
+    im.userData.when = (y) => whens.some((w) => w(y));         // (the towers of every wall drawn, in one mesh)
     group.add(im);
   }
-  return { group };
+  /** The walls standing at a date (years since the First Age began; the political map's moments, period.js), or as
+   * the sheet's own date has them (null). */
+  function date(y) { for (const m of group.children) m.visible = y === null || !m.userData.when || m.userData.when(y); }
+  return { group, date };
 }

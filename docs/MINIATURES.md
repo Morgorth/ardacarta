@@ -243,6 +243,11 @@ inn, the mill, the holes in the banks), never from a picture.
 The Northmen's village (`village-northmen`), Beorn's hall, the Rammas gate (Forannest and the causeway forts) and
 the ruins of Annúminas were made in the same round (`northern_pieces.py`, `gondor_pieces.py`, `make_map_shadow.py`).
 
+The political map of the Third Age shows some places whole before their ruin (docs/REALMS.md): `annuminas-whole`,
+`fornost-whole`, `amon-sul`, `tharbad-whole` and `osgiliath-whole` (`arnor_pieces.py`, each on its ruin's layout so it
+stands on the same pad), and `minas-ithil` (Minas Morgul's builder in white stone). They have no place of their own
+(`hero_for` null) and are drawn at the landmarks' scale by `period.js`.
+
 ## The First Age's realms
 
 Every walled place, haven, delving and village of Beleriand in FA 450 has a hero piece of its own

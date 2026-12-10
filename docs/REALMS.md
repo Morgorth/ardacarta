@@ -51,7 +51,8 @@ say so. The colours are ours. Say so if asked.
 `pipeline/realms.py`). After changing only the realms, `python -m pipeline.realms third-age` refreshes them in the
 built atlas in a second. `python -m tools.preview_realms third-age [out]` draws every moment over the painted map as
 PNGs (`--lands`: every land's outline and id on one sheet), to check the borders by eye before looking in 3D.
-`tools/validate.py` (CI) checks that every place, line, land, realm and side resolves and every text has its French.
+`tools/validate.py` (CI) checks that every place, line, land, realm and side resolves and every text has its French,
+and that every piece's model is in a catalogue, its places in the sources and its dates well formed.
 
 **The client** is `client/src/atlas/realms.js`:
 
@@ -65,6 +66,40 @@ PNGs (`--lands`: every land's outline and id on one sheet), to check the borders
 - the parchment map from afar is washed too, so the widest moments read as a printed political map.
 
 `?dev` gives `__realms(i)`.
+
+## The pieces at each moment's date
+
+The political map also sets the map's miniatures to each moment's date (`pieces` in the realm file, resolved by
+`pipeline/realms.py`, applied by `client/src/atlas/period.js`). The sheet itself is built for one date (TA 2941 or
+3018), when Arnor is ruins; going back in time, the realms' cities stand again:
+
+- **whole where the map has a ruin**: Annúminas (until the division, TA 861), Fornost (until TA 1975), the tower of
+  Amon Sûl on Weathertop (until TA 1409), Tharbad (until the floods of TA 2912, the ruin after), Osgiliath with its
+  Dome of Stars (until the Kin-strife, TA 1437), Minas Ithil before Minas Morgul (TA 2002), Barad-dûr's ruin before it
+  was rebuilt (TA 2951) and after its fall, Dale whole or ruined by Smaug's years. The whole pieces are made in
+  `tools/blender/arnor_pieces.py` (listed in `make_map_free.py`) on their ruins' own layouts, and Minas Ithil is
+  `minas_morgul(ithil=True)` in `make_map_shadow.py`;
+- **only while their realm stood**: Carn Dûm (TA 1300-1975), Argeleb I's forts on the Weather Hills (TA 1349-1409),
+  the castles of Rhudaur on the hills of the Trollshaws (The Hobbit ch. 2), the King's farms in the Shire before the
+  Hobbits came (Prologue), and a few towns of Arthedain and Cardolan, which Tolkien does not name (their places are
+  mine, and their notes say so; drawn with the Gondor town and village kits, the Dúnedain's own);
+- **not before they were founded**: the Shire's villages (TA 1601), Buckland (TA 2340), the Great Smials (TA 2683),
+  Dol Guldur (TA 1050), Erebor's gate and Dale (TA 1999), the Iron Hills (TA 2590), Edoras (TA 2569), Henneth Annûn
+  (TA 2901), the Rammas Echor and its gates (as `walls.js` dates the wall);
+- **renamed**: Minas Anor and Minas Ithil before TA 2002, Osgiliath (not its ruins) before TA 2475.
+
+A moment's date is its last year ("TA 1601–1640" is 1640, "TA 3019 – FoA 1" is FoA 1). Each rule names its places or
+a spot (`at`: miles, `{"near": place, "offset": [dx, dy]}` or `{"line": ..., "t": share}`), or a `culture` (with
+`heroes` to take the hero pieces too, and `except`), and its `states`: the first whose `from` (inclusive) and `until`
+(exclusive) hold the date wins; `model` is a catalogue model, `null` for nothing, absent for the map's own piece; `kit`
+draws it at the kits' scale; `label` names the place so. A rule whose place the sheet does not have gets its own name
+(`label`) while its piece stands.
+
+The other pieces are loaded the first time the political map is opened (`settlements.addPieces`: some 5-8 MB), placed
+hidden, and shown or hidden by the frame's growth (`setGone`), so they ease in and out; the map's own come back when it
+closes. Kits on a spot the map has no place for get a small level pad at load (`periodPads`), or their ground disc
+hangs pale over the slope. While the political map is open the pieces grow half again as large from afar
+(`settlements.boost`), so its cities read on the board.
 
 ## Next
 

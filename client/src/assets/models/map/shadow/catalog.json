@@ -56,6 +56,20 @@
   "notes": "v2. TT IV-8 'The Stairs of Cirith Ungol': the walled city high on a rocky seat at the head of the Morgul Vale (the seat and the vale are the atlas's landform), its pale stone glimmering; slender wall towers under steep roofs, the gate a pale-lit maw hung with teeth; two terraces rising to the citadel, ring streets of tall steep-roofed stone houses and tower-houses; the eight-sided buttressed tower, its windows black holes looking inward into emptiness, its topmost course a crown with moon-horns that turned slowly; the long white bridge down from the gate over the stream to the vale floor, carved figures on its parapets. Original design."
  },
  {
+  "id": "minas-ithil",
+  "file": "minas-ithil.glb",
+  "culture": "gondor",
+  "kind": "city",
+  "hero_for": null,
+  "size_m": [
+   520,
+   900
+  ],
+  "height_m": 270,
+  "tris": 9436,
+  "notes": "LotR Appendix A I(iv); TT IV-8: Minas Ithil, the Tower of the Rising Moon, before the Nazgûl took it (TA 2002) and it became Minas Morgul: the walled city on its rocky seat at the head of the vale, wall towers under slate, two terraces to the citadel, ring streets of tall houses, the eight-sided buttressed tower with its crown, its windows lit silver; the long white bridge over the stream. Minas Morgul's layout in white stone. Shown by the political map of the Third Age (client/src/atlas/period.js). Original design."
+ },
+ {
   "id": "durthang",
   "file": "durthang.glb",
   "culture": "dark",

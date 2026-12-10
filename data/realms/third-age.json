@@ -5406,5 +5406,637 @@
     }
    ]
   }
+ ],
+ "pieces": [
+  {
+   "id": "annuminas",
+   "places": [
+    "place/annuminas"
+   ],
+   "states": [
+    {
+     "until": "TA 862",
+     "model": "annuminas-whole"
+    }
+   ],
+   "sources": [
+    "LotR Appendix A I(iii)",
+    "UT 'The Palantíri'"
+   ],
+   "notes": "Whole while Arnor was one realm and its kings dwelt there; after the division (TA 861) the kings of Arthedain dwelt at Fornost and Annúminas was deserted. The text gives no year for its desertion: the ruin from the next moment on is mine."
+  },
+  {
+   "id": "fornost",
+   "places": [
+    "place/fornost"
+   ],
+   "states": [
+    {
+     "until": "TA 1975",
+     "model": "fornost-whole"
+    }
+   ],
+   "sources": [
+    "LotR Appendix A I(iii)",
+    "LotR Appendix B"
+   ],
+   "notes": "Whole until the Witch-king took it (TA 1974) and Angmar was overthrown before it (TA 1975); deserted after, Deadmen's Dike."
+  },
+  {
+   "id": "amon-sul",
+   "places": [
+    "place/weathertop"
+   ],
+   "states": [
+    {
+     "until": "TA 1409",
+     "model": "amon-sul"
+    }
+   ],
+   "sources": [
+    "LotR Appendix A I(iii)",
+    "FR I-11"
+   ],
+   "notes": "The tower of Amon Sûl stood until Angmar's host burned and razed it (TA 1409)."
+  },
+  {
+   "id": "tharbad",
+   "places": [
+    "place/tharbad"
+   ],
+   "label": {
+    "en": "Tharbad",
+    "fr": "Tharbad"
+   },
+   "states": [
+    {
+     "until": "TA 2912",
+     "model": "tharbad-whole"
+    },
+    {
+     "model": "tharbad"
+    }
+   ],
+   "sources": [
+    "UT 'The History of Galadriel and Celeborn'",
+    "LotR Appendix B"
+   ],
+   "notes": "The town and its bridge, kept by Arnor and Gondor, ruined by the Great Floods (TA 2912)."
+  },
+  {
+   "id": "carn-dum",
+   "places": [
+    "place/carn-dum"
+   ],
+   "label": {
+    "en": "Carn Dûm",
+    "fr": "Carn Dûm"
+   },
+   "states": [
+    {
+     "from": "TA 1300",
+     "until": "TA 1975",
+     "model": "carn-dum"
+    },
+    {
+     "model": null
+    }
+   ],
+   "sources": [
+    "LotR Appendix A I(iii)",
+    "LotR Appendix B"
+   ],
+   "notes": "The chief fortress of Angmar, from the Witch-king's coming (c. TA 1300) to his overthrow (TA 1975)."
+  },
+  {
+   "id": "weather-hills-north",
+   "at": {
+    "line": "relief/weather-hills",
+    "t": 0.35
+   },
+   "kit": true,
+   "states": [
+    {
+     "from": "TA 1349",
+     "until": "TA 1410",
+     "model": "fort-gondor"
+    },
+    {
+     "model": null
+    }
+   ],
+   "sources": [
+    "LotR Appendix A I(iii)"
+   ],
+   "notes": "Argeleb I of Arthedain fortified the Weather Hills against Rhudaur and Angmar (he reigned TA 1349-1356); they fell with Amon Sûl (TA 1409). The forts' places along the hills are mine."
+  },
+  {
+   "id": "weather-hills-south",
+   "at": {
+    "line": "relief/weather-hills",
+    "t": 0.72
+   },
+   "kit": true,
+   "states": [
+    {
+     "from": "TA 1349",
+     "until": "TA 1410",
+     "model": "fort-gondor"
+    },
+    {
+     "model": null
+    }
+   ],
+   "sources": [
+    "LotR Appendix A I(iii)"
+   ],
+   "notes": "As weather-hills-north."
+  },
+  {
+   "id": "rhudaur-castle-west",
+   "at": [
+    350,
+    22
+   ],
+   "kit": true,
+   "states": [
+    {
+     "from": "TA 861",
+     "until": "TA 1975",
+     "model": "fortress-numenorean"
+    },
+    {
+     "model": null
+    }
+   ],
+   "sources": [
+    "The Hobbit ch. 2",
+    "LotR Appendix A I(iii)"
+   ],
+   "notes": "The castles on the hills of the Trollshaws, ruined by Bilbo's day, 'built by wicked people' (The Hobbit ch. 2): drawn whole while Rhudaur stood and Angmar held it. Their places on the hills are mine."
+  },
+  {
+   "id": "rhudaur-castle-east",
+   "at": [
+    378,
+    18
+   ],
+   "kit": true,
+   "states": [
+    {
+     "from": "TA 861",
+     "until": "TA 1975",
+     "model": "fortress-numenorean"
+    },
+    {
+     "model": null
+    }
+   ],
+   "sources": [
+    "The Hobbit ch. 2",
+    "LotR Appendix A I(iii)"
+   ],
+   "notes": "As rhudaur-castle-west."
+  },
+  {
+   "id": "kings-farms-west",
+   "at": {
+    "near": "place/hobbiton",
+    "offset": [
+     -25,
+     -24
+    ]
+   },
+   "kit": true,
+   "states": [
+    {
+     "until": "TA 1601",
+     "model": "village-gondor"
+    },
+    {
+     "model": null
+    }
+   ],
+   "sources": [
+    "FR Prologue"
+   ],
+   "notes": "Before the Hobbits came the Shire had long been deserted, but 'there the king had once had many farms, cornlands, vineyards, and woods' (Prologue). The farms are drawn until the Hobbits came (TA 1601); their places are mine."
+  },
+  {
+   "id": "kings-farms-east",
+   "at": {
+    "near": "place/hobbiton",
+    "offset": [
+     18,
+     16
+    ]
+   },
+   "kit": true,
+   "states": [
+    {
+     "until": "TA 1601",
+     "model": "village-gondor"
+    },
+    {
+     "model": null
+    }
+   ],
+   "sources": [
+    "FR Prologue"
+   ],
+   "notes": "As kings-farms-west."
+  },
+  {
+   "id": "kings-farms-south",
+   "at": {
+    "near": "place/hobbiton",
+    "offset": [
+     30,
+     -26
+    ]
+   },
+   "kit": true,
+   "states": [
+    {
+     "until": "TA 1601",
+     "model": "village-gondor"
+    },
+    {
+     "model": null
+    }
+   ],
+   "sources": [
+    "FR Prologue"
+   ],
+   "notes": "As kings-farms-west."
+  },
+  {
+   "id": "arthedain-town-greenway",
+   "at": [
+    84,
+    42
+   ],
+   "kit": true,
+   "states": [
+    {
+     "until": "TA 1975",
+     "model": "town-gondor"
+    },
+    {
+     "model": null
+    }
+   ],
+   "sources": [
+    "LotR Appendix A I(iii)"
+   ],
+   "notes": "Tolkien names no other town of Arthedain; Eriador was well peopled before Angmar's wars and the Plague (Appendix A). A town on the Greenway between Fornost and Bree; its place is mine."
+  },
+  {
+   "id": "arthedain-town-evendim",
+   "at": [
+    60,
+    70
+   ],
+   "kit": true,
+   "states": [
+    {
+     "until": "TA 1975",
+     "model": "town-gondor"
+    },
+    {
+     "model": null
+    }
+   ],
+   "sources": [
+    "LotR Appendix A I(iii)"
+   ],
+   "notes": "As arthedain-town-greenway; between Lake Evendim and the North Downs."
+  },
+  {
+   "id": "cardolan-town-north",
+   "at": [
+    131,
+    -62
+   ],
+   "kit": true,
+   "states": [
+    {
+     "until": "TA 1636",
+     "model": "town-gondor"
+    },
+    {
+     "model": null
+    }
+   ],
+   "sources": [
+    "LotR Appendix A I(iii)",
+    "LotR Appendix B"
+   ],
+   "notes": "Tolkien names no town of Cardolan. Towns on the Greenway south of Bree, drawn until the Great Plague, when 'the Dúnedain of Cardolan came to an end' (Appendix A, TA 1636). Their places are mine."
+  },
+  {
+   "id": "cardolan-town-south",
+   "at": [
+    172,
+    -130
+   ],
+   "kit": true,
+   "states": [
+    {
+     "until": "TA 1636",
+     "model": "town-gondor"
+    },
+    {
+     "model": null
+    }
+   ],
+   "sources": [
+    "LotR Appendix A I(iii)",
+    "LotR Appendix B"
+   ],
+   "notes": "As cardolan-town-north."
+  },
+  {
+   "id": "osgiliath",
+   "places": [
+    "place/osgiliath-ruins",
+    "place/osgiliath"
+   ],
+   "states": [
+    {
+     "until": "TA 1437",
+     "model": "osgiliath-whole",
+     "label": {
+      "en": "Osgiliath",
+      "fr": "Osgiliath"
+     }
+    },
+    {
+     "until": "TA 2475",
+     "label": {
+      "en": "Osgiliath",
+      "fr": "Osgiliath"
+     }
+    }
+   ],
+   "sources": [
+    "LotR Appendix A I(iv)",
+    "LotR Appendix B"
+   ],
+   "notes": "Whole until the Kin-strife, when Osgiliath was burned and the Dome of Stars fell (TA 1437); deserted after the Plague and wholly ruined by TA 2475. Named Osgiliath, not its ruins, until then."
+  },
+  {
+   "id": "minas-ithil",
+   "places": [
+    "place/minas-morgul"
+   ],
+   "states": [
+    {
+     "until": "TA 2002",
+     "model": "minas-ithil",
+     "label": {
+      "en": "Minas Ithil",
+      "fr": "Minas Ithil"
+     }
+    }
+   ],
+   "sources": [
+    "LotR Appendix A I(iv)",
+    "LotR Appendix B"
+   ],
+   "notes": "Minas Ithil, the Tower of the Moon, until the Nazgûl took it (TA 2002); Minas Morgul after."
+  },
+  {
+   "id": "minas-anor",
+   "places": [
+    "place/minas-tirith"
+   ],
+   "states": [
+    {
+     "until": "TA 2002",
+     "label": {
+      "en": "Minas Anor",
+      "fr": "Minas Anor"
+     }
+    }
+   ],
+   "sources": [
+    "LotR Appendix A I(iv)"
+   ],
+   "notes": "Minas Anor, the Tower of the Setting Sun, renamed Minas Tirith, the Tower of Guard, when Minas Ithil fell (TA 2002)."
+  },
+  {
+   "id": "rammas",
+   "places": [
+    "place/causeway-forts",
+    "place/forannest"
+   ],
+   "states": [
+    {
+     "until": "TA 3009",
+     "model": null
+    }
+   ],
+   "sources": [
+    "RotK V-1"
+   ],
+   "notes": "The gates of the Rammas Echor, the Pelennor's out-wall, a late work of the Stewards; dated as the atlas draws the wall itself (walls.js), which the political map hides before then too."
+  },
+  {
+   "id": "barad-dur",
+   "places": [
+    "place/barad-dur",
+    "place/barad-dur-ruins"
+   ],
+   "states": [
+    {
+     "until": "TA 2951",
+     "model": "barad-dur-ruins"
+    },
+    {
+     "from": "FoA 1",
+     "model": "barad-dur-ruins"
+    },
+    {
+     "model": "barad-dur"
+    }
+   ],
+   "sources": [
+    "LotR Appendix B",
+    "RotK VI-3"
+   ],
+   "notes": "Levelled at the end of the Second Age, rebuilt from TA 2951, thrown down when the Ring was destroyed (TA 3019)."
+  },
+  {
+   "id": "dol-guldur",
+   "places": [
+    "place/dol-guldur"
+   ],
+   "states": [
+    {
+     "until": "TA 1050",
+     "model": null
+    }
+   ],
+   "sources": [
+    "LotR Appendix B"
+   ],
+   "notes": "The Necromancer came to Dol Guldur about TA 1050."
+  },
+  {
+   "id": "dale",
+   "places": [
+    "place/dale",
+    "place/dale-ruins"
+   ],
+   "states": [
+    {
+     "until": "TA 1999",
+     "model": null
+    },
+    {
+     "from": "TA 2770",
+     "until": "TA 2944",
+     "model": "dale-ruins"
+    },
+    {
+     "model": "dale-town"
+    }
+   ],
+   "sources": [
+    "The Hobbit ch. 1",
+    "LotR Appendix B"
+   ],
+   "notes": "Dale grew with the Kingdom under the Mountain (founded TA 1999), was laid waste by Smaug (TA 2770) and rebuilt by Bard (TA 2944)."
+  },
+  {
+   "id": "erebor",
+   "places": [
+    "place/front-gate",
+    "place/ravenhill"
+   ],
+   "states": [
+    {
+     "until": "TA 1999",
+     "model": null
+    }
+   ],
+   "sources": [
+    "LotR Appendix B",
+    "LotR Appendix A III"
+   ],
+   "notes": "Thráin I founded the Kingdom under the Mountain in TA 1999: its gate and its look-out post on Ravenhill not before."
+  },
+  {
+   "id": "iron-hills",
+   "places": [
+    "place/iron-hills"
+   ],
+   "states": [
+    {
+     "until": "TA 2590",
+     "model": null
+    }
+   ],
+   "sources": [
+    "LotR Appendix A III",
+    "LotR Appendix B"
+   ],
+   "notes": "Grór went to the Iron Hills in TA 2590."
+  },
+  {
+   "id": "edoras",
+   "places": [
+    "place/edoras"
+   ],
+   "states": [
+    {
+     "until": "TA 2569",
+     "model": null
+    }
+   ],
+   "sources": [
+    "LotR Appendix B"
+   ],
+   "notes": "Brego son of Eorl completed the Golden Hall in TA 2569."
+  },
+  {
+   "id": "henneth-annun",
+   "places": [
+    "place/henneth-annun"
+   ],
+   "states": [
+    {
+     "until": "TA 2901",
+     "model": null
+    }
+   ],
+   "sources": [
+    "LotR Appendix A I(iv)"
+   ],
+   "notes": "Túrin II made the secret refuges in Ithilien, of which Henneth Annûn was the longest held (Steward TA 2882-2914; Ithilien deserted 2901)."
+  },
+  {
+   "id": "great-smials",
+   "places": [
+    "place/tuckborough"
+   ],
+   "states": [
+    {
+     "until": "TA 1601",
+     "model": null
+    },
+    {
+     "until": "TA 2683",
+     "model": "village-hobbit",
+     "kit": true
+    }
+   ],
+   "sources": [
+    "LotR Appendix B"
+   ],
+   "notes": "Isengrim II began the delving of the Great Smials in TA 2683; Tuckborough a village before."
+  },
+  {
+   "id": "buckland",
+   "places": [
+    "place/brandy-hall",
+    "place/crickhollow",
+    "place/bucklebury-ferry",
+    "place/newbury",
+    "place/haysend",
+    "place/standelf"
+   ],
+   "states": [
+    {
+     "until": "TA 2340",
+     "model": null
+    }
+   ],
+   "sources": [
+    "LotR Appendix B",
+    "FR Prologue"
+   ],
+   "notes": "Gorhendad Oldbuck crossed the Brandywine, began Brandy Hall and settled Buckland in TA 2340."
+  },
+  {
+   "id": "shire",
+   "culture": "hobbit",
+   "heroes": true,
+   "except": [
+    "place/brandywine-bridge"
+   ],
+   "states": [
+    {
+     "until": "TA 1601",
+     "model": null
+    }
+   ],
+   "sources": [
+    "LotR Appendix B",
+    "FR Prologue"
+   ],
+   "notes": "Marcho and Blanco crossed the Brandywine in TA 1601: no Hobbits in the Shire before. The Bridge of Stonebows is older, built by the North-kingdom."
+  }
  ]
 }

@@ -12,6 +12,7 @@ import { groundUniforms } from "./ground-material.js";
 import { quality } from "./quality.js";
 import { canSpeak, speak, stopSpeaking, isSpeaking } from "../speech.js";
 import { t, LANG } from "../i18n.js";
+import { momentYears } from "./period.js";
 
 const L = (o) => (o && typeof o === "object" ? o[LANG] ?? o.en : o ?? "");
 const LIFT = 1.4;              // km over the land, for the marks
@@ -209,6 +210,7 @@ export function buildRealms(atlas, P, { rig }) {
     bar.hidden = true;
     seal.setAttribute("aria-pressed", "false");
     document.body.classList.remove("realms-open");
+    api.period?.reset();
     fadeTo(0, FADE_OUT * 2);
   }
   addEventListener("ardacarta:story", (e) => { if (e.detail !== "realms" && active) stop(); });
@@ -246,6 +248,7 @@ export function buildRealms(atlas, P, { rig }) {
     fadeTo(0, groundUniforms.political.value > 0.01 ? FADE_OUT : 0, () => {
       if (active?.i !== i) return;
       clearMoment();
+      api.period?.show(momentYears(m.date));          // (the pieces as they stood: period.js)
       const poles = paint(P, H, m, landSpans);
       active.arrows = m.arrows.map((a) => {
         const r = arrowMesh(atlas, a, H.sides[a.side] || { colour: "#888" });
@@ -400,5 +403,7 @@ export function buildRealms(atlas, P, { rig }) {
     }
   }
 
-  return { group, update, stop };
+  // (`period`: set by main.js once the pieces are placed, period.js)
+  const api = { group, update, stop, period: null };
+  return api;
 }

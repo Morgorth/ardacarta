@@ -693,13 +693,17 @@ export async function buildSettlements(atlas, catalog) {
   let placed = 0;
   const scalable = [];          // { im, items: [{ p, q, s, piece }] } re-scaled with the view distance
   const pieces = [];            // one per placed model: { id, x, z, R0, hero, pri, f }
-  await Promise.all(Object.entries(want).map(async ([id, list]) => {
+  // One catalogue model placed at each of `list`'s places. `opt.hero`: drawn at the landmarks' scale (a model with no
+  // place of its own, as the period pieces); `opt.gone`: placed hidden (period.js shows it); `opt.made` collects the
+  // pieces made.
+  async function placeModel(id, list, opt = {}) {
     const e = byId[id];
+    if (!e) return;
     let gltf;
     try { gltf = await loader.parseAsync(await fetchBuffer(modelUrl(e)), ""); forgetBuffer(modelUrl(e)); }
     catch (err) { console.warn("[Ardacarta] could not load", id, err); return; }
     gltf.scene.traverse((o) => { if (o.isMesh) compactGeometry(o.geometry); });      // (normals and colours packed)
-    const hero = !!e.hero_for;
+    const hero = opt.hero ?? !!e.hero_for;
     // The plate's real extent (plates need not be centred on the origin): the union of the meshes' bounds.
     const bb = new THREE.Box3();
     gltf.scene.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox); } });
@@ -710,9 +714,11 @@ export async function buildSettlements(atlas, catalog) {
     const R0 = Math.max(...(e.size_m || [400, 400])) / 2 * (over ? over[0] : hero ? heroScale(list[0].id) : SCALE);
     const own = list.map((pl) => {
       const pc = { id: pl.id, x: pl.x, z: pl.z, h0: atlas.heightAt(pl.x, pl.z), lift: 0,
-        R0: Math.max(R0, 0.1), hero, pri: placePriority(pl) - (hero ? 0.5 : 0), f: 1,
-        land: LANDFORM.has(pl.id) || !!over, noClash: !!over, type: pl.type, culture: pl.culture };
+        R0: Math.max(R0, 0.1), hero, pri: placePriority(pl) - (hero ? 0.5 : 0), f: opt.gone ? 0 : 1, fT: opt.gone ? 0 : 1,
+        land: LANDFORM.has(pl.id) || !!over, noClash: !!over, type: pl.type, culture: pl.culture, model: id,
+        gone: !!opt.gone, period: !!opt.made };
       pieces.push(pc);                                 // (Mount Doom grows a little from afar, as a land piece)
+      opt.made?.push(pc);
       return pc;
     });
     gltf.scene.traverse((o) => {
@@ -747,7 +753,8 @@ export async function buildSettlements(atlas, catalog) {
       group.add(im);
     });
     placed += list.length;
-  }));
+  }
+  await Promise.all(Object.entries(want).map(([id, list]) => placeModel(id, list)));
   console.info(`[Ardacarta] settlements: ${placed} placed from ${all.length} catalogue models`);
   // (?merge=0 keeps them apart, to compare; ?merge=1 merges on any tier)
   const mq = new URLSearchParams(location.search).get("merge");
@@ -757,10 +764,10 @@ export async function buildSettlements(atlas, catalog) {
   // screen (great places largest), so the map from afar shows its towns and fortresses, not
   // only its mountains. Where pieces would pile up (Dale under the Lonely Mountain), the lesser
   // one steps aside until you come closer. Positions stay on the ground; only the scale changes.
-  const order = [...pieces].sort((a, b) => a.pri - b.pri);
+  let order = [...pieces].sort((a, b) => a.pri - b.pri);
   // Sizes ease towards their targets over a few frames (and a piece stepping aside shrinks away
   // instead of vanishing), so nothing pops as the view zooms.
-  let lastKey = "", tall = 1, version = 0;
+  let lastKey = "", tall = 1, version = 0, boost = 1;
   for (const pc of pieces) pc.fT = pc.f;
   // Shadows: a piece casts one only near the view (within ~2.5 view distances of the focus, at least 120 km). The
   // cascades reach 1600 km, and every piece within it was drawn into them each frame (~140 draws close in) for
@@ -792,19 +799,19 @@ export async function buildSettlements(atlas, catalog) {
       }
     }
     const t = THREE.MathUtils.smoothstep(dist, 150, 700);
-    const key = `${t.toFixed(3)}|${kmPerPx.toPrecision(3)}|${pieces.filter((pc) => pc.off).length}`;
+    const key = `${t.toFixed(3)}|${kmPerPx.toPrecision(3)}|${pieces.filter((pc) => pc.off || pc.gone).length}|${boost}|${pieces.length}`;
     if (key !== lastKey) {
       lastKey = key;
       tall = 1 + 0.7 * t;                                         // pieces stand taller from afar: towers read
       for (const pc of pieces) {
-        const want = (pc.hero ? 22 : 11) * kmPerPx;               // on-screen radius, px -> km
-        const grow = Math.min(pc.land ? 2.6 : pc.hero ? 12 : 7, Math.max(1, want / pc.R0));
-        pc.fT = pc.off ? 0 : 1 + (grow - 1) * t;                  // off: hidden by the dev contact sheet
+        const want = (pc.hero ? 22 : 11) * kmPerPx * boost;       // on-screen radius, px -> km
+        const grow = Math.min((pc.land ? 2.6 : pc.hero ? 12 : 7) * boost, Math.max(1, want / pc.R0));
+        pc.fT = pc.off || pc.gone ? 0 : 1 + (grow - 1) * t;       // off: hidden by the dev contact sheet; gone: by period.js
       }
       if (t > 0.3) {
         const shown = [];
         for (const pc of order) {
-          if (pc.noClash) continue;                                  // (Mount Doom neither hides nor is hidden)
+          if (pc.noClash || pc.fT === 0) continue;                    // (Mount Doom neither hides nor is hidden)
           const r = pc.R0 * pc.fT;
           if (shown.some((o) => Math.hypot(o.x - pc.x, o.z - pc.z) < (o.R0 * o.fT + r) * 0.75)) { pc.fT = 0; continue; }
           shown.push(pc);
@@ -841,7 +848,7 @@ export async function buildSettlements(atlas, catalog) {
   let pickers = null;          // (after releaseCpu: lean copies of the pieces for picking, positions and triangles only)
   function pickAt(raycaster) {
     const list = scalable.filter(({ im }) => im.userData.shown ?? im.visible);
-    const meshes = pickers ? list.map(({ im }) => { const p = pickers.get(im); p.count = im.count; return p; }) : list.map(({ im }) => im);
+    const meshes = list.map(({ im }) => { const p = pickers?.get(im); if (!p) return im; p.count = im.count; return p; });
     for (const hit of raycaster.intersectObjects(meshes, false)) {
       const it = owner.get(hit.object.userData.im ?? hit.object)?.[hit.instanceId];
       if (it && it.piece.f > 0.05) return it.piece.id;
@@ -893,7 +900,35 @@ export async function buildSettlements(atlas, catalog) {
     failed += n;
     return n;
   }
+  /** Pieces for other dates than the map's (period.js): `list` [{ model, id, x, z, hero }], `id` the place whose facing
+   * and size the piece takes (or none). Placed hidden; resolves to the pieces made. Their CPU copies are let go once
+   * they have been drawn, as releaseCpu does for the rest (their picking keeps the meshes themselves). */
+  async function addPieces(list) {
+    const made = [], by = new Map();
+    for (const it of list) {
+      const k = `${it.model}|${it.hero ? 1 : 0}`;
+      if (!by.has(k)) by.set(k, []);
+      by.get(k).push(it);
+    }
+    const before = scalable.length;
+    await Promise.all([...by.values()].map((items) => placeModel(items[0].model,
+      items.map((it) => ({ id: it.id, x: it.x, z: it.z, type: it.type || "city", culture: it.culture })),
+      { hero: items[0].hero, gone: true, made })));
+    for (const sc of scalable.slice(before)) {
+      if (sc.items.length === 1) casters.push({ im: sc.im, p: sc.items[0].p });
+      sc.im.visible = false;
+      sc.im.userData.shown = false;
+    }
+    order = [...pieces].sort((a, b) => a.pri - b.pri);
+    lastKey = castKey = "";
+    return made;
+  }
+  /** Show or hide a piece for another date (`gone`, as period.js sets it); the frame's update() eases it in or out. */
+  function setGone(pc, gone) { if (pc.gone !== gone) { pc.gone = gone; lastKey = ""; } }
   return { group, count: placed, update, pieceFor: (id) => byPlace[id], pickAt, releaseCpu, fallBack, failed: () => failed,
+    addPieces, setGone, pieces: () => pieces,
+    /** Pieces drawn larger (the political map, seen from afar: its cities read as pieces on a board). */
+    set boost(k) { if (k !== boost) { boost = k; lastKey = ""; } },
     // (for the lights in the windows by night: each model's meshes and where its pieces stand; `version` changes as they grow)
     instances: scalable, get version() { return version; }, get tall() { return tall; } };
 }
