@@ -52,10 +52,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; color: var(--ink); font-
   background: rgba(255, 255, 255, .35); border: 1.5px solid var(--ink-soft); border-radius: 8px; }
 .controls button:hover { border-color: var(--red); color: var(--red); }
 #voice[aria-pressed="true"] { background: var(--gold); color: #fff; border-color: var(--gold); }
-.dots { display: flex; gap: 6px; flex: 1; justify-content: center; flex-wrap: wrap; }
-.dots button { min-width: 0; width: 13px; height: 13px; padding: 0; border-radius: 50%; background: transparent; }
-.dots button.on { background: var(--red); border-color: var(--red); }
-.dots button.done { background: var(--ink-soft); }
+/* the film's bar: how far it has run, with a tick at each chapter; tap or drag to move */
+.bar { position: relative; flex: 1; height: 10px; margin: 0 6px; border-radius: 5px; cursor: pointer; touch-action: none;
+  background: rgba(59, 42, 26, .18); border: 1px solid rgba(107, 82, 54, .55); }
+.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 4px; background: var(--red); pointer-events: none; }
+.bar .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink-soft); pointer-events: none; }
 
 .pop { position: fixed; z-index: 6; max-width: 280px; padding: 8px 12px; border-radius: 6px; pointer-events: none;
   background: linear-gradient(var(--paper), var(--paper-2)); border: 1.5px solid var(--ink-soft); box-shadow: 0 4px 16px rgba(0, 0, 0, .5);

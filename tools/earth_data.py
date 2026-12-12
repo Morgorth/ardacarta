@@ -2,19 +2,15 @@
 
     python -m tools.earth_data            # writes client/src/earth/earth-data.json and a preview PNG in build/earth/
 
-Three parts, one JSON:
+Two parts, one JSON (Tolkien's whole world and its morph into ours are tools/earth_morph.py's):
 
-* Earth today: Natural Earth 1:50m countries (public domain, naturalearthdata.com), simplified, each tagged with its
-  tectonic plate and its English and French names.
-* Pangaea: one finite rotation per plate that carries today's continents back to the single land of about 200 million
-  years ago. South America and North America to Africa are the classic fits (Bullard, Everett & Smith 1965; Klitgord &
-  Schouten 1986), Europe to North America is Bullard's; Madagascar, India, Antarctica and Australia are fitted here by
-  eye, from matching coasts, to the usual picture of Gondwana. It is a picture for children, not a reconstruction.
-* Arda, laid on the Earth by Tolkien's own anchor (Letters 294): Hobbiton "at about the latitude of Oxford", Minas
-  Tirith 600 miles south at that of Florence, Pelargir at that of ancient Troy. Every point keeps its true distance
-  and bearing from Hobbiton (an azimuthal equidistant projection centred on Oxford, north up), so nothing is bent to
-  fit: Minas Tirith then falls by the Adriatic on its own. Coasts are traced from our own built terrain (build/<age>/
-  elevation.npy, sea level), ranges and rivers from data/sources, so the page shows the same lands as the atlas.
+* Earth today: Natural Earth 1:50m countries (public domain, naturalearthdata.com), simplified, with their English
+  and French names.
+* Arda laid on the Earth: Hobbiton at Oxford (Tolkien's own anchor, Letters 294) and, as this theory chooses,
+  Minas Tirith at Rome and Mordor in the Middle East. The West and Mordor are two rigid pieces at their true size;
+  a rigid moving-least-squares bend stretches the land between them (see docs/EARTH.md). Coasts are traced from
+  our own built terrain (build/<age>/elevation.npy, sea level), ranges and rivers from data/sources, so the page
+  shows the same lands as the atlas.
 """
 from __future__ import annotations
 
@@ -37,105 +33,6 @@ NE_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/
 
 R_EARTH = 6371000.0
 OXFORD = (-1.26, 51.75)  # lon, lat
-
-# --- plates -----------------------------------------------------------------------------------------------------
-
-INDIA = {"IND", "PAK", "BGD", "LKA", "NPL", "BTN", "MDV"}
-ARABIA = {"SAU", "YEM", "OMN", "ARE", "QAT", "BHR", "KWT", "JOR", "ISR", "PSE", "IRQ", "SYR", "LBN"}
-AUSTRALIA = {"AUS", "PNG", "NCL", "SLB", "VUT", "FJI", "TLS"}
-# Lands younger than the break-up (volcanic islands, the isthmus of Central America): they rise near the end.
-YOUNG = {"ISL", "PAN", "CRI", "NIC", "HND", "SLV", "GTM", "BLZ", "CUB", "JAM", "HTI", "DOM", "BHS", "PRI", "VIR",
-         "KNA", "ATG", "DMA", "LCA", "VCT", "GRD", "BRB", "ABW", "CUW", "TCA", "CYM", "VGB", "AIA", "MSR", "BLM",
-         "MAF", "SXM", "FJI", "VUT", "SLB", "NCL", "PYF", "WSM", "TON", "KIR", "MHL", "FSM", "PLW", "NRU", "TUV",
-         "NIU", "COK", "WLF", "ASM", "GUM", "MNP", "PCN", "CPV", "STP", "MUS", "SYC", "COM", "MDV", "BMU", "SGS",
-         "HMD", "ATF", "SHN", "FRO", "SPM", "JPN"}
-
-
-def plate_of(p) -> str:
-    a, c = p["ADM0_A3"], p["CONTINENT"]
-    if a in INDIA: return "IN"
-    if a in ARABIA: return "AR"
-    if a == "MDG": return "MG"
-    if a == "NZL": return "NZ"
-    if a in AUSTRALIA: return "AU"
-    if a == "ATA": return "AN"
-    if c == "Africa": return "AF"
-    if c == "South America" or a == "TTO": return "SA"
-    if c == "North America": return "NA"
-    if c == "Oceania": return "AU"
-    return "EU"
-
-
-def young_ring(a: str, lon: float, lat: float) -> bool:
-    """A far-flung island of an old land (Hawaii, the Azores, the Canaries, the Galápagos...)."""
-    if a in YOUNG: return True
-    if a == "USA" and lon < -150: return True
-    if a == "PRT" and lon < -12: return True
-    if a == "ESP" and lat < 30: return True
-    if a == "ECU" and lon < -85: return True
-    if a == "CHL" and lon < -78: return True
-    return False
-
-
-def vec(lon, lat):
-    lo, la = np.radians(lon), np.radians(lat)
-    return np.stack([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)], -1)
-
-
-def rot(plat, plon, ang):
-    k = vec(plon, plat)
-    a = math.radians(ang)
-    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
-    return np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K
-
-
-def fit(src, dst):
-    """The rotation that best carries the points src onto dst (lon, lat pairs), by Kabsch."""
-    A, B = vec(*np.array(src, float).T), vec(*np.array(dst, float).T)
-    U, _, Vt = np.linalg.svd(A.T @ B)
-    d = np.sign(np.linalg.det(Vt.T @ U.T))
-    return Vt.T @ np.diag([1, 1, d]) @ U.T
-
-
-def axis_angle(M):
-    ang = math.degrees(math.acos(max(-1.0, min(1.0, (np.trace(M) - 1) / 2))))
-    if ang < 1e-9: return [90.0, 0.0, 0.0]
-    ax = np.array([M[2, 1] - M[1, 2], M[0, 2] - M[2, 0], M[1, 0] - M[0, 1]])
-    ax /= np.linalg.norm(ax)
-    return [round(math.degrees(math.asin(ax[2])), 4), round(math.degrees(math.atan2(ax[1], ax[0])), 4), round(ang, 4)]
-
-
-def lonlat_of(v):
-    return float(np.degrees(np.arctan2(v[1], v[0]))), float(np.degrees(np.arcsin(v[2])))
-
-
-def pangaea():
-    """Rotation of each plate from today to Pangaea, Africa held still (then Africa's own small move, ABS)."""
-    rel = {"AF": np.eye(3)}
-    rel["SA"] = rot(44.0, -30.6, 57.0)                       # Bullard et al. 1965
-    rel["NA"] = rot(66.95, -12.02, 75.55)                    # Klitgord & Schouten 1986, ~175 Ma
-    rel["EU"] = rel["NA"] @ rot(88.5, 27.7, -38.0)           # Bullard et al. 1965, Europe to North America
-    rel["AR"] = rot(32.0, 23.0, -6.5)                        # the Red Sea closed
-    rel["MG"] = fit([(49.3, -12.0), (45.1, -25.6), (50.4, -15.9)], [(45.0, 1.0), (40.6, -12.0), (46.5, -2.5)])
-    e1 = lonlat_of(rel["MG"] @ vec(50.2, -15.5))
-    e2 = lonlat_of(rel["MG"] @ vec(47.1, -24.9))
-    rel["IN"] = fit([(72.8, 19.0), (76.2, 10.0), (68.5, 23.5)],
-                    [(e1[0] + 2.2, e1[1] - 1.0), (e2[0] + 2.5, e2[1] - 0.5), (e1[0] + 1.8, e1[1] + 5.0)])
-    rel["AN"] = fit([(0, -70), (-25, -75), (40, -69)], [(38, -26), (27, -35), (45.5, -15.5)])
-    au_an = fit([(115, -34.4), (146.5, -43.6), (135, -34.9)], [(101, -64.5), (158, -70.5), (129, -66.3)])
-    rel["AU"] = rel["AN"] @ au_an
-    nz_au = fit([(172.7, -34.4), (166.5, -46.0)], [(157.5, -29.0), (153.0, -40.5)])
-    rel["NZ"] = rel["AU"] @ nz_au
-    # Africa itself: Pangaea sat a little further south and turned, straddling the equator.
-    absolute = rot(0.0, 110.0, 12.0)
-    return {k: axis_angle(v) for k, v in rel.items()}, axis_angle(absolute)
-
-
-# Ages (millions of years ago) at which each plate starts to move away and reaches today's place.
-SCHEDULE = {
-    "AF": [200, 0], "NA": [195, 0], "EU": [190, 0], "SA": [140, 0], "AR": [30, 0], "MG": [165, 90],
-    "IN": [150, 45], "AN": [180, 30], "AU": [100, 0], "NZ": [85, 0],
-}
 
 # --- countries --------------------------------------------------------------------------------------------------
 
@@ -181,20 +78,18 @@ def countries():
         p = f["properties"]
         g = shape(f["geometry"])
         polys = list(g.geoms) if isinstance(g, MultiPolygon) else [g]
-        plate = plate_of(p)
         rings = []
         for poly in polys:
-            c = poly.representative_point()
             in_eu = poly.intersects(EUROPE_BOX)
             if poly.area < (0.02 if in_eu else 0.25): continue
             s = poly.simplify(0.03 if in_eu else 0.12, preserve_topology=True)
             if s.is_empty or not isinstance(s, Polygon): continue
             coords = ring_coords(s.exterior)
             if len(coords) < 4: continue
-            rings.append({"c": coords, "y": 1 if young_ring(p["ADM0_A3"], c.x, c.y) else 0})
+            rings.append({"c": coords})
         if not rings: continue
         name_fr = (p.get("NAME_FR") or p["NAME_EN"]).strip()
-        out.append({"id": p["ADM0_A3"], "en": p["NAME_EN"], "fr": name_fr, "plate": plate, "rank": p["LABELRANK"],
+        out.append({"id": p["ADM0_A3"], "en": p["NAME_EN"], "fr": name_fr, "rank": p["LABELRANK"],
                     "label": [q(p["LABEL_X"]), q(p["LABEL_Y"])], "rings": rings})
         shapes.append((p["ADM0_A3"], p["NAME_EN"], name_fr, g))
     return out, shapes
@@ -432,7 +327,6 @@ def where_today(at, shapes):
 
 
 def main():
-    rel, absolute = pangaea()
     ctry, shapes = countries()
 
     ta_land, ta_dom, rx = land_of("ta-2941")
@@ -484,7 +378,6 @@ def main():
     }
     out = {
         "$comment": "Built by tools/earth_data.py: see its docstring. Countries: Natural Earth (public domain). Arda: Ardacarta's own data, CC BY-SA 4.0.",
-        "plates": {"rel": rel, "abs": absolute, "schedule": SCHEDULE},
         "countries": ctry,
         "coast": coastline(shapes),
         "arda": arda,
