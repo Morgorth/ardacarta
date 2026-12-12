@@ -152,15 +152,15 @@ const SCENES = [
     when: { en: "The Third Age", fr: "Le Troisième Âge" },
     title: { en: "Middle-earth on Europe", fr: "La Terre du Milieu sur l'Europe" },
     arda: {
-      en: "The Third Age: the Shire, Rivendell, Rohan, Gondor and Mordor. Every distance and every direction is kept as on our map of Middle-earth.",
-      fr: "Le Troisième Âge : la Comté, Fondcombe, le Rohan, le Gondor et le Mordor. Chaque distance et chaque direction sont celles de notre carte de la Terre du Milieu.",
+      en: "The Third Age: the Shire, Rivendell, Rohan, Gondor and Mordor. The West and Mordor keep their true shapes and sizes from our map of Middle-earth.",
+      fr: "Le Troisième Âge : la Comté, Fondcombe, le Rohan, le Gondor et le Mordor. L'Ouest et le Mordor gardent leurs vraies formes et tailles, celles de notre carte de la Terre du Milieu.",
     },
     earth: {
-      en: "Tolkien wrote in a letter that Hobbiton is at about the latitude of Oxford, Minas Tirith at that of Florence, and Pelargir at that of ancient Troy. Put that way, the Shire falls on England.",
-      fr: "Tolkien a écrit dans une lettre que Hobbitebourg est à peu près à la latitude d'Oxford, Minas Tirith à celle de Florence, et Pelargir à celle de l'ancienne Troie. Ainsi placée, la Comté tombe sur l'Angleterre.",
+      en: "Tolkien wrote in a letter that Hobbiton is at about the latitude of Oxford: the Shire is England. In this theory Minas Tirith is Rome, and Mordor lies in the Middle East. Between the two the map is stretched, so Ithilien and the Anduin reach as far as Greece.",
+      fr: "Tolkien a écrit dans une lettre que Hobbitebourg est à peu près à la latitude d'Oxford : la Comté, c'est l'Angleterre. Dans cette théorie, Minas Tirith est Rome et le Mordor se trouve au Moyen-Orient. Entre les deux, la carte est étirée : l'Ithilien et l'Anduin s'étendent jusqu'à la Grèce.",
     },
-    source: { en: "The Letters of J.R.R. Tolkien, no. 294", fr: "Lettres de J.R.R. Tolkien, n° 294" },
-    dur: 14, trans: 7, state: { lon: 9.5, lat: 45.6, zoom: 7.2, gTA: 1, dim: 0.55, newlands: 0 }, timing: { gTA: [4, 7], dim: [4, 7] },
+    source: { en: "Oxford: The Letters of J.R.R. Tolkien, no. 294. Rome and the Middle East: this theory's choice, not Tolkien's.", fr: "Oxford : Lettres de J.R.R. Tolkien, n° 294. Rome et le Moyen-Orient : le choix de cette théorie, pas de Tolkien." },
+    dur: 14, trans: 7, state: { lon: 17, lat: 44.5, zoom: 4.6, gTA: 1, dim: 0.55, newlands: 0 }, timing: { gTA: [4, 7], dim: [4, 7] },
   },
   {
     when: { en: "Our time · about 6,000 years later", fr: "Notre époque · environ 6 000 ans plus tard" },
@@ -170,11 +170,11 @@ const SCENES = [
       fr: "Tolkien imaginait environ 6 000 ans entre la fin du Troisième Âge et notre époque. Les côtes ont changé et les vieux noms ont été oubliés…",
     },
     earth: {
-      en: "…but if the theory is right, the Shire is in England, Rivendell in Germany, the Lonely Mountain in Poland, Minas Tirith in Italy, and Mount Doom smokes in the Adriatic Sea. Tap a place to see where it is today.",
-      fr: "…mais si la théorie dit vrai, la Comté est en Angleterre, Fondcombe en Allemagne, la Montagne Solitaire en Pologne, Minas Tirith en Italie, et la Montagne du Destin fume dans la mer Adriatique. Touche un lieu pour voir où il est aujourd'hui.",
+      en: "…but if the theory is right, the Shire is in England, Rivendell in Germany, Isengard in the French Alps, Minas Tirith is Rome, Umbar lies by old Carthage, and Mount Doom smokes in Syria. Tap a place to see where it is today.",
+      fr: "…mais si la théorie dit vrai, la Comté est en Angleterre, Fondcombe en Allemagne, l'Isengard dans les Alpes françaises, Minas Tirith est Rome, Umbar est près de l'ancienne Carthage, et la Montagne du Destin fume en Syrie. Touche un lieu pour voir où il est aujourd'hui.",
     },
     source: { en: "Letters, no. 211: \"I imagine the gap to be about 6000 years\"", fr: "Lettres, n° 211 : Tolkien imagine « environ 6 000 ans » d'écart" },
-    dur: 16, trans: 5, state: { gCtry: 1, gTA: 0.75, dim: 0.15, zoom: 5.6, lon: 11, lat: 47 },
+    dur: 16, trans: 5, state: { gCtry: 1, gTA: 0.75, dim: 0.15, zoom: 4.6, lon: 17, lat: 44 },
   },
 ];
 
@@ -585,16 +585,15 @@ const FIRST = ["the-shire", "rivendell", "mount-doom", "mordor", "minas-tirith",
 const rankOf = (p) => { const i = FIRST.indexOf(p.id); return i < 0 ? 99 : i; };
 const TA_ORDER = [...A.ta.places].sort((a, b) => rankOf(a) - rankOf(b));
 
-// Tolkien's anchors (Letters 294): Oxford for Hobbiton, Florence for Minas Tirith, Troy for Pelargir.
+// The Earth places the map is laid by: Oxford for Hobbiton (Tolkien, Letters 294), Rome for Minas Tirith (this theory).
 const ANCHORS = [
   { at: [-1.26, 51.75], name: { en: "Oxford", fr: "Oxford" } },
-  { at: [11.26, 43.77], name: { en: "Florence", fr: "Florence" } },
-  { at: [26.24, 39.96], name: { en: "Troy", fr: "Troie" } },
+  { at: [12.4964, 41.9028], name: { en: "Rome", fr: "Rome" } },
 ];
 
 // Europe's countries to name in the last scene.
-const EU_BOX = [-25, 30, 45, 71];
-const KNOWN = ["GBR", "FRA", "DEU", "ITA", "POL", "ESP", "IRL", "GRC", "TUN", "UKR"];
+const EU_BOX = [-25, 24, 50, 71];   // (Europe, the Mediterranean and the Middle East)
+const KNOWN = ["GBR", "FRA", "DEU", "ITA", "POL", "ESP", "IRL", "GRC", "TUN", "TUR", "SYR", "JOR", "ISR", "IRQ", "EGY", "SAU", "UKR"];
 const NAMED = DATA.countries.filter((c) => c.label[0] > EU_BOX[0] && c.label[0] < EU_BOX[2] && c.label[1] > EU_BOX[1] && c.label[1] < EU_BOX[3] && c.rank <= 6)
   .sort((a, b) => (KNOWN.includes(b.id) - KNOWN.includes(a.id)) || a.rank - b.rank);
 const BORDERS = [];
@@ -692,7 +691,7 @@ function drawOverlay(S, M, time) {
     oc.save();
     oc.globalAlpha = S.gTA;
     // (a tint that fades out well before the edge of our built map, which is no coast)
-    const ctr = proj(9, 46), edge = proj(9, 34);
+    const ctr = proj(17, 44), edge = proj(17, 27);
     const R = Math.hypot(edge.x - ctr.x, edge.y - ctr.y);
     const g = oc.createRadialGradient(ctr.x, ctr.y, R * 0.3, ctr.x, ctr.y, R * 1.05);
     g.addColorStop(0, "rgba(232,198,106,.16)"); g.addColorStop(1, "rgba(232,198,106,0)");
@@ -740,11 +739,6 @@ function drawOverlay(S, M, time) {
     const a = S.gTA * (1 - S.gCtry * 0.6);
     oc.save();
     oc.globalAlpha = a;
-    oc.setLineDash([5, 5]); oc.strokeStyle = "rgba(207,230,245,.7)"; oc.lineWidth = 1;
-    for (const an of ANCHORS) {
-      oc.beginPath(); polyline([[an.at[0] - 18, an.at[1]], [an.at[0] - 9, an.at[1]], [an.at[0], an.at[1]], [an.at[0] + 9, an.at[1]]]); oc.stroke();
-    }
-    oc.setLineDash([]);
     for (const an of ANCHORS) {
       const q = proj(...an.at);
       if (!seen(q)) continue;
@@ -880,16 +874,18 @@ function place(p, a, k) {
     oc.font = `600 ${Math.round(13 * k)}px Cinzel, serif`;
     const w = oc.measureText(name).width, h = 14 * k;
     // to the right of the dot, else to the left, else no name
-    let tx = null;
-    if (claim(q.x + 6, q.y - h / 2, w + 2, h)) { tx = q.x + 7; oc.textAlign = "left"; }
-    else if (claim(q.x - 8 - w, q.y - h / 2, w + 2, h)) { tx = q.x - 7; oc.textAlign = "right"; }
+    // right of the dot, left, above, below; else no name
+    const spots = [[q.x + 7, q.y, "left", q.x + 6], [q.x - 7, q.y, "right", q.x - 8 - w],
+      [q.x, q.y - h, "center", q.x - w / 2], [q.x, q.y + h, "center", q.x - w / 2]];
+    const sp = spots.find(([, y, , bx]) => claim(bx, y - h / 2, w + 2, h));
     oc.textBaseline = "middle";
     oc.lineWidth = 3.5; oc.strokeStyle = "rgba(15,10,5,.8)"; oc.lineJoin = "round";
-    if (tx !== null) {
-      oc.strokeText(name, tx, q.y - 1);
-      oc.fillStyle = "#f6dc94"; oc.fillText(name, tx, q.y - 1);
+    if (sp) {
+      oc.textAlign = sp[2];
+      oc.strokeText(name, sp[0], sp[1] - 1);
+      oc.fillStyle = "#f6dc94"; oc.fillText(name, sp[0], sp[1] - 1);
     }
-    if (p.today || p.tolkien) placeHits.push({ x: q.x, y: q.y, p });
+    if (p.today || p.tolkien || p.theory) placeHits.push({ x: q.x, y: q.y, p });
   }
   oc.restore();
 }
@@ -1016,6 +1012,7 @@ function tap(x, y) {
   const b = document.createElement("b"); b.textContent = name; pop.appendChild(b);
   if (today) pop.appendChild(document.createTextNode(today));
   if (p.tolkien) { const i = document.createElement("i"); i.textContent = (FR ? "Tolkien : " : "Tolkien: ") + L(p.tolkien); pop.appendChild(i); }
+  if (p.theory) { const i = document.createElement("i"); i.textContent = L(p.theory); pop.appendChild(i); }
   pop.hidden = false;
   pop.style.left = `${Math.min(x + 12, innerWidth - 290)}px`;
   pop.style.top = `${Math.max(8, y - 70)}px`;

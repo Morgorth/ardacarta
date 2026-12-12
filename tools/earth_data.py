@@ -213,9 +213,82 @@ def hobbiton_xy():
 HX, HY = hobbiton_xy()
 
 
+def aeqd(lon, lat):
+    """Earth lon/lat -> metres east and north of Oxford (azimuthal equidistant)."""
+    lam0, phi0 = math.radians(OXFORD[0]), math.radians(OXFORD[1])
+    lam, phi = math.radians(lon), math.radians(lat)
+    c = math.acos(math.sin(phi0) * math.sin(phi) + math.cos(phi0) * math.cos(phi) * math.cos(lam - lam0))
+    k = c / math.sin(c) if c > 1e-12 else 1.0
+    return (R_EARTH * k * math.cos(phi) * math.sin(lam - lam0),
+            R_EARTH * k * (math.cos(phi0) * math.sin(phi) - math.sin(phi0) * math.cos(phi) * math.cos(lam - lam0)))
+
+
+def place_xy(pid, layer="v0-sketch"):
+    for f in json.loads((ROOT / f"data/sources/places/{layer}.geojson").read_text(encoding="utf8"))["features"]:
+        if f["properties"]["id"] == f"place/{pid}":
+            x, y = lonlat_to_xy(*f["geometry"]["coordinates"])
+            return float(x) - HX, float(y) - HY
+    raise SystemExit(f"no {pid}")
+
+
+# How Middle-earth is laid on the Earth. Two anchors set the West (one rigid piece, its true shape and size): Hobbiton
+# at Oxford is Tolkien's (Letters 294), Minas Tirith at Rome is the user's choice for this theory (2026-12-12). Mordor
+# is a second rigid piece, the same way up, with Barad-dûr in the Middle East (also the user's choice). Pins hold each
+# piece; between them the map bends smoothly (moving least squares, rigid: Schaefer, McPhail & Warren 2006), so only
+# the country between the two pieces stretches: Osgiliath, Ithilien and the Anduin's crossing.
+WEST_ANCHORS = [("hobbiton", OXFORD), ("minas-tirith", (12.4964, 41.9028))]
+MORDOR_AT = ("barad-dur", (38.0, 32.8))
+WEST_PINS = ["hobbiton", "grey-havens", "rivendell", "moria", "lothlorien", "isengard", "edoras", "minas-tirith",
+             "dol-amroth", "fornost", "bree", "carn-dum", "dunharrow", "erech"]
+MORDOR_PINS = ["barad-dur", "mount-doom", "morannon", "minas-morgul", "cirith-ungol", "nurnen", "durthang",
+               "isenmouthe"]
+
+
+def _pins():
+    src_w = np.array([place_xy(p) for p, _ in WEST_ANCHORS])
+    dst_w = np.array([aeqd(*ll) for _, ll in WEST_ANCHORS])
+    zs, zd = src_w[:, 0] + 1j * src_w[:, 1], dst_w[:, 0] + 1j * dst_w[:, 1]
+    a = (zd[1] - zd[0]) / (zs[1] - zs[0])           # the West's turn and scale (about 1: Oxford to Rome is true)
+    b = zd[0] - a * zs[0]
+    west = lambda z: a * z + b
+    m = place_xy(MORDOR_AT[0]); mz = m[0] + 1j * m[1]
+    md = aeqd(*MORDOR_AT[1]); mdz = md[0] + 1j * md[1]
+    mordor = lambda z: a * (z - mz) + mdz            # same turn and scale, Barad-dûr where it is put
+    src, dst = [], []
+    for ids, f in ((WEST_PINS, west), (MORDOR_PINS, mordor)):
+        for pid in ids:
+            x, y = place_xy(pid)
+            z = f(x + 1j * y)
+            src.append((x, y)); dst.append((z.real, z.imag))
+    return np.array(src), np.array(dst)
+
+
+P_SRC, P_DST = _pins()
+ALPHA = 2.0
+
+
+def bend(dx, dy):
+    """Arda metres from Hobbiton -> metres from Oxford on the Earth's plane, by the pins (rigid MLS)."""
+    v = np.stack([np.ravel(dx), np.ravel(dy)], -1)
+    d2 = ((v[:, None, :] - P_SRC[None]) ** 2).sum(-1)
+    w = 1.0 / np.maximum(d2 / 1e10, 1e-12) ** ALPHA        # (distances in 100 km, so the weights stay in range)
+    w /= w.sum(1, keepdims=True)
+    ps, qs = w @ P_SRC, w @ P_DST
+    ph = P_SRC[None] - ps[:, None]
+    qh = P_DST[None] - qs[:, None]
+    # the rotation that best turns the pins' spokes onto their places: arg of sum w q^ conj(p^)
+    re = (w * (qh[..., 0] * ph[..., 0] + qh[..., 1] * ph[..., 1])).sum(1)
+    im = (w * (qh[..., 1] * ph[..., 0] - qh[..., 0] * ph[..., 1])).sum(1)
+    n = np.hypot(re, im)
+    c, s_ = re / np.maximum(n, 1e-300), im / np.maximum(n, 1e-300)
+    rx, ry = v[:, 0] - ps[:, 0], v[:, 1] - ps[:, 1]
+    out = np.stack([c * rx - s_ * ry + qs[:, 0], s_ * rx + c * ry + qs[:, 1]], -1)
+    return out[:, 0].reshape(np.shape(dx)), out[:, 1].reshape(np.shape(dx))
+
+
 def to_earth(x, y):
-    """Arda planar metres -> Earth lon/lat: true distance and bearing from Hobbiton, laid out from Oxford."""
-    dx, dy = np.asarray(x, float) - HX, np.asarray(y, float) - HY
+    """Arda planar metres -> Earth lon/lat: bent by the pins, then laid out from Oxford (azimuthal equidistant)."""
+    dx, dy = bend(np.asarray(x, float) - HX, np.asarray(y, float) - HY)
     rho = np.hypot(dx, dy)
     c = rho / R_EARTH
     lam0, phi0 = math.radians(OXFORD[0]), math.radians(OXFORD[1])
@@ -336,11 +409,13 @@ FA_PLACES = {"doriath": "big", "hithlum": "big", "ossiriand": "big", "dorthonion
              "gondolin": "place", "menegroth": "place", "angband": "place", "havens-of-sirion": "place"}
 SA_PLACES = {"numenor": "big", "meneltarma": "place", "armenelos": "place", "andunie": "place"}
 
-# The places whose Earth twin Tolkien named himself (Letters 294).
+# Where a place's Earth twin was named: Tolkien's own words (Letters 294), or this theory's choice.
 TOLKIEN_SAID = {
     "the-shire": {"en": "Hobbiton: \"at about the latitude of Oxford\"", "fr": "Hobbitebourg : « à peu près à la latitude d'Oxford »"},
-    "minas-tirith": {"en": "\"at about the latitude of Florence\"", "fr": "« à peu près à la latitude de Florence »"},
-    "pelargir": {"en": "\"at about the latitude of ancient Troy\"", "fr": "« à peu près à la latitude de l'ancienne Troie »"},
+}
+THEORY_SAID = {
+    "minas-tirith": {"en": "In this theory, Minas Tirith is Rome", "fr": "Dans cette théorie, Minas Tirith est Rome"},
+    "mount-doom": {"en": "In this theory, Mordor lies in the Middle East", "fr": "Dans cette théorie, le Mordor est au Moyen-Orient"},
 }
 
 
@@ -372,6 +447,7 @@ def main():
     for p in ta_places:
         p["today"] = where_today(p["at"], shapes)
         if p["id"] in TOLKIEN_SAID: p["tolkien"] = TOLKIEN_SAID[p["id"]]
+        if p["id"] in THEORY_SAID: p["theory"] = THEORY_SAID[p["id"]]
 
     ta_ids = {f"relief/{i}" for i in ["ephel-duath", "ered-lithui", "ered-luin-far-north", "ered-luin-north",
                                       "ered-luin-south", "ered-luin-unbroken", "grey-mountains", "iron-hills",

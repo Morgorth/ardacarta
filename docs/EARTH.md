@@ -19,17 +19,31 @@ Arda's history leads and the Earth's geology moves underneath it, one scene each
 | The War of Wrath | Beleriand drowned, Lindon left | the sea rising after the Ice Age, Doggerland |
 | Númenor | the star-shaped isle | near the Azores; Atalantë and Atlantis |
 | The world made round | the Downfall, Aman removed | sailors find "new lands": the Americas |
-| Middle-earth on Europe | Third Age | Letters 294: Oxford, Florence, Troy |
+| Middle-earth on Europe | Third Age | Oxford (Letters 294); Rome and the Middle East (this theory) |
 | Today | ~6,000 years later (Letters 211) | today's countries; tap a place for its country |
 
 `?scene=N&t=S` opens a scene held at a moment (for checking by eye).
 
 ## How Arda is laid on the Earth
 
-From Tolkien's own words only (Letters 294): Hobbiton "at about the latitude of Oxford". Every point keeps its true
-distance and bearing from Hobbiton (azimuthal equidistant, centred on Oxford, north up, no stretching). Minas Tirith
-then lands by the Adriatic at about Florence's latitude and Pelargir near Troy's without any forcing. The coasts are
-traced from our own built terrain (`build/<age>/elevation.npy`, sea level), so the page shows the atlas's lands.
+Two rigid pieces, each keeping its true shape and size, and a smooth bend between them (`tools/earth_data.py`,
+`WEST_ANCHORS`, `MORDOR_AT`, `bend()`):
+
+* **The West** (Eriador, Rohan, Gondor, Umbar...): Hobbiton at Oxford, Tolkien's own anchor (Letters 294: "at about
+  the latitude of Oxford"), and Minas Tirith at Rome, the user's choice for this theory (2026-12-12). Oxford to Rome
+  is about as far as Hobbiton to Minas Tirith, so the West keeps its scale.
+* **Mordor**: the same way up and the same size, with Barad-dûr in the Middle East (the user's choice): Mount Doom
+  falls in Syria.
+* Pins hold each piece (`WEST_PINS`, `MORDOR_PINS`); everything else is placed by moving least squares (rigid), so
+  only the land between the pieces stretches: Osgiliath, Ithilien and the lower Anduin reach to Pelargir by Crete.
+  Beleriand and Númenor follow the West (west of Ireland; by the Azores).
+
+This drops Tolkien's other two latitudes in Letter 294 (Minas Tirith at Florence's, Pelargir at Troy's); the page
+says that Rome and the Middle East are the theory's, not Tolkien's. The first version (true distances from Oxford
+only, Mordor in the Adriatic) is commit ee7c2ed.
+
+The coasts are traced from our own built terrain (`build/<age>/elevation.npy`, sea level), so the page shows the
+atlas's lands.
 
 ## Pangaea
 
