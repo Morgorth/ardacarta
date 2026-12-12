@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ardacarta · Arda and our Earth</title>
+  <meta name="description" content="An animation of a fan theory: Tolkien's Arda as our own Earth long ago. The Two Lamps and Pangaea, the Sundering Seas and the Atlantic, Beleriand drowned, Númenor and Atlantis, the world made round, and Middle-earth laid on Europe by Tolkien's own words.">
+  <link rel="canonical" href="https://ardacarta.com/earth">
+  <link rel="icon" href="/pages/favicon.svg" type="image/svg+xml">
+</head>
+<body class="earth">
+  <canvas id="globe"></canvas>
+  <canvas id="overlay"></canvas>
+
+  <header class="earth-head">
+    <a class="back" href="/atlas.html" id="back">‹ <span class="back-word">Ardacarta</span></a>
+    <h1 id="title">Arda and our Earth</h1>
+    <div class="lang-switch" role="group" aria-label="Language"><button type="button" data-lang="fr" lang="fr" title="Français">FR</button><span aria-hidden="true">|</span><button type="button" data-lang="en" lang="en" title="English">EN</button></div>
+  </header>
+
+  <section class="card" id="card" aria-live="polite">
+    <div class="card-top">
+      <span class="when" id="when"></span>
+      <h2 id="scene-title"></h2>
+    </div>
+    <p class="arda"><span class="tag" id="tag-arda">Arda</span> <span id="text-arda"></span></p>
+    <p class="earth-text"><span class="tag" id="tag-earth">Earth</span> <span id="text-earth"></span></p>
+    <p class="source" id="source"></p>
+    <nav class="controls">
+      <button type="button" id="prev" aria-label="Back">◀</button>
+      <button type="button" id="play" aria-label="Play">❚❚</button>
+      <button type="button" id="next" aria-label="Next">▶</button>
+      <div class="dots" id="dots"></div>
+      <button type="button" id="voice" aria-pressed="false" title="Read aloud">🔊</button>
+    </nav>
+  </section>
+
+  <div class="pop" id="pop" hidden></div>
+  <p class="theory" id="theory">A fan theory, not Tolkien's map</p>
+
+  <script type="module" src="/src/earth/main.js"></script>
+</body>
+</html>

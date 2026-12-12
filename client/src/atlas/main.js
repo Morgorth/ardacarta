@@ -379,6 +379,22 @@ scene.add(battles.group);
 // The realms through the age as a political map (the Third Age's): moment by moment, washed over the land.
 const realms = buildRealms(atlas, political, { rig: { canvas, get camera() { return camera; }, get controls() { return controls; }, flyTo: (...a) => flyTo(...a) } });
 scene.add(realms.group);
+// A door to another page: the fan theory that Arda is our own Earth long ago (earth.html, src/earth/main.js).
+{
+  const host = document.querySelector(".cartouche-inner");
+  if (host) {
+    const menu = document.createElement("div");
+    menu.className = "journeys earth-door";
+    menu.innerHTML = `<span class="jl">${t("Arda and our Earth")}</span>`;
+    const a = document.createElement("a");
+    a.className = "seal journey";
+    a.href = "/earth.html";
+    a.style.cssText = "text-decoration:none;color:inherit;display:inline-block";
+    a.innerHTML = `<b>${t("From the Two Lamps to today")}</b><small>${t("a fan theory, as an animation")}</small>`;
+    menu.append(a);
+    host.append(menu);
+  }
+}
 lap("walls+journeys", true);
 step("woods");
 await breathe();

@@ -29,6 +29,8 @@ licensed for non-commercial use only (`LICENSE-ASSETS.md`).
   left out.
 - Wikidata identifiers are CC0.
 - Ground textures are adapted from CC0 scans by Poly Haven and ambientCG.
+- The Earth on the "Arda and our Earth" page (`earth.html`) is drawn from Natural Earth's 1:50m
+  countries, public domain (naturalearthdata.com).
 
 ## Removal requests
 

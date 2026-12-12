@@ -1,0 +1,76 @@
+/* Arda and our Earth (earth.html): the night sky behind the world, a parchment card for the story, the atlas's inks. */
+:root {
+  --paper: #efe2c4;
+  --paper-2: #e4d3ad;
+  --ink: #3b2a1a;
+  --ink-soft: #6b5236;
+  --red: #8c2f1c;
+  --gold: #c99a3c;
+  --sea-ink: #2d5566;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; color: var(--ink); font-family: "IM Fell English", Georgia, serif;
+  background: radial-gradient(ellipse at 50% 40%, #16233a 0%, #0a1020 55%, #04060d 100%); }
+#globe, #overlay { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#globe { touch-action: none; }
+#overlay { pointer-events: none; }
+
+.earth-head { position: fixed; top: 14px; left: 16px; right: 16px; z-index: 4; display: flex; align-items: center; gap: 14px;
+  pointer-events: none; }
+.earth-head > * { pointer-events: auto; }
+.earth-head h1 { margin: 0; font-family: Cinzel, serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; color: #f3e6c4;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+.back { font-family: Cinzel, serif; font-size: 13px; letter-spacing: 1px; color: #f3e6c4; text-decoration: none; padding: 5px 10px;
+  border: 1px solid rgba(243, 230, 196, .45); border-radius: 6px; background: rgba(10, 16, 32, .45); }
+.back:hover { border-color: var(--gold); color: #fff3d0; }
+.lang-switch { margin-left: auto; display: inline-flex; align-items: center; gap: 1px; color: #f3e6c4; font-family: Cinzel, serif;
+  font-size: 12px; letter-spacing: .06em; padding: 3px 4px; border-radius: 8px; background: rgba(10, 16, 32, .45); }
+.lang-switch span { opacity: .55; padding: 0 1px; }
+.lang-switch button { font: inherit; letter-spacing: inherit; line-height: 1; padding: 4px 6px; cursor: pointer; color: #f3e6c4;
+  background: transparent; border: 1px solid transparent; border-radius: 6px; opacity: .7; }
+.lang-switch button[aria-pressed="true"] { opacity: 1; border-color: rgba(243, 230, 196, .6); }
+
+/* The story card: what Arda's tale says (gold) and what Earth's says (blue), and the controls */
+.card { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 5; width: min(760px, calc(100vw - 24px));
+  max-height: 44vh; overflow: auto; padding: 12px 18px 10px; border-radius: 6px;
+  background: linear-gradient(var(--paper), var(--paper-2)); border: 1.5px solid var(--ink-soft);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .5); transition: opacity .4s; }
+.card-top { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.card h2 { margin: 0; font-family: Cinzel, serif; font-weight: 700; font-size: 19px; letter-spacing: 1.5px; color: var(--ink); }
+.when { font-family: Cinzel, serif; font-size: 12px; letter-spacing: 1px; color: var(--red); }
+.card p { margin: 7px 0 0; font-size: 16.5px; line-height: 1.38; }
+.tag { display: inline-block; font-family: Cinzel, serif; font-size: 11px; letter-spacing: 1px; padding: 1px 7px 0; border-radius: 9px;
+  vertical-align: 2px; margin-right: 3px; }
+.arda .tag { background: #b8892f; color: #fff8e4; }
+.earth-text .tag { background: var(--sea-ink); color: #eef6fa; }
+.earth-text { color: #24414f; }
+.source { font-size: 13px !important; font-style: italic; color: var(--ink-soft); margin-top: 5px !important; }
+.source:empty { display: none; }
+.controls { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+.controls button { font: 15px/1 Georgia, serif; min-width: 38px; height: 34px; cursor: pointer; color: var(--ink);
+  background: rgba(255, 255, 255, .35); border: 1.5px solid var(--ink-soft); border-radius: 8px; }
+.controls button:hover { border-color: var(--red); color: var(--red); }
+#voice[aria-pressed="true"] { background: var(--gold); color: #fff; border-color: var(--gold); }
+.dots { display: flex; gap: 6px; flex: 1; justify-content: center; flex-wrap: wrap; }
+.dots button { min-width: 0; width: 13px; height: 13px; padding: 0; border-radius: 50%; background: transparent; }
+.dots button.on { background: var(--red); border-color: var(--red); }
+.dots button.done { background: var(--ink-soft); }
+
+.pop { position: fixed; z-index: 6; max-width: 280px; padding: 8px 12px; border-radius: 6px; pointer-events: none;
+  background: linear-gradient(var(--paper), var(--paper-2)); border: 1.5px solid var(--ink-soft); box-shadow: 0 4px 16px rgba(0, 0, 0, .5);
+  font-size: 15px; line-height: 1.3; }
+.pop b { font-family: Cinzel, serif; font-size: 15px; display: block; }
+.pop i { color: var(--ink-soft); display: block; margin-top: 3px; }
+.theory { position: fixed; top: 52px; left: 18px; margin: 0; z-index: 3; font-style: italic; font-size: 13px; color: rgba(243, 230, 196, .7);
+  text-shadow: 0 1px 4px #000; }
+
+@media (max-width: 640px) {
+  .earth-head { gap: 8px; top: 10px; left: 10px; right: 10px; }
+  .earth-head h1 { font-size: 14px; letter-spacing: 1px; white-space: nowrap; }
+  .back-word { display: none; }
+  .card { bottom: 8px; padding: 9px 12px 8px; max-height: 48vh; }
+  .card h2 { font-size: 16px; }
+  .card p { font-size: 15px; }
+  .theory { top: 44px; left: 12px; font-size: 12px; }
+}
