@@ -39,6 +39,7 @@ S = 0.86         # the disc's size inside the oval (the rest is the Outer Sea)
 TW, TH = 2048, 1024
 R_SDF = 4.0      # degrees of signed distance either side of the shore that the PNGs keep
 STAGES = 9
+BELERIAND_LAST = 2   # the last stage with Beleriand above the sea
 ALPHA = 1.0
 
 
@@ -134,12 +135,13 @@ def aman_inner(phi):
 ARDA_LANDS = {
     "aman": lambda: wiggle(band(104, 242, aman_inner, lambda p: 0.985, n=90), 0.008, 2),
     "hither": lambda: wiggle(catmull([
-        (-0.11, 0.905), (0.02, 0.945), (0.20, 0.965), (0.40, 0.915), (0.55, 0.83), (0.66, 0.66), (0.70, 0.46),
+        (-0.06, 0.91), (0.02, 0.945), (0.20, 0.965), (0.40, 0.915), (0.55, 0.83), (0.66, 0.66), (0.70, 0.46),
         (0.66, 0.26), (0.58, 0.08), (0.49, 0.04), (0.43, 0.17), (0.33, 0.235), (0.23, 0.18), (0.185, 0.04),
         (0.16, -0.20), (0.10, -0.45), (0.02, -0.68), (-0.07, -0.55), (-0.13, -0.30), (-0.21, -0.06), (-0.30, 0.10),
-        (-0.29, 0.25), (-0.22, 0.335), (-0.06, 0.305), (0.11, 0.315), (0.09, 0.40), (-0.05, 0.425), (-0.20, 0.455),
-        (-0.25, 0.555), (-0.22, 0.68), (-0.25, 0.79), (-0.18, 0.875),
-    ]), 0.014, 3),
+        (-0.29, 0.25), (-0.22, 0.335), (-0.06, 0.305), (0.11, 0.315), (0.09, 0.40), (-0.03, 0.425), (-0.075, 0.45),
+        (-0.08, 0.56), (-0.07, 0.68), (-0.065, 0.80), (-0.06, 0.87),
+    ]), 0.012, 3),
+    # (Beleriand, in the north-west corner, is the real one from our atlas: BELERIAND below, until the sea takes it)
     "dark": lambda: wiggle(catmull([
         (0.30, -0.10), (0.47, -0.07), (0.62, -0.17), (0.70, -0.38), (0.63, -0.62), (0.46, -0.78), (0.29, -0.72),
         (0.22, -0.50), (0.25, -0.28),
@@ -157,7 +159,6 @@ WATERS = {
 
 RANGES = {
     "pelori": [polar(p, aman_inner(p) + 0.03) for p in np.linspace(118, 236, 40)],
-    "ered-luin": catmull([(-0.06, 0.885), (-0.04, 0.80), (-0.03, 0.70), (0.00, 0.58)], closed=False, n=8),
     "ered-engrin": catmull([(-0.07, 0.915), (0.05, 0.925), (0.18, 0.935), (0.32, 0.90), (0.45, 0.84)], closed=False, n=8),
     "orocarni": catmull([(0.47, 0.76), (0.48, 0.62), (0.46, 0.48), (0.47, 0.34)], closed=False, n=8),
     "south": catmull([(0.02, 0.05), (0.03, -0.15), (0.01, -0.33)], closed=False, n=8),
@@ -171,17 +172,17 @@ NAMES = {
     "belegaer": (-0.55, 0.05), "hither": (0.16, 0.74), "helcar": (0.26, 0.575), "cuivienen": (0.37, 0.575),
     "utumno": (0.20, 0.90), "almaren": (0.055, 0.125), "illuin": (0.26, 0.575), "ormal": (0.04, -0.40),
     "east-sea": (0.33, 0.02), "dark-land": (0.46, -0.42), "east-land": polar(8, 0.92), "ekkaia": polar(205, 1.08),
-    "beleriand": (-0.17, 0.81),
 }
 
 # Arda -> Earth. Each pair: a point of the disc, and the lon, lat it becomes.
 PAIRS = [
-    # Beleriand and the north-west of the Hither Lands stay (the page lays the real Beleriand there)
-    ("beleriand", (-0.17, 0.82), None), ("lammoth", (-0.11, 0.90), None), ("ossiriand", (-0.07, 0.76), None),
-    ("west-coast", (-0.25, 0.56), (-9.0, 43.5)), ("west-coast-n", (-0.22, 0.68), (-5.0, 49.0)),
+    # Beleriand (given in lon, lat: it is the atlas's own) and the north-west of the Hither Lands stay put
+    ("bel-1", ("ll", -20.0, 56.0), None), ("bel-2", ("ll", -12.0, 61.0), None), ("bel-3", ("ll", -26.0, 52.0), None),
+    ("bel-4", ("ll", -13.0, 49.5), None),
+    ("west-coast", (-0.08, 0.56), (-9.0, 43.5)), ("west-coast-n", (-0.07, 0.68), (-5.0, 49.0)),
     # the gulf from the west: the Mediterranean
-    ("gulf-mouth", (-0.23, 0.39), (-6.0, 36.0)), ("gulf-mid", (-0.05, 0.365), (15.0, 37.0)), ("gulf-end", (0.11, 0.35), (34.0, 33.5)),
-    ("gulf-n", (-0.12, 0.44), (5.0, 43.5)), ("neck", (0.17, 0.29), (32.5, 30.0)),
+    ("gulf-mouth", (-0.13, 0.39), (-6.0, 36.0)), ("gulf-mid", (-0.05, 0.365), (15.0, 37.0)), ("gulf-end", (0.11, 0.35), (34.0, 33.5)),
+    ("gulf-n", (-0.04, 0.43), (5.0, 43.5)), ("neck", (0.17, 0.29), (32.5, 30.0)),
     # the southern lobe: Africa
     ("bulge", (-0.30, 0.10), (-17.0, 14.5)), ("lobe-w", (-0.20, 0.27), (-10.0, 30.0)), ("lobe-sw", (-0.13, -0.30), (12.0, -12.0)),
     ("cape", (0.02, -0.68), (19.0, -34.5)), ("lobe-se", (0.10, -0.45), (35.0, -24.0)), ("lobe-e", (0.16, -0.20), (40.5, -12.0)),
@@ -222,7 +223,7 @@ PAIRS += [("pole-n", (0.0, 1.13), None), ("pole-s", (0.0, -1.13), None)]
 def pairs():
     names, A, E = [], [], []
     for name, d, e in PAIRS:
-        a = ll_pt(*d)
+        a = [d[1], d[2]] if d[0] == "ll" else ll_pt(*d)
         names.append(name)
         A.append(a)
         E.append(a if e is None else [e[0] + 360 * round((a[0] - e[0]) / 360), e[1]])   # (E on A's side of the seam)
@@ -295,7 +296,12 @@ def earth_land():
 def main():
     names, A, E = pairs()
     arda = {k: ll_poly(f()) for k, f in ARDA_LANDS.items()}
-    print("building the two maps' signed distance...")
+    # Beleriand, as the page draws it (tools/earth_data.py): Tolkien's map has it until the War of Wrath, which falls
+    # between stages 2 and 3, so the page's blend of those two is the sea coming in over it
+    ED = json.loads((OUT_DIR / "earth-data.json").read_text(encoding="utf8"))["arda"]["fa"]
+    beleriand = [Polygon(p).buffer(0) for p in ED["land"] if len(p) > 3]
+    print("building the maps' signed distance...")
+    sA_bel = sdf_of(list(arda.values()) + beleriand)
     sA = sdf_of(list(arda.values()))
     sE = sdf_of(earth_land())
 
@@ -310,7 +316,7 @@ def main():
         P = (1 - w) * A + w * E
         a = X if w == 0 else mls(X, P, A)
         e = X if w == 1 else mls(X, P, E)
-        s = (1 - w) * np.clip(sample(sA, a[:, 0], a[:, 1]), -R_SDF, R_SDF) + w * np.clip(sample(sE, e[:, 0], e[:, 1]), -R_SDF, R_SDF)
+        s = (1 - w) * np.clip(sample(sA_bel if k <= BELERIAND_LAST else sA, a[:, 0], a[:, 1]), -R_SDF, R_SDF) + w * np.clip(sample(sE, e[:, 0], e[:, 1]), -R_SDF, R_SDF)
         stages.append(s.reshape(TH, TW))
         print(f"  stage {k}: w = {w:.3f}")
     enc = [np.clip(np.round(128 + s / R_SDF * 127), 0, 255).astype(np.uint8) for s in stages]
@@ -322,10 +328,10 @@ def main():
     # Tolkien's map's lines and names, in the disc's lon/lat (the page carries them with the warp)
     world = {
         "$comment": "Built by tools/earth_morph.py: Arda after Tolkien's arrangement in the Ambarkanta (redrawn, not traced), and its pairing with the Earth.",
-        "c": C, "stages": STAGES, "rsdf": R_SDF, "alpha": ALPHA,
+        "c": C, "stages": STAGES, "beleriandLast": BELERIAND_LAST, "rsdf": R_SDF, "alpha": ALPHA,
         "pairs": {"a": A.round(2).tolist(), "e": E.round(2).tolist()},
         "waters": {k: [ll_line(v)] for k, v in WATERS.items()},
-        "ranges": {k: ll_line(v) for k, v in RANGES.items()},
+        "ranges": {**{k: ll_line(v) for k, v in RANGES.items()}, **{f"ered-luin-{i}": l for i, l in enumerate(ED["blue"])}},
         "names": {k: ll_pt(*v) for k, v in NAMES.items()},
         "rim": ll_line([polar(p, 1.0) for p in np.linspace(0, 360, 121)]),
     }

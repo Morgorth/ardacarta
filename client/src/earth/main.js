@@ -176,27 +176,43 @@ const CHAPTERS = [
   },
   {
     t: 138,
-    when: { en: "Our time · about 6,000 years later", fr: "Notre époque · environ 6 000 ans plus tard" },
+    when: { en: "The Fourth Age, and the long years after", fr: "Le Quatrième Âge, et les longues années d'après" },
+    title: { en: "The world we know", fr: "Le monde que nous connaissons" },
+    arda: {
+      en: "After the Third Age came the Fourth, the Age of Men. The Elves sailed away into the West and the old names were forgotten. Tolkien imagined about 6,000 years between the end of the Third Age and our own time.",
+      fr: "Après le Troisième Âge vint le Quatrième, l'Âge des Hommes. Les Elfes partirent vers l'Ouest et les vieux noms furent oubliés. Tolkien imaginait environ 6 000 ans entre la fin du Troisième Âge et notre époque.",
+    },
+    earth: {
+      en: "In those long years the ice came and went and the seas rose and fell. Little by little the coasts took the shapes we know today.",
+      fr: "Pendant ces longues années, les glaces vinrent et repartirent, les mers montèrent et baissèrent. Peu à peu, les côtes prirent les formes que nous connaissons aujourd'hui.",
+    },
+    source: { en: "Letters, no. 211: \"I imagine the gap to be about 6000 years\"", fr: "Lettres, n° 211 : Tolkien imagine « environ 6 000 ans » d'écart" },
+  },
+  {
+    t: 158,
+    when: { en: "Our time", fr: "Notre époque" },
     title: { en: "Today", fr: "Aujourd'hui" },
     arda: {
-      en: "Tolkien imagined about 6,000 years between the end of the Third Age and our own time. The coasts changed and the old names were forgotten…",
-      fr: "Tolkien imaginait environ 6 000 ans entre la fin du Troisième Âge et notre époque. Les côtes ont changé et les vieux noms ont été oubliés…",
+      en: "Of Middle-earth only the stories are left…",
+      fr: "De la Terre du Milieu, il ne reste que les histoires…",
     },
     earth: {
       en: "…but if the theory is right, the Shire is in England, Rivendell in Germany, Isengard in the French Alps, Minas Tirith is Rome, Umbar lies by old Carthage, and Mount Doom smokes in Syria. Tap a place to see where it is today.",
       fr: "…mais si la théorie dit vrai, la Comté est en Angleterre, Fondcombe en Allemagne, l'Isengard dans les Alpes françaises, Minas Tirith est Rome, Umbar est près de l'ancienne Carthage, et la Montagne du Destin fume en Syrie. Touche un lieu pour voir où il est aujourd'hui.",
     },
-    source: { en: "Letters, no. 211: \"I imagine the gap to be about 6000 years\"", fr: "Lettres, n° 211 : Tolkien imagine « environ 6 000 ans » d'écart" },
   },
 ];
-const END = 158;
+const END = 178;
 
 // Every number the picture depends on, at the start of the film.
-//  w: Tolkien's map (0) to ours (1); m: flat (0) to round (1); g*: how much of a layer shows.
+//  w: Tolkien's map (0) to ours (1); m: flat (0) to round (1); g*: how much of a layer shows;
+//  cf: how much the camera follows the warp (its lon, lat are then a place of our Earth, wherever that is now).
 const START = {
-  w: 0, m: 0, lon: 5, lat: 0, zoom: 0.92, lamps: 0, dark: 0, gArda: 0, gRegion: 0, gEarth: 0, gLamps: 0, lake: 0,
+  cf: 0, w: 0, m: 0, lon: 5, lat: 0, zoom: 0.92, lamps: 0, dark: 0, gArda: 0, gRegion: 0, gEarth: 0, gLamps: 0, lake: 0,
   waters: 0, aman: 0, gHelc: 0, gBel: 0, belSink: 0, gNum: 0, numRise: 0, numSink: 0, newlands: 0, gTA: 0, gCtry: 0, dim: 0,
 };
+
+const BEL_W0 = WORLD.beleriandLast / (WORLD.stages - 1), BEL_W1 = (WORLD.beleriandLast + 1) / (WORLD.stages - 1);
 
 // The keys of the film: at time t, these numbers have these values. Between keys every number glides (an eased
 // curve through all of its keys, so a camera that passes a key keeps moving).
@@ -208,14 +224,20 @@ const KEYS = [
   // the fall: the lights go out, the land breaks, two seas fill the holes; the map starts to flow
   [27.6, { lamps: 1 }], [28.8, { lamps: 0 }], [29.5, { gLamps: 1, lake: 1, waters: 0, dark: 1 }],
   [32, { gLamps: 0, lake: 0, waters: 1 }], [36, { dark: 0.6 }],
-  [28, { w: 0 }], [40, { w: 0.15 }], [53, { w: 0.32 }], [65, { w: 0.45 }], [79, { w: 0.57 }], [90, { w: 0.66 }], [102, { w: 0.76 }],
+  // (slowly: the world is still mostly Tolkien's when it is made round, and only takes our shapes after the Fourth Age)
+  // The stages up to WORLD.beleriandLast still have Beleriand: w crosses from that stage to the next during the
+  // War of Wrath, so the sea comes in over it then.
+  [28, { w: 0 }], [40, { w: 0.06 }], [53, { w: 0.12 }], [65, { w: 0.18 }], [79.5, { w: 0.245 }],
+  [80.5, { w: BEL_W0 }], [87.5, { w: BEL_W1 }], [90, { w: BEL_W1 + 0.005 }],
+  [102, { w: 0.42 }], [113, { w: 0.47 }], [121, { w: 0.5 }], [138, { w: 0.55 }], [140, { w: 0.56 }], [155, { w: 1 }],
   // Aman's light; the Earth's names come in under Arda's
   [40, { aman: 0, dark: 0.6, gEarth: 0 }], [44, { aman: 1, dark: 0 }], [46, { gEarth: 0 }], [49.5, { gEarth: 1 }],
   [46, { lon: 5, lat: 0, zoom: 1 }], [53, { lon: -5, lat: 4, zoom: 1.08 }],
-  // the Grinding Ice
-  [58.5, { lon: -40, lat: 64, zoom: 3.6 }], [56, { gHelc: 0 }], [59.5, { gHelc: 1 }],
+  // the Grinding Ice (from here the camera looks at places of our Earth, carried by the warp)
+  [54, { cf: 0 }], [57, { cf: 1 }],
+  [58.5, { lon: -41, lat: 70, zoom: 3.6 }], [56, { gHelc: 0 }], [59.5, { gHelc: 1 }],
   // Beleriand
-  [64, { lon: -38, lat: 63, zoom: 3.8 }], [70, { lon: -12, lat: 55, zoom: 9 }], [66, { gHelc: 1, gArda: 1 }], [69, { gHelc: 0 }],
+  [64, { lon: -39, lat: 68, zoom: 3.8 }], [70, { lon: -12, lat: 55, zoom: 9 }], [66, { gHelc: 1, gArda: 1 }], [69, { gHelc: 0 }],
   [67, { gBel: 0, dim: 0 }], [71, { gBel: 1, dim: 0.3 }], [73, { gArda: 0 }],
   // the War of Wrath
   [80, { belSink: 0 }], [87.5, { belSink: 1 }],
@@ -225,13 +247,16 @@ const KEYS = [
   // the Downfall: Númenor goes down, the map becomes ours, and is bent round
   [102.5, { numSink: 0 }], [106, { numSink: 1 }], [105.5, { gNum: 1 }], [107, { gNum: 0 }],
   [105, { lon: -31.5, lat: 41.6, zoom: 11, dim: 0.3 }], [109.5, { lon: -25, lat: 20, zoom: 1, dim: 0 }],
-  [113, { w: 1 }], [109, { m: 0 }], [117, { m: 1 }], [107, { aman: 1 }], [110.5, { aman: 0 }],
+  [109, { m: 0 }], [117, { m: 1 }], [107, { aman: 1 }], [110.5, { aman: 0 }],
   [110, { newlands: 0, gRegion: 1, gEarth: 1 }], [113, { newlands: 1, gRegion: 0, gEarth: 0 }],
   [117, { lon: -18, lat: 22 }], [121, { lon: -6, lat: 28, zoom: 1.05 }],
-  // Middle-earth on Europe
+  // Middle-earth on Europe (on a world still half Tolkien's)
   [127, { lon: 17, lat: 44.5, zoom: 4.6 }], [123, { newlands: 1 }], [125.5, { newlands: 0, gTA: 0, dim: 0 }], [128.5, { gTA: 1, dim: 0.55 }],
+  // the Fourth Age and after: Middle-earth fades, the globe turns while the coasts become ours
+  [138, { lon: 17, lat: 44.5, zoom: 4.6 }], [139, { gTA: 1, dim: 0.55 }], [143, { gTA: 0, dim: 0 }],
+  [144, { lon: 25, lat: 25, zoom: 1.05 }], [151, { lon: -35, lat: 18, zoom: 1 }], [156.5, { lon: -5, lat: 30, zoom: 1.15 }],
   // today
-  [138, { lon: 17, lat: 44.5, zoom: 4.6 }], [139, { gCtry: 0, gTA: 1, dim: 0.55 }], [142, { gCtry: 1, gTA: 0.75, dim: 0.15 }],
+  [163, { lon: 17, lat: 44.5, zoom: 4.6 }], [161, { gCtry: 0, gTA: 0, dim: 0 }], [165, { gCtry: 1, gTA: 0.75, dim: 0.15 }],
   [END, { lon: 18.5, lat: 44, zoom: 4.85 }],
 ];
 
@@ -273,7 +298,7 @@ const chapterAt = (t) => { let i = 0; while (i + 1 < CHAPTERS.length && t >= CHA
 
 const PA = WORLD.pairs.a, PE = WORLD.pairs.e, NP = PA.length;
 const P = PA.map((p) => [...p]);
-function setStage(w) { for (let i = 0; i < NP; i++) { P[i][0] = lerp(PA[i][0], PE[i][0], w); P[i][1] = lerp(PA[i][1], PE[i][1], w); } }
+function setStage(w) { stageW = w; for (let i = 0; i < NP; i++) { P[i][0] = lerp(PA[i][0], PE[i][0], w); P[i][1] = lerp(PA[i][1], PE[i][1], w); } }
 const wts = new Float64Array(NP);
 /** Rigid moving least squares (as in tools/earth_morph.py): where point v goes when src is carried onto dst. */
 function mls(v, src, dst) {
@@ -296,6 +321,19 @@ function mls(v, src, dst) {
 }
 const fromArda = (pt) => mls(pt, PA, P);     // a point of Tolkien's map, at this stage
 const fromEarth = (pt) => mls(pt, PE, P);    // a point of our Earth, at this stage
+// Beleriand, Númenor and Middle-earth are laid on places of our Earth: until the world is ours they ride the warp
+// too, so they sit on the land as it is at that stage. (Whole lines are kept, and redone only when w moves on.)
+let stageW = 0;
+const toStage = (pt) => (stageW >= 0.9999 ? pt : fromEarth(pt));
+const ewCache = new WeakMap();
+function ew(pts) {
+  if (stageW >= 0.9999) return pts;
+  const wq = Math.round(stageW * 400), c = ewCache.get(pts);
+  if (c && c.wq === wq) return c.out;
+  const out = pts.map(fromEarth);
+  ewCache.set(pts, { wq, out });
+  return out;
+}
 
 // --- the land: the morph's stages, and today's map on a canvas -----------------------------------------------------
 
@@ -531,8 +569,10 @@ new ResizeObserver(fit).observe(document.getElementById("card"));
 const user = { lon: 0, lat: 0, zoom: 1 };
 let V = null;   // the view this frame: { m, lon0, lat0, cl, sl, zoom, cy, flatC }
 function setView(S) {
-  const lon0 = (S.lon + user.lon) * D;
-  const lat0 = clamp(S.lat + user.lat, -80, 80) * D;
+  const c = S.cf > 0.001 ? toStage([S.lon, S.lat]) : [S.lon, S.lat];
+  const lon = lerp(S.lon, c[0], S.cf), lat = lerp(S.lat, c[1], S.cf);
+  const lon0 = (lon + user.lon) * D;
+  const lat0 = clamp(lat + user.lat, -80, 80) * D;
   const zoom = S.zoom * user.zoom;
   V = { m: S.m, lon0, lat0, cl: Math.cos(lat0), sl: Math.sin(lat0), zoom, cy: top0 + avail / 2, flatC: moll(0, lat0)[1] };
   U.uM.value = S.m; U.uLat0.value = lat0; U.uLon0.value = lon0; U.uZoom.value = zoom;
@@ -550,10 +590,12 @@ function proj(lon, lat) {
   return { x: W / 2 + x, y: V.cy - y, z: gz, l };
 }
 const seen = (q) => V.m < 0.5 || q.z > 0.02;
+const eproj = (lon, lat) => proj(...toStage([lon, lat]));   // a place of our Earth, where it is at this stage
 
 // --- drawing the overlay -------------------------------------------------------------------------------------------
 
 function polyline(pts, close = false, warp = null) {
+  if (warp === "earth") { pts = ew(pts); warp = null; }
   let on = false, last = null;
   for (const pt of pts) {
     const q = proj(...(warp ? warp(pt) : pt));
@@ -721,20 +763,20 @@ function drawOverlay(S, time, flash) {
       // the lands east of the Blue Mountains stay; Beleriand goes under
       oc.globalAlpha = S.gBel * 0.5;
       oc.fillStyle = "#7d9659";
-      oc.beginPath(); for (const p of A.fa.rest) polyline(p, true); oc.fill();
+      oc.beginPath(); for (const p of A.fa.rest) polyline(p, true, "earth"); oc.fill();
       oc.globalAlpha = S.gBel;
       oc.strokeStyle = "#e8c66a"; oc.lineWidth = 1.4;
-      oc.beginPath(); for (const l of A.fa.restCoast) polyline(l); oc.stroke();
+      oc.beginPath(); for (const l of A.fa.restCoast) polyline(l, false, "earth"); oc.stroke();
       oc.globalAlpha = a;
       oc.fillStyle = S.belSink > 0 ? `rgb(${Math.round(lerp(125, 60, S.belSink))},${Math.round(lerp(150, 110, S.belSink))},${Math.round(lerp(89, 130, S.belSink))})` : "#7d9659";
-      oc.beginPath(); for (const p of A.fa.land) polyline(p, true); oc.fill();
-      oc.beginPath(); for (const l of A.fa.coast) polyline(l); oc.stroke();
-      ranges(A.fa.ranges, 1);
+      oc.beginPath(); for (const p of A.fa.land) polyline(p, true, "earth"); oc.fill();
+      oc.beginPath(); for (const l of A.fa.coast) polyline(l, false, "earth"); oc.stroke();
+      ranges(A.fa.ranges, 1, "earth");
       oc.globalAlpha = S.gBel;
-      ranges(A.fa.blue, 1);
+      ranges(A.fa.blue, 1, "earth");
     }, [[-12, 57.5, -12, 61], [-2, 55, 3, 55], [-6, 49.5, -6, 46.5]]);
     if (S.belSink > 0.01 && S.belSink < 0.99) waves(BEL_C, S.belSink, time, 9);
-    const q = proj(...BEL_TITLE);
+    const q = eproj(...BEL_TITLE);
     if (seen(q)) {
       oc.globalAlpha = S.gBel;
       label(q.x, q.y, "Beleriand", FR ? "sous l'Atlantique aujourd'hui" : "under the Atlantic today", { big: true, size: k * 1.2 });
@@ -747,16 +789,16 @@ function drawOverlay(S, time, flash) {
   // Númenor rises, and goes down
   if (S.gNum > 0.01) {
     const a = S.gNum * (1 - S.numSink);
-    const q0 = proj(...NUM_C);
+    const q0 = eproj(...NUM_C);
     const sc = lerp(0.15, 1, S.numRise) * lerp(1, 0.6, S.numSink);
     oc.save();
     oc.globalAlpha = a * clamp(S.numRise * 2);
     oc.translate(q0.x, q0.y); oc.scale(sc, sc); oc.translate(-q0.x, -q0.y);
     oc.fillStyle = "#8aa361";
-    oc.beginPath(); for (const p of A.sa.land) polyline(p, true); oc.fill();
+    oc.beginPath(); for (const p of A.sa.land) polyline(p, true, "earth"); oc.fill();
     oc.strokeStyle = "#e8c66a"; oc.lineWidth = 1.4 / sc;
-    oc.beginPath(); for (const l of A.sa.coast || []) polyline(l); oc.stroke();
-    ranges(A.sa.ranges, 1);
+    oc.beginPath(); for (const l of A.sa.coast || []) polyline(l, false, "earth"); oc.stroke();
+    ranges(A.sa.ranges, 1, "earth");
     oc.restore();
     if (S.numSink > 0.01 && S.numSink < 0.99) waves(NUM_C, S.numSink, time, 6);
     const ap = a * clamp(S.numRise * 2 - 1);
@@ -769,17 +811,17 @@ function drawOverlay(S, time, flash) {
     oc.save();
     oc.globalAlpha = S.gTA;
     // (a tint that fades out well before the edge of our built map, which is no coast)
-    const ctr = proj(17, 44), edge = proj(17, 27);
+    const ctr = eproj(17, 44), edge = eproj(17, 27);
     const R = Math.hypot(edge.x - ctr.x, edge.y - ctr.y);
     const g = oc.createRadialGradient(ctr.x, ctr.y, R * 0.3, ctr.x, ctr.y, R * 1.05);
     g.addColorStop(0, "rgba(232,198,106,.16)"); g.addColorStop(1, "rgba(232,198,106,0)");
     oc.fillStyle = g;
-    oc.beginPath(); for (const p of A.ta.land) polyline(p, true); oc.fill();
+    oc.beginPath(); for (const p of A.ta.land) polyline(p, true, "earth"); oc.fill();
     oc.strokeStyle = "rgba(118,170,214,.85)"; oc.lineWidth = 1.1;
-    oc.beginPath(); for (const l of A.ta.rivers) polyline(l); oc.stroke();
-    ranges(A.ta.ranges, 1);
+    oc.beginPath(); for (const l of A.ta.rivers) polyline(l, false, "earth"); oc.stroke();
+    ranges(A.ta.ranges, 1, "earth");
     oc.strokeStyle = "#f0c864"; oc.lineWidth = 1.6;
-    oc.beginPath(); for (const l of A.ta.coast) polyline(l); oc.stroke();
+    oc.beginPath(); for (const l of A.ta.coast) polyline(l, false, "earth"); oc.stroke();
     oc.restore();
   }
 
@@ -788,7 +830,7 @@ function drawOverlay(S, time, flash) {
     oc.save();
     oc.globalAlpha = S.gCtry * 0.55;
     oc.strokeStyle = "#dfeefa"; oc.lineWidth = 0.8;
-    oc.beginPath(); for (const r of BORDERS) polyline(r, true); oc.stroke();
+    oc.beginPath(); for (const r of BORDERS) polyline(r, true, "earth"); oc.stroke();
     oc.restore();
   }
 
@@ -800,7 +842,7 @@ function drawOverlay(S, time, flash) {
       oc.save();
       oc.globalAlpha = S.gCtry * 0.9;
       for (const cn of NAMED) {
-        const q = proj(...cn.label);
+        const q = eproj(...cn.label);
         if (!seen(q)) continue;
         const fs = Math.round((cn.rank <= 3 ? 16 : 13) * k);
         oc.font = `italic ${fs}px "IM Fell English", Georgia, serif`;
@@ -818,7 +860,7 @@ function drawOverlay(S, time, flash) {
     oc.save();
     oc.globalAlpha = a;
     for (const an of ANCHORS) {
-      const q = proj(...an.at);
+      const q = eproj(...an.at);
       if (!seen(q)) continue;
       oc.fillStyle = "#cfe6f5";
       oc.beginPath(); oc.arc(q.x, q.y, 3.2, 0, 2 * Math.PI); oc.fill();
@@ -849,7 +891,7 @@ function drawOverlay(S, time, flash) {
 
   // Tolkien's places, then the names of the lands and seas
   const pa = S.gArda * (1 - smooth(clamp((S.w - 0.3) / 0.3)));
-  if (pa > 0.01) for (const p of ARDA_PLACES) place({ at: fromArda(p.a), name: p.name.en, fr: p.name.fr }, pa, k * 0.9);
+  if (pa > 0.01) for (const p of ARDA_PLACES) place({ at: fromArda(p.a), arda: true, name: p.name.en, fr: p.name.fr }, pa, k * 0.9);
   for (const lb of LABELS) {
     let a = S[lb.g] ?? 0;
     if (lb.also) a *= S[lb.also] ?? 0;
@@ -876,7 +918,7 @@ function faded(draw, fades) {
   try { fc.save(); draw(); fc.restore(); } finally { oc = keep; }
   fc.globalCompositeOperation = "destination-in";
   for (const [lo0, la0, lo1, la1] of fades) {
-    const a = proj(lo0, la0), b = proj(lo1, la1);
+    const a = eproj(lo0, la0), b = eproj(lo1, la1);
     const g = fc.createLinearGradient(a.x, a.y, b.x, b.y);
     g.addColorStop(0, "#fff"); g.addColorStop(1, "rgba(255,255,255,0)");
     fc.fillStyle = g;
@@ -914,7 +956,7 @@ function ranges(lines, a, warp = null) {
 }
 
 function waves(at, t, time, n) {
-  const q = proj(...at);
+  const q = eproj(...at);
   if (!seen(q)) return;
   oc.save();
   oc.strokeStyle = "#cfe6f5";
@@ -929,7 +971,7 @@ function waves(at, t, time, n) {
 
 function place(p, a, k) {
   if (a < 0.02) return;
-  const q = proj(...p.at);
+  const q = p.arda ? proj(...p.at) : eproj(...p.at);
   if (!seen(q)) return;
   const name = FR ? p.fr : p.name;
   oc.save();
@@ -1133,9 +1175,9 @@ function frame(now) {
   // the Lamps' fall flashes once
   const flash = clamp(1 - Math.abs(T - 28.6) / 1.2) * (T < 28.6 ? clamp((T - 27.4) / 1.2) : 1);
 
-  setView(S);
   setStage(S.w);
   setLand(S.w);
+  setView(S);
   const [la, lb] = LAMPS.map((lp) => fromArda(lp.a));
   U.uLampA.value.set(Math.cos(la[1] * D) * Math.cos(la[0] * D), Math.cos(la[1] * D) * Math.sin(la[0] * D), Math.sin(la[1] * D));
   U.uLampB.value.set(Math.cos(lb[1] * D) * Math.cos(lb[0] * D), Math.cos(lb[1] * D) * Math.sin(lb[0] * D), Math.sin(lb[1] * D));

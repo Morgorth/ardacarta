@@ -6,7 +6,10 @@ own Earth. It is linked from the atlas menu ("Arda and our Earth" / "Arda et not
 that it is a theory, not Tolkien's map.
 
 The user asked for this on 2026-12-12: "starting from the Arda map of Tolkien and finish as per our own world", and
-"it should be like a video, not a step by step process". The first two versions (scenes that stopped one after the
+"it should be like a video, not a step by step process". Then (in French): the change was too fast, the world
+made round and the Third Age already looked like today; the last step must come after the Fourth Age. So the land
+is still about half Tolkien's when the world is made round, and takes our shapes only in the Fourth Age chapter.
+The first two versions (scenes that stopped one after the
 other, with today's continents drifting from Pangaea) are commits ee7c2ed and f35216d.
 
 ## The film
@@ -28,8 +31,9 @@ the voice to finish.
 | The War of Wrath | Beleriand drowned, Lindon left | the sea rising after the Ice Age, Doggerland |
 | Númenor | the star-shaped isle | near the Azores; Atalantë and Atlantis |
 | The world made round | the Downfall; the map becomes ours, then bends into a globe | sailors find "new lands": the Americas |
-| Middle-earth on Europe | Third Age | Oxford (Letters 294); Rome and the Middle East (this theory) |
-| Today | ~6,000 years later (Letters 211) | today's countries; tap a place for its country |
+| Middle-earth on Europe | Third Age, on a world still half Tolkien's | Oxford (Letters 294); Rome and the Middle East (this theory) |
+| The world we know | the Fourth Age, ~6,000 years (Letters 211); the globe turns while the coasts become ours | ice ages, seas rising and falling |
+| Today | only the stories are left | today's countries; tap a place for its country |
 
 `?scene=N` opens at chapter N; `?t=S` holds the film at S seconds (for checking by eye).
 
@@ -49,7 +53,13 @@ moving-least-squares warp through the pairs carries one map onto the other; at s
 through the warp and blends their signed distances, so coasts flow instead of cross-fading. Nine stages are stored
 as signed distance, three to a PNG (`client/src/earth/morph-*.png`, about 2.7 MB in all); the shader blends the two
 either side of w, and today's crisp canvas map takes over at the very end. Tolkien's ranges, inland seas and names
-(`earth-world.json`) ride the same warp, recomputed in JavaScript.
+(`earth-world.json`) ride the same warp, recomputed in JavaScript. So do Beleriand, Númenor, Middle-earth and the
+camera once it looks at a place (`cf`): they are laid on places of our Earth, and until the world is ours they sit
+where those places are at that stage.
+
+Beleriand is the atlas's own, in the north-west corner of Tolkien's map, until the War of Wrath: the stages up to
+`BELERIAND_LAST` have it, the next one does not, and the film's w crosses between them during the War of Wrath, so
+the sea comes in over it from the west.
 
 ## How Arda is laid on the Earth
 
