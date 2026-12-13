@@ -668,6 +668,17 @@ const PIECES = [
   { dir: "free", file: "caras-galadhon.glb", ta: "lothlorien", size: 0.026, from: 140.9, to: 157 },
   { dir: "free", file: "dol-amroth.glb", ta: "dol-amroth", size: 0.026, bury: 0.08, from: 141.1, to: 157 },
   { dir: "shadow", file: "umbar.glb", ta: "umbar", size: 0.026, from: 141.3, to: 157 },
+  // the atlas's beasts and ships (models/creatures, as its herds draw them), larger than life like its pieces: the
+  // horses of the Mark at grass in Rohan, mûmakil in the far South, the Corsairs' ships off Umbar, eagles over the Misty
+  // Mountains. (Standing, not walking: the atlas walks them in its own shader)
+  ...[["horse-bay", "rohan", [0.7, 0.1]], ["horse-grey", "rohan", [1.0, -0.2]], ["horse-chestnut", "rohan", [1.3, 0.25]],
+    ["horse-black", "rohan", [0.9, 0.45]], ["horse-bay", "rohan", [1.5, -0.1]],
+    ["mumak", "harad", [-1.5, 0.6]], ["mumak", "harad", [0.4, -0.5]], ["mumak", "harad", [1.6, 0.9]],
+    ["ship-corsair", "umbar", [-1.3, 1.3]], ["ship-corsair", "umbar", [-2.2, 1.0]],
+    ["eagle", "rivendell", [0.6, 1.8], 0.014], ["eagle", "rivendell", [1.3, 0.4], 0.016]]
+    .map(([f, ta, off, fly], i) => ({ dir: "creatures", file: `${f}.glb`, ta, off, fly,
+      size: f === "mumak" ? 0.012 : f.startsWith("ship") ? 0.01 : f === "eagle" ? 0.012 : 0.006,
+      rot: i * 2.39, from: 143 + i * 0.12, to: 157 })),
   // the lesser pieces, smaller, rising after the great ones (`at`: WORLD.places, from the atlas's own place layers)
   // (not the Argonath, Helm's Deep, Moria's gate or Dunharrow: the atlas's models carry the cliffs and dales they stand
   // in, which the atlas's own terrain hides and the film's does not: here they stood as black blocks and square tiles)
@@ -692,7 +703,8 @@ const PIECES = [
   ...[["formenos", 0.032, 50], ["halls-of-mandos", 0.03, 45.5], ["mahanaxar", 0.028, 45.8]]
     .map(([f, size, from]) => ({ dir: "aman", file: `${f}.glb`, at: f, size, from, to: 121 })),
 ];
-const pieceUrl = (e) => new URL(`../assets/models/map/${e.dir}/${e.file}`, import.meta.url).href;
+const pieceUrl = (e) => (e.dir === "creatures" ? new URL(`../assets/models/creatures/${e.file}`, import.meta.url)
+  : new URL(`../assets/models/map/${e.dir}/${e.file}`, import.meta.url)).href;
 const piecesRoot = new THREE.Group();
 scene.add(piecesRoot);
 const sunLight = new THREE.DirectionalLight(0xfff2dc, 0);
@@ -754,7 +766,7 @@ async function loadPieces() {
         for (const o of ms) o.removeFromParent();
       }
       const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
-      stripBase(obj, box);
+      if (e.dir !== "creatures") stripBase(obj, box);
       const k = e.size / Math.max(size.x, size.y, size.z, 1e-6);
       const c = box.getCenter(new THREE.Vector3());
       obj.position.set(-c.x, -box.min.y, -c.z);     // (its foot on the ground, centred)
@@ -895,6 +907,7 @@ function placePieces(S, t) {
     _z.crossVectors(_x, s.n).normalize();
     _m.makeBasis(_x, s.n, _z);
     h.quaternion.setFromRotationMatrix(_m);
+    if (e.rot) h.rotateY(e.rot);
     // (rises out of the ground: it is scaled from its foot)
     if (e.hA === undefined) {
       const w = e.at && WORLD.places[e.at];
@@ -913,7 +926,7 @@ function placePieces(S, t) {
     let down = 0;
     if (e.sink === "bel") down = smooth(clamp01((S.bel - 0.15) / 0.75));
     else if (e.sink === "num" && t > 113) down = smooth(clamp01((1 - S.num - (e.late || 0) * 0.5) / (1 - (e.late || 0) * 0.5)));
-    h.position.copy(s.pos).addScaledVector(s.n, hm / 6.371e6 * U.k.value - 0.0004 - (e.bury || 0) * e.size * grow - down * e.size * 1.6);
+    h.position.copy(s.pos).addScaledVector(s.n, hm / 6.371e6 * U.k.value - 0.0004 + (e.fly || 0) - (e.bury || 0) * e.size * grow - down * e.size * 1.6);
     h.scale.set(grow, grow, grow);
   }
   // the light on the pieces: the same as on the land
