@@ -1073,6 +1073,28 @@ def ta_arda():
     return out
 
 
+# The Third Age's great rivers, from our atlas's own hydro layer: where they run on Arda's map and, bent with the
+# land, on ours (the film draws them over Middle-earth while its names show).
+RIVERS = ["anduin", "baranduin", "isen", "entwash", "mitheithel-gwathlo", "celduin", "carnen", "lhun", "bruinen",
+          "glanduin", "gladden", "celebrant", "limlight", "forest-river", "snowbourn", "erui", "sirith", "gilrain",
+          "ringlo", "morthond", "poros"]
+
+
+def rivers():
+    out = []
+    for f in json.loads((ROOT / "data/sources/hydro/v0-sketch.geojson").read_text(encoding="utf8"))["features"]:
+        rid = f["properties"]["id"].replace("hydro/", "")
+        if rid not in RIVERS or f["geometry"]["type"] != "LineString": continue
+        pts = np.asarray(f["geometry"]["coordinates"], float)
+        x, y = ED.lonlat_to_xy(pts[:, 0], pts[:, 1])
+        lon, lat = arda_to_ll(np.asarray(x), np.asarray(y))
+        e = ED.display_to_earth(pts)
+        out.append({"id": rid, "big": rid == "anduin",
+                    "a": [[round(float(a), 3), round(float(b), 3)] for a, b in zip(lon, lat)],
+                    "e": [[round(float(a), 3), round(float(b), 3)] for a, b in e]})
+    return out
+
+
 def gone_ranges():
     """The ranges broken at the end of the First Age (the Iron Mountains of Morgoth): their lines, where our atlas lays
     them, so the page can take their peaks away with Beleriand."""
@@ -1181,7 +1203,7 @@ def write_json():
         "pairs": pairs(), "names": arda_names(), "lakes": lake_centres(), "ta": ta_arda(),
         "numenor": at_place("meneltarma") + [4.5], "beleriand": at_place("doriath") + [9.0],
         "trees": at_place("two-trees"), "eressea": at_place("tol-eressea"),
-        "gone": gone_ranges(),
+        "gone": gone_ranges(), "rivers": rivers(),
     }
     got = land_pieces()
     if got:

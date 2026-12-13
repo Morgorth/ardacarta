@@ -1007,6 +1007,39 @@ function drawNames(S) {
   oc.clearRect(0, 0, W, H);
   const k = (isPhone ? 0.85 : 1.05);
   oc.globalAlpha = 1;
+  // the great rivers of the Third Age, while Middle-earth's names show (not over today's countries)
+  const rA = S.gTA * (1 - S.gCtry);
+  if (rA > 0.01 && WORLD.rivers) {
+    oc.save();
+    oc.lineCap = "round"; oc.lineJoin = "round";
+    for (const r of WORLD.rivers) {
+      const pts = S.b > 0.5 ? r.e.map((ll) => screen(at3(planeE(ll), S.m, 0.002))) : r.a.map((ll) => screen(at3(planeA(ll), S.m, 0.002)));
+      for (const [w, c] of [[(r.big ? 4.2 : 2.6) * k, "rgba(20,40,60,.35)"], [(r.big ? 2.4 : 1.3) * k, "#6fb3e0"]]) {
+        oc.globalAlpha = rA * (r.big ? 0.95 : 0.8);
+        oc.lineWidth = w; oc.strokeStyle = c;
+        oc.beginPath();
+        let on = false;
+        for (const q of pts) { if (q && on) oc.lineTo(q.x, q.y); else if (q) { oc.moveTo(q.x, q.y); on = true; } else on = false; }
+        oc.stroke();
+      }
+      // the Great River's name, along its middle course, close up
+      if (r.big && S.dist < 1.4) {
+        const i = Math.floor(pts.length * 0.42), q = pts[i];
+        if (q) {
+          const nm = FR ? "l'Anduin, le Grand Fleuve" : "Anduin, the Great River";
+          oc.font = `italic ${Math.round(14 * k)}px "IM Fell English", Georgia, serif`;
+          const w = oc.measureText(nm).width;
+          if (claim(q.x + 8, q.y - 8 * k, w, 16 * k)) {
+            oc.globalAlpha = rA * clamp01((1.4 - S.dist) / 0.3);
+            oc.textAlign = "left"; oc.textBaseline = "middle";
+            oc.lineWidth = 3; oc.strokeStyle = "rgba(5,12,20,.8)"; oc.strokeText(nm, q.x + 8, q.y);
+            oc.fillStyle = "#9fd0f0"; oc.fillText(nm, q.x + 8, q.y);
+          }
+        }
+      }
+    }
+    oc.restore();
+  }
   // the journeys first, under every name
   if (S.jnyA > 0.01) journey(JOURNEYS.great, S.jny, S.jnyA, k);
   if (S.fingA > 0.01) journey(JOURNEYS.fingolfin, S.fing, S.fingA, k);
