@@ -265,7 +265,9 @@ const KEYS = [
   [122, { newlands: 0 }], [128, { newlands: 1 }], [133, { newlands: 1 }], [136, { newlands: 0 }],
   // the Third Age: Middle-earth close, still Tolkien's; from here the camera follows places of our Earth
   [133, { cf: 0 }], [137, { cf: 1 }],
-  [141, { lon: 14, lat: 45, dist: 0.95, pitch: 26, yaw: 0 }], [151, { lon: 16, lat: 44, dist: 0.9, yaw: 4 }],
+  [141, { lon: 14, lat: 45, dist: 0.95, pitch: 26, yaw: 0 }], [145, { lon: 14.5, lat: 44.5, dist: 0.92, pitch: 28, yaw: 2 }],
+  // (then down over Gondor, to see its pieces stand: Minas Tirith, Edoras, Dol Amroth; from afar they were specks)
+  [149.5, { lon: 12.8, lat: 42.6, dist: 0.48, pitch: 40, yaw: 8 }], [151, { lon: 12.8, lat: 42.4, dist: 0.46, pitch: 41, yaw: 9 }],
   // the last ship: the Elves sail from the Grey Havens into the West, and the camera goes with it a while
   [151.5, { west: 0, westA: 0 }], [152.3, { westA: 1 }], [157.5, { west: 1 }], [158, { westA: 1 }], [159.5, { westA: 0 }],
   [155, { lon: 2, lat: 48, dist: 1.25, pitch: 18, yaw: 0 }],
