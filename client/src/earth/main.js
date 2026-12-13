@@ -81,8 +81,8 @@ const CHAPTERS = [
     when: { en: "The Years of the Trees", fr: "Les Années des Arbres" },
     title: { en: "The Elves awake", fr: "Les Elfes s'éveillent" },
     arda: {
-      en: "Far in the east of Middle-earth, by the water of Cuiviénen, the Elves awoke under the stars. Oromë found them and called them to Aman. Many set out on the Great Journey to the west, over the Misty Mountains and the Blue Mountains, to the shore of the Great Sea. There Ulmo carried them over the water on an island, to Aman.",
-      fr: "Tout à l'est de la Terre du Milieu, au bord de l'eau de Cuiviénen, les Elfes s'éveillèrent sous les étoiles. Oromë les trouva et les appela en Aman. Beaucoup partirent pour le Grand Voyage vers l'ouest, par-delà les Monts Brumeux et les Montagnes Bleues, jusqu'au rivage de la Grande Mer. Là, Ulmo les emporta sur une île à travers les eaux, jusqu'en Aman.",
+      en: "Far in the east of Middle-earth, by the water of Cuiviénen, the Elves awoke under the stars. Oromë found them; to keep them safe, the Valar overthrew Melkor and broke Utumno, then called the Elves to Aman. Many set out on the Great Journey to the west, over the Misty Mountains and the Blue Mountains, to the shore of the Great Sea. There Ulmo carried them over the water on an island, to Aman.",
+      fr: "Tout à l'est de la Terre du Milieu, au bord de l'eau de Cuiviénen, les Elfes s'éveillèrent sous les étoiles. Oromë les trouva ; pour les protéger, les Valar vainquirent Melkor et détruisirent Utumno, puis appelèrent les Elfes en Aman. Beaucoup partirent pour le Grand Voyage vers l'ouest, par-delà les Monts Brumeux et les Montagnes Bleues, jusqu'au rivage de la Grande Mer. Là, Ulmo les emporta sur une île à travers les eaux, jusqu'en Aman.",
     },
     source: { en: "The Silmarillion, ch. 3 and 5: Of the Coming of the Elves; Of Eldamar.", fr: "Le Silmarillion, ch. 3 et 5 : De la venue des Elfes ; D'Eldamar." },
   },
@@ -532,7 +532,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 // Middle-earth, which also follows the Earth once the lands take our shapes); `size`: its longest side in world units
 // (the globe's radius is 1); `from`/`to`: the film's seconds.
 const PIECES = [
-  { dir: "aman", file: "utumno.glb", name: "utumno", size: 0.09, from: 1, to: 44 },
+  { dir: "aman", file: "utumno.glb", name: "utumno", size: 0.09, from: 1, to: 61.5 },
   { dir: "aman", file: "two-trees.glb", ll: () => WORLD.trees, size: 0.05, from: 43, to: 71.2 },
   { dir: "aman", file: "two-trees-dead.glb", ll: () => WORLD.trees, size: 0.05, from: 70.6, to: 121 },
   { dir: "aman", file: "tirion.glb", name: "tirion", size: 0.04, from: 43.5, to: 121 },
@@ -1167,7 +1167,9 @@ function drawNames(S) {
     let a = (n.kind === "range" ? ERA.ranges : ERA[n.era] || ERA.arda)(S);
     if (n.id === "aman") a *= 1 - S.newlands;
     // (Utumno and the Iron Mountains were broken in the wars with Morgoth: gone with Beleriand)
-    if (n.id === "utumno" || n.id === "ered-engrin") a *= 1 - S.bel;
+    if (n.id === "ered-engrin") a *= 1 - S.bel;
+    // (Utumno was broken by the Valar in the war for the Elves, soon after they awoke)
+    if (n.id === "utumno") a *= 1 - smooth(clamp01((S.t - 60) / 2.5));
     // (the towns of Beleriand and of Númenor go under with their land; only the land's own name stays a while, to say
     // what lay there)
     if (n.era === "fa" && n.kind !== "big") a *= 1 - smooth(clamp01((S.bel - 0.45) / 0.4));
