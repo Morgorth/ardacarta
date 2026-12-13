@@ -861,10 +861,17 @@ function northAt(p, m, s = at3(p, m)) {
 
 // --- the camera --------------------------------------------------------------------------------------------------------
 
-const user = { yaw: 0, pitch: 0, zoom: 1 };
+// The film's own camera, and the viewer's hand on top of it: pan (on the plane of the map, so on the globe it turns the
+// world under the finger), turn, tilt and zoom, as on the atlas's map.
+const user = { yaw: 0, pitch: 0, zoom: 1, pan: [0, 0], vx: 0, vy: 0, touched: 0, held: false };
+let cam = null, homing = 0;              // (the last frame's camera: what a drag on the screen moves)
 function cameraAt(S) {
   const pa = planeA([S.lon, S.lat]);
-  const p = S.cf > 0.001 ? (() => { const pe = planeE([S.lon, S.lat]); return [lerp(pa[0], pe[0], S.cf), lerp(pa[1], pe[1], S.cf)]; })() : pa;
+  const p0 = S.cf > 0.001 ? (() => { const pe = planeE([S.lon, S.lat]); return [lerp(pa[0], pe[0], S.cf), lerp(pa[1], pe[1], S.cf)]; })() : pa;
+  // (the viewer's pan, kept within the world: the plane's rim is the far side of the globe)
+  let p = [p0[0] + user.pan[0], p0[1] + user.pan[1]];
+  const rho = Math.hypot(...p), lim = Math.PI * 0.94;
+  if (rho > lim) { p = [p[0] * lim / rho, p[1] * lim / rho]; user.pan = [p[0] - p0[0], p[1] - p0[1]]; }
   const s = at3(p, S.m);
   const north = northAt(p, S.m, s);
   const n = s.n;
@@ -877,6 +884,7 @@ function cameraAt(S) {
   camera.up.copy(fwd.clone().multiplyScalar(Math.cos(pitch)).addScaledVector(n, Math.sin(pitch)).normalize());
   camera.position.copy(pos);
   camera.lookAt(s.pos);
+  cam = { p, s, n, fwd, pitch, dist, m: S.m };
   camera.near = Math.max(0.0005, dist * 0.02);
   camera.far = 200;
   camera.updateProjectionMatrix();
@@ -1462,7 +1470,7 @@ function showCard() {
 }
 function seek(t) {
   T = clamp01(t, 0, END);
-  user.yaw = 0; user.pitch = 0; user.zoom = 1;
+  user.yaw = 0; user.pitch = 0; user.zoom = 1; user.pan = [0, 0]; user.vx = user.vy = 0;
   $("pop").hidden = true;
   if (voice) { stopSpeaking(); waitingVoice = false; }
   cur = -1;
@@ -1518,34 +1526,145 @@ if (FR) {
   $("next").setAttribute("aria-label", "Chapitre suivant");
   $("bar").setAttribute("aria-label", "Avancer dans le film");
 }
-// Drag to look round, wheel or pinch to come closer; a tap on a place says where it is today.
+// The viewer's hand, as on the atlas's map: one finger (or the left button) drags the map, and on the globe turns it
+// under the finger; two fingers pinch to zoom about the point between them, twist to turn the view and slide up or
+// down together to tilt it; the wheel zooms toward the cursor; the right button (or shift) turns and tilts; a double tap
+// comes closer. A tap on a place says what it is. (Before, a drag swung the camera round a fixed point: on the round
+// world it spun in place, and nothing could be brought to the middle.)
+/** Drag the ground under the screen by (dx, dy) pixels: the point of the plane the camera looks at moves the other way. */
+function panBy(dx, dy) {
+  if (!cam) return;
+  const k = 2 * cam.dist * Math.tan(camera.fov * D / 2) / H;
+  const right = cam.fwd.clone().cross(cam.n).normalize();
+  const d3 = right.multiplyScalar(-dx * k).addScaledVector(cam.fwd, dy * k / Math.max(Math.cos(cam.pitch), 0.35));
+  // (the plane's own directions there, on the world as it is bent now)
+  const e = 0.002;
+  const a = at3([cam.p[0] + e, cam.p[1]], cam.m).pos.sub(cam.s.pos).divideScalar(e);
+  const b = at3([cam.p[0], cam.p[1] + e], cam.m).pos.sub(cam.s.pos).divideScalar(e);
+  const aa = a.dot(a), ab = a.dot(b), bb = b.dot(b), det = aa * bb - ab * ab;
+  if (det < 1e-12) return;
+  const ad = a.dot(d3), bd = b.dot(d3);
+  user.pan[0] += (bb * ad - ab * bd) / det;
+  user.pan[1] += (aa * bd - ab * ad) / det;
+  user.touched = performance.now();
+}
+/** Zoom by f about a point of the screen (it stays under the finger or the cursor). */
+function zoomAbout(f, x, y) {
+  const z = clamp01(user.zoom * f, 0.25, 3);
+  const g = z / user.zoom;
+  user.zoom = z;
+  const c = cam && screen(cam.s);
+  if (c) panBy((c.x - x) * (1 - g), (c.y - y) * (1 - g));
+  user.touched = performance.now();
+}
+// (as the atlas's right button: dragged right, the near side of the map comes round to the right; dragged down, the
+// view looks more straight down)
+const turnBy = (dx, dy) => {
+  user.yaw += dx * 0.25;
+  user.pitch = clamp01(user.pitch - dy * 0.2, -80, 80);
+  user.touched = performance.now();
+};
 {
   const pts = new Map();
-  let dragged = 0, pinch0 = 0, zoom0 = 1;
+  let dragged = 0, mode = null, gesture = null, lastTap = null, last = null;
+  const two = () => {
+    const [p, q] = [...pts.values()];
+    return { d: Math.hypot(q[0] - p[0], q[1] - p[1]), a: Math.atan2(q[1] - p[1], q[0] - p[0]), mx: (p[0] + q[0]) / 2, my: (p[1] + q[1]) / 2, p, q };
+  };
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
   canvas.addEventListener("pointerdown", (e) => {
-    canvas.setPointerCapture(e.pointerId);
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* (a pointer already gone) */ }
     pts.set(e.pointerId, [e.clientX, e.clientY]);
-    dragged = 0;
-    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); zoom0 = user.zoom; }
+    user.vx = user.vy = 0;
+    user.held = true;
+    if (pts.size === 1) {
+      dragged = 0;
+      mode = e.button === 2 || e.shiftKey || e.ctrlKey ? "turn" : "pan";
+      last = { t: performance.now(), x: e.clientX, y: e.clientY };
+    } else if (pts.size === 2) {
+      const g = two();
+      gesture = { mode: null, d: g.d, a: g.a, mx: g.mx, my: g.my, s1: [...g.p], s2: [...g.q], d0: g.d };
+      dragged = 99;          // (two fingers are never a tap)
+    }
   });
   canvas.addEventListener("pointermove", (e) => {
     const old = pts.get(e.pointerId);
     if (!old) return;
+    const dx = e.clientX - old[0], dy = e.clientY - old[1];
     pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pts.size === 2) {
-      const [a, b] = [...pts.values()];
-      user.zoom = clamp01(zoom0 * pinch0 / Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), 0.3, 3);
+    if (pts.size === 2 && gesture) {
+      const g = two();
+      if (!gesture.mode) {
+        // (which gesture, once the fingers have moved a little: both rising or falling together, their spacing kept,
+        // is a tilt; anything else a pinch and twist; the atlas's rule)
+        const dy1 = g.p[1] - gesture.s1[1], dy2 = g.q[1] - gesture.s2[1], dd = Math.abs(g.d - gesture.d0);
+        let tw = g.a - gesture.a;
+        tw = Math.abs(Math.atan2(Math.sin(tw), Math.cos(tw))) * g.d / 2;
+        const my = (dy1 + dy2) / 2;
+        if (Math.max(Math.abs(dy1), Math.abs(dy2), dd, tw) < 10) return;
+        // (the fingers' moves come one at a time: both must have risen or fallen, the second perhaps only a little)
+        gesture.mode = dy1 * dy2 > 0 && Math.abs(my) > 5 && Math.abs(my) > 1.4 * dd && Math.abs(my) > 1.4 * tw ? "tilt" : "pinch";
+      } else if (gesture.mode === "pinch") {
+        zoomAbout(gesture.d / Math.max(g.d, 1), g.mx, g.my);
+        panBy(g.mx - gesture.mx, g.my - gesture.my);
+        let da = g.a - gesture.a;
+        da = Math.atan2(Math.sin(da), Math.cos(da));
+        user.yaw -= da / D;          // (the map turns with the fingers)
+      } else {
+        turnBy(0, (g.my - gesture.my) * 1.2);     // (two fingers up: toward the horizon)
+      }
+      gesture.d = g.d; gesture.a = g.a; gesture.mx = g.mx; gesture.my = g.my;
       return;
     }
-    const dx = e.clientX - old[0], dy = e.clientY - old[1];
+    if (pts.size !== 1) return;
     dragged += Math.abs(dx) + Math.abs(dy);
-    user.yaw -= dx * 0.25;
-    user.pitch = clamp01(user.pitch + dy * 0.2, -60, 60);
+    if (mode === "turn") { turnBy(dx, dy); return; }
+    panBy(dx, dy);
+    // (the speed of the last moves: let go while moving, the map glides on a little)
+    // (over at least 16 ms, and no faster than ~0.8 screen widths a second: events a millisecond apart made it
+    // thousands of pixels a second, and the globe spun round several times the wrong way)
+    const now = performance.now(), dt = Math.max(16, now - last.t);
+    const vmax = 0.8 * W;
+    user.vx = clamp01(lerp(user.vx, dx / dt * 1000, 0.5), -vmax, vmax);
+    user.vy = clamp01(lerp(user.vy, dy / dt * 1000, 0.5), -vmax, vmax);
+    last = { t: now, x: e.clientX, y: e.clientY };
   });
-  const up = (e) => { pts.delete(e.pointerId); if (dragged < 6 && e.type === "pointerup") tap(e.clientX, e.clientY); };
+  const up = (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pts.size < 2) gesture = null;
+    if (pts.size === 0) {
+      user.held = false;
+      if (mode !== "pan" || performance.now() - (last?.t ?? 0) > 80) user.vx = user.vy = 0;
+      if (dragged < 6 && e.type === "pointerup") {
+        // a double tap (or double click) comes closer to the spot; a single one says what is there
+        const now = performance.now();
+        if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+          zoomAbout(0.45, e.clientX, e.clientY);
+          lastTap = null;
+        } else {
+          lastTap = { t: now, x: e.clientX, y: e.clientY };
+          tap(e.clientX, e.clientY);
+        }
+      }
+      mode = null;
+    }
+  };
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", up);
-  canvas.addEventListener("wheel", (e) => { e.preventDefault(); user.zoom = clamp01(user.zoom * Math.exp(e.deltaY * 0.0012), 0.3, 3); }, { passive: false });
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const dy = clamp01(e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1), -250, 250);
+    zoomAbout(Math.exp(dy * 0.0012), e.clientX, e.clientY);
+  }, { passive: false });
+}
+/** Each frame: the glide after a flung drag. */
+function stepUser(dt) {
+  if (user.held) return;          // (while a hand is on the map, the drag itself moves it)
+  if (Math.abs(user.vx) + Math.abs(user.vy) < 5) { user.vx = user.vy = 0; return; }
+  panBy(user.vx * dt, user.vy * dt);
+  const f = Math.exp(-dt / 0.18);
+  user.vx *= f; user.vy *= f;
 }
 function tap(x, y) {
   const pop = $("pop");
@@ -1582,8 +1701,20 @@ let lastT = performance.now();
 const clock0 = lastT;
 function frame() {
   const now = performance.now();
-  const dt = Math.min(0.1, (now - lastT) / 1000) * SPEED;
+  const rdt = Math.min(0.1, (now - lastT) / 1000), dt = rdt * SPEED;
   lastT = now;
+  stepUser(rdt);
+  // (a new chapter, while the film plays: the view the viewer moved goes back to the film's, gently, unless a hand is
+  // still on it)
+  if (homing) {
+    if (user.touched > homing) homing = 0;
+    else {
+      const f = Math.exp(-rdt / 0.7);
+      user.pan = [user.pan[0] * f, user.pan[1] * f];
+      user.yaw *= f; user.pitch *= f; user.zoom = Math.exp(Math.log(user.zoom) * f);
+      if (Math.abs(user.yaw) + Math.abs(user.pitch) + Math.abs(Math.log(user.zoom)) + Math.hypot(...user.pan) * 50 < 0.02) homing = 0;
+    }
+  }
   if (playing) {
     const next = T + dt;
     const i = chapterAt(T);
@@ -1592,7 +1723,10 @@ function frame() {
     if (T >= END) setPlaying(false);
   }
   const ci = chapterAt(T);
-  if (ci !== cur) { cur = ci; showCard(); }
+  if (ci !== cur) {
+    if (playing && cur >= 0) homing = performance.now();
+    cur = ci; showCard();
+  }
   fill.style.width = `${T / END * 100}%`;
   S = stateAt(T);
   S.t = T;
@@ -1630,4 +1764,4 @@ function frame() {
   drawNames(S);
 }
 renderer.setAnimationLoop(frame);
-if (params.has("dev")) window.__earth = { PIECES, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, get T() { return T; } };
+if (params.has("dev")) window.__earth = { PIECES, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, get T() { return T; } };
