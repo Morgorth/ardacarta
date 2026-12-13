@@ -1126,6 +1126,20 @@ function drawNames(S) {
     }
     oc.restore();
   }
+  // (the Moon and the Sun named as they first rise: for a child, two lights in the sky are not yet the Moon and the Sun)
+  for (const [g, a, name] of [[MOON, S.moonA, FR ? "la Lune" : "the Moon"], [SUN, S.sunA, FR ? "le Soleil" : "the Sun"]]) {
+    if (!g.visible || a < 0.05) continue;
+    const q = screen({ pos: g.position, n: camera.position.clone().sub(g.position).normalize() });
+    if (!q) continue;
+    oc.save(); oc.globalAlpha = a;
+    oc.font = `italic ${Math.round(17 * k)}px "IM Fell English", Georgia, serif`;
+    const w = oc.measureText(name).width, dy = 28 * k;
+    if (claim(q.x - w / 2, q.y + dy - 9 * k, w, 18 * k)) {
+      oc.textAlign = "center"; oc.textBaseline = "middle"; oc.lineWidth = 3; oc.strokeStyle = "rgba(5,12,20,.8)";
+      oc.strokeText(name, q.x, q.y + dy); oc.fillStyle = "#f3ead2"; oc.fillText(name, q.x, q.y + dy);
+    }
+    oc.restore();
+  }
   // (the Straight Road named while it shines: what the ribbon of light leaving the world is)
   if (road.visible && S.road > 0.35 && road.userData.mid) {
     // (out in space, past the rim: no horizon to hide behind, so its "normal" faces the camera)

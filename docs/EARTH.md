@@ -43,7 +43,7 @@ two places the theory hangs on keep their names among Middle-earth's.
 | The Sundering Seas | Aman walled by the Pelóri and lit by the Trees, across Belegaer |
 | The Elves awake | Elves at Cuiviénen; Utumno broken by the Valar soon after (its piece and name go at 60–62 s); the Great Journey drawn west over the Misty and Blue Mountains to the Falas, then over the sea to Eldamar |
 | The Grinding Ice | the Darkening (Ungoliant kills the Trees: their light goes out under her Unlight, a ragged dark sprite swelling over Valinor, not depth-tested; the dead Trees' piece stands), then the Helcaraxë (broken floes painted on the sea of Arda's map in the strait, from the land's breaking on: `ice`, fading as the far lands take our shapes) and Fingolfin's march over it from Araman to Lammoth and Mithrim |
-| Beleriand | the first Moonrise and Sunrise out of the West (made from the Trees' last flower and fruit), then Beleriand, Angband, Menegroth, Gondolin, Nargothrond |
+| Beleriand | the first Moonrise and Sunrise out of the West (made from the Trees' last flower and fruit; named under them as they rise), then Beleriand, Angband, Menegroth, Gondolin, Nargothrond |
 | The War of Wrath | the Host of the Valar sails from Alqualondë and marches on Angband, Eärendil's star (a soft sprite) over it; Beleriand broken and drowned, its pieces going down with it, Lindon left (and named, a JS-side name with its own era, till the Third Age's names come); the Iron Mountains gone |
 | Númenor | the star-shaped isle, rising from the Meneltarma outward |
 | The world made round | the Downfall; Elendil's ships flee to Lindon; Aman taken away, the flat world bends into a globe; the Straight Road, named out in the dark past the rim |
