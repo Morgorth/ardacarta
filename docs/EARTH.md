@@ -134,8 +134,10 @@ given a faint brown glow.
 **Light and heavens.** Before the Sun the world is lit by the Lamps (pillars of light at Illuin and Ormal; when they
 fall, glowing cracks break the land round each, then Helcar and Ringil fill the holes), then by the Two Trees in Aman
 (silver and gold in turn), then by the first Sunrise. Stars twinkle overhead. The flat world is a dish, seen low from
-the side in the opening: the Outer Sea pours over its rim and under it is the rock of the world, in layers; it fades
-as the world is made round. (A glass sphere for the Walls of the World, Ilurambar, made the flat world look like a
+the side in the opening: the Outer Sea pours over its rim and under it is the rock of the world, in layers with
+cracks, tapering to a point like the roots of a floating isle (a lathe, drawn BackSide: its faces look inward; a
+shallow cylinder read as a plate); the camera starts low (pitch 81) to show it, then rises. It fades as the world is
+made round. (A glass sphere for the Walls of the World, Ilurambar, made the flat world look like a
 globe, which the user saw as "the world round" too early: it was taken out on 2026-12-13.) The Straight Road leaves Tol Eressëa into the west as the world bends away under it.
 
 Once round, the world has air: a blue halo past its rim and a haze over its edge; in the long years after the Third

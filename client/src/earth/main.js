@@ -195,7 +195,8 @@ const START = {
 const KEYS = [
   // the flat world comes up out of the dark, one land in the middle of the Outer Sea, turning slowly
   [0, { fade: 0 }], [2.5, { fade: 1 }], [0.6, { title: 0 }], [2.2, { title: 1 }], [5, { title: 1 }], [7, { title: 0 }], [1.5, { gArda: 0 }], [4.5, { gArda: 1 }],
-  [8, { yaw: -4, dist: 4.7, pitch: 58, lat: 20 }], [15, { yaw: 8, dist: 4.3, lat: 26, pitch: 50 }],
+  // (low at first, from the side, to see the world's rock roots under the dish, then up over the land)
+  [2.5, { pitch: 81 }], [8, { yaw: -4, dist: 4.7, pitch: 58, lat: 20 }], [15, { yaw: 8, dist: 4.3, lat: 26, pitch: 50 }],
   // the Lamps: before them the world was dark; Helcar and Ringil not yet made, the lake of Almaren
   [16, { amb: 1.0, lampI: 0, night: 0, lamps: 1, gLamps: 0, stars: 0.35 }], [19.5, { amb: 0.16, lampI: 1, night: 0.55, lamps: 1, gLamps: 1, stars: 0.15 }],
   [20, { dist: 3.9, pitch: 46, lat: 34, yaw: 14 }], [27.5, { dist: 3.6, yaw: 18 }],
@@ -407,25 +408,29 @@ const starU = uniform(0.4);
 const rimU = uniform(1);
 // (a dish: the Outer Sea pours over its edge, under it the rock of the world, in layers, seen from the side)
 const rim = (() => {
-  const T = 0.34, g = new THREE.CylinderGeometry(F.discMax, F.discMax * 0.86, T, 256, 8, true);
-  g.translate(0, -T / 2, 0);
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.FrontSide });
+  // (the roots of the world: the rock tapers under the disc to a point, as under a floating isle in a storybook,
+  // so the flat world reads as a thing in the void, not a plate; the lathe's profile bulges a little below the lip)
+  const T = 0.95, prof = [];
+  for (let i = 0; i <= 24; i++) {
+    const s = i / 24;
+    prof.push(new THREE.Vector2(F.discMax * Math.max(0.02, (1 - Math.pow(s, 1.7)) * (1 + 0.04 * Math.sin(s * Math.PI))), -T * s));
+  }
+  const g = new THREE.LatheGeometry(prof, 256);
+  // (the lathe's faces look inward for a profile drawn top-down: its outside is its back side)
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide });
   const v = uv(), y = positionWorld.y.negate().div(T);                           // (0 at the rim, 1 at the bottom)
   const streak = mx_noise_float(vec3(v.x.mul(900), y.mul(40).sub(time.mul(1.2)), 0)).mul(0.5).add(0.5);
   const water = mix(vec3(0.05, 0.12, 0.22), vec3(0.45, 0.6, 0.72), streak).mul(smoothstep(0.16, 0.0, y));
   const band = mx_noise_float(vec3(v.x.mul(14), y.mul(9), 3)).mul(0.5).add(0.5);
-  const rock = mix(vec3(0.24, 0.18, 0.13), vec3(0.42, 0.33, 0.24), smoothstep(0.35, 0.65, fract(y.mul(5).add(band.mul(0.6)))))
-    .mul(float(1).sub(y.mul(0.55)));
+  // (strata, broken by cracks running down the rock, darker toward the roots)
+  const crack = smoothstep(0.035, 0.0, abs(mx_noise_float(vec3(v.x.mul(60), y.mul(3), 7))));
+  const rock = mix(vec3(0.24, 0.18, 0.13), vec3(0.42, 0.33, 0.24), smoothstep(0.35, 0.65, fract(y.mul(7).add(band.mul(0.6)))))
+    .mul(float(1).sub(y.mul(0.7))).mul(float(1).sub(crack.mul(0.45))).mul(0.78);
   const side = normalize(vec3(normalWorld.x, 0, normalWorld.z));
   const shade = dot(side, normalize(vec3(-0.5, 0, 0.8))).mul(0.3).add(0.75);
-  m.colorNode = vec4(mix(rock.mul(shade), water, smoothstep(0.2, 0.08, y)), 1);
+  m.colorNode = vec4(mix(rock.mul(shade), water, smoothstep(0.11, 0.04, y)), 1);
   m.opacityNode = rimU;
-  const mesh = new THREE.Mesh(g, m);
-  const bottom = new THREE.Mesh(new THREE.CircleGeometry(F.discMax * 0.86, 128).rotateX(Math.PI / 2).translate(0, -T, 0),
-    new THREE.MeshBasicNodeMaterial({ color: 0x0c0907, transparent: true, depthWrite: false }));
-  bottom.material.opacityNode = rimU;
-  mesh.add(bottom);
-  return mesh;
+  return new THREE.Mesh(g, m);
 })();
 scene.add(rim);
 // the air round the round world: a blue glow at its rim, and a haze over its edge (only once it is round)
