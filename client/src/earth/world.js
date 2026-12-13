@@ -512,7 +512,11 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
           smoothstep(3600, 2600, h).mul(ardaOn).mul(U.treesOn)));
         vLand.assign(grow);
         // (a peak stands as high as the land over the squeezed ground, and about as wide; a tree is a token)
-        const ph = max(h.sub(squeeze(h)).add(700), 800).div(6.371e6).mul(U.kPeak).mul(select(onE, float(1.35), float(1.15)));
+        // (on the globe, a range seen edge-on at its rim is laid down: drawn high to be seen from afar, it stood out of
+        // the globe's outline like a fence)
+        const edgeOn = smoothstep(0.04, 0.32, dot(n, normalize(cameraPosition.sub(base))));
+        const ph = max(h.sub(squeeze(h)).add(700), 800).div(6.371e6).mul(U.kPeak).mul(select(onE, float(1.35), float(1.15)))
+          .mul(mix(float(1), edgeOn, U.m));
         const sx = select(peak, ph.mul(0.85).max(U.treeSize.mul(1.6)), U.treeSize.mul(it.z.mul(0.5).add(0.75))).mul(grow);
         const sy = select(peak, ph, U.treeSize.mul(it.z.mul(0.5).add(0.75))).mul(grow);
         const t1 = normalize(cross(n, vec3(0.31, 0.0, 0.95))), t2 = cross(t1, n);

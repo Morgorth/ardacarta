@@ -1350,19 +1350,22 @@ function drawNames(S) {
     const facing = S.m > 0.6 ? clamp01((toCam.dot(s3.n) / toCam.length() - 0.15) / 0.25) : 1;
     const q = screen(s3);
     if (q && facing > 0.01) {
+      // (on the globe, in two lines: Aman is a thin land at its rim, and in one line the name ran on over the sea
+      // onto Middle-earth)
+      const lines = S.m > 0.6 ? L(NEW_LANDS).split(/ (?=\S+$)/) : [L(NEW_LANDS)];
       // (kept whole on the screen: on a phone it ran off the left edge)
       oc.font = `700 ${Math.round(19 * k)}px Cinzel, serif`;
-      const hw = oc.measureText(L(NEW_LANDS).toUpperCase()).width * 0.6 + 6;
+      const hw = Math.max(...lines.map((l) => oc.measureText(l.toUpperCase()).width)) * 0.6 + 6;
       // (and moved in toward the globe's middle by half its width, so it lies on the land, not over the rim)
       const c = S.m > 0.6 ? screen({ pos: new THREE.Vector3(0, -1, 0).addScaledVector(camera.position.clone().sub(new THREE.Vector3(0, -1, 0)).normalize(), 1), n: camera.position.clone().sub(new THREE.Vector3(0, -1, 0)).normalize() }) : null;
       if (c) {
-        oc.font = `700 ${Math.round(18 * k)}px Cinzel, serif`;
-        const half = oc.measureText(L(NEW_LANDS).toUpperCase()).width * 0.6;
+        const half = hw - 6;
         const dx = c.x - q.x, dy = c.y - q.y, d = Math.hypot(dx, dy) || 1;
         q.x += dx / d * Math.min(half, d * 0.5); q.y += dy / d * Math.min(half, d * 0.5);
       }
       q.x = Math.min(Math.max(q.x, hw), W - hw);
-      oc.globalAlpha = S.newlands * facing; label(q.x, q.y, L(NEW_LANDS), null, { big: true, size: k });
+      oc.globalAlpha = S.newlands * facing;
+      lines.forEach((l, i) => label(q.x, q.y + (i - (lines.length - 1) / 2) * 22 * k, l, null, { big: true, size: k }));
     }
   }
   oc.globalAlpha = 1;
