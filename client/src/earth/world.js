@@ -358,7 +358,15 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     let sea = mix(vec3(0.045, 0.13, 0.25), vec3(0.11, 0.33, 0.42), shelf.add(nz.mul(0.04)));
     sea = mix(sea, vec3(0.42, 0.62, 0.62), smoothstep(0.12, 0.0, off).mul(0.55));                       // (the surf)
     const ek = smoothstep(F.knee - 0.06, F.knee + 0.05, vRho).mul(float(1).sub(U.m)).mul(U.ekkaia);
-    sea = mix(sea, mix(vec3(0.03, 0.06, 0.16), vec3(0.10, 0.16, 0.32), nz.mul(0.5).add(0.5)), ek.mul(0.85));
+    // (the Outer Sea in slow swirls and rings of current round the world, not the fine grain of the seas inside: with
+    // it, it read as a screen's static; only computed while the world is flat)
+    const ekCol = vec3(0).toVar();
+    If(ek.greaterThan(1e-3), () => {
+      const nE = mx_fractal_noise_float(vec3(p.mul(7), time.mul(0.03)), 3, 2, 0.5);
+      const ring = pow(sin(vRho.mul(150).add(nE.mul(7)).sub(time.mul(0.5))).mul(0.5).add(0.5), 4);
+      ekCol.assign(mix(vec3(0.03, 0.06, 0.16), vec3(0.10, 0.17, 0.33), nE.mul(0.6).add(0.5)).add(vec3(0.05, 0.08, 0.13).mul(ring)));
+    });
+    sea = mix(sea, ekCol, ek.mul(0.85));
     // the Grinding Ice: broken floes in the strait between Araman and the north of Middle-earth (on Arda's map, so
     // they ride the warp; thinning out toward the edges of the strait, gone as our Earth's shapes take over)
     const dI = vec2(llA.x.div(D).add(45).div(14), llA.y.div(D).sub(57).div(6.5));
