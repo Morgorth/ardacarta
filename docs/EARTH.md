@@ -227,7 +227,8 @@ The user asked (2026-12-14) to "check the veracity of what we display". What was
   the stops of the atlas's "The Ring Goes South" and "The Road to Mount Doom", at their places on its map), and the card
   says so.
 - *the First Age, more of it*: Hírilorn (Lúthien's beech in Neldoreth), Hador's house in Dor-lómin, the Haladin's
-  stockade in Brethil, Bëor's Ladros, Finrod's Barad Nimras; the ships burning at Losgar (a flickering glow, "the ships
+  stockade in Brethil, Bëor's Ladros, Finrod's Barad Nimras, Amon Ethir before Nargothrond, Mîm's house on Amon
+  Rûdh (its crown red with seregon), Haleth's mound, Sarn Athrad; the ships burning at Losgar (a flickering glow, "the ships
   burn", while Fingolfin is left behind: Silmarillion ch. 9); Ancalagon the Black over Thangorodrim in the War of
   Wrath (the atlas's dragon, darkened with `tint`), with Vingilótë, Eärendil's ship (the atlas's Elven ship), sailing
   the sky under his star; the camera comes down over Thangorodrim for the battle, and Beleriand goes down only after

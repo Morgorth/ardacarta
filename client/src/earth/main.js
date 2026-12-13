@@ -740,7 +740,10 @@ const PIECES = [
     ["tol-sirion", 0.016], ["vinyamar", 0.017], ["eithel-ivrin", 0.014],
     // (and the Edain's and Doriath's: Hírilorn, Lúthien's beech in Neldoreth; Hador's hall in Dor-lómin; the Haladin's
     // stockade in Brethil; Bëor's Ladros in Dorthonion; Finrod's tower of Barad Nimras over the sea)
-    ["hirilorn", 0.014], ["house-of-hador", 0.016], ["haladin", 0.015], ["ladros", 0.015], ["barad-nimras", 0.009]]
+    ["hirilorn", 0.014], ["house-of-hador", 0.016], ["haladin", 0.015], ["ladros", 0.015], ["barad-nimras", 0.009],
+    // (and Amon Ethir, Finrod's Hill of Spies before Nargothrond; Mîm's house on Amon Rûdh, where Túrin's outlaws hid;
+    // Haudh-en-Arwen, the Lady's Mound of Haleth in Brethil; Sarn Athrad, the Dwarves' stony ford over the Gelion)
+    ["amon-ethir", 0.011], ["bar-en-danwedh", 0.012], ["haudh-en-arwen", 0.01], ["sarn-athrad", 0.011]]
     .map(([f, size], i) => ({ dir: "beleriand", file: `${f}.glb`, at: f, size, from: 83.3 + i * 0.2, to: 103, sink: "bel",
       // (the havens, Hírilorn and Barad Nimras without their grass, the Edain's halls without their turf: squares and
       // discs on the film's ground; Barad Nimras without its cape too, a raised block on the shore)
