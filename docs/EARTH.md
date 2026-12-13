@@ -165,7 +165,17 @@ premultiplied: inland pieces stood at sea level). The woods open round every sta
 nearest the camera, set each frame), so no wood grows through a city. A piece moved off its place (`name` with `off`:
 Armenelos, set south-east of the Meneltarma, which first put it on Rómenna at the head of its firth) carries its name.
 Landlocked waters are raised to their shores' level in the build (`fill_lakes`, the lowest quarter of the shore): at
-sea level the Sea of Rhûn sank into a pit walled by its shores.
+sea level the Sea of Rhûn sank into a pit walled by its shores. Three more things made it look like a pit, each fixed
+where it was: `write()` zeroed every height that is water in all ages (now only for the Earth's maps); the build's
+hillshade, baked into the colour, was taken with the lakes at 0 (a lit and shadowed wall painted on flat ground: this
+one showed even with every height in the shader set to 0, the way to tell paint from relief); and the colour under a
+lake was carried out from its nearest shore (a fan of streaks, seen where the paint's shore and the film's differ:
+`paint_lakes` lays each lake's bed in its shore's median colour). In the shader a lake (water now and in the First and
+Second Ages, not the Lamps': the one land covered Rhûn) keeps its level and the land's lift (`lakeK`, whole already
+where the land starts to fade, or the shore dipped to a moat), and has a narrow, faint surf (`vLake`).
+
+The ranges' peaks each have their own height, width and turn and stand a little either side of the crest line, by
+their seed: all alike, facing one way and in one row, a range read as a comb.
 
 **Light and heavens.** Before the Sun the world is lit by the Lamps (pillars of light at Illuin and Ormal; when they
 fall, glowing cracks break the land round each, then Helcar and Ringil fill the holes), then by the Two Trees in Aman
@@ -203,6 +213,14 @@ The user asked (2026-12-14) to "check the veracity of what we display". What was
   The Third Age shows Fornost, Weathertop and Osgiliath as ruins (the atlas's ruined models), as they were by the
   War of the Ring. The Second Age now shows Middle-earth too: the Grey Havens from its start, and Ost-in-Edhil from
   Second Age 750 to its sack in 1697 (the age laid evenly over its chapter, `NAME_TO` ends its name).
+- *more of Aman, each in its time*: Lórien's isle of Lórellin, Aulë's mansions and Nienna's halls once the Valar
+  have left Almaren; Ingwë's house once the Vanyar have come; Celeborn, the White Tree of Tol Eressëa, once the Teleri
+  have; the Doom of Mandos on Araman's shore only for the Flight of the Noldor. Not Ungoliant's ravine: its model is a
+  block of cliffs, a black square on the film's Avathar. Aman's pieces drop their grass (`free_grass`): in pale Valinor
+  their discs were lawns round every hall, and the White Tree's floated on the sea.
+- *the Ring's road*: in the Third Age, Frodo's way from Bag End to Mount Doom (`WORLD.ring`, `RING_ROAD` in the tool:
+  the stops of the atlas's "The Ring Goes South" and "The Road to Mount Doom", at their places on its map), and the card
+  says so.
 - *the reveal's places*: read from earth-data.json's `today` (computed from Natural Earth): Rivendell in Germany,
   Isengard in the French Alps, Umbar about 65 km from Carthage, Mount Doom in central Turkey, as the card says.
 

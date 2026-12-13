@@ -494,11 +494,14 @@ def disc_to_lls(u, v):
     return list(zip(np.asarray(lon).tolist(), np.asarray(lat).tolist()))
 
 
-def fill_lakes(h, land):
+def fill_lakes(h, land, edge_ok=None):
     """Each landlocked water (not joined to the grid's edge, the open sea) raised to its shores' level, their lowest
-    quarter: at sea level, the film's ground sank a pit for it walled by its shores, the Sea of Rhûn's deepest."""
+    quarter: at sea level, the film's ground sank a pit for it walled by its shores, the Sea of Rhûn's deepest.
+    edge_ok: where the counted shore may not be (a water touching it is not a lake)."""
     lab, n = ndimage.label(~land)
     edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])).tolist())
+    if edge_ok is not None:
+        edge |= set(np.unique(lab[ndimage.binary_dilation(edge_ok, iterations=2)]).tolist())
     out = h.copy()
     for i, sl in enumerate(ndimage.find_objects(lab), 1):
         if i in edge or sl is None:
@@ -608,9 +611,14 @@ def arda(g, B, pal, bio_img):
         del thin
     del out
     land_lamps = ((land_fa | helcar_sea | (helcar_fill & lake) | ringil) & ~almaren) | disc_dist(g, *ALMAREN_ISLE)
-    # (and the lakes of the later shores: the Sea of Rhûn and Núrnen are land on the older maps, their beds at 0)
-    h = fill_lakes(fill_lakes(h, land_sa), land_fa)
-    shade = hillshade(np.where(land, h, 0), g)
+    # (and the built map's lakes, the Sea of Rhûn, Núrnen: its lake biome, which the later shores keep as water, while
+    # their beds are at 0 on every map)
+    h0 = h
+    h = fill_lakes(h, ~lake)
+    # (shaded at their level too: at 0, the paint carried a lit and shadowed pit wall round the Sea of Rhûn, which read
+    # as a cliff on the flat film ground)
+    shade = hillshade(np.where(land | (h != h0), h, 0), g)
+    del h0
     col = np.clip(col * shade[..., None], 0, 255)
     print(f"  Arda on {g.w}x{g.h} ({time.time() - t:.0f}s)")
     return col, h, land_fa, land_sa, land_lamps, np.where(land, biome, 0)
@@ -1063,6 +1071,26 @@ def fill_under_sea(col, land):
     return col[iy, ix]
 
 
+def paint_lakes(col, land):
+    """Each landlocked water (not joined to the grid's edge) painted the even colour of its shores: carried out from
+    the nearest shore, as under the sea, its bed was a fan of streaks, which the page showed round the Sea of Rhûn
+    where its shore and the paint's differ by a pixel or two."""
+    lab, n = ndimage.label(~land)
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])).tolist())
+    lakes = np.zeros_like(land)
+    col = col.copy()
+    for i, sl in enumerate(ndimage.find_objects(lab), 1):
+        if i in edge or sl is None:
+            continue
+        sl = tuple(slice(max(0, q.start - 3), q.stop + 3) for q in sl)
+        comp = lab[sl] == i
+        ring = ndimage.binary_dilation(comp, iterations=3) & ~comp & land[sl]
+        if ring.any():
+            col[sl][comp] = np.median(col[sl][ring], axis=0)
+            lakes[sl] |= comp
+    return col, lakes
+
+
 def enc_h(h):
     return np.clip(np.round(h / H_MAX * 255), 0, 255)
 
@@ -1071,8 +1099,10 @@ def write(name, g, col, h, lands, sizes):
     """col, h, and the land masks; written at the grid's size and halved (for phones)."""
     # (the land of any age keeps its own colour and height: Númenor is land only in the Second Age)
     every = np.logical_or.reduce(lands)
-    base = fill_under_sea(col, every)
-    chans = [enc_h(np.where(every, h, 0))] + [enc_sdf(sdf(L, g)) for L in lands]
+    col, lakes = paint_lakes(col, every)
+    base = fill_under_sea(col, every | lakes)
+    # (Arda's lakes keep their height, their water's level: fill_lakes; its sea's is 0 already)
+    chans = [enc_h(h if name.startswith("arda") else np.where(every, h, 0))] + [enc_sdf(sdf(L, g)) for L in lands]
     for tag, f in sizes:
         if f == 1:
             c, ch = base, chans
@@ -1139,11 +1169,12 @@ def main():
 PIECE_PLACES = {
     "v0-sketch": ["grey-havens", "bree", "helms-deep", "osgiliath-ruins", "pelargir", "lake-town", "elvenking-halls",
                   "dol-guldur", "west-gate", "minas-morgul", "morannon", "argonath", "weathertop", "fornost",
-                  "beorns-hall", "iron-hills", "dunharrow", "tharbad", "white-towers", "ost-in-edhil"],
+                  "beorns-hall", "iron-hills", "dunharrow", "tharbad", "white-towers", "ost-in-edhil", "fangorn"],
     "beleriand": ["himring", "barad-eithel", "eglarest", "brithombar", "nogrod", "belegost", "tol-sirion", "vinyamar",
                   "eithel-ivrin"],
     "numenor": ["romenna", "eldalonde", "emerie", "tower-of-meneldur", "nindamos", "hyarastorni"],
-    "aman": ["formenos", "halls-of-mandos", "mahanaxar"],
+    "aman": ["formenos", "halls-of-mandos", "mahanaxar", "lorellin", "mansions-of-aule", "halls-of-nienna",
+             "house-of-ingwe", "white-tree-of-eressea", "doom-of-mandos"],
 }
 
 
@@ -1159,6 +1190,27 @@ def piece_places():
             e = ED.display_to_earth([c])[0] if layer == "v0-sketch" else None
             out[pid] = {"a": [round(float(lon), 3), round(float(lat), 3)],
                         "e": None if e is None else [round(float(e[0]), 3), round(float(e[1]), 3)]}
+    return out
+
+
+# The Ring's road in the Third Age, from Bag End to Mount Doom: the stops of the atlas's own journeys (data/journeys,
+# "The Ring Goes South" and "The Road to Mount Doom"), at their places of its Third Age map.
+RING_ROAD = ["hobbiton", "bree", "weathertop", "rivendell", "west-gate", "caras-galadhon", "argonath", "rauros",
+             "dead-marshes", "morannon", "henneth-annun", "minas-morgul", "mount-doom"]
+
+
+def ring_road():
+    feats = {f["properties"]["id"].split("/", 1)[1]: f
+             for f in json.loads((ROOT / "data/sources/places/v0-sketch.geojson").read_text(encoding="utf8"))["features"]
+             if f["properties"]["id"].startswith("place/")}
+    out = []
+    for pid in RING_ROAD:
+        c = feats[pid]["geometry"]["coordinates"]
+        while isinstance(c[0], list):       # (a mountain's outline: its first point is near enough at this scale)
+            c = c[0]
+        x, y = ED.lonlat_to_xy(c[0], c[1])
+        lon, lat = arda_to_ll(np.asarray(x), np.asarray(y))
+        out.append([round(float(lon), 3), round(float(lat), 3)])
     return out
 
 
@@ -1341,7 +1393,7 @@ def write_json():
         "$comment": "Built by tools/earth_world.py: Arda (our atlas's maps at their true size, and the rest of Tolkien's world after the Ambarkanta, redrawn) and the Earth, and the pairs that carry one onto the other.",
         "pc": list(PC), "disc": {"knee": DISC_KNEE, "w": DISC_W, "slope": DISC_SLOPE, "max": DISC_MAX},
         "region": [lo0, lo1, la0, la1], "rsdf": R_SDF, "hmax": H_MAX,
-        "pairs": pairs(), "names": arda_names(), "lakes": lake_centres(), "ta": ta_arda(), "places": piece_places(),
+        "pairs": pairs(), "names": arda_names(), "lakes": lake_centres(), "ta": ta_arda(), "places": piece_places(), "ring": ring_road(),
         "numenor": at_place("meneltarma") + [4.5], "beleriand": at_place("doriath") + [9.0],
         "trees": at_place("two-trees"), "eressea": at_place("tol-eressea"),
         "gone": gone_ranges(), "rivers": rivers(),

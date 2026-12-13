@@ -137,8 +137,8 @@ const CHAPTERS = [
     when: { en: "The Third Age", fr: "Le Troisième Âge" },
     title: { en: "The Third Age", fr: "Le Troisième Âge" },
     arda: {
-      en: "The Third Age: the Shire of the Hobbits, Rivendell, Rohan of the horse-lords, Gondor and its white city, and Mordor in the east. The world is round now, and far away, beyond the seas, the old lands are slowly changing.",
-      fr: "Le Troisième Âge : la Comté des Hobbits, Fondcombe, le Rohan des seigneurs des chevaux, le Gondor et sa cité blanche, et le Mordor à l'est. Le monde est rond désormais, et au loin, au-delà des mers, les vieilles terres changent peu à peu.",
+      en: "The Third Age: the Shire of the Hobbits, Rivendell, Rohan, Gondor and its white city, and Mordor. At its end, the hobbit Frodo carried the One Ring from the Shire all the way to Mount Doom. The world is round now, and far beyond the seas the old lands slowly change.",
+      fr: "Le Troisième Âge : la Comté des Hobbits, Fondcombe, le Rohan, le Gondor et sa cité blanche, et le Mordor. À sa fin, le hobbit Frodon porta l'Anneau Unique de la Comté jusqu'à la Montagne du Destin. Le monde est rond désormais, et loin au-delà des mers les vieilles terres changent peu à peu.",
     },
   },
   {
@@ -189,7 +189,7 @@ const START = {
   w: 0, wMe: 0, b: 0, bc: 0, bFar: 0, bcFar: 0, m: 0, k: 18, lamps: 1, join: 1, pelGone: 1, bel: 0, num: 0, ice: 0, spring: 1,
   amb: 1.0, sun: 0, lampI: 0, lampsUp: 1, treesI: 0, fire: 0, night: 0, stars: 0.35, ekkaia: 1, dim: 0, grid: 0,
   gArda: 0, gLamps: 0, gTrees: 0, gHelc: 0, gBel: 0, gNum: 0, gTA: 0, gCtry: 0, gReveal: 0, newlands: 0, road: 0, fade: 0,
-  title: 0, unl: 0, clouds: 0, elves: 0, jny: 0, jnyA: 0, fing: 0, fingA: 0, west: 0, westA: 0, wrath: 0, wrathA: 0, flee: 0, fleeA: 0, ear: 0, earA: 0, earR: 0, moonU: 0, moonA: 0, sunU: 0, sunA: 0,
+  title: 0, unl: 0, clouds: 0, elves: 0, jny: 0, jnyA: 0, fing: 0, fingA: 0, west: 0, westA: 0, ring: 0, ringA: 0, wrath: 0, wrathA: 0, flee: 0, fleeA: 0, ear: 0, earA: 0, earR: 0, moonU: 0, moonA: 0, sunU: 0, sunA: 0,
 };
 
 // The keys of the film: at time t, these numbers have these values; between keys every number glides.
@@ -271,6 +271,8 @@ const KEYS = [
   [141, { lon: 14, lat: 45, dist: 0.95, pitch: 26, yaw: 0 }], [145, { lon: 14.5, lat: 44.5, dist: 0.92, pitch: 28, yaw: 2 }],
   // (then down over Gondor, to see its pieces stand: Minas Tirith, Edoras, Dol Amroth; from afar they were specks)
   [149.5, { lon: 12.8, lat: 42.6, dist: 0.48, pitch: 40, yaw: 8 }], [151, { lon: 12.8, lat: 42.4, dist: 0.46, pitch: 41, yaw: 9 }],
+  // (the Ring's road: Frodo from Bag End to Mount Doom, while the camera looks over Middle-earth)
+  [141.8, { ring: 0, ringA: 0 }], [142.5, { ringA: 1 }], [149.3, { ring: 1 }], [150.8, { ringA: 1 }], [152, { ringA: 0 }],
   // the last ship: the Elves sail from the Grey Havens into the West, and the camera goes with it a while
   [151.5, { west: 0, westA: 0 }], [152.3, { westA: 1 }], [157.5, { west: 1 }], [158, { westA: 1 }], [159.5, { westA: 0 }],
   [155, { lon: 2, lat: 48, dist: 1.25, pitch: 18, yaw: 0 }],
@@ -632,7 +634,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 // Middle-earth, which also follows the Earth once the lands take our shapes); `size`: its longest side in world units
 // (the globe's radius is 1); `from`/`to`: the film's seconds.
 // (the ground as the film paints it, Númenor's and Middle-earth's: the dioramas' grass is laid in it)
-const NUM_GRASS = [0.62, 0.68, 0.36];
+const NUM_GRASS = [0.49, 0.54, 0.18];
 const PIECES = [
   // (Almaren, the Valar's first dwelling in the Great Lake under the Lamps, made for the film in Blender
   // (tools/blender/almaren.py); destroyed when the Lamps fell)
@@ -667,12 +669,15 @@ const PIECES = [
   { dir: "free", file: "minas-tirith.glb", ta: "minas-tirith", size: 0.034, drop: [2, 3], from: 139.6, to: 157 },
   // (Orodruin without its plain of ash, `cut`, and a little taller: from the film's height it read as a dark disc.
   // Barad-dûr without its round plate of ash)
-  { dir: "shadow", file: "orodruin.glb", ta: "mount-doom", size: 0.018, cut: 560, tall: 2.2, from: 139.9, to: 157 },
-  { dir: "shadow", file: "barad-dur.glb", ta: "mount-doom", off: [1.3, 0.35], size: 0.032, dropMat: ["ash_rock"], from: 140.1, to: 157 },
+  { dir: "shadow", file: "orodruin.glb", ta: "mount-doom", size: 0.024, cut: 560, tall: 2.6, from: 139.9, to: 157 },
+    // (Barad-dûr smaller than the mountain: at 0.032 the tower dwarfed Orodruin, which stood beside it as a low dome)
+  { dir: "shadow", file: "barad-dur.glb", ta: "mount-doom", off: [1.3, 0.35], size: 0.024, dropMat: ["ash_rock"], from: 140.1, to: 157 },
   { dir: "shadow", file: "orthanc-isengard.glb", ta: "isengard", size: 0.026, from: 140.3, to: 157 },
   // (`bury`: how far a piece goes into the ground, of its size: Dol Amroth's headland, made to sit in the atlas's
   // carved coast, stood on the film's as a green block)
-  { dir: "free", file: "edoras.glb", ta: "edoras", size: 0.026, from: 140.5, to: 157 },
+  // (Edoras a little north of its point, out on the plain at the mountains' foot: at its point, drawn this large, it
+  // climbed the White Mountains' crest)
+  { dir: "free", file: "edoras.glb", ta: "edoras", off: [0.1, 0.3], size: 0.026, from: 140.5, to: 157 },
   { dir: "shadow", file: "erebor-gate.glb", ta: "erebor", size: 0.032, from: 140.7, to: 157 },
   { dir: "free", file: "caras-galadhon.glb", ta: "lothlorien", size: 0.026, from: 140.9, to: 157 },
   { dir: "free", file: "dol-amroth.glb", ta: "dol-amroth", size: 0.026, bury: 0.08, from: 141.1, to: 157 },
@@ -686,8 +691,12 @@ const PIECES = [
     ["ship-corsair", "umbar", [-1.3, 1.3]], ["ship-corsair", "umbar", [-2.2, 1.0]],
     ["eagle", "rivendell", [0.6, 1.8], 0.014], ["eagle", "rivendell", [1.3, 0.4], 0.016]]
     .map(([f, ta, off, fly], i) => ({ dir: "creatures", file: `${f}.glb`, ta, off, fly,
-      size: f === "mumak" ? 0.012 : f.startsWith("ship") ? 0.01 : f === "eagle" ? 0.012 : 0.006,
+      size: f === "mumak" ? 0.009 : f.startsWith("ship") ? 0.01 : f === "eagle" ? 0.011 : 0.0042,
       rot: i * 2.39, from: 143 + i * 0.12, to: 157 })),
+  // (an Ent in Fangorn, and the Nazgûl's fell beasts wheeling over Mordor in the War of the Ring)
+  { dir: "creatures", file: "ent.glb", at: "fangorn", size: 0.0075, rot: 0.6, from: 144.2, to: 157 },
+  ...[[[0.6, 0.9], 0.02], [[1.9, -0.4], 0.026]].map(([off, fly], i) => ({ dir: "creatures", file: "fellbeast.glb", ta: "mount-doom",
+    off, fly, size: 0.012, rot: 1.1 + i * 2.6, from: 144.4 + i * 0.2, to: 157 })),
   // the lesser pieces, smaller, rising after the great ones (`at`: WORLD.places, from the atlas's own place layers)
   // (not the Argonath, Helm's Deep, Moria's gate or Dunharrow: the atlas's models carry the cliffs and dales they stand
   // in, which the atlas's own terrain hides and the film's does not: here they stood as black blocks and square tiles)
@@ -714,8 +723,16 @@ const PIECES = [
   // stand from the start of the age (above)
   { dir: "numenor", file: "ost-in-edhil.glb", at: "ost-in-edhil", size: 0.022, from: 105.3, to: 110.9 },
   // (Formenos, Fëanor's fortress of his exile, only just before the Darkening)
-  ...[["formenos", 0.032, 68], ["halls-of-mandos", 0.03, 45.5], ["mahanaxar", 0.028, 45.8]]
-    .map(([f, size, from]) => ({ dir: "aman", file: `${f}.glb`, at: f, size, from, to: 121 })),
+  // (the Valar's other dwellings in Valinor once they left Almaren: Lórien's isle of Lórellin, Aulë's mansions, Nienna's
+  // halls in the far west; Ingwë's house once the Vanyar have come, Celeborn the White Tree of Tol Eressëa once the
+  // Teleri have; the Doom of Mandos on Araman's shore only for the Flight of the Noldor, which comes after it. Not
+  // Ungoliant's ravine: the atlas's model is a block of cliffs, which stood on the film's Avathar as a black square)
+  ...[["formenos", 0.032, 68], ["halls-of-mandos", 0.03, 45.5], ["mahanaxar", 0.028, 45.8], ["lorellin", 0.026, 46.1],
+    ["mansions-of-aule", 0.03, 46.4], ["halls-of-nienna", 0.026, 46.7], ["house-of-ingwe", 0.026, 67, 121],
+    ["white-tree-of-eressea", 0.018, 67.8, 121], ["doom-of-mandos", 0.02, 71.4, 76]]
+    // (Lórellin's lake taken out of its model, like Almaren's: it stood on the land as a raised blue plate)
+    .map(([f, size, from, to]) => ({ dir: "aman", file: `${f}.glb`, at: f, size, from, to: to || 121,
+      water: f === "lorellin" ? 9999 : undefined })),
 ];
 const PIECE_OFF = Object.fromEntries(PIECES.filter((e) => e.name && e.off).map((e) => [e.name, e.off]));
 const pieceUrl = (e) => (e.dir === "creatures" ? new URL(`../assets/models/creatures/${e.file}`, import.meta.url)
@@ -811,15 +828,22 @@ async function loadPieces() {
         for (const i of e.drop) ms[i]?.removeFromParent();
       }
       // (or by their material: a diorama's own ground, its tile and backdrop)
-      if (e.dropMat) {
+      // (Aman's pieces without their grass: in the film's pale Valinor, by night and by the Trees' light alike, its
+      // discs showed as lawns laid round every hall, and the White Tree's floated on the sea off Tol Eressëa)
+      const dropM = [...(e.dropMat || []), ...(e.dir === "aman" ? ["free_grass"] : [])];
+      if (dropM.length) {
         const ms = [];
-        obj.traverse((o) => { if (o.isMesh && e.dropMat.includes(o.material?.name)) ms.push(o); });
+        obj.traverse((o) => { if (o.isMesh && dropM.includes(o.material?.name)) ms.push(o); });
         for (const o of ms) o.removeFromParent();
       }
       // (a diorama's grass, painted for the atlas's green: laid in the film's own ground colour instead)
       // (every piece's, by default: its dark green disc showed as a flat lawn round Caras Galadhon, Hobbiton, Edoras)
       if (e.grass !== false) obj.traverse((o) => {
-        if (o.isMesh && o.material?.name === "free_grass") { o.material.map = null; o.material.color.setRGB(...(e.grass || NUM_GRASS)); o.material.needsUpdate = true; }
+        // (one colour, not times the model's own: its vertex colours differ from piece to piece, and Ost-in-Edhil's
+        // stayed a dark disc)
+        if (o.isMesh && o.material?.name === "free_grass") {
+          o.material.map = null; o.material.vertexColors = false; o.material.color.setRGB(...(e.grass || NUM_GRASS)); o.material.needsUpdate = true;
+        }
       });
       // (a city's lawns and green ground in its painted mesh, below `lawn` model units: taken out, the buildings stand
       // on the film's own land)
@@ -1411,6 +1435,8 @@ const JOURNEYS = {
   wrath: [[-50.6, 37.0], [-46, 40.5], [-38, 45.5], [-29, 49.8], [-22, 52.6], [-18.2, 53.6], [-17.4, 55.6], [-17, 57.4], [-16.8, 58.6]],
   // Elendil and the Faithful flee the Downfall: from the east of Númenor over the sea to Lindon
   flee: [[-29.5, 42.4], [-25, 44.5], [-19, 47.2], [-13, 49.4], [-8.5, 50.8], [-5.4, 51.5]],
+  // the Ring's road in the Third Age, Bag End to Mount Doom, by the atlas's own journeys' stops (earth_world.py)
+  ring: WORLD.ring,
   // the last ship: from the Grey Havens down the Gulf of Lune and out over the sea, into the West
   west: [[-4.4, 51.6], [-6.5, 51.3], [-9, 50.9], [-13, 50.4], [-18, 49.8], [-24, 49.2], [-30, 48.6]],
 };
@@ -1459,7 +1485,7 @@ function journey(pts, prog, alpha, k, who) {
 }
 
 let placeHits = [];
-const NAME_FROM = { tirion: 66.6, alqualonde: 67.4, cuivienen: 54.5, "ost-in-edhil": 105.3 };
+const NAME_FROM = { tirion: 66.6, alqualonde: 67.4, "tol-eressea": 66.6, cuivienen: 54.5, "ost-in-edhil": 105.3 };
 const NAME_TO = { "ost-in-edhil": 110.9 };
 function drawNames(S) {
   boxes = []; placeHits = [];
@@ -1514,6 +1540,7 @@ function drawNames(S) {
   if (S.westA > 0.01) journey(JOURNEYS.west, S.west, S.westA, k, FR ? "les derniers Elfes" : "the last Elves");
   if (S.wrathA > 0.01) journey(JOURNEYS.wrath, S.wrath, S.wrathA, k, FR ? "l'armée des Valar" : "the Host of the Valar");
   if (S.fleeA > 0.01) journey(JOURNEYS.flee, S.flee, S.fleeA, k, "Elendil");
+  if (S.ringA > 0.01) journey(JOURNEYS.ring, S.ring, S.ringA, k, FR ? "Frodon" : "Frodo");
 
   // Middle-earth's names and today's countries (late in the film)
   if (S.gCtry > 0.01 && warp.w > 0.98) {
@@ -1678,7 +1705,8 @@ function drawNames(S) {
     // (the towns of Beleriand and of Númenor go under with their land; only the land's own name stays a while, to say
     // what lay there)
     if (n.era === "fa" && n.kind !== "big") a *= 1 - smooth(clamp01((S.bel - 0.45) / 0.4));
-    if (n.era === "sa" && n.kind !== "big" && S.t > 113) a *= smooth(clamp01((S.num - 0.2) / 0.5));
+    // (and come up with it: Andúnië's name hung over the empty sea while the island was still rising)
+    if (n.era === "sa" && n.kind !== "big") a *= S.t > 113 ? smooth(clamp01((S.num - 0.2) / 0.5)) : smooth(clamp01((S.num - 0.7) / 0.3));
     // (while the land is one there is no Aman, no East Land nor Dark Land, and no sea between)
     if (n.piece || n.id === "belegaer" || n.id === "east-sea") a *= 1 - smooth(clamp01(S.join * 1.6));
     if (n.kind === "sea" && n.id !== "helcar" && n.id !== "ringil") a *= S.gArda;

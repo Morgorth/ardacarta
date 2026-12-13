@@ -353,7 +353,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
   function groundMat(detail) {
   const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
   const vN = varyingProperty("vec3", "vNormal"), vRho = varyingProperty("float", "vRho");
-  const vP = varyingProperty("vec2", "vP"), vH = varyingProperty("float", "vH");
+  const vP = varyingProperty("vec2", "vP"), vH = varyingProperty("float", "vH"), vLake = varyingProperty("float", "vLake");
   mat.positionNode = Fn(() => {
     let p, disc;
     if (detail) {
@@ -390,7 +390,15 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const hD = detail ? mix(squeeze(hM), mountain(hM, planeToLL(A.q)), detailAt(p)) : squeeze(hM);
     // (an inland water lies at its own level, the relief's there: at sea level it sank into a pit walled by its shores,
     // the Sea of Rhûn deepest; the sea itself has none)
-    const h = hD.mul(max(land, smoothstep(30, 120, hM))).add(land.mul(detail ? 70 : 40));
+    // (only a water of every age, a lake, not a sea over land that was: drowned Beleriand keeps its old heights)
+    // (water now and in the First and Second Ages; not the Lamps' days, when the one land covered Rhûn and Helcar)
+    // (already whole where the land starts to fade: between the two, the shore dipped to sea level, a moat round Rhûn)
+    const lakeK = smoothstep(-0.2, -0.1, min(A.s, min(dec(rA.g), dec(rA.b)))).mul(float(1).sub(bL));
+    // (its whole level, and the land's own lift: gated at 30-120 m, a lake 60 m up sat at a third of it, a pit again)
+    const lakeW = smoothstep(5, 30, hM).mul(lakeK);
+    vLake.assign(lakeW);
+    const wl = max(land, lakeW);
+    const h = hD.mul(wl).add(wl.mul(detail ? 70 : 40));
     const lift = h.div(6.371e6).mul(U.k);
     return vec3(dir.x.mul(sin(ks).div(k)), cos(ks).sub(1).div(k), dir.y.negate().mul(sin(ks).div(k))).add(n.mul(lift));
   })();
@@ -506,7 +514,9 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const shelf = smoothstep(0.9, 0.03, off);
     const nz = mx_fractal_noise_float(vec3(p.mul(60), time.mul(0.05)), 3, 2, 0.5);
     let sea = mix(vec3(0.045, 0.13, 0.25), vec3(0.11, 0.33, 0.42), shelf.add(nz.mul(0.04)));
-    sea = mix(sea, vec3(0.42, 0.62, 0.62), smoothstep(0.12, 0.0, off).mul(0.55));                       // (the surf)
+    // (the surf; on a lake a narrow, faint one: the sea's wide pale band, seen close round the Sea of Rhûn, read as
+    // the wall of a pit)
+    sea = mix(sea, vec3(0.42, 0.62, 0.62), smoothstep(mix(float(0.12), float(0.035), vLake), 0.0, off).mul(mix(float(0.55), float(0.25), vLake)));
     const ek = smoothstep(F.knee - 0.06, F.knee + 0.05, vRho).mul(float(1).sub(U.m)).mul(U.ekkaia);
     // (the Outer Sea in slow swirls and rings of current round the world, not the fine grain of the seas inside: with
     // it, it read as a screen's static; only computed while the world is flat)
@@ -715,11 +725,16 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
         const edgeOn = smoothstep(0.04, 0.32, dot(n, normalize(cameraPosition.sub(base))));
         const ph = max(h.sub(squeeze(h)).add(700), 800).div(6.371e6).mul(U.kPeak).mul(select(onE, float(1.35), float(1.15)))
           .mul(mix(float(1), edgeOn, U.m));
-        const sx = select(peak, ph.mul(0.85).max(U.treeSize.mul(1.6)), U.treeSize.mul(it.z.mul(0.5).add(0.75))).mul(grow);
-        const sy = select(peak, ph, U.treeSize.mul(it.z.mul(0.5).add(0.75))).mul(grow);
-        const t1 = normalize(cross(n, vec3(0.31, 0.0, 0.95))), t2 = cross(t1, n);
+        // (each peak its own height, width and turn, by its seed: all alike and all facing one way, a range read as a
+        // fence of the same peak)
+        const pv = fract(it.z.mul(7.31)), pa = it.z.mul(6.2832);
+        const sx = select(peak, ph.mul(pv.mul(0.35).add(0.7)).max(U.treeSize.mul(1.6)), U.treeSize.mul(it.z.mul(0.5).add(0.75))).mul(grow);
+        const sy = select(peak, ph.mul(it.z.mul(0.45).add(0.75)), U.treeSize.mul(it.z.mul(0.5).add(0.75))).mul(grow);
+        const t1 = normalize(cross(n, select(peak, vec3(cos(pa), 0.0, sin(pa)), vec3(0.31, 0.0, 0.95)))), t2 = cross(t1, n);
         const q = positionGeometry;
-        return base.sub(n.mul(select(peak, ph.mul(0.12), float(0)))).add(t1.mul(q.x.mul(sx))).add(n.mul(q.y.mul(sy))).add(t2.mul(q.z.mul(sx)));
+        // (and set a little off the crest line, either side: on it, every peak in one row, a range was a comb)
+        const sideK = select(peak, pv.sub(0.5).mul(ph).mul(2.2), float(0));
+        return base.sub(n.mul(select(peak, ph.mul(0.12), float(0)))).add(t1.mul(q.x.mul(sx).add(sideK))).add(n.mul(q.y.mul(sy))).add(t2.mul(q.z.mul(sx)));
       })();
       const tint = kind >= 3 ? float(1) : attribute("iTree", "vec4").z.mul(0.25).add(0.88);
       m.colorNode = attribute("color", "vec3").mul(tint);
