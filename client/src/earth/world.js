@@ -143,7 +143,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     trees: uniform(new THREE.Vector3()), treesI: uniform(0), treesCol: uniform(new THREE.Color(1, 0.85, 0.5)), treesR: uniform(0.05),
     fire: uniform(0), fireA: uniform(new THREE.Vector3(0, 0, 0)), fireB: uniform(new THREE.Vector3(0, 0, 0)), fireR: uniform(0.28), ekkaia: uniform(1), dim: uniform(0), grid: uniform(0), fade: uniform(1),
     numC: uniform(new THREE.Vector2(WORLD.numenor[0] * D, WORLD.numenor[1] * D)), numR: uniform(WORLD.numenor[2] * D),
-    join: uniform(0), bFar: uniform(0), bcFar: uniform(0),
+    join: uniform(0), bFar: uniform(0), bcFar: uniform(0), ice: uniform(0),
   };
   const pairsU = uniformArray(warp.A.map((a, i) => new THREE.Vector4(a[0], a[1], warp.E[i][0], warp.E[i][1])), "vec4");
   const meU = uniformArray(warp.ME.map((f) => f), "float");
@@ -355,6 +355,14 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     sea = mix(sea, vec3(0.42, 0.62, 0.62), smoothstep(0.12, 0.0, off).mul(0.55));                       // (the surf)
     const ek = smoothstep(F.knee - 0.06, F.knee + 0.05, vRho).mul(float(1).sub(U.m)).mul(U.ekkaia);
     sea = mix(sea, mix(vec3(0.03, 0.06, 0.16), vec3(0.10, 0.16, 0.32), nz.mul(0.5).add(0.5)), ek.mul(0.85));
+    // the Grinding Ice: broken floes in the strait between Araman and the north of Middle-earth (on Arda's map, so
+    // they ride the warp; thinning out toward the edges of the strait, gone as our Earth's shapes take over)
+    const dI = vec2(llA.x.div(D).add(45).div(14), llA.y.div(D).sub(57).div(6.5));
+    const inI = float(1).sub(smoothstep(0.55, 1.15, dot(dI, dI)));
+    const nI = mx_fractal_noise_float(vec3(llA.div(D).mul(0.55), time.mul(0.004)), 3, 2.1, 0.55);
+    const thI = mix(float(0.9), float(-0.3), inI);
+    const ice = smoothstep(thI, thI.add(0.035), nI).mul(U.ice).mul(float(1).sub(bcL));
+    sea = mix(sea, mix(vec3(0.70, 0.79, 0.88), vec3(0.90, 0.94, 0.97), smoothstep(-0.1, 0.4, nI)), ice);
     // light
     const nG = normalize(vN);
     const fx = normalize(cross(dFdx(pw), dFdy(pw)));
@@ -385,7 +393,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const glint = pow(max(dot(reflect(U.sunDir.negate(), nS), vdir), 0), 70).mul(U.sun).mul(0.5)
       .add(pow(max(dot(reflect(U.sunDir.negate(), nG), vdir), 0), 12).mul(U.sun).mul(0.06));
     const seaLit = sea.mul(light).mul(dot(nS, nG).mul(-4).add(5).clamp(0.9, 1.1));
-    let col = mix(seaLit.add(glint), ground.mul(light), land);
+    let col = mix(seaLit.add(glint.mul(float(1).sub(ice))), ground.mul(light), land);
     // fire where the Lamps fell
     // (the land breaks round where each fell: glowing cracks, thick near the Lamp, a few far off; the rest scorched)
     const nearL = max(float(1).div(float(1).add(pow(length(pw.sub(U.fireA)).div(U.fireR), 2))),

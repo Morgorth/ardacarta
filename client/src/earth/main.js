@@ -185,7 +185,7 @@ const END = 209;
 //  Names: g* how much of each set of names shows.
 const START = {
   cf: 0, lon: 22, lat: 18, dist: 5.0, pitch: 60, yaw: -14,
-  w: 0, wMe: 0, b: 0, bc: 0, bFar: 0, bcFar: 0, m: 0, k: 18, lamps: 1, join: 1, bel: 0, num: 0,
+  w: 0, wMe: 0, b: 0, bc: 0, bFar: 0, bcFar: 0, m: 0, k: 18, lamps: 1, join: 1, bel: 0, num: 0, ice: 0,
   amb: 1.0, sun: 0, lampI: 0, lampsUp: 1, treesI: 0, fire: 0, night: 0, stars: 0.35, ekkaia: 1, dim: 0, grid: 0,
   gArda: 0, gLamps: 0, gTrees: 0, gHelc: 0, gBel: 0, gNum: 0, gTA: 0, gCtry: 0, gReveal: 0, newlands: 0, road: 0, fade: 0,
   title: 0, clouds: 0, elves: 0, jny: 0, jnyA: 0, fing: 0, fingA: 0, west: 0, westA: 0, wrath: 0, wrathA: 0, flee: 0, fleeA: 0, ear: 0, earA: 0, earR: 0, moonU: 0, moonA: 0, sunU: 0, sunA: 0,
@@ -204,6 +204,8 @@ const KEYS = [
   [35, { lamps: 0, fire: 0.25, gLamps: 0 }], [40, { fire: 0, lampI: 0 }],
   // ...and the land breaks: Aman drifts away into the West, the East Land and the Dark Land into the East
   [30.8, { join: 1 }], [41, { join: 0 }],
+  // (the Grinding Ice fills the strait once Aman lies apart in the north-west)
+  [40, { ice: 0 }], [45, { ice: 1 }],
   // (the lands start to drift; their shapes stay Tolkien's until the Fourth Age)
   [30, { w: 0 }], [42, { w: 0.05 }], [68, { w: 0.1 }], [80, { w: 0.15 }], [93, { w: 0.2 }], [105, { w: 0.28 }], [117, { w: 0.36 }],
   [130, { w: 0.44 }], [136, { w: 0.48 }], [153, { w: 0.5 }], [170, { w: 1 }],
@@ -788,6 +790,7 @@ function placeObjects(S, t) {
     road.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, dir, side.clone().cross(dir)));
     road.scale.set(1, 2.2 * S.road, 1);
     road.material.userData.u.value = S.road;
+    road.userData.mid = e.pos.clone().addScaledVector(dir, 1.5 * S.road);
   }
 }
 
@@ -1089,6 +1092,23 @@ function drawNames(S) {
       oc.textBaseline = "middle";
     }
     oc.restore();
+  }
+  // (the Straight Road named while it shines: what the ribbon of light leaving the world is)
+  if (road.visible && S.road > 0.35 && road.userData.mid) {
+    const q = screen({ pos: road.userData.mid });
+    if (q) {
+      const name = FR ? "le Droit Chemin" : "the Straight Road";
+      oc.save(); oc.globalAlpha = smooth(clamp01((S.road - 0.35) / 0.4));
+      oc.font = `italic ${Math.round(15 * k)}px "IM Fell English", Georgia, serif`;
+      const w = oc.measureText(name).width;
+      // (over the ribbon, out in the dark beyond the world's rim; under it if there is no room above)
+      const spot = [-16 * k, 16 * k].find((dy) => claim(q.x - w / 2, q.y + dy - 9 * k, w, 18 * k));
+      if (spot !== undefined) {
+        oc.textAlign = "center"; oc.textBaseline = "middle"; oc.lineWidth = 3; oc.strokeStyle = "rgba(5,12,20,.8)";
+        oc.strokeText(name, q.x, q.y + spot); oc.fillStyle = "#dbe9f7"; oc.fillText(name, q.x, q.y + spot);
+      }
+      oc.restore();
+    }
   }
   if (S.gTA > 0.01) {
     for (const p of TA_ORDER) {
@@ -1464,7 +1484,7 @@ function frame() {
   S = stateAt(T);
   S.t = T;
   warp.setW(S.w, S.wMe);
-  for (const k of ["w", "wMe", "b", "bc", "bFar", "bcFar", "m", "lamps", "bel", "num", "fire", "ekkaia", "dim", "grid", "fade", "join"]) U[k].value = S[k];
+  for (const k of ["w", "wMe", "b", "bc", "bFar", "bcFar", "m", "lamps", "bel", "num", "fire", "ekkaia", "dim", "grid", "fade", "join", "ice"]) U[k].value = S[k];
   // (the relief drawn higher the farther the eye: seen whole, the ranges must still stand out)
   // (our Earth's own ranges less so: the Himalaya stood out of the globe's rim like a fin)
   const far = clamp01(S.dist * user.zoom / 0.42, 1, 6);
