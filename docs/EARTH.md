@@ -31,7 +31,7 @@ boxes, and stop comparing against the real world until the very end, like a reve
 story; no Earth name shows until the chapter "And if it were our world?", where Arda's names get ours under them
 (`EARTH_OF`), and "Middle-earth today", where today's countries come under Middle-earth's places (a tap says which
 country a place is in, only then). The journeys (`JOURNEYS`: the Great Journey, Fingolfin, the Host of the Valar,
-Elendil's flight, the last ship) are dashed lines drawn under every name, with a light at their head. The menu, open,
+Elendil's flight, the last ship) are dashed lines drawn under every name, with a light at their head and, while they go, who is travelling named by it (the Elves, Fingolfin, the Host of the Valar, Elendil, the last Elves). The menu, open,
 goes over the story card. At the end Oxford and Rome are named first, beside their dots where there is room, so the
 two places the theory hangs on keep their names among Middle-earth's.
 

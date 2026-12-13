@@ -996,7 +996,7 @@ const JOURNEYS = {
   // the last ship: from the Grey Havens down the Gulf of Lune and out over the sea, into the West
   west: [[-4.4, 51.6], [-6.5, 51.3], [-9, 50.9], [-13, 50.4], [-18, 49.8], [-24, 49.2], [-30, 48.6]],
 };
-function journey(pts, prog, alpha, k) {
+function journey(pts, prog, alpha, k, who) {
   // (densified in lon/lat, so the line bends with the world under it)
   const dense = [];
   for (let i = 0; i < pts.length - 1; i++) {
@@ -1025,6 +1025,17 @@ function journey(pts, prog, alpha, k) {
     const gr = oc.createRadialGradient(h.x, h.y, 0, h.x, h.y, 14 * k);
     gr.addColorStop(0, "rgba(255,250,225,1)"); gr.addColorStop(0.35, "rgba(255,225,150,.6)"); gr.addColorStop(1, "rgba(255,200,120,0)");
     oc.fillStyle = gr; oc.beginPath(); oc.arc(h.x, h.y, 14 * k, 0, 2 * Math.PI); oc.fill();
+    // (who is travelling, by the light, while they go: the card says it, the map shows it)
+    if (who) {
+      oc.font = `italic ${Math.round(16 * k)}px "IM Fell English", Georgia, serif`;
+      const w = oc.measureText(who).width, fh = 18 * k;
+      const spot = [[12 * k, -fh - 4 * k], [-12 * k - w, -fh - 4 * k], [12 * k, 6 * k], [-12 * k - w, 6 * k]]
+        .find(([dx, dy]) => claim(h.x + dx, h.y + dy, w, fh));
+      if (spot) {
+        oc.textAlign = "left"; oc.textBaseline = "top"; oc.lineWidth = 3.5; oc.strokeStyle = "rgba(20,12,4,.85)";
+        oc.strokeText(who, h.x + spot[0], h.y + spot[1]); oc.fillStyle = "#ffe9a8"; oc.fillText(who, h.x + spot[0], h.y + spot[1]);
+      }
+    }
   }
   oc.restore();
 }
@@ -1083,11 +1094,11 @@ function drawNames(S) {
     oc.restore();
   }
   // the journeys first, under every name
-  if (S.jnyA > 0.01) journey(JOURNEYS.great, S.jny, S.jnyA, k);
-  if (S.fingA > 0.01) journey(JOURNEYS.fingolfin, S.fing, S.fingA, k);
-  if (S.westA > 0.01) journey(JOURNEYS.west, S.west, S.westA, k);
-  if (S.wrathA > 0.01) journey(JOURNEYS.wrath, S.wrath, S.wrathA, k);
-  if (S.fleeA > 0.01) journey(JOURNEYS.flee, S.flee, S.fleeA, k);
+  if (S.jnyA > 0.01) journey(JOURNEYS.great, S.jny, S.jnyA, k, FR ? "les Elfes" : "the Elves");
+  if (S.fingA > 0.01) journey(JOURNEYS.fingolfin, S.fing, S.fingA, k, "Fingolfin");
+  if (S.westA > 0.01) journey(JOURNEYS.west, S.west, S.westA, k, FR ? "les derniers Elfes" : "the last Elves");
+  if (S.wrathA > 0.01) journey(JOURNEYS.wrath, S.wrath, S.wrathA, k, FR ? "l'armée des Valar" : "the Host of the Valar");
+  if (S.fleeA > 0.01) journey(JOURNEYS.flee, S.flee, S.fleeA, k, "Elendil");
 
   // Middle-earth's names and today's countries (late in the film)
   if (S.gCtry > 0.01 && warp.w > 0.98) {
