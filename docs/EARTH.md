@@ -139,7 +139,11 @@ Names are drawn on a canvas over the scene: Arda's in Cinzel, the Earth's in ita
 capitals, each in its part of the story; names claim their place so none covers another, and the story card and the
 title cartouche are claimed first, so no name goes half under them. Ranges are named only close up (under 1.6 globe
 radii): from farther they crowded into each other over the north. A land's name that would fall at sea on today's
-map goes well inland (Harad, which the bend lays in the Mediterranean, on the desert of Libya).
+map goes well inland (Harad, which the bend lays in the Mediterranean, on the desert of Libya). A place's dot claims its own few pixels too,
+and is drawn only if its name finds room (Bree's dot sat inside "the Shire" while its name went above it; dots with no
+name were noise on phones). A name drawn off the ground (the Straight Road's, out in space) must hand `screen()` a
+normal facing the camera: once the world is round `screen()` hides points facing away and reads `n`, and without one
+every frame threw.
 
 ## How Arda is laid on the Earth
 
