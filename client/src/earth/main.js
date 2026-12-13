@@ -473,6 +473,8 @@ const clouds = (() => {
 // --- the Lamps, the Trees, the Straight Road ------------------------------------------------------------------------
 
 // (the holy mountain in the middle of Númenor, where its miniature stands: named after Armenelos and Andúnië)
+// (all that was left of Beleriand: named once the sea has taken the rest, until the Third Age's own names come)
+WORLD.names.push({ id: "lindon", a: [-5.4, 48.8], en: "Lindon", fr: "le Lindon", kind: "big", era: "lindon" });
 WORLD.names.push({ id: "meneltarma", a: [WORLD.numenor[0], WORLD.numenor[1]], en: "the Meneltarma", fr: "le Meneltarma", kind: "place", era: "sa" });
 const NAMES = Object.fromEntries(WORLD.names.map((n) => [n.id, n]));
 const glowMat = (c, k) => {
@@ -960,6 +962,7 @@ const ERA = {
   arda: (S) => S.gArda, flat: (S) => S.gArda * (1 - S.m), trees: (S) => S.gTrees, ice: (S) => S.gHelc,
   // (ranges: not from far off, where they crowd)
   ranges: (S) => S.gArda * (1 - S.gLamps) * (1 - S.m) * clamp01((1.6 - S.dist) / 0.4), lamps: (S) => S.gLamps, helcar: (S) => S.gArda * (1 - S.lamps) * clamp01((S.t - 33) / 3), fa: (S) => S.gBel, sa: (S) => S.gNum,
+  lindon: (S) => S.gArda * smooth(clamp01((S.bel - 0.6) / 0.3)) * (1 - S.gTA) * clamp01((1.6 - S.dist) / 0.4),
 };
 const NEW_LANDS = { en: "The New Lands", fr: "Les Terres Nouvelles" };
 const FIRST = ["the-shire", "minas-tirith", "rivendell", "mount-doom", "mordor", "rohan", "gondor", "moria", "lothlorien",
