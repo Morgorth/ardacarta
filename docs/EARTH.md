@@ -52,7 +52,10 @@ two places the theory hangs on keep their names among Middle-earth's.
 | And if it were our world? | the reveal: Arda's names with ours under them (each claims room for both lines); Eärendil's star beside the globe as Venus (Letters 297: Earendel); Beleriand named under the sea west of Ireland, Númenor's shore dashed by the Azores |
 | Middle-earth today | today's countries under Middle-earth's places |
 
-`?scene=N` opens at chapter N; `?t=S` holds the film at S seconds (for checking by eye).
+`?scene=N` opens at chapter N; `?t=S` holds the film at S seconds (for checking by eye). With `&dev`: `&speed=N` plays N times
+faster, `&set=bFar:0,b:1` holds world uniforms after the timeline sets them (to find which layer draws what; with it a
+straight "coast" north of Middle-earth at 135-142 s was found to be the rim of Arda's disc showing through while the far
+lands are half-way to our shapes, not a seam in the maps: still there, briefly, near the top of the screen).
 
 ## The world, in 3D
 

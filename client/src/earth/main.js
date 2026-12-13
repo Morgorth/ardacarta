@@ -1501,6 +1501,7 @@ function tap(x, y) {
 }
 // (?speed=N with &dev: the film N times faster, for running through it while checking)
 const SPEED = params.has("dev") ? Math.max(0.1, +params.get("speed") || 1) : 1;
+const SET = params.has("dev") && params.get("set") ? params.get("set").split(",").map((kv) => kv.split(":")).map(([k, v]) => [k, +v]) : null;
 let lastT = performance.now();
 const clock0 = lastT;
 function frame() {
@@ -1521,6 +1522,8 @@ function frame() {
   S.t = T;
   warp.setW(S.w, S.wMe);
   for (const k of ["w", "wMe", "b", "bc", "bFar", "bcFar", "m", "lamps", "bel", "num", "fire", "ekkaia", "dim", "grid", "fade", "join", "ice", "spring"]) U[k].value = S[k];
+  // (dev: &set=bFar:0,b:1 holds world uniforms, to find what draws what)
+  if (SET) for (const [k, v] of SET) if (U[k]) U[k].value = v;
   // (the relief drawn higher the farther the eye: seen whole, the ranges must still stand out)
   // (our Earth's own ranges less so: the Himalaya stood out of the globe's rim like a fin)
   const far = clamp01(S.dist * user.zoom / 0.42, 1, 6);
