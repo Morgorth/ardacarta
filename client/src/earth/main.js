@@ -128,8 +128,8 @@ const CHAPTERS = [
     when: { en: "The Downfall · Second Age 3319", fr: "La Chute · Deuxième Âge 3319" },
     title: { en: "The world made round", fr: "Le monde devient rond" },
     arda: {
-      en: "The Númenóreans sailed to make war on the Valar. Then Ilúvatar changed the world: Númenor sank beneath the waves, Aman was taken out of the world, and the flat world was bent round. Elendil and the Faithful fled on their ships to Middle-earth. Only the Elves' ships could still find the Straight Road into the West.",
-      fr: "Les Númenóréens prirent la mer pour faire la guerre aux Valar. Alors Ilúvatar changea le monde : Númenor sombra sous les flots, Aman fut retirée du monde, et le monde plat fut courbé en une boule. Elendil et les Fidèles s'enfuirent sur leurs navires vers la Terre du Milieu. Seuls les navires des Elfes trouvaient encore le Droit Chemin vers l'Ouest.",
+      en: "The Númenóreans sailed to make war on the Valar. Then Ilúvatar changed the world: Númenor sank beneath the waves, Aman was taken out of the world, and the flat world was bent round. Elendil and the Faithful fled on their ships to Middle-earth, where they founded Arnor and Gondor. Only the Elves' ships could still find the Straight Road into the West.",
+      fr: "Les Númenóréens prirent la mer pour faire la guerre aux Valar. Alors Ilúvatar changea le monde : Númenor sombra sous les flots, Aman fut retirée du monde, et le monde plat fut courbé en une boule. Elendil et les Fidèles s'enfuirent sur leurs navires vers la Terre du Milieu, où ils fondèrent l'Arnor et le Gondor. Seuls les navires des Elfes trouvaient encore le Droit Chemin vers l'Ouest.",
     },
   },
   {
@@ -189,7 +189,7 @@ const START = {
   w: 0, wMe: 0, b: 0, bc: 0, bFar: 0, bcFar: 0, m: 0, k: 18, lamps: 1, join: 1, pelGone: 1, bel: 0, num: 0, ice: 0, spring: 1,
   amb: 1.0, sun: 0, lampI: 0, lampsUp: 1, treesI: 0, fire: 0, night: 0, stars: 0.35, ekkaia: 1, dim: 0, grid: 0,
   gArda: 0, gLamps: 0, gTrees: 0, gHelc: 0, gBel: 0, gNum: 0, gTA: 0, gCtry: 0, gReveal: 0, newlands: 0, road: 0, fade: 0,
-  title: 0, unl: 0, clouds: 0, elves: 0, jny: 0, jnyA: 0, fing: 0, fingA: 0, west: 0, westA: 0, ring: 0, ringA: 0, wave: 0, losA: 0, wrath: 0, wrathA: 0, flee: 0, fleeA: 0, ear: 0, earA: 0, earR: 0, moonU: 0, moonA: 0, sunU: 0, sunA: 0,
+  title: 0, unl: 0, clouds: 0, elves: 0, jny: 0, jnyA: 0, fing: 0, fingA: 0, west: 0, westA: 0, ring: 0, ringA: 0, wave: 0, losA: 0, fleet: 0, fleetA: 0, wrath: 0, wrathA: 0, flee: 0, fleeA: 0, ear: 0, earA: 0, earR: 0, moonU: 0, moonA: 0, sunU: 0, sunA: 0,
 };
 
 // The keys of the film: at time t, these numbers have these values; between keys every number glides.
@@ -267,9 +267,11 @@ const KEYS = [
   [122.5, { fire: 0, amb: 0.3, night: 0, sun: 0.72 }],
   // (the great wave runs out from the sinking isle)
   [118, { wave: 0 }], [122.5, { wave: 1 }],
+  // (the king's fleet sails west to Aman before the isle goes down)
+  [116.3, { fleet: 0, fleetA: 0 }], [116.8, { fleetA: 1 }], [118.2, { fleet: 1 }], [118.6, { fleetA: 1 }], [119.4, { fleetA: 0 }],
   [118.6, { flee: 0, fleeA: 0 }], [119.2, { fleeA: 1 }], [123, { flee: 1 }], [125, { fleeA: 1 }], [126.5, { fleeA: 0 }],
   [121, { road: 0, gArda: 1 }], [123, { road: 1, gArda: 0 }], [132, { road: 1 }], [135, { road: 0 }],
-  [118, { lon: -32.5, lat: 42.8, dist: 0.3, pitch: 56, yaw: 12 }], [123.5, { lon: 10, lat: 30, dist: 4.4, pitch: 30, yaw: 0 }],
+  [117.4, { lon: -39.5, lat: 41.2, dist: 0.62, pitch: 54, yaw: 6 }], [119.2, { lon: -33.5, lat: 42.6, dist: 0.42, pitch: 56, yaw: 10 }], [123.5, { lon: 10, lat: 30, dist: 4.4, pitch: 30, yaw: 0 }],
   [131, { lon: 20, lat: 30, dist: 3.4, pitch: 8, yaw: 0 }],
   [123, { m: 0, ekkaia: 1, stars: 0.15, amb: 0.3 }], [130.5, { m: 1, ekkaia: 0, stars: 0.6, amb: 0.22 }],
   [122, { newlands: 0 }], [128, { newlands: 1 }], [133, { newlands: 1 }], [136, { newlands: 0 }],
@@ -1478,6 +1480,9 @@ const JOURNEYS = {
   fingolfin: [[-55.5, 44], [-55.5, 49], [-53.5, 54], [-49, 58.5], [-42, 60.5], [-34, 59.8], [-28.5, 58], [-25.3, 56.6], [-20.7, 56.1]],
   // the Host of the Valar in the War of Wrath: from Alqualondë over the sea to Beleriand, and north to Angband
   wrath: [[-50.6, 37.0], [-46, 40.5], [-38, 45.5], [-29, 49.8], [-22, 52.6], [-18.2, 53.6], [-17.4, 55.6], [-17, 57.4], [-16.8, 58.6]],
+  // Ar-Pharazôn's fleet: from Andúnië in the west of Númenor over the sea to Aman, to make war on the Valar
+  // (Akallabêth: it came to Avallónë and to the shores of Aman, and the king set foot there)
+  fleet: [[-37.4, 42.8], [-40.5, 41.8], [-44.5, 40.0], [-48.2, 37.8], [-50.4, 37.1]],
   // Elendil and the Faithful flee the Downfall: from the east of Númenor over the sea to Lindon
   flee: [[-29.5, 42.4], [-25, 44.5], [-19, 47.2], [-13, 49.4], [-8.5, 50.8], [-5.4, 51.5]],
   // the Ring's road in the Third Age, Bag End to Mount Doom, by the atlas's own journeys' stops (earth_world.py)
@@ -1605,6 +1610,7 @@ function drawNames(S) {
   if (S.losA > 0.01 && WORLD.places.losgar) burning(WORLD.places.losgar.a, S.losA, k, FR ? "les navires brûlent" : "the ships burn");
   if (S.westA > 0.01) journey(JOURNEYS.west, S.west, S.westA, k, FR ? "les derniers Elfes" : "the last Elves");
   if (S.wrathA > 0.01) journey(JOURNEYS.wrath, S.wrath, S.wrathA, k, FR ? "l'armée des Valar" : "the Host of the Valar");
+  if (S.fleetA > 0.01) journey(JOURNEYS.fleet, S.fleet, S.fleetA, k, "Ar-Pharazôn");
   if (S.fleeA > 0.01) journey(JOURNEYS.flee, S.flee, S.fleeA, k, "Elendil");
   if (S.ringA > 0.01) journey(JOURNEYS.ring, S.ring, S.ringA, k, FR ? "Frodon" : "Frodo");
 
