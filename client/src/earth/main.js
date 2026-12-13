@@ -1,63 +1,58 @@
-// Arda and our Earth (earth.html): the fan theory that Arda is our own world long ago, told as one film.
+// Arda and our Earth (earth.html): the fan theory that Arda is our own world long ago, told as one film in 3D.
 //
-// It opens on the whole of Arda as Tolkien arranged it (the Ambarkanta: a flat, round world in the Outer Sea, Aman in
-// the west, the Hither Lands in the middle, the Dark Land and the East Land beyond the East Sea), and as Arda's story
-// runs, from the Two Lamps to the Downfall of Númenor, that map flows without a stop into our own: Aman into the
-// Americas, the Helcaraxë into Greenland, the gulf from the west into the Mediterranean. When the world is made round,
-// the map bends into the globe, and Middle-earth is laid on Europe (Hobbiton at Oxford, Tolkien's own anchor).
+// It opens on the whole of Arda as Tolkien arranged it in the Ambarkanta: a flat, round world in the Outer Sea, inside
+// the Walls of the World. Its north-west is our atlas's own painted map at its true size (Aman, the Helcaraxë,
+// Beleriand, Númenor, Middle-earth: Hobbiton lies on Oxford, as Tolkien wrote); the rest of his world (the Hither Lands
+// to the East Sea, the Dark Land, the East Land) is drawn after his map. As the story runs, from the Two Lamps to the
+// Downfall of Númenor, the lands drift toward our continents' places; when the world is made round the disc curls into
+// a globe; and only after the Fourth Age do the shapes become ours. Middle-earth then lies on Europe.
 //
-// How it is drawn:
-//  * The world is one WebGL mesh, a grid of longitude and latitude in the view's frame. Its vertex shader blends two
-//    positions: the Mollweide map (the flat, oval world) and the sphere (the round one), so the Downfall literally
-//    bends the map into a globe. The depth test hides the far side.
-//  * The land comes from nine stages of the morph (tools/earth_morph.py), signed distances three to a PNG: the shader
-//    blends the two either side of the film's stage w, so the coasts flow. At the end the crisp map of today (drawn
-//    from Natural Earth on a canvas) takes over.
-//  * Everything else (Tolkien's ranges and names, Beleriand, Númenor, Middle-earth) is drawn over it on a 2D canvas.
-//    Tolkien's lines ride the same warp as the land, recomputed in JavaScript from the same pairs of points.
-//  * Every number in the picture is a track of keys on one timeline, eased through them without stopping: the film
-//    never halts between chapters, and the bar under the story scrubs it like a video.
+// world.js draws the world (one mesh, one warp, the land of each map blended by its distance to the shore); this file
+// is the film: its chapters and its timeline (every number a track of keys, eased without a stop), the light of each
+// age (the Lamps, the Trees, the Sun), the Walls of the World and the stars, the names, and the controls.
 import "@fontsource/cinzel/600.css";
 import "@fontsource/cinzel/700.css";
 import "@fontsource/im-fell-english/400.css";
 import "@fontsource/im-fell-english/400-italic.css";
 import "./earth.css";
-import * as THREE from "three";
+import * as THREE from "three/webgpu";
+import { Fn, uniform, vec3, vec4, float, mix, smoothstep, pow, normalize, dot, positionWorld, cameraPosition, normalWorld,
+  attribute, time, sin, fract, uv, abs, mx_noise_float, clamp } from "three/tsl";
 import DATA from "./earth-data.json";
 import WORLD from "./earth-world.json";
-import morph0 from "./morph-0.png";
-import morph1 from "./morph-1.png";
-import morph2 from "./morph-2.png";
 import { FR, setLang } from "../i18n.js";
 import { speak, stopSpeaking, canSpeak } from "../speech.js";
+import { quality, isPhone } from "../atlas/quality.js";
+import { buildPost, postUniforms } from "../atlas/post.js";
+import { D, makeFrames, makeWarp, surface, buildWorld } from "./world.js";
+import { sharedLoader } from "../atlas/gltf-shared.js";
 
 const L = (o) => (o ? (FR ? o.fr : o.en) : "");
-const D = Math.PI / 180;
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const clamp01 = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (t) => t * t * (3 - 2 * t);
-const wrapPI = (a) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));
+const params = new URLSearchParams(location.search);
+const LIGHT = quality.tier === "low";
 
 // --- the story -----------------------------------------------------------------------------------------------------
 
-// The chapters: when each begins on the timeline (seconds), and what the card says while it runs.
 const CHAPTERS = [
   {
     t: 0,
     when: { en: "Before the Sun and the Moon", fr: "Avant le Soleil et la Lune" },
     title: { en: "Arda, as Tolkien drew it", fr: "Arda, telle que Tolkien l'a dessinée" },
     arda: {
-      en: "Tolkien drew the whole world of Arda: flat, round like a dish, and ringed by the Outer Sea. In the west, Aman, the land of the gods; in the middle, the Hither Lands, Middle-earth; beyond the East Sea, the Dark Land and the East Land.",
-      fr: "Tolkien a dessiné le monde entier d'Arda : plat, rond comme un plat, et entouré par la Mer Extérieure. À l'ouest, Aman, la terre des dieux ; au milieu, les Terres d'Ici, la Terre du Milieu ; au-delà de la Mer de l'Est, la Terre Sombre et la Terre de l'Est.",
+      en: "Tolkien drew the whole world of Arda: flat and round like a dish, ringed by the Outer Sea, inside the Walls of the World. In the west, Aman, the land of the gods; in the middle, Middle-earth; beyond the East Sea, the Dark Land and the East Land.",
+      fr: "Tolkien a dessiné le monde entier d'Arda : plat et rond comme un plat, entouré par la Mer Extérieure, à l'intérieur des Murs du Monde. À l'ouest, Aman, la terre des dieux ; au milieu, la Terre du Milieu ; au-delà de la Mer de l'Est, la Terre Sombre et la Terre de l'Est.",
     },
     earth: {
-      en: "Watch his map slowly turn into ours, the way the fan theory tells it.",
-      fr: "Regarde sa carte se changer peu à peu en la nôtre, comme le raconte la théorie des fans.",
+      en: "Its north-west is the map of our atlas, at its true size. Watch his world slowly turn into ours, the way the fan theory tells it.",
+      fr: "Son nord-ouest, c'est la carte de notre atlas, à sa vraie taille. Regarde son monde se changer peu à peu en le nôtre, comme le raconte la théorie des fans.",
     },
     source: { en: "After Tolkien's maps of the world in the Ambarkanta (The Shaping of Middle-earth). Redrawn, not copied.", fr: "D'après les cartes du monde de Tolkien dans l'Ambarkanta (The Shaping of Middle-earth). Redessinées, pas copiées." },
   },
   {
-    t: 14,
+    t: 16,
     when: { en: "The Spring of Arda", fr: "Le Printemps d'Arda" },
     title: { en: "The Two Lamps", fr: "Les Deux Lampes" },
     arda: {
@@ -70,7 +65,7 @@ const CHAPTERS = [
     },
   },
   {
-    t: 27,
+    t: 29,
     when: { en: "The fall of the Lamps", fr: "La chute des Lampes" },
     title: { en: "The Lamps fall", fr: "La chute des Lampes" },
     arda: {
@@ -83,12 +78,12 @@ const CHAPTERS = [
     },
   },
   {
-    t: 40,
+    t: 42,
     when: { en: "The Years of the Trees", fr: "Les Années des Arbres" },
     title: { en: "The Sundering Seas", fr: "Les Mers qui séparent" },
     arda: {
-      en: "The Valar went into the far West, walled Aman with high mountains and lit it with the Two Trees. Between Aman and Middle-earth lay the wide Great Sea, Belegaer.",
-      fr: "Les Valar partirent tout à l'ouest, entourèrent Aman de hautes montagnes et l'éclairèrent avec les Deux Arbres. Entre Aman et la Terre du Milieu s'étendait la Grande Mer, Belegaer.",
+      en: "The Valar went into the far West, walled Aman with the high Pelóri and lit it with the Two Trees, silver Telperion and golden Laurelin. Middle-earth lay in the dark under Varda's stars, across the wide Great Sea.",
+      fr: "Les Valar partirent tout à l'ouest, entourèrent Aman des hautes Pelóri et l'éclairèrent avec les Deux Arbres, Telperion d'argent et Laurelin d'or. La Terre du Milieu restait dans le noir sous les étoiles de Varda, de l'autre côté de la Grande Mer.",
     },
     earth: {
       en: "The Americas drifted west, away from Europe and Africa. The ocean between them, the Atlantic, grew wider and wider. It still does: a few centimetres every year.",
@@ -96,7 +91,7 @@ const CHAPTERS = [
     },
   },
   {
-    t: 53,
+    t: 56,
     when: { en: "The Years of the Trees", fr: "Les Années des Arbres" },
     title: { en: "The Grinding Ice", fr: "La Glace Broyante" },
     arda: {
@@ -109,20 +104,20 @@ const CHAPTERS = [
     },
   },
   {
-    t: 65,
+    t: 68,
     when: { en: "The First Age", fr: "Le Premier Âge" },
     title: { en: "Beleriand", fr: "Le Beleriand" },
     arda: {
-      en: "In the First Age, west of the Blue Mountains, lay Beleriand: Doriath of Thingol and Melian, Nargothrond, hidden Gondolin, and in the north Angband, the fortress of Morgoth.",
-      fr: "Au Premier Âge, à l'ouest des Montagnes Bleues, s'étendait le Beleriand : Doriath de Thingol et Melian, Nargothrond, Gondolin la cachée, et au nord Angband, la forteresse de Morgoth.",
+      en: "The Sun rose for the first time. West of the Blue Mountains lay Beleriand: Doriath of Thingol and Melian, Nargothrond, hidden Gondolin, and in the north Angband, the fortress of Morgoth.",
+      fr: "Le Soleil se leva pour la première fois. À l'ouest des Montagnes Bleues s'étendait le Beleriand : Doriath de Thingol et Melian, Nargothrond, Gondolin la cachée, et au nord Angband, la forteresse de Morgoth.",
     },
     earth: {
-      en: "Laid on our map, Beleriand lies in the Atlantic west of Ireland. Its eastern edge, Ossiriand at the foot of the Blue Mountains, falls on Ireland.",
-      fr: "Posé sur notre carte, le Beleriand se trouve dans l'Atlantique, à l'ouest de l'Irlande. Son bord est, l'Ossiriand au pied des Montagnes Bleues, tombe sur l'Irlande.",
+      en: "Laid on our map at its true size, Beleriand lies in the Atlantic west of Ireland.",
+      fr: "Posé sur notre carte à sa vraie taille, le Beleriand se trouve dans l'Atlantique, à l'ouest de l'Irlande.",
     },
   },
   {
-    t: 79,
+    t: 81,
     when: { en: "The end of the First Age", fr: "La fin du Premier Âge" },
     title: { en: "The War of Wrath", fr: "La Guerre de la Colère" },
     arda: {
@@ -135,7 +130,7 @@ const CHAPTERS = [
     },
   },
   {
-    t: 90,
+    t: 93,
     when: { en: "The Second Age", fr: "Le Deuxième Âge" },
     title: { en: "Númenor", fr: "Númenor" },
     arda: {
@@ -148,12 +143,12 @@ const CHAPTERS = [
     },
   },
   {
-    t: 102,
+    t: 105,
     when: { en: "The Downfall · Second Age 3319", fr: "La Chute · Deuxième Âge 3319" },
     title: { en: "The world made round", fr: "Le monde devient rond" },
     arda: {
-      en: "The Númenóreans sailed to make war on the Valar. Then Ilúvatar changed the world: Númenor sank beneath the waves, Aman was taken out of the world, and the flat world was made round.",
-      fr: "Les Númenóréens prirent la mer pour faire la guerre aux Valar. Alors Ilúvatar changea le monde : Númenor sombra sous les flots, Aman fut retirée du monde, et le monde plat devint rond.",
+      en: "The Númenóreans sailed to make war on the Valar. Then Ilúvatar changed the world: Númenor sank beneath the waves, Aman was taken out of the world, and the flat world was bent round. Only the Elves' ships could still find the Straight Road into the West.",
+      fr: "Les Númenóréens prirent la mer pour faire la guerre aux Valar. Alors Ilúvatar changea le monde : Númenor sombra sous les flots, Aman fut retirée du monde, et le monde plat fut courbé en une boule. Seuls les navires des Elfes trouvaient encore le Droit Chemin vers l'Ouest.",
     },
     earth: {
       en: "Sailors who went on into the west found only new lands, like the old ones and subject to death. In this theory, those new lands are the Americas, standing where Aman once was.",
@@ -161,21 +156,21 @@ const CHAPTERS = [
     },
   },
   {
-    t: 121,
+    t: 124,
     when: { en: "The Third Age", fr: "Le Troisième Âge" },
     title: { en: "Middle-earth on Europe", fr: "La Terre du Milieu sur l'Europe" },
     arda: {
-      en: "The Third Age: the Shire, Rivendell, Rohan, Gondor and Mordor. The West and Mordor keep their true shapes and sizes from our map of Middle-earth.",
-      fr: "Le Troisième Âge : la Comté, Fondcombe, le Rohan, le Gondor et le Mordor. L'Ouest et le Mordor gardent leurs vraies formes et tailles, celles de notre carte de la Terre du Milieu.",
+      en: "The Third Age: the Shire, Rivendell, Rohan, Gondor and Mordor, on a world that is round now but still mostly Tolkien's.",
+      fr: "Le Troisième Âge : la Comté, Fondcombe, le Rohan, le Gondor et le Mordor, sur un monde rond désormais, mais encore presque celui de Tolkien.",
     },
     earth: {
-      en: "Tolkien wrote in a letter that Hobbiton is at about the latitude of Oxford: the Shire is England. In this theory Minas Tirith is Rome, and Mordor lies in the Middle East. Between the two the map is stretched, so Ithilien and the Anduin reach as far as Greece.",
-      fr: "Tolkien a écrit dans une lettre que Hobbitebourg est à peu près à la latitude d'Oxford : la Comté, c'est l'Angleterre. Dans cette théorie, Minas Tirith est Rome et le Mordor se trouve au Moyen-Orient. Entre les deux, la carte est étirée : l'Ithilien et l'Anduin s'étendent jusqu'à la Grèce.",
+      en: "Tolkien wrote in a letter that Hobbiton is at about the latitude of Oxford: the Shire is England. In this theory Minas Tirith is Rome, and Mordor will drift to the Middle East.",
+      fr: "Tolkien a écrit dans une lettre que Hobbitebourg est à peu près à la latitude d'Oxford : la Comté, c'est l'Angleterre. Dans cette théorie, Minas Tirith est Rome, et le Mordor glissera jusqu'au Moyen-Orient.",
     },
     source: { en: "Oxford: The Letters of J.R.R. Tolkien, no. 294. Rome and the Middle East: this theory's choice, not Tolkien's.", fr: "Oxford : Lettres de J.R.R. Tolkien, n° 294. Rome et le Moyen-Orient : le choix de cette théorie, pas de Tolkien." },
   },
   {
-    t: 138,
+    t: 141,
     when: { en: "The Fourth Age, and the long years after", fr: "Le Quatrième Âge, et les longues années d'après" },
     title: { en: "The world we know", fr: "Le monde que nous connaissons" },
     arda: {
@@ -183,13 +178,13 @@ const CHAPTERS = [
       fr: "Après le Troisième Âge vint le Quatrième, l'Âge des Hommes. Les Elfes partirent vers l'Ouest et les vieux noms furent oubliés. Tolkien imaginait environ 6 000 ans entre la fin du Troisième Âge et notre époque.",
     },
     earth: {
-      en: "In those long years the ice came and went and the seas rose and fell. Little by little the coasts took the shapes we know today.",
-      fr: "Pendant ces longues années, les glaces vinrent et repartirent, les mers montèrent et baissèrent. Peu à peu, les côtes prirent les formes que nous connaissons aujourd'hui.",
+      en: "In those long years the ice came and went and the seas rose and fell. Little by little the lands took the shapes we know today.",
+      fr: "Pendant ces longues années, les glaces vinrent et repartirent, les mers montèrent et baissèrent. Peu à peu, les terres prirent les formes que nous connaissons aujourd'hui.",
     },
     source: { en: "Letters, no. 211: \"I imagine the gap to be about 6000 years\"", fr: "Lettres, n° 211 : Tolkien imagine « environ 6 000 ans » d'écart" },
   },
   {
-    t: 158,
+    t: 162,
     when: { en: "Our time", fr: "Notre époque" },
     title: { en: "Today", fr: "Aujourd'hui" },
     arda: {
@@ -202,62 +197,69 @@ const CHAPTERS = [
     },
   },
 ];
-const END = 178;
+const END = 184;
 
 // Every number the picture depends on, at the start of the film.
-//  w: Tolkien's map (0) to ours (1); m: flat (0) to round (1); g*: how much of a layer shows;
-//  cf: how much the camera follows the warp (its lon, lat are then a place of our Earth, wherever that is now).
+//  Camera: target lon, lat (Arda's map when cf = 0, the Earth's when 1), dist (world units: the globe's radius is 1),
+//  pitch (degrees from straight down), yaw (degrees from north).
+//  World: w the lands' drift (0 Arda's places, 1 ours), b their shapes, bc their colours, m flat (0) to round (1),
+//  k the relief's exaggeration, lamps the land of the Lamps' days, bel Beleriand drowned, num Númenor up.
+//  Light: amb, sun, lampI (the Lamps), lampsUp (standing), treesI, fire, night (the film's night grade), stars, walls.
+//  Names: g* how much of each set of names shows.
 const START = {
-  cf: 0, w: 0, m: 0, lon: 5, lat: 0, zoom: 0.92, lamps: 0, dark: 0, gArda: 0, gRegion: 0, gEarth: 0, gLamps: 0, lake: 0,
-  waters: 0, aman: 0, gHelc: 0, gBel: 0, belSink: 0, gNum: 0, numRise: 0, numSink: 0, newlands: 0, gTA: 0, gCtry: 0, dim: 0,
+  cf: 0, lon: 22, lat: 36, dist: 5.2, pitch: 40, yaw: -14,
+  w: 0, b: 0, bc: 0, m: 0, k: 18, lamps: 0, bel: 0, num: 0,
+  amb: 1.0, sun: 0, lampI: 0, lampsUp: 1, treesI: 0, fire: 0, night: 0, stars: 0.35, walls: 1, ekkaia: 1, dim: 0, grid: 0,
+  gArda: 0, gLamps: 0, gTrees: 0, gHelc: 0, gBel: 0, gNum: 0, gTA: 0, gCtry: 0, newlands: 0, gEarth: 0, road: 0, fade: 0,
 };
 
-const BEL_W0 = WORLD.beleriandLast / (WORLD.stages - 1), BEL_W1 = (WORLD.beleriandLast + 1) / (WORLD.stages - 1);
-
-// The keys of the film: at time t, these numbers have these values. Between keys every number glides (an eased
-// curve through all of its keys, so a camera that passes a key keeps moving).
+// The keys of the film: at time t, these numbers have these values; between keys every number glides.
 const KEYS = [
-  // Tolkien's map comes up
-  [0.5, { gArda: 0, gRegion: 0 }], [3.5, { gArda: 1, gRegion: 1 }], [13, { zoom: 1 }],
-  // the Lamps: night falls, and two lights stand in it
-  [14, { dark: 0, lamps: 0, gLamps: 0, lake: 0 }], [17.5, { dark: 1, lamps: 1, gLamps: 1, lake: 1 }],
-  // the fall: the lights go out, the land breaks, two seas fill the holes; the map starts to flow
-  [27.6, { lamps: 1 }], [28.8, { lamps: 0 }], [29.5, { gLamps: 1, lake: 1, waters: 0, dark: 1 }],
-  [32, { gLamps: 0, lake: 0, waters: 1 }], [36, { dark: 0.6 }],
-  // (slowly: the world is still mostly Tolkien's when it is made round, and only takes our shapes after the Fourth Age)
-  // The stages up to WORLD.beleriandLast still have Beleriand: w crosses from that stage to the next during the
-  // War of Wrath, so the sea comes in over it then.
-  [28, { w: 0 }], [40, { w: 0.06 }], [53, { w: 0.12 }], [65, { w: 0.18 }], [79.5, { w: 0.245 }],
-  [80.5, { w: BEL_W0 }], [87.5, { w: BEL_W1 }], [90, { w: BEL_W1 + 0.005 }],
-  [102, { w: 0.42 }], [113, { w: 0.47 }], [121, { w: 0.5 }], [138, { w: 0.55 }], [140, { w: 0.56 }], [155, { w: 1 }],
-  // Aman's light; the Earth's names come in under Arda's
-  [40, { aman: 0, dark: 0.6, gEarth: 0 }], [44, { aman: 1, dark: 0 }], [46, { gEarth: 0 }], [49.5, { gEarth: 1 }],
-  [46, { lon: 5, lat: 0, zoom: 1 }], [53, { lon: -5, lat: 4, zoom: 1.08 }],
-  // the Grinding Ice (from here the camera looks at places of our Earth, carried by the warp)
-  [54, { cf: 0 }], [57, { cf: 1 }],
-  [58.5, { lon: -41, lat: 70, zoom: 3.6 }], [56, { gHelc: 0 }], [59.5, { gHelc: 1 }],
-  // Beleriand
-  [64, { lon: -39, lat: 68, zoom: 3.8 }], [70, { lon: -12, lat: 55, zoom: 9 }], [66, { gHelc: 1, gArda: 1 }], [69, { gHelc: 0 }],
-  [67, { gBel: 0, dim: 0 }], [71, { gBel: 1, dim: 0.3 }], [73, { gArda: 0 }],
+  // Tolkien's world comes up out of the dark, turning slowly inside the Walls of the World
+  [0, { fade: 0 }], [2.5, { fade: 1 }], [1.5, { gArda: 0 }], [4.5, { gArda: 1 }],
+  [8, { yaw: -4, dist: 4.9 }], [15, { yaw: 8, dist: 4.6, lat: 36 }],
+  // the Lamps: before them the world was dark; Helcar and Ringil not yet made, the lake of Almaren
+  [16, { amb: 1.0, lampI: 0, night: 0, lamps: 0, gLamps: 0, stars: 0.35 }], [19.5, { amb: 0.16, lampI: 1, night: 0.55, lamps: 1, gLamps: 1, stars: 0.15 }],
+  [20, { dist: 3.9, pitch: 46, lat: 34, yaw: 14 }], [27.5, { dist: 3.6, yaw: 18 }],
+  // the fall: the Lamps go down, fire runs over the land, the seas fill the holes
+  [29.4, { lampsUp: 1, lampI: 1, fire: 0 }], [30.6, { lampsUp: 0, lampI: 0.15, fire: 1 }], [31.5, { lamps: 1, gLamps: 1 }],
+  [35, { lamps: 0, fire: 0.25, gLamps: 0 }], [40, { fire: 0, lampI: 0 }],
+  // (the lands start to drift; their shapes stay Tolkien's until the Fourth Age)
+  [30, { w: 0 }], [42, { w: 0.05 }], [56, { w: 0.1 }], [68, { w: 0.15 }], [81, { w: 0.2 }], [93, { w: 0.28 }], [105, { w: 0.36 }],
+  [118, { w: 0.44 }], [124, { w: 0.48 }], [141, { w: 0.5 }], [158, { w: 1 }],
+  [124, { b: 0.06, bc: 0.04 }], [141, { b: 0.12, bc: 0.08 }], [156, { b: 1, bc: 1 }],
+  // the Trees: Aman alight, the rest under the stars
+  [42, { treesI: 0, stars: 0.15, night: 0.55, amb: 0.16 }], [46, { treesI: 1, stars: 1, amb: 0.2, night: 0.7, gTrees: 0 }], [48, { gTrees: 1 }],
+  [38, { lon: 22, lat: 34, dist: 3.6, pitch: 46, yaw: 18 }], [47.5, { lon: -51.5, lat: 33.5, dist: 0.5, pitch: 56, yaw: -24 }], [54.5, { lon: -51, lat: 35, dist: 0.42, yaw: -6 }],
+  // the Grinding Ice
+  [56, { gHelc: 0 }], [59, { gHelc: 1, gTrees: 0 }], [61, { lon: -40, lat: 58, dist: 1.25, pitch: 48, yaw: 10 }], [66, { lon: -36, lat: 57, dist: 1.2 }],
+  // the first Sunrise, and Beleriand
+  [68, { sun: 0, amb: 0.2, night: 0.7, treesI: 1, stars: 1 }], [72, { sun: 0.72, amb: 0.34, night: 0, treesI: 0.35, stars: 0.15 }], [70, { gHelc: 0 }],
+  [69, { gBel: 0 }], [73, { gBel: 1 }], [74, { lon: -14, lat: 54.5, dist: 0.42, pitch: 54, yaw: 6 }], [80, { lon: -13, lat: 54, dist: 0.38, yaw: 14 }],
   // the War of Wrath
-  [80, { belSink: 0 }], [87.5, { belSink: 1 }],
+  [82, { bel: 0, fire: 0 }], [83.5, { fire: 0.8 }], [86, { fire: 0.6 }], [89.5, { bel: 1, fire: 0 }], [86, { dist: 0.75, yaw: 18 }],
+  [91, { gBel: 1 }], [93, { gBel: 0 }],
   // Númenor rises
-  [90, { lon: -12.5, lat: 54.5, zoom: 9 }], [95, { lon: -31.5, lat: 41.6, zoom: 11 }],
-  [91, { gBel: 1 }], [93, { gBel: 0 }], [92, { gNum: 0, numRise: 0 }], [93.5, { gNum: 1 }], [97.5, { numRise: 1 }],
-  // the Downfall: Númenor goes down, the map becomes ours, and is bent round
-  [102.5, { numSink: 0 }], [106, { numSink: 1 }], [105.5, { gNum: 1 }], [107, { gNum: 0 }],
-  [105, { lon: -31.5, lat: 41.6, zoom: 11, dim: 0.3 }], [109.5, { lon: -25, lat: 20, zoom: 1, dim: 0 }],
-  [109, { m: 0 }], [117, { m: 1 }], [107, { aman: 1 }], [110.5, { aman: 0 }],
-  [110, { newlands: 0, gRegion: 1, gEarth: 1 }], [113, { newlands: 1, gRegion: 0, gEarth: 0 }],
-  [117, { lon: -18, lat: 22 }], [121, { lon: -6, lat: 28, zoom: 1.05 }],
-  // Middle-earth on Europe (on a world still half Tolkien's)
-  [127, { lon: 17, lat: 44.5, zoom: 4.6 }], [123, { newlands: 1 }], [125.5, { newlands: 0, gTA: 0, dim: 0 }], [128.5, { gTA: 1, dim: 0.55 }],
-  // the Fourth Age and after: Middle-earth fades, the globe turns while the coasts become ours
-  [138, { lon: 17, lat: 44.5, zoom: 4.6 }], [139, { gTA: 1, dim: 0.55 }], [143, { gTA: 0, dim: 0 }],
-  [144, { lon: 25, lat: 25, zoom: 1.05 }], [151, { lon: -35, lat: 18, zoom: 1 }], [156.5, { lon: -5, lat: 30, zoom: 1.15 }],
+  [94, { num: 0, gNum: 0 }], [98, { num: 1 }], [96.5, { gNum: 1 }],
+  [93, { lon: -14, lat: 53, dist: 0.75, pitch: 50, yaw: 18 }], [97, { lon: -32, lat: 42.5, dist: 0.34, pitch: 56, yaw: 0 }], [103.5, { lon: -32.5, lat: 42.8, dist: 0.3, yaw: 12 }],
+  // the Downfall: Númenor goes down, Aman is taken from the world, the world is bent round; the Straight Road stays
+  [105.5, { num: 1, gNum: 1 }], [108.5, { num: 0, gNum: 0 }], [107, { fire: 0, amb: 0.34 }], [108, { amb: 0.3, fire: 0.1 }],
+  [109, { road: 0, gArda: 1, treesI: 0.35 }], [111, { road: 1, gArda: 0, treesI: 0 }], [120, { road: 1 }], [123, { road: 0 }],
+  [106, { lon: -32.5, lat: 42.8, dist: 0.3, pitch: 56, yaw: 12 }], [111.5, { lon: 10, lat: 30, dist: 4.4, pitch: 30, yaw: 0 }],
+  [119, { lon: 20, lat: 30, dist: 3.4, pitch: 8, yaw: 0 }],
+  [111, { m: 0, walls: 1, ekkaia: 1, stars: 0.15, amb: 0.3 }], [118.5, { m: 1, walls: 0, ekkaia: 0, stars: 0.6, amb: 0.22 }],
+  [110, { newlands: 0 }], [116, { newlands: 1 }], [121, { newlands: 1 }], [124, { newlands: 0 }],
+  // Middle-earth on Europe (on a world still mostly Tolkien's); from here the camera follows places of our Earth
+  [121, { cf: 0 }], [125, { cf: 1 }],
+  [129, { lon: 14, lat: 45, dist: 0.95, pitch: 26, yaw: 0 }], [139, { lon: 16, lat: 44, dist: 0.9, yaw: 4 }],
+  [126, { gTA: 0, dim: 0 }], [129.5, { gTA: 1, dim: 0.35 }],
+  // the Fourth Age and after: the names fade, the globe turns while the lands become ours
+  [142, { gTA: 1, dim: 0.35 }], [146, { gTA: 0, dim: 0 }],
+  [147, { lon: 25, lat: 28, dist: 3.1, pitch: 0, yaw: 0 }], [153, { lon: -40, lat: 22, dist: 3.2 }], [159.5, { lon: -10, lat: 30, dist: 3.0, grid: 0 }],
+  [157, { grid: 0, gEarth: 0 }], [160, { grid: 1, gEarth: 1 }],
   // today
-  [163, { lon: 17, lat: 44.5, zoom: 4.6 }], [161, { gCtry: 0, gTA: 0, dim: 0 }], [165, { gCtry: 1, gTA: 0.75, dim: 0.15 }],
-  [END, { lon: 18.5, lat: 44, zoom: 4.85 }],
+  [166, { lon: 16, lat: 45, dist: 0.95, pitch: 22, yaw: 0 }], [164, { gCtry: 0, gTA: 0, dim: 0, gEarth: 1 }], [168, { gCtry: 1, gTA: 0.85, dim: 0.15, gEarth: 0 }],
+  [END, { lon: 18, lat: 44, dist: 0.88, yaw: 5 }],
 ];
 
 /** An eased curve through (t, v) keys: monotone cubic (Fritsch–Carlson), still at its first and last key. */
@@ -294,402 +296,497 @@ function stateAt(t) {
 }
 const chapterAt = (t) => { let i = 0; while (i + 1 < CHAPTERS.length && t >= CHAPTERS[i + 1].t) i++; return i; };
 
-// --- the warp between Tolkien's map and ours ---------------------------------------------------------------------
+// --- the world -------------------------------------------------------------------------------------------------------
 
-const PA = WORLD.pairs.a, PE = WORLD.pairs.e, NP = PA.length;
-const P = PA.map((p) => [...p]);
-function setStage(w) { stageW = w; for (let i = 0; i < NP; i++) { P[i][0] = lerp(PA[i][0], PE[i][0], w); P[i][1] = lerp(PA[i][1], PE[i][1], w); } }
-const wts = new Float64Array(NP);
-/** Rigid moving least squares (as in tools/earth_morph.py): where point v goes when src is carried onto dst. */
-function mls(v, src, dst) {
-  let sw = 0, psx = 0, psy = 0, qsx = 0, qsy = 0;
-  for (let i = 0; i < NP; i++) {
-    const dx = v[0] - src[i][0], dy = v[1] - src[i][1];
-    const w = 1 / Math.max((dx * dx + dy * dy) / 100, 1e-9) ** WORLD.alpha;
-    wts[i] = w; sw += w;
-    psx += w * src[i][0]; psy += w * src[i][1]; qsx += w * dst[i][0]; qsy += w * dst[i][1];
-  }
-  psx /= sw; psy /= sw; qsx /= sw; qsy /= sw;
-  let a = 0, b = 0;
-  for (let i = 0; i < NP; i++) {
-    const px = src[i][0] - psx, py = src[i][1] - psy, qx = dst[i][0] - qsx, qy = dst[i][1] - qsy;
-    a += wts[i] * (px * qx + py * qy); b += wts[i] * (px * qy - py * qx);
-  }
-  const n = Math.max(Math.hypot(a, b), 1e-300), c = a / n, s = b / n;
-  const vx = v[0] - psx, vy = v[1] - psy;
-  return [c * vx - s * vy + qsx, s * vx + c * vy + qsy];
-}
-const fromArda = (pt) => mls(pt, PA, P);     // a point of Tolkien's map, at this stage
-const fromEarth = (pt) => mls(pt, PE, P);    // a point of our Earth, at this stage
-// Beleriand, Númenor and Middle-earth are laid on places of our Earth: until the world is ours they ride the warp
-// too, so they sit on the land as it is at that stage. (Whole lines are kept, and redone only when w moves on.)
-let stageW = 0;
-const toStage = (pt) => (stageW >= 0.9999 ? pt : fromEarth(pt));
-const ewCache = new WeakMap();
-function ew(pts) {
-  if (stageW >= 0.9999) return pts;
-  const wq = Math.round(stageW * 400), c = ewCache.get(pts);
-  if (c && c.wq === wq) return c.out;
-  const out = pts.map(fromEarth);
-  ewCache.set(pts, { wq, out });
-  return out;
-}
-
-// --- the land: the morph's stages, and today's map on a canvas -----------------------------------------------------
-
-const small = Math.min(innerWidth, innerHeight) < 700;
-const TW = small ? 2048 : 4096, TH = TW / 2;
-const landCanvas = document.createElement("canvas");
-landCanvas.width = TW; landCanvas.height = TH;
-{
-  // today's land (red) and its shelf (green), drawn once
-  const lc = landCanvas.getContext("2d");
-  const sx = TW / 360, sy = TH / 180;
-  lc.fillStyle = "#000";
-  lc.fillRect(0, 0, TW, TH);
-  for (const pass of ["shelf", "land"]) {
-    lc.beginPath();
-    for (const c of DATA.countries) for (const r of c.rings) {
-      const pts = r.c;
-      lc.moveTo((pts[0][0] + 180) * sx, (90 - pts[0][1]) * sy);
-      for (let i = 1; i < pts.length; i++) lc.lineTo((pts[i][0] + 180) * sx, (90 - pts[i][1]) * sy);
-      // (Antarctica's ring runs round the pole: close it along the bottom edge)
-      if (c.id === "ATA") { lc.lineTo((pts[pts.length - 1][0] + 180) * sx, TH); lc.lineTo((pts[0][0] + 180) * sx, TH); }
-      lc.closePath();
-    }
-    if (pass === "shelf") { lc.strokeStyle = "#00ff00"; lc.lineWidth = TW / 4096 * 7; lc.lineJoin = "round"; lc.stroke(); }
-    else { lc.fillStyle = "#ffff00"; lc.fill(); }
-  }
-}
-
-// --- the world mesh --------------------------------------------------------------------------------------------------
-
+const F = makeFrames(WORLD);
+const warp = makeWarp(F, WORLD);
 const canvas = document.getElementById("globe");
 const overlay = document.getElementById("overlay");
-let oc = overlay.getContext("2d");      // (swapped for the fade canvas while a faded layer is drawn)
-const fadeCanvas = document.createElement("canvas"), fc = fadeCanvas.getContext("2d");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-const DPR = Math.min(devicePixelRatio || 1, 2);
+const oc = overlay.getContext("2d");
+
+const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, logarithmicDepthBuffer: true, forceWebGL: params.has("webgl") });
+const DPR = Math.min(devicePixelRatio || 1, quality.pixelRatio);
 renderer.setPixelRatio(DPR);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.9;
+await renderer.init();
+addEventListener("pagehide", () => { try { renderer.backend.device?.destroy(); } catch { /* gone already */ } });
+
 const scene = new THREE.Scene();
-const camera = new THREE.Camera();
+scene.background = new THREE.Color(0x020308);
+const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.001, 200);
 
-const SQ2 = Math.SQRT2;
-function mollTheta(p) {
-  if (Math.abs(p) > Math.PI / 2 - 1e-6) return Math.sign(p) * Math.PI / 2;
-  let t = p;
-  const k = Math.PI * Math.sin(p);
-  for (let i = 0; i < 25; i++) {
-    const f = 2 * t + Math.sin(2 * t) - k, d = 2 + 2 * Math.cos(2 * t);
-    if (d < 1e-12) break;
-    const dt = f / d;
-    t -= dt;
-    if (Math.abs(dt) < 1e-10) break;
-  }
-  return t;
+// The maps: Arda and the Earth, each a world texture and a sharper one where the story comes close.
+const half = LIGHT || isPhone ? "-half" : "";
+const loader = new THREE.TextureLoader();
+function load(name, srgb, wrap) {
+  return new Promise((res, rej) => loader.load(`/earth/${name}${half}.${srgb ? "webp" : "png"}`, (t) => {
+    t.flipY = false;
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+    t.wrapT = THREE.ClampToEdgeWrapping;
+    t.anisotropy = 8;
+    t.needsUpdate = true;
+    res(t);
+  }, undefined, rej));
 }
-const moll = (l, p) => { const t = mollTheta(p); return [2 * SQ2 / Math.PI * l * Math.cos(t), SQ2 * Math.sin(t)]; };
+const [ardaColW, ardaRelW, ardaColR, ardaRelR, earthColW, earthRelW, earthColR, earthRelR] = await Promise.all([
+  load("arda-world-color", true, true), load("arda-world-relief", false, true), load("arda-region-color", true, false), load("arda-region-relief", false, false),
+  load("earth-world-color", true, true), load("earth-world-relief", false, true), load("earth-region-color", true, false), load("earth-region-relief", false, false),
+]);
+const world = buildWorld(WORLD, F, warp, { ardaColW, ardaRelW, ardaColR, ardaRelR, earthColW, earthRelW, earthColR, earthRelR },
+  LIGHT ? { rings: 180, sectors: 360, fieldSize: 192 } : { rings: 320, sectors: 640, fieldSize: 256 });
+scene.add(world.mesh);
+const U = world.U;
+// the woods (tools/earth_world.py's arda-trees.bin), once the land is up
+let woods = null;
+fetch("/earth/arda-trees.bin").then((r) => (r.ok ? r.arrayBuffer() : null)).then((buf) => {
+  if (!buf || buf.byteLength < 16) return;
+  const rows = new Float32Array(buf);
+  // the peaks of the Iron Mountains (WORLD.gone), broken at the end of the First Age, go down with Beleriand
+  const near = (lon, lat) => WORLD.gone.some((line) => line.some(([a, b], i) => {
+    if (!i) return false;
+    const [c, d] = line[i - 1], k = Math.cos(lat * D);
+    const ux = (a - c) * k, uy = b - d, px = (lon - c) * k, py = lat - d, L2 = ux * ux + uy * uy || 1e-9;
+    const t = clamp01((px * ux + py * uy) / L2);
+    return Math.hypot(px - ux * t, py - uy * t) < 2.6;
+  }));
+  for (let i = 0; i < rows.length; i += 4) if (rows[i + 2] === 3 && near(rows[i], rows[i + 1])) rows[i + 2] = 5;
+  woods = world.buildTrees(rows, { size: 0.0017, limit: LIGHT ? 14000 : Infinity });
+  scene.add(woods);
+}).catch(() => { /* a film without woods */ });
 
-const NX = small ? 200 : 320, NY = NX / 2;
-const geo = new THREE.BufferGeometry();
+// --- the heavens: stars, the Walls of the World, the Outer Sea's rim ------------------------------------------------
+
+const starU = uniform(0.4);
 {
-  const ll = new Float32Array((NX + 1) * (NY + 1) * 2), fl = new Float32Array((NX + 1) * (NY + 1) * 2);
-  let k = 0;
-  for (let j = 0; j <= NY; j++) {
-    const p = (j / NY - 0.5) * Math.PI;
-    for (let i = 0; i <= NX; i++) {
-      const l = (i / NX - 0.5) * 2 * Math.PI;
-      const [x, y] = moll(l, p);
-      ll[k] = l; ll[k + 1] = p; fl[k] = x; fl[k + 1] = y; k += 2;
-    }
+  const N = LIGHT ? 2500 : 6000, pos = new Float32Array(N * 3), seed = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = 60;
+    pos[i * 3] = r * Math.sqrt(1 - u * u) * Math.cos(a); pos[i * 3 + 1] = r * u; pos[i * 3 + 2] = r * Math.sqrt(1 - u * u) * Math.sin(a);
+    seed[i] = Math.random();
   }
-  const idx = [];
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
-    const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1;
-    idx.push(a, b, d, a, d, c);
-  }
-  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array((NX + 1) * (NY + 1) * 3), 3));
-  geo.setAttribute("aLL", new THREE.BufferAttribute(ll, 2));
-  geo.setAttribute("aFlat", new THREE.BufferAttribute(fl, 2));
-  geo.setIndex(idx);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("seed", new THREE.BufferAttribute(seed, 1));
+  const m = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false });
+  const sd = attribute("seed", "float");
+  m.sizeNode = sd.mul(sd).mul(2.6).add(0.8).mul(DPR);
+  const tw = sin(time.mul(sd.mul(3).add(0.5)).add(sd.mul(40))).mul(0.25).add(0.75);
+  m.colorNode = vec4(mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.92, 0.8), fract(sd.mul(7.3))).mul(tw).mul(starU).mul(sd.mul(0.8).add(0.4)), 1);
+  scene.add(new THREE.Points(g, m));
 }
+// Ilurambar, the Walls of the World: a glass of air round Arda, with Vaiya, the Enfolding Ocean, below.
+const wallsU = uniform(1);
+const walls = (() => {
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide });
+  const vd = normalize(cameraPosition.sub(positionWorld));
+  const fres = pow(float(1).sub(abs(dot(normalWorld, vd))), 3);
+  const below = smoothstep(0.1, -0.9, positionWorld.y);
+  m.colorNode = vec4(mix(vec3(0.35, 0.5, 1.0), vec3(0.1, 0.25, 0.6), below).mul(fres.mul(0.55).add(below.mul(0.12))).mul(wallsU), 1);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), m);
+  mesh.scale.set(F.discMax * 1.12, F.discMax * 0.75, F.discMax * 1.12);
+  mesh.position.y = -0.12;
+  return mesh;
+})();
+scene.add(walls);
+// the rim of the flat world: the Outer Sea pours over its edge into the dark
+const rimU = uniform(1);
+const rim = (() => {
+  const g = new THREE.CylinderGeometry(F.discMax, F.discMax * 0.97, 0.16, 256, 1, true);
+  g.translate(0, -0.08, 0);
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const v = uv();
+  const streak = mx_noise_float(vec3(v.x.mul(900), v.y.mul(6).add(time.mul(0.8)), 0)).mul(0.5).add(0.5);
+  const a = pow(v.y, 1.5).mul(rimU);
+  m.colorNode = vec4(mix(vec3(0.02, 0.05, 0.12), vec3(0.35, 0.5, 0.65), streak.mul(v.y)), 1);
+  m.opacityNode = a;
+  return new THREE.Mesh(g, m);
+})();
+scene.add(rim);
 
-const landTex = new THREE.CanvasTexture(landCanvas);
-landTex.wrapS = THREE.RepeatWrapping;
-landTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-landTex.colorSpace = THREE.NoColorSpace;
+// --- the Lamps, the Trees, the Straight Road ------------------------------------------------------------------------
 
-const STAGE_TEX = [morph0, morph1, morph2].map((url) => {
-  const t = new THREE.TextureLoader().load(url, () => { stagesLoaded++; });
-  t.wrapS = THREE.RepeatWrapping;
-  t.colorSpace = THREE.NoColorSpace;
-  t.generateMipmaps = false;
-  t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
-  return t;
-});
-let stagesLoaded = 0;
-const CHANNEL = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
-
-const U = {
-  uM: { value: 0 }, uLat0: { value: 0 }, uLon0: { value: 0 }, uZoom: { value: 1 }, uFlatFit: { value: 1 }, uGlobeFit: { value: 1 },
-  uFlatC: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uTex: { value: landTex },
-  uStageA: { value: STAGE_TEX[0] }, uStageB: { value: STAGE_TEX[0] }, uMaskA: { value: CHANNEL[0] }, uMaskB: { value: CHANNEL[0] },
-  uStageF: { value: 0 }, uFinal: { value: 0 }, uRsdf: { value: WORLD.rsdf },
-  uLampA: { value: new THREE.Vector3(1, 0, 0) }, uLampB: { value: new THREE.Vector3(-1, 0, 0) }, uLamp: { value: 1 },
-  uDark: { value: 1 }, uDim: { value: 0 }, uShift: { value: 0 }, uAman: { value: 0 }, uAmanLon: { value: 0 },
+const NAMES = Object.fromEntries(WORLD.names.map((n) => [n.id, n]));
+const glowMat = (c, k) => {
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const u = uniform(1);
+  m.colorNode = vec4(vec3(...c).mul(u).mul(k), 1);
+  m.userData.u = u;
+  return m;
 };
+function lamp(id) {
+  const g = new THREE.Group();
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.011, 0.16, 12).translate(0, 0.08, 0),
+    new THREE.MeshBasicNodeMaterial({ color: 0xcfc6b0 }));
+  const flame = new THREE.Mesh(new THREE.SphereGeometry(0.016, 24, 16).translate(0, 0.165, 0), glowMat([1, 0.9, 0.65], 4));
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.04, 24, 16).translate(0, 0.165, 0), glowMat([1, 0.75, 0.4], 0.35));
+  g.add(pillar, flame, halo);
+  g.userData = { id, flame, halo };
+  scene.add(g);
+  return g;
+}
+const LAMPS = [lamp("illuin"), lamp("ormal")];
+const treesGlow = new THREE.Mesh(new THREE.SphereGeometry(0.006, 24, 16), glowMat([1, 0.85, 0.55], 1.6));
+scene.add(treesGlow);
+// the Straight Road: a ribbon of light, brightest at Tol Eressëa, fading as it runs on into the west
+const road = (() => {
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const u = uniform(1);
+  const along = uv().y, across = abs(uv().x.sub(0.5)).mul(2);
+  m.colorNode = vec4(vec3(0.8, 0.9, 1.0).mul(u).mul(float(1).sub(along).pow(1.5)).mul(float(1).sub(across.mul(across))).mul(1.6), 1);
+  m.userData.u = u;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 1, 1, 1).translate(0, 0.5, 0), m);
+  scene.add(mesh);
+  return mesh;
+})();
+const UP = new THREE.Vector3(0, 1, 0);
 
-const mat = new THREE.ShaderMaterial({
-  uniforms: U,
-  depthTest: true, depthWrite: true, side: THREE.DoubleSide,
-  vertexShader: /* glsl */`
-    attribute vec2 aLL;
-    attribute vec2 aFlat;
-    uniform float uM, uLat0, uZoom, uFlatFit, uGlobeFit, uFlatC, uShift;
-    uniform vec2 uRes;
-    varying vec2 vLL;
-    varying vec3 vN;
-    varying vec2 vFlat;
-    void main() {
-      float l = aLL.x, p = aLL.y;
-      vec3 s = vec3(cos(p) * sin(l), sin(p), cos(p) * cos(l));
-      float cl = cos(uLat0), sl = sin(uLat0);
-      vec3 g = vec3(s.x, s.y * cl - s.z * sl, s.y * sl + s.z * cl);
-      vec2 f = vec2(aFlat.x, aFlat.y - uFlatC) * uFlatFit;
-      vec3 pos = mix(vec3(f, 0.0), g * uGlobeFit, uM) * uZoom;
-      gl_Position = vec4(pos.x / (uRes.x * 0.5), pos.y / (uRes.y * 0.5) + uShift, -pos.z / 1.0e6, 1.0);
-      vLL = aLL; vN = g; vFlat = aFlat;
-    }`,
-  fragmentShader: /* glsl */`
-    uniform sampler2D uTex, uStageA, uStageB;
-    uniform vec3 uMaskA, uMaskB;
-    uniform float uStageF, uFinal, uRsdf;
-    uniform float uM, uLon0, uLamp, uDark, uDim, uAman, uAmanLon;
-    uniform vec3 uLampA, uLampB;
-    varying vec2 vLL;
-    varying vec3 vN;
-    varying vec2 vFlat;
-    const float PI = 3.14159265;
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float noise(vec2 p) {
-      vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+// --- the miniatures: Ardacarta's own pieces, each in its part of the story -----------------------------------------
+//
+// Drawn far larger than life (as on the atlas, where a city is a board-game piece): a piece rises out of the ground
+// when its age begins and sinks back when it ends. `at`: a place of Arda's map (id of WORLD.names, or of WORLD.ta for
+// Middle-earth, which also follows the Earth once the lands take our shapes); `size`: its longest side in world units
+// (the globe's radius is 1); `from`/`to`: the film's seconds.
+const PIECES = [
+  { dir: "aman", file: "utumno.glb", name: "utumno", size: 0.09, from: 1, to: 44 },
+  { dir: "aman", file: "two-trees.glb", ll: () => WORLD.trees, size: 0.05, from: 43, to: 109 },
+  { dir: "aman", file: "tirion.glb", name: "tirion", size: 0.04, from: 43.5, to: 109 },
+  { dir: "aman", file: "valmar.glb", ll: () => [WORLD.trees[0] - 0.9, WORLD.trees[1] - 0.5], size: 0.04, from: 44, to: 109 },
+  { dir: "aman", file: "alqualonde.glb", name: "alqualonde", size: 0.032, from: 44.5, to: 109 },
+  { dir: "aman", file: "ilmarin.glb", name: "taniquetil", size: 0.036, from: 45, to: 109 },
+  { dir: "aman", file: "cuivienen.glb", name: "cuivienen", size: 0.054, from: 44, to: 70 },
+  { dir: "first-age", file: "thangorodrim.glb", name: "angband", size: 0.063, from: 62, to: 88 },
+  { dir: "beleriand", file: "menegroth.glb", name: "menegroth", size: 0.029, from: 70, to: 87 },
+  { dir: "beleriand", file: "gondolin.glb", name: "gondolin", size: 0.029, from: 70.5, to: 87 },
+  { dir: "beleriand", file: "nargothrond.glb", name: "nargothrond", size: 0.025, from: 71, to: 87 },
+  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.032, from: 95, to: 107.5 },
+  { dir: "numenor", file: "armenelos.glb", name: "armenelos", size: 0.029, from: 96, to: 107.5 },
+  { dir: "numenor", file: "andunie.glb", name: "andunie", size: 0.022, from: 96.5, to: 107.5 },
+  { dir: "free", file: "hobbiton.glb", ta: "the-shire", size: 0.018, from: 127, to: 145 },
+  { dir: "free", file: "rivendell.glb", ta: "rivendell", size: 0.018, from: 127.3, to: 145 },
+  { dir: "free", file: "minas-tirith.glb", ta: "minas-tirith", size: 0.026, from: 127.6, to: 145 },
+  { dir: "shadow", file: "orodruin.glb", ta: "mount-doom", size: 0.024, from: 127.9, to: 145 },
+  { dir: "shadow", file: "barad-dur.glb", ta: "mount-doom", off: [1.3, 0.35], size: 0.026, from: 128.1, to: 145 },
+  { dir: "shadow", file: "orthanc-isengard.glb", ta: "isengard", size: 0.016, from: 128.3, to: 145 },
+  { dir: "free", file: "edoras.glb", ta: "edoras", size: 0.016, from: 128.5, to: 145 },
+  { dir: "shadow", file: "erebor-gate.glb", ta: "erebor", size: 0.02, from: 128.7, to: 145 },
+  { dir: "free", file: "caras-galadhon.glb", ta: "lothlorien", size: 0.016, from: 128.9, to: 145 },
+  { dir: "free", file: "dol-amroth.glb", ta: "dol-amroth", size: 0.016, from: 129.1, to: 145 },
+  { dir: "shadow", file: "umbar.glb", ta: "umbar", size: 0.016, from: 129.3, to: 145 },
+];
+const pieceUrl = (e) => new URL(`../assets/models/map/${e.dir}/${e.file}`, import.meta.url).href;
+const piecesRoot = new THREE.Group();
+scene.add(piecesRoot);
+const sunLight = new THREE.DirectionalLight(0xfff2dc, 0);
+const skyLight = new THREE.HemisphereLight(0xc8d8ff, 0x3a3020, 1);
+const lampLights = [0, 1].map(() => new THREE.PointLight(0xffdca0, 0, 0.5, 1));
+const treesLight = new THREE.PointLight(0xfff0c0, 0, 0.3, 1);
+scene.add(sunLight, sunLight.target, skyLight, treesLight, ...lampLights);
+/** The atlas's pieces stand on square tiles of ground, made to sit in its painted land: cut round, they read as pieces
+ * of a board game set on this map, not as squares pasted on it. */
+function roundBase(obj, box) {
+  const c = box.getCenter(new THREE.Vector3()), R = 0.5 * Math.min(box.max.x - box.min.x, box.max.z - box.min.z) * 0.92;
+  obj.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  obj.traverse((o) => {
+    if (!o.isMesh || !/grass|turf/.test(o.material?.name || "") || !o.geometry.index) return;
+    const g = o.geometry, pos = g.attributes.position, ix = g.index.array, keep = [];
+    for (let i = 0; i < ix.length; i += 3) {
+      let x = 0, z = 0;
+      for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, ix[i + k]).applyMatrix4(o.matrixWorld); x += v.x / 3; z += v.z / 3; }
+      if (Math.hypot(x - c.x, z - c.z) < R) keep.push(ix[i], ix[i + 1], ix[i + 2]);
     }
-    void main() {
-      float lon = vLL.x + uLon0, lat = vLL.y;
-      vec2 uv = vec2(fract(lon / (2.0 * PI) + 0.5), lat / PI + 0.5);
-      // the morph: signed distance to the shore (degrees, land below 0), blended between two stages
-      float sa = dot(texture2D(uStageA, uv).rgb, uMaskA), sb = dot(texture2D(uStageB, uv).rgb, uMaskB);
-      float dist = (mix(sa, sb, uStageF) * 255.0 - 128.0) / 127.0 * uRsdf;
-      float aa = max(fwidth(dist) * 0.75, 0.004);
-      float landM = 1.0 - smoothstep(-aa, aa, dist);
-      float shelfM = 1.0 - smoothstep(0.0, 1.4, dist);
-      // today's crisp map takes over at the very end
-      vec4 t = texture2D(uTex, uv);
-      float land = mix(landM, t.r, uFinal), shelf = mix(shelfM, t.g, uFinal);
-      float alat = abs(lat) / PI * 180.0;
-      float n = noise(uv * vec2(180.0, 90.0)) * 0.6 + noise(uv * vec2(720.0, 360.0)) * 0.4;
-      // the sea: deep, then the shelf
-      vec3 deep = mix(vec3(0.07, 0.19, 0.31), vec3(0.10, 0.24, 0.36), n);
-      vec3 sea = mix(deep, vec3(0.20, 0.42, 0.52), shelf * 0.85);
-      sea = mix(sea, vec3(0.80, 0.87, 0.92), smoothstep(72.0, 80.0, alat) * 0.75);
-      // the land, by latitude: forest by the equator, dry belts, green temperate lands, tundra and ice
-      vec3 wet = vec3(0.27, 0.45, 0.22), dry = vec3(0.74, 0.62, 0.38), green = vec3(0.45, 0.58, 0.30), tundra = vec3(0.62, 0.62, 0.52), ice = vec3(0.93, 0.95, 0.97);
-      float wob = (noise(uv * vec2(24.0, 12.0)) - 0.5) * 12.0;               // (belts that wander, not ruled lines)
-      float al = alat + wob;
-      vec3 c = mix(wet, dry, smoothstep(8.0, 24.0, al) * (1.0 - smoothstep(28.0, 44.0, al)) * 0.8);
-      c = mix(c, green, smoothstep(34.0, 46.0, al));
-      c = mix(c, tundra, smoothstep(56.0, 68.0, al));
-      c = mix(c, ice, smoothstep(66.0, 78.0, alat + wob * 0.5));
-      c *= 0.85 + 0.3 * n;
-      // Aman in the light of the Trees: the land west of the Great Sea's middle, short of the far rim and the ice
-      float dl = mod(lon - uAmanLon + PI, 2.0 * PI) - PI;
-      float aman = uAman * smoothstep(-0.05, -0.3, dl) * smoothstep(-2.95, -2.6, dl) * (1.0 - smoothstep(58.0, 66.0, lat / PI * 180.0));
-      c = mix(c, vec3(0.90, 0.83, 0.56), aman * 0.5);
-      c *= 1.0 + aman * 0.12;
-      c = mix(c, vec3(dot(c, vec3(0.33))) * 0.8, uDim);                 // faded under Middle-earth
-      vec3 col = mix(sea, c, land);
-      // faint lines of latitude and longitude every 30 degrees, once the world is ours
-      vec2 gdeg = vec2(lon, lat) / PI * 180.0 / 30.0;
-      vec2 gw = fwidth(gdeg);
-      vec2 gl = smoothstep(gw * 1.2, vec2(0.0), abs(fract(gdeg + 0.5) - 0.5));
-      col = mix(col, vec3(0.75, 0.82, 0.9), max(gl.x, gl.y) * 0.10 * (1.0 - land * 0.6) * uFinal);
-      // light: the sun on the round world; the flat world darkens toward its rim
-      vec3 Ld = normalize(vec3(-0.45, 0.5, 0.75));
-      float diff = max(dot(normalize(vN), Ld), 0.0);
-      float shade = mix(1.0, 0.28 + 0.85 * diff, uM);
-      float r = length(vFlat / vec2(2.828, 1.414));
-      shade *= mix(1.0 - 0.4 * smoothstep(0.7, 1.0, r), 1.0, uM);
-      col *= shade;
-      // before the Sun: only the Lamps light the world
-      vec3 d = vec3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat));
-      float la = exp((dot(d, uLampA) - 1.0) * 5.0), lb = exp((dot(d, uLampB) - 1.0) * 5.0);
-      vec3 lampLight = (vec3(1.0, 0.86, 0.6) * la + vec3(1.0, 0.9, 0.7) * lb) * uLamp;
-      col *= mix(vec3(1.0), vec3(0.22, 0.25, 0.35) + lampLight * 1.3, uDark);
-      gl_FragColor = vec4(col, 1.0);
-    }`,
-});
-mat.extensions = { derivatives: true };
-const mesh = new THREE.Mesh(geo, mat);
-mesh.frustumCulled = false;
-scene.add(mesh);
+    g.setIndex(keep);
+  });
+}
+async function loadPieces() {
+  const loader = sharedLoader();
+  for (const e of PIECES) {
+    try {
+      const gltf = await loader.loadAsync(pieceUrl(e));
+      const obj = gltf.scene;
+      obj.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = false;
+        // (the pieces' glow is made for the atlas's daylight; in the dark of the early ages it would blaze)
+        if (/glow/.test(o.material?.name || "") && o.material.emissiveIntensity !== undefined) o.material.emissiveIntensity *= 0.45;
+      });
+      const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
+      roundBase(obj, box);
+      const k = e.size / Math.max(size.x, size.y, size.z, 1e-6);
+      const c = box.getCenter(new THREE.Vector3());
+      obj.position.set(-c.x, -box.min.y, -c.z);     // (its foot on the ground, centred)
+      const holder = new THREE.Group(), inner = new THREE.Group();
+      inner.scale.setScalar(k);
+      inner.add(obj);
+      holder.add(inner);
+      holder.visible = false;
+      piecesRoot.add(holder);
+      e.holder = holder;
+    } catch (err) { console.warn("piece", e.file, err); }
+  }
+}
+loadPieces();
 
-function setLand(w) {
-  const x = clamp(w) * (WORLD.stages - 1), k = Math.min(WORLD.stages - 2, Math.floor(x));
-  U.uStageA.value = STAGE_TEX[Math.floor(k / 3)]; U.uMaskA.value = CHANNEL[k % 3];
-  U.uStageB.value = STAGE_TEX[Math.floor((k + 1) / 3)]; U.uMaskB.value = CHANNEL[(k + 1) % 3];
-  U.uStageF.value = x - k;
-  U.uFinal.value = smooth(clamp((w - 0.965) / 0.035));
+// The land's height under a piece (the relief maps' red channel, read once on the CPU), so a piece on a mountain stands
+// on its top and not inside it.
+function heights(tex) {
+  const img = tex.image, w = img.width, h = img.height;
+  const c = new OffscreenCanvas(w, h), g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, w, h).data, r = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) r[i] = d[i * 4];
+  return { r, w, h };
+}
+let HTS = null;
+function heightAt(ll, which) {
+  HTS ??= {
+    aW: heights(ardaRelW), aR: heights(ardaRelR), eW: heights(earthRelW), eR: heights(earthRelR),
+  };
+  const [lo0, lo1, la0, la1] = WORLD.region;
+  const inR = ll[0] > lo0 + 0.5 && ll[0] < lo1 - 0.5 && ll[1] > la0 + 0.5 && ll[1] < la1 - 0.5;
+  const t = HTS[which + (inR ? "R" : "W")];
+  const u = inR ? (ll[0] - lo0) / (lo1 - lo0) : (ll[0] + 180) / 360, v = inR ? (la1 - ll[1]) / (la1 - la0) : (90 - ll[1]) / 180;
+  const x = Math.min(t.w - 1, Math.max(0, Math.round(u * t.w - 0.5))), y = Math.min(t.h - 1, Math.max(0, Math.round(v * t.h - 0.5)));
+  // (the highest within a few pixels: a peak's top, not its slope)
+  let m = 0;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const xx = Math.min(t.w - 1, Math.max(0, x + dx)), yy = Math.min(t.h - 1, Math.max(0, y + dy));
+    m = Math.max(m, t.r[yy * t.w + xx]);
+  }
+  return m / 255 * WORLD.hmax;
 }
 
-// --- the view ------------------------------------------------------------------------------------------------------
+/** A piece's place in the plane now: Arda's map until the lands take our shapes, then the Earth's. */
+function piecePlane(e, S) {
+  if (e.ta) {
+    const ta = DATA.arda.ta.places.find((p) => p.id === e.ta);
+    let a = WORLD.ta[e.ta], el = ta?.at;
+    if (e.off) { a = [a[0] + e.off[0], a[1] + e.off[1]]; el = el && [el[0] + e.off[0], el[1] + e.off[1]]; }
+    return S.b > 0.5 && el ? planeE(el) : planeA(a);
+  }
+  return planeA(e.ll ? e.ll() : NAMES[e.name].a);
+}
+const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _z = new THREE.Vector3();
+function placePieces(S, t) {
+  for (const e of PIECES) {
+    const h = e.holder;
+    if (!h) continue;
+    const grow = smooth(clamp01((t - e.from) / 1.6)) * smooth(clamp01((e.to - t) / 1.6));
+    h.visible = grow > 0.01;
+    if (!h.visible) continue;
+    const p = piecePlane(e, S);
+    const s = at3(p, S.m);
+    const north = northAt(p, S.m, s);
+    _x.crossVectors(north, s.n).normalize();
+    _z.crossVectors(_x, s.n).normalize();
+    _m.makeBasis(_x, s.n, _z);
+    h.quaternion.setFromRotationMatrix(_m);
+    // (rises out of the ground: it is scaled from its foot)
+    if (e.hA === undefined) {
+      const ta = e.ta && DATA.arda.ta.places.find((q) => q.id === e.ta);
+      const a = e.ta ? WORLD.ta[e.ta] : e.ll ? e.ll() : NAMES[e.name].a;
+      e.hA = heightAt(e.off ? [a[0] + e.off[0], a[1] + e.off[1]] : a, "a");
+      e.hE = ta ? heightAt(e.off ? [ta.at[0] + e.off[0], ta.at[1] + e.off[1]] : ta.at, "e") : 0;
+    }
+    const hm = lerp(e.hA, e.hE, S.b) + 40;
+    h.position.copy(s.pos).addScaledVector(s.n, hm / 6.371e6 * U.k.value - 0.0004);
+    h.scale.set(grow, grow, grow);
+  }
+  // the light on the pieces: the same as on the land
+  const sunWorld = U.sunDir.value;
+  sunLight.position.copy(sunWorld).multiplyScalar(10);
+  sunLight.intensity = U.sun.value * 2.6;
+  skyLight.intensity = U.ambient.value.r * 2.2 + 0.05;
+  skyLight.color.copy(U.ambient.value).multiplyScalar(1 / Math.max(0.05, U.ambient.value.r));
+  lampLights[0].position.copy(U.lampA.value); lampLights[1].position.copy(U.lampB.value);
+  for (const l of lampLights) l.intensity = U.lampI.value * 3;
+  treesLight.position.copy(U.trees.value);
+  treesLight.color.copy(U.treesCol.value);
+  treesLight.intensity = U.treesI.value * 0.5;
+}
 
-let W = 1, H = 1, flatFit = 1, globeFit = 1;
+// --- post ------------------------------------------------------------------------------------------------------------
+
+const post = buildPost(renderer, scene, camera, { bloom: quality.bloom, tilt: false });
+postUniforms.glow.value = 0.22;
+
+// --- placing things on the world -------------------------------------------------------------------------------------
+
+const planeA = (ll) => warp.fromA(F.toPlane(ll[0], ll[1]));
+const planeE = (ll) => warp.fromE(F.toPlane(ll[0], ll[1]));
+const at3 = (p, m, h = 0) => surface(F, p, m, h);
+
+let S = stateAt(0);
+function placeObjects(S, t) {
+  for (const g of LAMPS) {
+    const n = NAMES[g.userData.id];
+    const s = at3(planeA(n.a), S.m, 0.004);
+    g.position.copy(s.pos);
+    g.quaternion.setFromUnitVectors(UP, s.n);
+    // the fall: the pillar tips over, its light goes out
+    const fall = 1 - S.lampsUp;
+    g.rotateX(fall * 1.45 * (g.userData.id === "illuin" ? 1 : -1));
+    g.visible = S.gLamps > 0.01 || S.lampI > 0.01;
+    g.userData.flame.material.userData.u.value = S.lampI;
+    g.userData.halo.material.userData.u.value = S.lampI * (0.85 + 0.15 * Math.sin(t * 7.1 + g.id));
+    g.updateMatrixWorld();
+  }
+  U.fireR.value = S.t >= 60 ? 0.06 : 0.28;
+  if (!(S.t >= 60)) { U.fireA.value.copy(LAMPS[0].position); U.fireB.value.copy(LAMPS[1].position); }
+  else {   // (the War of Wrath: fire about Angband and over Beleriand; at the Downfall, about Númenor)
+    const late = S.t > 100;
+    U.fireA.value.copy(at3(planeA(late ? WORLD.numenor : NAMES.angband.a), S.m).pos);
+    U.fireB.value.copy(at3(planeA(late ? NAMES.armenelos.a : NAMES.menegroth.a), S.m).pos);
+  }
+  U.lampA.value.set(0, 0.165, 0).applyMatrix4(LAMPS[0].matrixWorld);
+  U.lampB.value.set(0, 0.165, 0).applyMatrix4(LAMPS[1].matrixWorld);
+  U.lampI.value = S.lampI * 1.6;
+  U.lampR.value = 0.42;
+  const tr = at3(planeA(WORLD.trees), S.m, 0.01);
+  treesGlow.position.copy(tr.pos);
+  treesGlow.visible = false;      // (the Trees' own piece glows; the light is the field's and the lamp's)
+  const ph = 0.5 + 0.5 * Math.sin(t * 0.9);         // (Telperion's silver and Laurelin's gold wax and wane in turn)
+  U.treesCol.value.setRGB(lerp(0.75, 1.0, ph), lerp(0.85, 0.82, ph), lerp(1.0, 0.45, ph));
+  treesGlow.material.userData.u.value = S.treesI;
+  U.trees.value.copy(tr.pos).addScaledVector(tr.n, 0.03);
+  U.treesI.value = S.treesI * 1.5;
+  U.treesR.value = 0.12;
+  // the Straight Road: from Tol Eressëa, straight on into the west, as the world bends away under it
+  road.visible = S.road > 0.01;
+  if (road.visible) {
+    const pe = planeA(WORLD.eressea), e = at3(pe, S.m, 0.002);
+    const west = new THREE.Vector3().crossVectors(e.n, northAt(pe, S.m, e)).normalize();     // (n x north: west)
+    // (straight on, the way it left: the world curves away beneath it; the ribbon lies flat, facing up)
+    const dir = west.clone().addScaledVector(e.n, 0.04).normalize();
+    road.position.copy(e.pos);
+    const side = new THREE.Vector3().crossVectors(dir, e.n).normalize();
+    road.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, dir, side.clone().cross(dir)));
+    road.scale.set(1, 2.2 * S.road, 1);
+    road.material.userData.u.value = S.road;
+  }
+}
+
+/** North along the ground at plane point p: the disc's own up while it is flat, the Earth's north once round. */
+function northAt(p, m, s = at3(p, m)) {
+  const ll = F.fromPlane(p[0], p[1]);
+  const pn = F.toPlane(ll[0], Math.min(89.9, ll[1] + 0.5));
+  const geo = [pn[0] - p[0], pn[1] - p[1]], gl = Math.hypot(...geo) || 1;
+  const nd = [lerp(0, geo[0] / gl, m), lerp(1, geo[1] / gl, m)], nl = Math.hypot(...nd) || 1;
+  const q = at3([p[0] + nd[0] / nl * 0.01, p[1] + nd[1] / nl * 0.01], m);
+  const north = q.pos.clone().sub(s.pos);
+  return north.addScaledVector(s.n, -north.dot(s.n)).normalize();
+}
+
+// --- the camera --------------------------------------------------------------------------------------------------------
+
+const user = { yaw: 0, pitch: 0, zoom: 1 };
+function cameraAt(S) {
+  const pa = planeA([S.lon, S.lat]);
+  const p = S.cf > 0.001 ? (() => { const pe = planeE([S.lon, S.lat]); return [lerp(pa[0], pe[0], S.cf), lerp(pa[1], pe[1], S.cf)]; })() : pa;
+  const s = at3(p, S.m);
+  const north = northAt(p, S.m, s);
+  const n = s.n;
+  const yaw = (S.yaw + user.yaw) * D, pitch = clamp01(S.pitch + user.pitch, 0, 80) * D, dist = S.dist * user.zoom;
+  const fwd = north.clone().applyAxisAngle(n, -yaw);
+  const pos = s.pos.clone().addScaledVector(n, Math.cos(pitch) * dist).addScaledVector(fwd, -Math.sin(pitch) * dist);
+  camera.up.copy(fwd.clone().multiplyScalar(Math.cos(pitch)).addScaledVector(n, Math.sin(pitch)).normalize());
+  camera.position.copy(pos);
+  camera.lookAt(s.pos);
+  camera.near = Math.max(0.0005, dist * 0.02);
+  camera.far = 200;
+  camera.updateProjectionMatrix();
+}
+
+// --- names ------------------------------------------------------------------------------------------------------------
+
+let W = 1, H = 1;
 function resize() {
   W = innerWidth; H = innerHeight;
   renderer.setSize(W, H, false);
-  overlay.width = fadeCanvas.width = Math.round(W * DPR); overlay.height = fadeCanvas.height = Math.round(H * DPR);
-  fit();
-  U.uRes.value.set(W, H);
-}
-// The world fills the room between the title (top) and the story card (bottom).
-let top0 = 56, avail = 1;
-function fit() {
-  const cardH = document.getElementById("card")?.offsetHeight || 0;
-  top0 = small ? 64 : 56;
-  avail = Math.max(120, H - cardH - 24 - top0);
-  // (on a tall phone the oval may run a little past the sides: the Hither Lands are in its middle)
-  flatFit = Math.min(W * (W < H ? 1.3 : 0.96) / (4 * SQ2), avail / (2 * SQ2));
-  globeFit = Math.min(W * 0.96, avail) * 0.48;
+  camera.aspect = W / H;
+  overlay.width = Math.round(W * DPR); overlay.height = Math.round(H * DPR);
 }
 addEventListener("resize", resize);
 resize();
-new ResizeObserver(fit).observe(document.getElementById("card"));
 
-const user = { lon: 0, lat: 0, zoom: 1 };
-let V = null;   // the view this frame: { m, lon0, lat0, cl, sl, zoom, cy, flatC }
-function setView(S) {
-  const c = S.cf > 0.001 ? toStage([S.lon, S.lat]) : [S.lon, S.lat];
-  const lon = lerp(S.lon, c[0], S.cf), lat = lerp(S.lat, c[1], S.cf);
-  const lon0 = (lon + user.lon) * D;
-  const lat0 = clamp(lat + user.lat, -80, 80) * D;
-  const zoom = S.zoom * user.zoom;
-  V = { m: S.m, lon0, lat0, cl: Math.cos(lat0), sl: Math.sin(lat0), zoom, cy: top0 + avail / 2, flatC: moll(0, lat0)[1] };
-  U.uM.value = S.m; U.uLat0.value = lat0; U.uLon0.value = lon0; U.uZoom.value = zoom;
-  U.uFlatFit.value = flatFit; U.uGlobeFit.value = globeFit; U.uFlatC.value = V.flatC;
-}
-
-/** Earth lon/lat (degrees) -> screen pixels, with z (> 0 on the near side of the globe) and the view longitude l. */
-function proj(lon, lat) {
-  const l = wrapPI(lon * D - V.lon0), p = lat * D;
-  const cp = Math.cos(p), sx = cp * Math.sin(l), sy = Math.sin(p), sz = cp * Math.cos(l);
-  const gx = sx, gy = sy * V.cl - sz * V.sl, gz = sy * V.sl + sz * V.cl;
-  const [fx0, fy0] = moll(l, p);
-  const fx = fx0 * flatFit, fy = (fy0 - V.flatC) * flatFit;
-  const x = lerp(fx, gx * globeFit, V.m) * V.zoom, y = lerp(fy, gy * globeFit, V.m) * V.zoom;
-  return { x: W / 2 + x, y: V.cy - y, z: gz, l };
-}
-const seen = (q) => V.m < 0.5 || q.z > 0.02;
-const eproj = (lon, lat) => proj(...toStage([lon, lat]));   // a place of our Earth, where it is at this stage
-
-// --- drawing the overlay -------------------------------------------------------------------------------------------
-
-function polyline(pts, close = false, warp = null) {
-  if (warp === "earth") { pts = ew(pts); warp = null; }
-  let on = false, last = null;
-  for (const pt of pts) {
-    const q = proj(...(warp ? warp(pt) : pt));
-    const ok = seen(q) && !(last && Math.abs(q.l - last.l) > Math.PI);
-    if (ok && on) oc.lineTo(q.x, q.y);
-    else if (ok) { oc.moveTo(q.x, q.y); on = true; }
-    else on = false;
-    last = q;
+const v3 = new THREE.Vector3();
+/** A world point -> screen pixels, or null behind the globe or the camera. */
+function screen(s) {
+  if (S.m > 0.6) {
+    const toCam = camera.position.clone().sub(s.pos);
+    if (toCam.dot(s.n) < 0.02 * toCam.length()) return null;
   }
-  if (close && on) oc.closePath();
+  v3.copy(s.pos).project(camera);
+  if (v3.z > 1 || v3.z < -1) return null;
+  return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H };
 }
+const onA = (ll, lift = 0.003) => screen(at3(planeA(ll), S.m, lift));
+const onE = (ll, lift = 0.003) => screen(at3(planeE(ll), S.m, lift));
 
+let boxes = [];
+function claim(x, y, w, h) {
+  for (const b of boxes) if (x < b[0] + b[2] && b[0] < x + w && y < b[1] + b[3] && b[1] < y + h) return false;
+  boxes.push([x, y, w, h]);
+  return true;
+}
 function label(x, y, arda, earth, opts = {}) {
   const k = opts.size ?? 1;
-  const ea = opts.earthAlpha ?? 1;
-  oc.textAlign = "center";
-  oc.textBaseline = "middle";
+  oc.textAlign = "center"; oc.textBaseline = "middle"; oc.lineJoin = "round";
   if (arda) {
-    oc.font = `${opts.big ? 700 : 600} ${Math.round((opts.big ? 19 : 14) * k)}px Cinzel, serif`;
-    oc.lineWidth = 4; oc.strokeStyle = "rgba(15,10,5,.75)"; oc.lineJoin = "round";
-    const txt = opts.big ? arda.toUpperCase() : arda;
-    if (opts.big && oc.letterSpacing !== undefined) oc.letterSpacing = "2px";
-    oc.strokeText(txt, x, y);
-    oc.fillStyle = opts.color || "#f2cf74";
-    oc.fillText(txt, x, y);
+    const big = opts.big;
+    oc.font = `${big ? 700 : 600} ${Math.round((big ? 19 : 14) * k)}px Cinzel, serif`;
+    if (big && oc.letterSpacing !== undefined) oc.letterSpacing = "2px";
+    const txt = big ? arda.toUpperCase() : arda;
+    oc.lineWidth = 4; oc.strokeStyle = "rgba(15,10,5,.75)"; oc.strokeText(txt, x, y);
+    oc.fillStyle = opts.color || "#f2cf74"; oc.fillText(txt, x, y);
     if (oc.letterSpacing !== undefined) oc.letterSpacing = "0px";
   }
-  if (earth && ea > 0.01) {
+  if (earth && (opts.earthAlpha ?? 1) > 0.01) {
     const keep = oc.globalAlpha;
-    oc.globalAlpha = keep * ea;
+    oc.globalAlpha = keep * (opts.earthAlpha ?? 1);
     oc.font = `italic ${Math.round(14 * k)}px "IM Fell English", Georgia, serif`;
     const ey = arda ? y + (opts.big ? 18 : 15) * k : y;
-    oc.lineWidth = 3.5; oc.strokeStyle = "rgba(5,12,20,.8)";
-    oc.strokeText(earth, x, ey);
-    oc.fillStyle = "#cfe6f5";
-    oc.fillText(earth, x, ey);
+    oc.lineWidth = 3.5; oc.strokeStyle = "rgba(5,12,20,.8)"; oc.strokeText(earth, x, ey);
+    oc.fillStyle = "#cfe6f5"; oc.fillText(earth, x, ey);
     oc.globalAlpha = keep;
   }
 }
-
-const NM = WORLD.names;
-// Names on the map. `a`: a point of Tolkien's map (it rides the warp); `e`: a point of the Earth (so does it).
-// `g`: the layer that shows the Arda name; `eg`: the one that shows the Earth's name under it.
-const LABELS = [
-  { a: NM.aman, g: "gRegion", not: "newlands", eg: "gEarth", arda: { en: "Aman", fr: "Aman" }, earth: { en: "the Americas", fr: "les Amériques" }, big: true },
-  { a: NM.belegaer, g: "gRegion", eg: "gEarth", arda: { en: "Belegaer, the Great Sea", fr: "Belegaer, la Grande Mer" }, earth: { en: "the Atlantic", fr: "l'Atlantique" } },
-  { a: NM.hither, g: "gRegion", eg: "gEarth", arda: { en: "Middle-earth", fr: "Terre du Milieu" }, earth: { en: "Europe and Asia", fr: "Europe et Asie" }, big: true },
-  { a: NM["east-sea"], g: "gRegion", eg: "gEarth", arda: { en: "the East Sea", fr: "la Mer de l'Est" }, earth: { en: "the Indian Ocean", fr: "l'océan Indien" } },
-  { a: NM["dark-land"], g: "gRegion", eg: "gEarth", arda: { en: "the Dark Land", fr: "la Terre Sombre" }, earth: { en: "Australia", fr: "Australie" } },
-  { a: NM["east-land"], g: "gRegion", eg: "gEarth", arda: { en: "the East Land", fr: "la Terre de l'Est" }, earth: { en: "East Asia", fr: "l'Asie de l'Est" } },
-  { a: NM.ekkaia, g: "gRegion", flatOnly: true, eg: "gEarth", arda: { en: "Ekkaia, the Outer Sea", fr: "Ekkaia, la Mer Extérieure" }, earth: { en: "the Pacific", fr: "le Pacifique" } },
-  { a: NM.helcar, g: "waters", also: "gRegion", eg: "gEarth", arda: { en: "Helcar, the Inland Sea", fr: "Helcar, la Mer Intérieure" }, earth: { en: "the Caspian Sea", fr: "la mer Caspienne" } },
-  { e: [22, 3], g: "gEarth", also: "gRegion", arda: null, earth: { en: "Africa", fr: "Afrique" }, size: 1.1 },
-  { e: [17, 35.5], g: "gEarth", also: "gRegion", arda: null, earth: { en: "the Mediterranean", fr: "la Méditerranée" } },
-  { a: NM.helcaraxe, g: "gHelc", eg: "gHelc", arda: { en: "Helcaraxë", fr: "Helcaraxë" }, earth: { en: "Greenland", fr: "Groenland" }, big: true },
-  { a: NM.helcaraxe, g: "gArda", not: "gHelc", arda: { en: "Helcaraxë", fr: "Helcaraxë" }, earth: null, size: 0.8 },
-  { a: NM.araman, g: "gHelc", eg: "gHelc", arda: { en: "Araman", fr: "Araman" }, earth: { en: "the Canadian Arctic", fr: "l'Arctique canadien" } },
-  { e: [-18.5, 64.8], g: "gHelc", arda: null, earth: { en: "Iceland", fr: "Islande" } },
-  { e: [-28.7, 38.6], g: "gNum", arda: null, earth: { en: "the Azores", fr: "les Açores" } },
-  { e: [-100, 42], g: "newlands", arda: { en: "The New Lands", fr: "Les Terres Nouvelles" }, earth: { en: "the Americas", fr: "les Amériques" }, big: true },
-  { a: NM.almaren, g: "lake", arda: { en: "Almaren", fr: "Almaren" }, earth: null },
-];
-// Places on Tolkien's map (dots).
-const ARDA_PLACES = [
-  { a: NM.taniquetil, name: { en: "Taniquetil", fr: "Taniquetil" } },
-  { a: NM["tol-eressea"], name: { en: "Tol Eressëa", fr: "Tol Eressëa" } },
-  { a: NM.cuivienen, name: { en: "Cuiviénen", fr: "Cuiviénen" } },
-  { a: NM.utumno, name: { en: "Utumno", fr: "Utumno" } },
-];
-const LAMPS = [{ a: NM.illuin, name: { en: "Illuin", fr: "Illuin" } }, { a: NM.ormal, name: { en: "Ormal", fr: "Ormal" } }];
-
-const A = DATA.arda;
-const BEL_C = centroid(A.fa.land), NUM_C = centroid(A.sa.land);
-const BEL_TITLE = [-21, 50.2];   // (over the sea off Beleriand's coast: where the sea came in)
-function centroid(polys) {
-  let sx = 0, sy = 0, n = 0;
-  for (const p of polys) for (const [x, y] of p) { sx += x; sy += y; n++; }
-  return [sx / n, sy / n];
+function dot2(q, name, k, opts = {}) {
+  oc.fillStyle = "#3b2a1a"; oc.beginPath(); oc.arc(q.x, q.y, 4.2, 0, 2 * Math.PI); oc.fill();
+  oc.fillStyle = opts.color || "#f2cf74"; oc.beginPath(); oc.arc(q.x, q.y, 2.8, 0, 2 * Math.PI); oc.fill();
+  oc.font = `600 ${Math.round(13 * k)}px Cinzel, serif`;
+  const w = oc.measureText(name).width, h = 14 * k;
+  const spots = [[q.x + 7, q.y, "left", q.x + 6], [q.x - 7, q.y, "right", q.x - 8 - w], [q.x, q.y - h, "center", q.x - w / 2], [q.x, q.y + h, "center", q.x - w / 2]];
+  const sp = spots.find(([, y, , bx]) => claim(bx, y - h / 2, w + 2, h));
+  if (!sp) return false;
+  oc.textAlign = sp[2]; oc.textBaseline = "middle"; oc.lineWidth = 3.5; oc.strokeStyle = "rgba(15,10,5,.8)"; oc.lineJoin = "round";
+  oc.strokeText(name, sp[0], sp[1] - 1);
+  oc.fillStyle = "#f6dc94"; oc.fillText(name, sp[0], sp[1] - 1);
+  return true;
 }
 
-// Middle-earth's names, the ones a child looks for first (they win where two would overlap).
+// What each of Arda's names says under it (the place of our Earth it becomes), and when it shows.
+const EARTH_OF = {
+  aman: { en: "the Americas", fr: "les Amériques" }, belegaer: { en: "the Atlantic", fr: "l'Atlantique" },
+  hither: { en: "Europe, Asia and Africa", fr: "Europe, Asie et Afrique" }, "east-sea": { en: "the Indian Ocean", fr: "l'océan Indien" },
+  "dark-land": { en: "Australia", fr: "Australie" }, "east-land": { en: "the east of Asia", fr: "l'est de l'Asie" },
+  ekkaia: { en: "the Pacific", fr: "le Pacifique" }, helcar: { en: "the Black Sea", fr: "la mer Noire" },
+  helcaraxe: { en: "Greenland", fr: "Groenland" }, angband: { en: "Iceland", fr: "Islande" }, numenor: { en: "the Azores", fr: "les Açores" },
+  ringil: { en: "Lake Victoria", fr: "lac Victoria" }, almaren: { en: "Lake Chad", fr: "lac Tchad" },
+};
+const ERA = {
+  arda: (S) => S.gArda, flat: (S) => S.gArda * (1 - S.m), trees: (S) => S.gTrees, ice: (S) => S.gHelc,
+  ranges: (S) => S.gArda * (1 - S.gLamps) * (1 - S.m), lamps: (S) => S.gLamps, helcar: (S) => S.gArda * (1 - S.lamps) * clamp01((S.t - 33) / 3), fa: (S) => S.gBel, sa: (S) => S.gNum,
+};
+const NEW_LANDS = { en: "The New Lands", fr: "Les Terres Nouvelles" };
 const FIRST = ["the-shire", "rivendell", "mount-doom", "mordor", "minas-tirith", "rohan", "gondor", "moria", "lothlorien",
   "isengard", "edoras", "erebor", "grey-havens", "eriador", "mirkwood", "bree", "pelargir", "umbar", "harad", "rhovanion"];
 const rankOf = (p) => { const i = FIRST.indexOf(p.id); return i < 0 ? 99 : i; };
-const TA_ORDER = [...A.ta.places].sort((a, b) => rankOf(a) - rankOf(b));
-
-// The Earth places the map is laid by: Oxford for Hobbiton (Tolkien, Letters 294), Rome for Minas Tirith (this theory).
-const ANCHORS = [
-  { at: [-1.26, 51.75], name: { en: "Oxford", fr: "Oxford" } },
-  { at: [12.4964, 41.9028], name: { en: "Rome", fr: "Rome" } },
-];
-
-// Europe's countries to name at the end.
-const EU_BOX = [-25, 24, 50, 71];   // (Europe, the Mediterranean and the Middle East)
+const TA_ORDER = [...DATA.arda.ta.places].sort((a, b) => rankOf(a) - rankOf(b));
+const ANCHORS = [{ at: [-1.26, 51.75], name: { en: "Oxford", fr: "Oxford" } }, { at: [12.4964, 41.9028], name: { en: "Rome", fr: "Rome" } }];
+const EU_BOX = [-25, 24, 50, 71];
 const KNOWN = ["GBR", "FRA", "DEU", "ITA", "POL", "ESP", "IRL", "GRC", "TUN", "TUR", "SYR", "JOR", "ISR", "IRQ", "EGY", "SAU", "UKR"];
 const NAMED = DATA.countries.filter((c) => c.label[0] > EU_BOX[0] && c.label[0] < EU_BOX[2] && c.label[1] > EU_BOX[1] && c.label[1] < EU_BOX[3] && c.rank <= 6)
   .sort((a, b) => (KNOWN.includes(b.id) - KNOWN.includes(a.id)) || a.rank - b.rank);
@@ -697,153 +794,64 @@ const BORDERS = [];
 for (const c of DATA.countries) for (const r of c.rings) {
   if (r.c.some(([x, y]) => x > EU_BOX[0] - 10 && x < EU_BOX[2] + 15 && y > EU_BOX[1] - 8 && y < EU_BOX[3] + 5)) BORDERS.push(r.c);
 }
+const EARTH_NAMES = [
+  { e: [22, 3], earth: { en: "Africa", fr: "Afrique" } }, { e: [-100, 42], earth: { en: "North America", fr: "Amérique du Nord" } },
+  { e: [-60, -12], earth: { en: "South America", fr: "Amérique du Sud" } }, { e: [90, 50], earth: { en: "Asia", fr: "Asie" } },
+  { e: [134, -25], earth: { en: "Australia", fr: "Australie" } }, { e: [-35, 30], earth: { en: "the Atlantic", fr: "l'Atlantique" } },
+  { e: [-150, 10], earth: { en: "the Pacific", fr: "le Pacifique" } }, { e: [75, -15], earth: { en: "the Indian Ocean", fr: "l'océan Indien" } },
+  { e: [15, 50], earth: { en: "Europe", fr: "Europe" } },
+];
 
 let placeHits = [];
-// Names claim their box on the screen; a name that would cover one already drawn is left out.
-let boxes = [];
-function claim(x, y, w, h) {
-  for (const b of boxes) if (x < b[0] + b[2] && b[0] < x + w && y < b[1] + b[3] && b[1] < y + h) return false;
-  boxes.push([x, y, w, h]);
-  return true;
-}
-
-function drawOverlay(S, time, flash) {
-  boxes = [];
+function drawNames(S) {
+  boxes = []; placeHits = [];
   oc.setTransform(DPR, 0, 0, DPR, 0, 0);
   oc.clearRect(0, 0, W, H);
-  placeHits = [];
-  const k = clamp(Math.sqrt(S.zoom * user.zoom) / 1.4, 1, 1.35) * (small ? 0.85 : 1.1);
+  const k = (isPhone ? 0.85 : 1.05);
+  oc.globalAlpha = 1;
 
-  // the glow of air round the round world
-  if (S.m > 0.02) {
-    const R = globeFit * V.zoom;
-    const g = oc.createRadialGradient(W / 2, V.cy, R * 0.98, W / 2, V.cy, R * 1.12);
-    g.addColorStop(0, `rgba(120,180,255,${0.35 * S.m})`);
-    g.addColorStop(1, "rgba(120,180,255,0)");
-    oc.fillStyle = g;
-    oc.beginPath(); oc.arc(W / 2, V.cy, R * 1.12, 0, 2 * Math.PI); oc.fill();
-  }
-
-  // Tolkien's map: the shore of the Outer Sea, the inland waters, the ranges
-  const ga = S.gArda * (1 - S.m);
-  if (ga > 0.01) {
+  // Middle-earth's names and today's countries (late in the film)
+  if (S.gCtry > 0.01 && warp.w > 0.98) {
     oc.save();
-    oc.globalAlpha = ga * 0.45;
-    oc.strokeStyle = "#e8d6a8"; oc.lineWidth = 1; oc.setLineDash([2, 5]);
-    oc.beginPath(); polyline(WORLD.rim, false, fromArda); oc.stroke();
-    oc.setLineDash([]);
-    oc.restore();
-  }
-  const lakeA = S.lake * (1 - S.m), seaA = S.waters * (1 - smooth(clamp((S.w - 0.3) / 0.3)));
-  for (const [key, a] of [["almaren-lake", lakeA], ["helcar", seaA], ["ringil", seaA]]) {
-    if (a < 0.01) continue;
-    oc.save();
-    oc.globalAlpha = a;
-    oc.fillStyle = "rgb(38,78,102)"; oc.strokeStyle = "rgba(160,205,225,.55)"; oc.lineWidth = 1;
-    oc.beginPath(); for (const p of WORLD.waters[key]) polyline(p, true, fromArda); oc.fill(); oc.stroke();
-    oc.restore();
-  }
-  const ra = S.gArda * (1 - smooth(clamp((S.w - 0.25) / 0.35)));
-  if (ra > 0.01) ranges(Object.values(WORLD.ranges), ra, fromArda);
-
-  // today's shores, crisp where the story comes close (the texture alone is soft there)
-  const close = clamp((V.zoom - 1.6) / 1.2) * U.uFinal.value;
-  if (close > 0.01) {
-    oc.save();
-    oc.globalAlpha = close * (1 - S.gTA * 0.4);
-    oc.strokeStyle = "rgba(14,36,50,.8)"; oc.lineWidth = 1.2; oc.lineJoin = "round";
-    oc.beginPath(); for (const l of DATA.coast) polyline(l); oc.stroke();
-    oc.restore();
-  }
-
-  // Beleriand: land where our sea is, and then the sea over it
-  if (S.gBel > 0.01) {
-    const a = S.gBel * (1 - S.belSink);
-    faded(() => {
-      // the lands east of the Blue Mountains stay; Beleriand goes under
-      oc.globalAlpha = S.gBel * 0.5;
-      oc.fillStyle = "#7d9659";
-      oc.beginPath(); for (const p of A.fa.rest) polyline(p, true, "earth"); oc.fill();
-      oc.globalAlpha = S.gBel;
-      oc.strokeStyle = "#e8c66a"; oc.lineWidth = 1.4;
-      oc.beginPath(); for (const l of A.fa.restCoast) polyline(l, false, "earth"); oc.stroke();
-      oc.globalAlpha = a;
-      oc.fillStyle = S.belSink > 0 ? `rgb(${Math.round(lerp(125, 60, S.belSink))},${Math.round(lerp(150, 110, S.belSink))},${Math.round(lerp(89, 130, S.belSink))})` : "#7d9659";
-      oc.beginPath(); for (const p of A.fa.land) polyline(p, true, "earth"); oc.fill();
-      oc.beginPath(); for (const l of A.fa.coast) polyline(l, false, "earth"); oc.stroke();
-      ranges(A.fa.ranges, 1, "earth");
-      oc.globalAlpha = S.gBel;
-      ranges(A.fa.blue, 1, "earth");
-    }, [[-12, 57.5, -12, 61], [-2, 55, 3, 55], [-6, 49.5, -6, 46.5]]);
-    if (S.belSink > 0.01 && S.belSink < 0.99) waves(BEL_C, S.belSink, time, 9);
-    const q = eproj(...BEL_TITLE);
-    if (seen(q)) {
-      oc.globalAlpha = S.gBel;
-      label(q.x, q.y, "Beleriand", FR ? "sous l'Atlantique aujourd'hui" : "under the Atlantic today", { big: true, size: k * 1.2 });
-      oc.globalAlpha = 1;
-      claim(q.x - 110 * k, q.y - 14 * k, 220 * k, 46 * k);
+    oc.globalAlpha = S.gCtry * 0.5;
+    oc.strokeStyle = "#e8f2fa"; oc.lineWidth = 0.8;
+    oc.beginPath();
+    for (const r of BORDERS) {
+      let on = false;
+      for (const pt of r) {
+        const q = screen(at3(F.toPlane(pt[0], pt[1]), S.m, 0.0015));
+        if (q && on) oc.lineTo(q.x, q.y); else if (q) { oc.moveTo(q.x, q.y); on = true; } else on = false;
+      }
     }
-    for (const p of [...A.fa.places].sort((a, b) => (a.kind === "big") - (b.kind === "big"))) place(p, a * S.gBel, k);
-  }
-
-  // Númenor rises, and goes down
-  if (S.gNum > 0.01) {
-    const a = S.gNum * (1 - S.numSink);
-    const q0 = eproj(...NUM_C);
-    const sc = lerp(0.15, 1, S.numRise) * lerp(1, 0.6, S.numSink);
-    oc.save();
-    oc.globalAlpha = a * clamp(S.numRise * 2);
-    oc.translate(q0.x, q0.y); oc.scale(sc, sc); oc.translate(-q0.x, -q0.y);
-    oc.fillStyle = "#8aa361";
-    oc.beginPath(); for (const p of A.sa.land) polyline(p, true, "earth"); oc.fill();
-    oc.strokeStyle = "#e8c66a"; oc.lineWidth = 1.4 / sc;
-    oc.beginPath(); for (const l of A.sa.coast || []) polyline(l, false, "earth"); oc.stroke();
-    ranges(A.sa.ranges, 1, "earth");
+    oc.stroke();
     oc.restore();
-    if (S.numSink > 0.01 && S.numSink < 0.99) waves(NUM_C, S.numSink, time, 6);
-    const ap = a * clamp(S.numRise * 2 - 1);
-    for (const p of A.sa.places) if (p.kind !== "big") place(p, ap, k * 0.9);
-    if (seen(q0)) { oc.globalAlpha = a; label(q0.x, q0.y - 62 * k * sc, "Númenor", "Atalantë", { big: true, size: k }); oc.globalAlpha = 1; }
   }
-
-  // Middle-earth on Europe
   if (S.gTA > 0.01) {
-    oc.save();
-    oc.globalAlpha = S.gTA;
-    // (a tint that fades out well before the edge of our built map, which is no coast)
-    const ctr = eproj(17, 44), edge = eproj(17, 27);
-    const R = Math.hypot(edge.x - ctr.x, edge.y - ctr.y);
-    const g = oc.createRadialGradient(ctr.x, ctr.y, R * 0.3, ctr.x, ctr.y, R * 1.05);
-    g.addColorStop(0, "rgba(232,198,106,.16)"); g.addColorStop(1, "rgba(232,198,106,0)");
-    oc.fillStyle = g;
-    oc.beginPath(); for (const p of A.ta.land) polyline(p, true, "earth"); oc.fill();
-    oc.strokeStyle = "rgba(118,170,214,.85)"; oc.lineWidth = 1.1;
-    oc.beginPath(); for (const l of A.ta.rivers) polyline(l, false, "earth"); oc.stroke();
-    ranges(A.ta.ranges, 1, "earth");
-    oc.strokeStyle = "#f0c864"; oc.lineWidth = 1.6;
-    oc.beginPath(); for (const l of A.ta.coast) polyline(l, false, "earth"); oc.stroke();
-    oc.restore();
-  }
-
-  // today's countries
-  if (S.gCtry > 0.01) {
-    oc.save();
-    oc.globalAlpha = S.gCtry * 0.55;
-    oc.strokeStyle = "#dfeefa"; oc.lineWidth = 0.8;
-    oc.beginPath(); for (const r of BORDERS) polyline(r, true, "earth"); oc.stroke();
-    oc.restore();
-  }
-
-  // Middle-earth's names over everything
-  if (S.gTA > 0.01) {
-    for (const p of TA_ORDER) place(p, S.gTA, k);
-    // today's countries' names, where Middle-earth's leave room
+    for (const p of TA_ORDER) {
+      const a = WORLD.ta[p.id];
+      const pt = S.b > 0.5 || !a ? planeE(p.at) : planeA(a);
+      const q = screen(at3(pt, S.m, 0.003));
+      if (!q) continue;
+      const name = FR ? p.fr : p.name;
+      oc.globalAlpha = S.gTA;
+      if (p.kind === "big") {
+        oc.font = `700 ${Math.round(14 * k)}px Cinzel, serif`;
+        const w = oc.measureText(name.toUpperCase()).width + name.length * 2, h = 14 * k;
+        if (claim(q.x - w / 2, q.y - h / 2, w, h)) label(q.x, q.y, name, null, { big: true, size: k * 0.72, color: "rgba(242,207,116,.85)" });
+      } else if (p.kind === "water") {
+        oc.font = `italic ${Math.round(14 * k)}px "IM Fell English", Georgia, serif`;
+        const w = oc.measureText(name).width;
+        if (claim(q.x - w / 2, q.y - 7 * k, w, 14 * k)) {
+          oc.textAlign = "center"; oc.textBaseline = "middle"; oc.lineWidth = 3; oc.strokeStyle = "rgba(5,12,20,.8)"; oc.strokeText(name, q.x, q.y);
+          oc.fillStyle = "#9fd0f0"; oc.fillText(name, q.x, q.y);
+        }
+      } else if (dot2(q, name, k)) placeHits.push({ x: q.x, y: q.y, p });
+    }
     if (S.gCtry > 0.01) {
-      oc.save();
       oc.globalAlpha = S.gCtry * 0.9;
       for (const cn of NAMED) {
-        const q = eproj(...cn.label);
-        if (!seen(q)) continue;
+        const q = onE(cn.label);
+        if (!q) continue;
         const fs = Math.round((cn.rank <= 3 ? 16 : 13) * k);
         oc.font = `italic ${fs}px "IM Fell English", Georgia, serif`;
         const w = oc.measureText(L(cn)).width;
@@ -853,168 +861,88 @@ function drawOverlay(S, time, flash) {
         oc.lineWidth = 3; oc.strokeStyle = "rgba(5,12,20,.7)"; oc.strokeText(L(cn), q.x, q.y + dy);
         oc.fillStyle = "#bfe0f7"; oc.fillText(L(cn), q.x, q.y + dy);
       }
-      oc.restore();
     }
-    // the anchors: Oxford and Rome
-    const a = S.gTA * (1 - S.gCtry * 0.6);
-    oc.save();
-    oc.globalAlpha = a;
+    oc.globalAlpha = S.gTA * (1 - S.gCtry * 0.6);
     for (const an of ANCHORS) {
-      const q = eproj(...an.at);
-      if (!seen(q)) continue;
-      oc.fillStyle = "#cfe6f5";
-      oc.beginPath(); oc.arc(q.x, q.y, 3.2, 0, 2 * Math.PI); oc.fill();
-      oc.textAlign = "left";
-      oc.font = `italic ${Math.round(14 * k)}px "IM Fell English", Georgia, serif`;
-      oc.lineWidth = 3; oc.strokeStyle = "rgba(5,12,20,.8)";
-      oc.strokeText(L(an.name), q.x + 6, q.y + 12 * k);
+      const q = onE(an.at);
+      if (!q) continue;
+      oc.fillStyle = "#cfe6f5"; oc.beginPath(); oc.arc(q.x, q.y, 3.2, 0, 2 * Math.PI); oc.fill();
+      oc.textAlign = "left"; oc.font = `italic ${Math.round(14 * k)}px "IM Fell English", Georgia, serif`;
+      oc.lineWidth = 3; oc.strokeStyle = "rgba(5,12,20,.8)"; oc.strokeText(L(an.name), q.x + 6, q.y + 12 * k);
       oc.fillStyle = "#cfe6f5"; oc.fillText(L(an.name), q.x + 6, q.y + 12 * k);
     }
-    oc.restore();
   }
 
-  // the Lamps, their glow and their fall
-  for (const lp of LAMPS) {
-    const q = proj(...fromArda(lp.a));
-    if (!seen(q)) continue;
-    if (S.lamps > 0.01) lampGlow(q, S, time);
-    if (S.gLamps > 0.01) { oc.globalAlpha = S.gLamps; label(q.x, q.y + 30 * k, L(lp.name), null, { size: k }); oc.globalAlpha = 1; }
-    if (flash > 0) {
-      const r = 40 + 400 * (1 - flash);
-      const g = oc.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
-      g.addColorStop(0, `rgba(255,240,200,${0.9 * flash})`); g.addColorStop(0.4, `rgba(255,170,80,${0.5 * flash})`); g.addColorStop(1, "rgba(255,120,40,0)");
-      oc.globalCompositeOperation = "lighter";
-      oc.fillStyle = g; oc.beginPath(); oc.arc(q.x, q.y, r, 0, 2 * Math.PI); oc.fill();
-      oc.globalCompositeOperation = "source-over";
-    }
-  }
-
-  // Tolkien's places, then the names of the lands and seas
-  const pa = S.gArda * (1 - smooth(clamp((S.w - 0.3) / 0.3)));
-  if (pa > 0.01) for (const p of ARDA_PLACES) place({ at: fromArda(p.a), arda: true, name: p.name.en, fr: p.name.fr }, pa, k * 0.9);
-  for (const lb of LABELS) {
-    let a = S[lb.g] ?? 0;
-    if (lb.also) a *= S[lb.also] ?? 0;
-    if (lb.not) a *= 1 - (S[lb.not] ?? 0);
-    if (lb.flatOnly) a *= 1 - S.m;
+  // Arda's names, each in its part of the story; the Earth's name under it once the theory is told
+  const ardaK = k * clamp01(1.25 - S.dist * 0.05, 0.85, 1.25);
+  const RANK = { lamp: 0, big: 1, sea: 2, range: 3, place: 4 };
+  const order = [...WORLD.names].sort((a, b) => RANK[a.kind] - RANK[b.kind]);
+  for (const n of order) {
+    let a = (n.kind === "range" ? ERA.ranges : ERA[n.era] || ERA.arda)(S);
+    if (n.id === "aman") a *= 1 - S.newlands;
+    if (n.kind === "sea" && n.id !== "helcar" && n.id !== "ringil") a *= S.gArda;
     if (a < 0.01) continue;
-    const q = proj(...(lb.a ? fromArda(lb.a) : fromEarth(lb.e)));
-    if (!seen(q)) continue;
+    const q = onA(n.a, n.kind === "lamp" ? 0.16 : 0.004);
+    if (!q) continue;
     oc.globalAlpha = a;
-    label(q.x, q.y, L(lb.arda), L(lb.earth), { big: lb.big, size: (lb.size || 1) * k, earthAlpha: lb.eg ? S[lb.eg] ?? 0 : 1 });
-    oc.globalAlpha = 1;
-  }
-}
-
-/** Draws a layer through `draw` (on the fade canvas), fades it out along each [lon0, lat0, lon1, lat1] (opaque at
- * the first point, gone at the second), and lays it on the overlay: lands whose far edges are only our map's edge. */
-function faded(draw, fades) {
-  fc.setTransform(DPR, 0, 0, DPR, 0, 0);
-  fc.globalCompositeOperation = "source-over";
-  fc.globalAlpha = 1;
-  fc.clearRect(0, 0, W, H);
-  const keep = oc;
-  oc = fc;
-  try { fc.save(); draw(); fc.restore(); } finally { oc = keep; }
-  fc.globalCompositeOperation = "destination-in";
-  for (const [lo0, la0, lo1, la1] of fades) {
-    const a = eproj(lo0, la0), b = eproj(lo1, la1);
-    const g = fc.createLinearGradient(a.x, a.y, b.x, b.y);
-    g.addColorStop(0, "#fff"); g.addColorStop(1, "rgba(255,255,255,0)");
-    fc.fillStyle = g;
-    fc.fillRect(0, 0, W, H);
-  }
-  fc.globalCompositeOperation = "source-over";
-  oc.save();
-  oc.setTransform(1, 0, 0, 1, 0, 0);
-  oc.drawImage(fadeCanvas, 0, 0);
-  oc.restore();
-}
-
-function lampGlow(q, S, time) {
-  const flick = 1 + 0.06 * Math.sin(time * 7.3 + q.x) + 0.04 * Math.sin(time * 13.1);
-  const r = 60 * flick * Math.sqrt(V.zoom);
-  oc.globalCompositeOperation = "lighter";
-  const g = oc.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
-  g.addColorStop(0, `rgba(255,250,230,${S.lamps})`);
-  g.addColorStop(0.15, `rgba(255,220,150,${0.8 * S.lamps})`);
-  g.addColorStop(1, "rgba(255,180,80,0)");
-  oc.fillStyle = g;
-  oc.beginPath(); oc.arc(q.x, q.y, r, 0, 2 * Math.PI); oc.fill();
-  oc.globalCompositeOperation = "source-over";
-}
-
-function ranges(lines, a, warp = null) {
-  oc.save();
-  oc.globalAlpha *= a;
-  oc.lineCap = "round"; oc.lineJoin = "round";
-  oc.strokeStyle = "rgba(60,40,25,.75)"; oc.lineWidth = 4.5;
-  oc.beginPath(); for (const l of lines) polyline(l, false, warp); oc.stroke();
-  oc.strokeStyle = "rgba(225,210,180,.9)"; oc.lineWidth = 1.8;
-  oc.beginPath(); for (const l of lines) polyline(l, false, warp); oc.stroke();
-  oc.restore();
-}
-
-function waves(at, t, time, n) {
-  const q = eproj(...at);
-  if (!seen(q)) return;
-  oc.save();
-  oc.strokeStyle = "#cfe6f5";
-  for (let i = 0; i < n; i++) {
-    const ph = (t * 3 + i / n) % 1;
-    oc.globalAlpha = (1 - ph) * 0.5 * Math.sin(Math.PI * t);
-    oc.lineWidth = 1.5;
-    oc.beginPath(); oc.arc(q.x, q.y, (20 + ph * 160) * Math.sqrt(V.zoom), 0, 2 * Math.PI); oc.stroke();
-  }
-  oc.restore();
-}
-
-function place(p, a, k) {
-  if (a < 0.02) return;
-  const q = p.arda ? proj(...p.at) : eproj(...p.at);
-  if (!seen(q)) return;
-  const name = FR ? p.fr : p.name;
-  oc.save();
-  oc.globalAlpha = a;
-  if (p.kind === "big") {
-    oc.font = `700 ${Math.round(19 * k * 0.72)}px Cinzel, serif`;
-    const w = oc.measureText(name.toUpperCase()).width + name.length * 2, h = 19 * k * 0.72;
-    for (const dy of [0, h * 1.1, -h * 1.1]) {
-      if (!claim(q.x - w / 2, q.y + dy - h / 2, w, h)) continue;
-      label(q.x, q.y + dy, name, null, { big: true, size: k * 0.72, color: "rgba(242,207,116,.8)" });
-      break;
+    const name = FR ? n.fr : n.en;
+    const earth = EARTH_OF[n.id];
+    const ea = clamp01((S.t - 47) / 3) * (1 - S.gEarth * 0);
+    if (n.kind === "range") {
+      // a range: spaced small capitals, the colour of the map's mountains
+      const fs = Math.round(12.5 * ardaK);
+      oc.font = `600 ${fs}px Cinzel, serif`;
+      if (oc.letterSpacing !== undefined) oc.letterSpacing = "1.5px";
+      const w = oc.measureText(name).width;
+      if (claim(q.x - w / 2, q.y - fs / 2, w, fs)) {
+        oc.textAlign = "center"; oc.textBaseline = "middle"; oc.lineJoin = "round";
+        oc.lineWidth = 3.5; oc.strokeStyle = "rgba(25,15,8,.8)"; oc.strokeText(name, q.x, q.y);
+        oc.fillStyle = "#e6c9a0"; oc.fillText(name, q.x, q.y);
+      }
+      if (oc.letterSpacing !== undefined) oc.letterSpacing = "0px";
+    } else if (n.kind === "place") { if (dot2(q, name, ardaK * 0.95)) { /* placed */ } }
+    else if (n.kind === "lamp") {
+      oc.font = `600 ${Math.round(14 * ardaK)}px Cinzel, serif`;
+      const w = oc.measureText(name).width;
+      if (claim(q.x - w / 2, q.y - 22, w, 16)) label(q.x, q.y - 14, name, null, { size: ardaK, color: "#fff3c8" });
     }
-  } else if (p.kind === "water") {
-    oc.font = `italic ${Math.round(14 * k)}px "IM Fell English", Georgia, serif`;
-    const w = oc.measureText(name).width;
-    claim(q.x - w / 2, q.y - 7 * k, w, 14 * k);
-    oc.textAlign = "center"; oc.textBaseline = "middle";
-    oc.lineWidth = 3; oc.strokeStyle = "rgba(5,12,20,.8)"; oc.strokeText(name, q.x, q.y);
-    oc.fillStyle = "#9fd0f0"; oc.fillText(name, q.x, q.y);
-  } else {
-    oc.fillStyle = "#3b2a1a";
-    oc.beginPath(); oc.arc(q.x, q.y, 4.2, 0, 2 * Math.PI); oc.fill();
-    oc.fillStyle = "#f2cf74";
-    oc.beginPath(); oc.arc(q.x, q.y, 2.8, 0, 2 * Math.PI); oc.fill();
-    oc.font = `600 ${Math.round(13 * k)}px Cinzel, serif`;
-    const w = oc.measureText(name).width, h = 14 * k;
-    // right of the dot, left, above, below; else no name
-    const spots = [[q.x + 7, q.y, "left", q.x + 6], [q.x - 7, q.y, "right", q.x - 8 - w],
-      [q.x, q.y - h, "center", q.x - w / 2], [q.x, q.y + h, "center", q.x - w / 2]];
-    const sp = spots.find(([, y, , bx]) => claim(bx, y - h / 2, w + 2, h));
-    oc.textBaseline = "middle";
-    oc.lineWidth = 3.5; oc.strokeStyle = "rgba(15,10,5,.8)"; oc.lineJoin = "round";
-    if (sp) {
-      oc.textAlign = sp[2];
-      oc.strokeText(name, sp[0], sp[1] - 1);
-      oc.fillStyle = "#f6dc94"; oc.fillText(name, sp[0], sp[1] - 1);
+    else {
+      oc.font = `700 ${Math.round(19 * ardaK)}px Cinzel, serif`;
+      const w = oc.measureText(name).width * (n.kind === "big" ? 1.2 : 0.9);
+      if (!claim(q.x - w / 2, q.y - 12 * ardaK, w, 34 * ardaK)) continue;
+      label(q.x, q.y, name, earth ? L(earth) : null, { big: n.kind === "big", size: ardaK * (n.kind === "big" ? 1 : 1.05), earthAlpha: ea, color: n.kind === "sea" ? "#a9d7ee" : undefined });
     }
-    if (p.today || p.tolkien || p.theory) placeHits.push({ x: q.x, y: q.y, p });
   }
-  oc.restore();
+  // the Walls of the World and Vaiya, while the world is flat and seen whole
+  const wa = S.walls * S.gArda * (1 - S.m) * clamp01((S.dist - 2.2) / 0.8);
+  if (wa > 0.01) {
+    oc.globalAlpha = wa;
+    const R = F.discMax * 1.12, top = walls.position.y + F.discMax * 0.75 * 0.62;
+    const up = new THREE.Vector3(0, top, 0), side = camera.position.clone().setY(0).normalize();
+    const back = screen({ pos: up.clone().addScaledVector(side, -R * 0.78), n: UP });
+    if (back) label(back.x, back.y, L({ en: "Ilurambar, the Walls of the World", fr: "Ilurambar, les Murs du Monde" }), null, { size: k * 0.9, color: "#bcd0ff" });
+    const below = screen({ pos: new THREE.Vector3(0, walls.position.y - F.discMax * 0.75 * 0.55, 0).addScaledVector(side, R * 0.55), n: UP });
+    if (below) label(below.x, below.y, L({ en: "Vaiya, the Enfolding Ocean", fr: "Vaiya, l'Océan qui enveloppe" }), null, { size: k * 0.8, color: "#9fb8e8" });
+  }
+  if (S.newlands > 0.01) {
+    const q = onA(NAMES.aman.a);
+    if (q) { oc.globalAlpha = S.newlands; label(q.x, q.y, L(NEW_LANDS), FR ? "les Amériques" : "the Americas", { big: true, size: k }); }
+  }
+  if (S.gEarth > 0.01) {
+    oc.globalAlpha = S.gEarth;
+    for (const en of EARTH_NAMES) {
+      const q = onE(en.e);
+      if (!q) continue;
+      oc.font = `italic ${Math.round(17 * k)}px "IM Fell English", Georgia, serif`;
+      const w = oc.measureText(L(en.earth)).width;
+      if (!claim(q.x - w / 2, q.y - 9, w, 18)) continue;
+      label(q.x, q.y, null, L(en.earth), { size: k * 1.2 });
+    }
+  }
+  oc.globalAlpha = 1;
 }
 
-// --- the timeline and the controls ---------------------------------------------------------------------------------
+// --- the timeline and the controls -----------------------------------------------------------------------------------
 
 let T = 0, cur = -1, playing = true, voice = false, waitingVoice = false;
 const $ = (id) => document.getElementById(id);
@@ -1026,7 +954,6 @@ for (const ch of CHAPTERS) {
   tick.style.left = `${ch.t / END * 100}%`;
   bar.appendChild(tick);
 }
-
 function showCard() {
   const sc = CHAPTERS[cur];
   $("when").textContent = L(sc.when);
@@ -1039,31 +966,24 @@ function showCard() {
     speak(`${L(sc.title)}. ${L(sc.arda)} ${L(sc.earth)}`, () => { waitingVoice = false; });
   }
 }
-
 function seek(t) {
-  T = clamp(t, 0, END);
-  user.lon = 0; user.lat = 0; user.zoom = 1;
+  T = clamp01(t, 0, END);
+  user.yaw = 0; user.pitch = 0; user.zoom = 1;
   $("pop").hidden = true;
   if (voice) { stopSpeaking(); waitingVoice = false; }
-  cur = -1;   // (the card is redrawn on the next frame)
+  cur = -1;
 }
-
 function setPlaying(p) {
   playing = p;
   $("play").textContent = p ? "❚❚" : "▶";
   $("play").setAttribute("aria-label", p ? "Pause" : (FR ? "Lecture" : "Play"));
 }
-
 $("prev").addEventListener("click", () => { const i = chapterAt(T); seek(CHAPTERS[T - CHAPTERS[i].t > 2 || !i ? i : i - 1].t); });
 $("next").addEventListener("click", () => seek(CHAPTERS[Math.min(CHAPTERS.length - 1, chapterAt(T) + 1)].t));
-$("play").addEventListener("click", () => {
-  if (!playing && T >= END) seek(0);
-  setPlaying(!playing);
-});
-// the bar: tap or drag along it to move through the film
+$("play").addEventListener("click", () => { if (!playing && T >= END) seek(0); setPlaying(!playing); });
 {
   let down = false;
-  const at = (e) => { const r = bar.getBoundingClientRect(); seek(clamp((e.clientX - r.left) / r.width) * END); };
+  const at = (e) => { const r = bar.getBoundingClientRect(); seek(clamp01((e.clientX - r.left) / r.width) * END); };
   bar.addEventListener("pointerdown", (e) => { down = true; bar.setPointerCapture(e.pointerId); at(e); });
   bar.addEventListener("pointermove", (e) => { if (down) at(e); });
   bar.addEventListener("pointerup", () => { down = false; });
@@ -1084,8 +1004,6 @@ for (const b of document.querySelectorAll(".lang-switch button")) {
   b.setAttribute("aria-pressed", String((b.dataset.lang === "fr") === FR));
   b.addEventListener("click", () => setLang(b.dataset.lang));
 }
-
-// The page's own words in French.
 if (FR) {
   document.documentElement.lang = "fr";
   document.title = "Ardacarta · Arda et notre Terre";
@@ -1097,8 +1015,7 @@ if (FR) {
   $("bar").setAttribute("aria-label", "Avancer dans le film");
   $("voice").title = "Lire à voix haute";
 }
-
-// Drag to look round, wheel or pinch to zoom; a tap on a place says where it is today.
+// Drag to look round, wheel or pinch to come closer; a tap on a place says where it is today.
 {
   const pts = new Map();
   let dragged = 0, pinch0 = 0, zoom0 = 1;
@@ -1114,24 +1031,19 @@ if (FR) {
     pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 2) {
       const [a, b] = [...pts.values()];
-      user.zoom = clamp(zoom0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / Math.max(1, pinch0), 0.5, 6);
+      user.zoom = clamp01(zoom0 * pinch0 / Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), 0.3, 3);
       return;
     }
     const dx = e.clientX - old[0], dy = e.clientY - old[1];
     dragged += Math.abs(dx) + Math.abs(dy);
-    const s = (V.m > 0.5 ? globeFit : flatFit * 1.4) * V.zoom;
-    user.lon -= dx / s / D;
-    user.lat += dy / s / D;
+    user.yaw -= dx * 0.25;
+    user.pitch = clamp01(user.pitch + dy * 0.2, -60, 60);
   });
-  const up = (e) => {
-    pts.delete(e.pointerId);
-    if (dragged < 6 && e.type === "pointerup") tap(e.clientX, e.clientY);
-  };
+  const up = (e) => { pts.delete(e.pointerId); if (dragged < 6 && e.type === "pointerup") tap(e.clientX, e.clientY); };
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", up);
-  canvas.addEventListener("wheel", (e) => { e.preventDefault(); user.zoom = clamp(user.zoom * Math.exp(-e.deltaY * 0.0015), 0.5, 6); }, { passive: false });
+  canvas.addEventListener("wheel", (e) => { e.preventDefault(); user.zoom = clamp01(user.zoom * Math.exp(e.deltaY * 0.0012), 0.3, 3); }, { passive: false });
 }
-
 function tap(x, y) {
   const pop = $("pop");
   let best = null, bd = 28;
@@ -1152,16 +1064,20 @@ function tap(x, y) {
   if (voice) speak(`${name}. ${today}`);
 }
 
-// --- the loop ------------------------------------------------------------------------------------------------------
+// --- the loop ------------------------------------------------------------------------------------------------------------
 
+{
+  if (params.has("scene")) T = CHAPTERS[clamp01(+params.get("scene") || 0, 0, CHAPTERS.length - 1)].t;
+  if (params.has("t")) { T = clamp01(+params.get("t") || 0, 0, END); setPlaying(false); }
+}
 let lastT = performance.now();
 const clock0 = lastT;
-function frame(now) {
+function frame() {
+  const now = performance.now();
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
-  if (playing && stagesLoaded === STAGE_TEX.length) {
+  if (playing) {
     const next = T + dt;
-    // (read aloud, the film waits at a chapter's end for the voice to finish)
     const i = chapterAt(T);
     const edge = i + 1 < CHAPTERS.length ? CHAPTERS[i + 1].t : Infinity;
     if (!(waitingVoice && next >= edge)) T = Math.min(END, next);
@@ -1170,32 +1086,32 @@ function frame(now) {
   const ci = chapterAt(T);
   if (ci !== cur) { cur = ci; showCard(); }
   fill.style.width = `${T / END * 100}%`;
-
-  const S = stateAt(T);
-  // the Lamps' fall flashes once
-  const flash = clamp(1 - Math.abs(T - 28.6) / 1.2) * (T < 28.6 ? clamp((T - 27.4) / 1.2) : 1);
-
-  setStage(S.w);
-  setLand(S.w);
-  setView(S);
-  const [la, lb] = LAMPS.map((lp) => fromArda(lp.a));
-  U.uLampA.value.set(Math.cos(la[1] * D) * Math.cos(la[0] * D), Math.cos(la[1] * D) * Math.sin(la[0] * D), Math.sin(la[1] * D));
-  U.uLampB.value.set(Math.cos(lb[1] * D) * Math.cos(lb[0] * D), Math.cos(lb[1] * D) * Math.sin(lb[0] * D), Math.sin(lb[1] * D));
-  U.uLamp.value = S.lamps;
-  U.uDark.value = S.dark;
-  U.uDim.value = S.dim;
-  U.uAman.value = S.aman;
-  U.uAmanLon.value = fromArda(NM.belegaer)[0] * D;
-  // (the overlay centres the world above the card: the mesh moves up with it)
-  U.uShift.value = (H / 2 - V.cy) / (H / 2);
-  renderer.render(scene, camera);
-  drawOverlay(S, (now - clock0) / 1000, flash);
-  requestAnimationFrame(frame);
+  S = stateAt(T);
+  S.t = T;
+  warp.setW(S.w);
+  for (const k of ["w", "b", "bc", "m", "lamps", "bel", "num", "fire", "ekkaia", "dim", "grid", "fade"]) U[k].value = S[k];
+  // (the relief drawn higher the farther the eye: seen whole, the ranges must still stand out)
+  U.k.value = S.k * (1 - 0.4 * S.m) * clamp01(S.dist * user.zoom / 0.42, 1, 6);
+  U.ambient.value.setScalar(S.amb).multiply(new THREE.Color(lerp(1, 0.55, S.night), lerp(1, 0.62, S.night), lerp(1, 0.95, S.night)));
+  U.sun.value = S.sun + 0.9 * S.m * (S.sun > 0.01 ? 0 : 1);
+  starU.value = S.stars;
+  wallsU.value = S.walls * (S.fade);
+  walls.visible = S.walls > 0.01;
+  rimU.value = S.ekkaia * (1 - clamp01(S.m * 20));
+  rim.visible = rimU.value > 0.01;
+  postUniforms.night.value = S.night;
+  postUniforms.glow.value = 0.22 + 0.4 * Math.max(S.lampI, S.treesI * 0.25, S.fire);
+  world.updateField(renderer);
+  if (woods) {
+    // (seen close: far off they would be specks, and cost as much)
+    U.treesOn.value = smooth(clamp01((1.35 - S.dist * user.zoom) / 0.45));
+    for (const c of woods.children) c.visible = c.userData.kind >= 3 || U.treesOn.value > 0.01;
+  }
+  placeObjects(S, (now - clock0) / 1000);
+  placePieces(S, T);
+  cameraAt(S);
+  post.render();
+  drawNames(S);
 }
-// ?scene=N opens at that chapter; ?t=S holds the film at S seconds (for checking a moment by eye)
-{
-  const qs = new URLSearchParams(location.search);
-  if (qs.has("scene")) T = CHAPTERS[clamp(+qs.get("scene") || 0, 0, CHAPTERS.length - 1)].t;
-  if (qs.has("t")) { T = clamp(+qs.get("t") || 0, 0, END); setPlaying(false); }
-}
-requestAnimationFrame(frame);
+renderer.setAnimationLoop(frame);
+if (params.has("dev")) window.__earth = { PIECES, U, camera, scene, stateAt, get T() { return T; } };

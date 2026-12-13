@@ -1,6 +1,6 @@
 # Arda and our Earth
 
-`client/earth.html` tells a fan theory as one short film (about 2½ minutes): Arda is our own world in a forgotten
+`client/earth.html` tells a fan theory as one short film (about 3 minutes): Arda is our own world in a forgotten
 past. It opens on Tolkien's whole world of Arda and, as Arda's story runs, that map flows without a stop into our
 own Earth. It is linked from the atlas menu ("Arda and our Earth" / "Arda et notre Terre"). The page says on screen
 that it is a theory, not Tolkien's map.
@@ -37,29 +37,53 @@ the voice to finish.
 
 `?scene=N` opens at chapter N; `?t=S` holds the film at S seconds (for checking by eye).
 
-## Tolkien's map, and how it becomes ours
+## The world, in 3D
 
-`tools/earth_morph.py`. Arda is drawn after Tolkien's arrangement of the whole world in the Ambarkanta (The Shaping
-of Middle-earth): the West Land (Aman) a long strip down the western rim, the Great Sea, the Hither Lands in the
-middle with the Inland Sea in the north-east, a gulf from the west and the East Sea from the south-east leaving a
-southern lobe, the Dark Land beyond the East Sea, the East Land on the eastern rim, all in the Outer Sea. The shapes
-are our own, from those relations (never traced), placed in a disc that fills the page's oval.
+The user asked on 2026-12-13 for "something much better overall": in Ardacarta's own 3D look rather than a flat
+oval, with far more of the detail of Tolkien's early world, the flat world inside the Walls of the World before it
+was made round. So the film is now drawn like the atlas: three.js `WebGPURenderer` with TSL shaders, the atlas's
+post-processing (`atlas/post.js`: bloom, grade, vignette), its miniatures and its board-game look.
 
-Each Arda landmark is paired with a place on the Earth (`PAIRS`): Aman's inner coast with the Americas' Atlantic
-coast and its outer with their Pacific one, the Helcaraxë with Greenland, the gulf with the Mediterranean, the
-southern lobe with Africa, the Inland Sea with the Caspian, the East Sea with the Indian Ocean, the Dark Land with
-Australia, the East Land with the edge of Asia. Beleriand's corner and the Outer Sea's rim stay put. A rigid
-moving-least-squares warp through the pairs carries one map onto the other; at stage w each pixel looks up both maps
-through the warp and blends their signed distances, so coasts flow instead of cross-fading. Nine stages are stored
-as signed distance, three to a PNG (`client/src/earth/morph-*.png`, about 2.7 MB in all); the shader blends the two
-either side of w, and today's crisp canvas map takes over at the very end. Tolkien's ranges, inland seas and names
-(`earth-world.json`) ride the same warp, recomputed in JavaScript. So do Beleriand, Númenor, Middle-earth and the
-camera once it looks at a place (`cf`): they are laid on places of our Earth, and until the world is ours they sit
-where those places are at that stage.
+**One mesh, one warp** (`client/src/earth/world.js`). The mesh is a polar grid of a plane (azimuthal equidistant
+about 22°E 30°N, `tools/earth_frames.py`). Flat, its far ring is squeezed: the Pacific becomes the Outer Sea round
+Tolkien's disc. At the Downfall the plane curls, a little more each moment, until it closes into the globe. Pairs of
+points (a place of Arda as the film opens, the place of our Earth it becomes: Aman and the Americas, the Helcaraxë and
+Greenland, the Dark Land and Australia...) move from one to the other as the drift `w` runs; rigid moving least squares
+through them says, for each point of the plane, where it is on Arda's map and on ours. That field is rendered into a
+small texture whenever `w` moves; the mesh, its pixels, the trees and the peaks all read it. Arda's and the Earth's
+signed distance to the shore are blended by `b`, so coasts flow instead of cross-fading; `b` stays low (the shapes
+Tolkien's) until the Fourth Age, as the user asked.
 
-Beleriand is the atlas's own, in the north-west corner of Tolkien's map, until the War of Wrath: the stages up to
-`BELERIAND_LAST` have it, the next one does not, and the film's w crosses between them during the War of Wrath, so
-the sea comes in over it from the west.
+**Arda** (`tools/earth_world.py`) is our atlas's own map at its true size (Hobbiton at Oxford): the all-ages sheet
+where it reaches, the built map of the Years of the Trees round it, and beyond them the rest of Tolkien's world after
+the Ambarkanta, redrawn from its relations, never traced: the Hither Lands east to the East Sea and south to the Sea
+of Ringil, the Northern Waste, the Dark Land, the East Land and the Walls of the Sun, Aman running on south along the
+western rim. The shore has three moments: the days of the Lamps (no Helcar nor Ringil, the lake of Almaren), the
+First Age, and after the War of Wrath (Beleriand drowned); Númenor rises and sinks by a circle the page opens.
+
+**Detail, the atlas's way.** The atlas draws its ranges as pieces on a band of height and its woods as little trees;
+the film does the same. `arda-trees.bin` holds a tree at most every ~10 km where the biome is a wood (three kinds:
+broadleaf, fir, the dark old woods) and a faceted, snow-capped peak on high ground, for Arda and for our Earth. The
+page stands them by instancing; each finds where its point of the map is now by a few rounds of the warp's field in
+its vertex stage, grows only on the land of the moment (Beleriand's woods go down with it; the Iron Mountains' peaks,
+`gone` in earth-world.json, with them) and Arda's give way to ours as the shapes change. The ground's heights above
+1200 m are squeezed so that the peaks, not a wall, make the ranges. Trees show only close up; the relief is drawn
+higher the farther the eye.
+
+The atlas's own miniatures stand in their chapters, far larger than life, rising out of the ground and sinking back:
+Utumno, the Two Trees, Tirion, Valmar, Alqualondë, Ilmarin, Cuiviénen, Thangorodrim, Menegroth, Gondolin,
+Nargothrond, the Meneltarma, Armenelos, Andúnië, then Hobbiton, Rivendell, Minas Tirith, Orodruin, Barad-dûr,
+Orthanc, Edoras, Erebor, Caras Galadhon, Dol Amroth and Umbar (`PIECES` in main.js). Their square tiles of ground are
+cut round.
+
+**Light and heavens.** Before the Sun the world is lit by the Lamps (pillars of light at Illuin and Ormal; when they
+fall, glowing cracks break the land round each, then Helcar and Ringil fill the holes), then by the Two Trees in Aman
+(silver and gold in turn), then by the first Sunrise. Stars twinkle overhead; the Walls of the World (Ilurambar) are a
+glass of air round the flat world, with Vaiya below, and the Outer Sea pours over the rim; they fade as the world is
+made round. The Straight Road leaves Tol Eressëa into the west as the world bends away under it.
+
+Names are drawn on a canvas over the scene: Arda's in Cinzel, the Earth's in italic under them, ranges in spaced
+capitals, each in its part of the story; names claim their place so none covers another.
 
 ## How Arda is laid on the Earth
 
@@ -84,15 +108,11 @@ atlas's lands.
 
 ## Rebuilding
 
-    python -m tools.earth_data     # client/src/earth/earth-data.json (+ build/earth/arda-on-earth.png to check)
-    python -m tools.earth_morph    # morph-*.png and earth-world.json (+ build/earth/morph-stages.png); about 5 minutes
+    python -m tools.earth_data     # client/src/earth/earth-data.json (+ build/earth-preview/arda-on-earth.png)
+    python -m tools.earth_world    # build/earth/ (maps, woods and peaks; served at /earth/, shipped by stage-site.mjs)
+                                   # and client/src/earth/earth-world.json; about 25 minutes
+    python -m tools.earth_world --preview   # small and fast, for designing; --json: only earth-world.json
 
-It needs the built ages `ta-2941`, `fa-450` and `sa-3300`, and downloads Natural Earth once into
-`build/downloads/natural-earth/`.
-
-## Drawing
-
-One WebGL mesh (three.js `WebGLRenderer`): a longitude/latitude grid whose vertex shader blends the Mollweide oval
-(the flat world) into a sphere (the round one), so the Downfall bends the map. The land comes from the morph's
-stages, coloured by latitude in the shader. Arda's coasts, ranges, names and the Lamps are drawn on a 2D
-canvas over it with the same projection in JavaScript; names claim their place so none covers another.
+It needs the built ages `yt-1490`, `ta-2941`, `fa-450` and `sa-3300` and the all-ages sheet, and downloads Natural
+Earth once into `build/downloads/natural-earth/`. The maps are about 5 MB (a half-size set for phones and the light
+tier, which also draws fewer trees).

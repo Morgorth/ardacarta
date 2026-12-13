@@ -3,6 +3,7 @@
 //
 //   dist/*.html, dist/assets/      the built client
 //   dist/atlas/, dist/regions/     map data the client fetches (pipeline caches *.npz left out)
+//   dist/earth/                    the maps of the "Arda and our Earth" film (tools/earth_world.py)
 //
 // Everything else Vite copied from build/ (numeric .npy layers, downloads/, the MapLibre
 // tiles) is pipeline output the 3D client never requests. A file over the size limit is
@@ -26,7 +27,7 @@ mkdirSync(site);
 
 for (const name of readdirSync(dist)) {
   const from = join(dist, name);
-  const keep = name.endsWith(".html") || ["assets", "atlas", "regions"].includes(name);
+  const keep = name.endsWith(".html") || ["assets", "atlas", "regions", "earth"].includes(name);
   if (keep) cpSync(from, join(site, name), { recursive: true, filter: (p) => !p.endsWith(".npz") });
 }
 

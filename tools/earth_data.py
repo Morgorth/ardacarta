@@ -1,8 +1,8 @@
 """Data for the "Arda and our Earth" page (client/earth.html): the theory that Arda is our own world long ago.
 
-    python -m tools.earth_data            # writes client/src/earth/earth-data.json and a preview PNG in build/earth/
+    python -m tools.earth_data            # writes client/src/earth/earth-data.json and a preview PNG in build/earth-preview/
 
-Two parts, one JSON (Tolkien's whole world and its morph into ours are tools/earth_morph.py's):
+Two parts, one JSON (Tolkien's whole world, and the textures it becomes ours through, are tools/earth_world.py's):
 
 * Earth today: Natural Earth 1:50m countries (public domain, naturalearthdata.com), simplified, with their English
   and French names.
@@ -28,7 +28,7 @@ from pipeline.arda.grid import lonlat_to_xy
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "build" / "downloads" / "natural-earth"
 OUT = ROOT / "client" / "src" / "earth" / "earth-data.json"
-PREVIEW = ROOT / "build" / "earth"
+PREVIEW = ROOT / "build" / "earth-preview"      # (not build/earth: that one is served and shipped)
 NE_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson"
 
 R_EARTH = 6371000.0

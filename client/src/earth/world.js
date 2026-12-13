@@ -1,0 +1,437 @@
+// The world of the "Arda and our Earth" film: one mesh that is first Tolkien's flat Arda and at the end our round
+// Earth, its land flowing from one map into the other (client/earth.html, docs/EARTH.md).
+//
+//  * Frames (tools/earth_frames.py): every texture is stored by Earth longitude and latitude. The mesh is a polar grid
+//    of the warp plane, azimuthal equidistant about the disc's centre PC. Flat, the plane's far ring is squeezed (the
+//    Outer Sea round Tolkien's disc); round, the plane is wrapped onto the sphere, bending a little more each moment
+//    (a disc of radius s curled onto a sphere of curvature m: at m = 1 it closes into the globe).
+//  * The warp: pairs of points (a place of Arda as the film opens, the place of the Earth it becomes) sit at
+//    (1 - w) A + w E. For every point of the plane, rigid moving least squares (Schaefer et al. 2006) through those pairs
+//    says which point of Arda's map and which of the Earth's are there now. That field is rendered into a small
+//    texture whenever w moves (the mesh and its pixels read it), not worked out for each vertex each frame.
+//  * The land: each map's signed distance to the shore, blended by b (Arda's shapes to ours), so coasts flow instead of
+//    cross-fading. b runs behind w: the lands drift toward their places long before they take our shapes.
+import * as THREE from "three/webgpu";
+import {
+  Fn, Loop, uniform, uniformArray, attribute, texture, vec2, vec3, vec4, float, mix, smoothstep, clamp, max, min, abs,
+  sin, cos, asin, atan, length, normalize, dot, cross, fract, select, dFdx, dFdy, fwidth, positionWorld, cameraPosition,
+  uv, time, mx_noise_float, mx_fractal_noise_float, pow, exp, varyingProperty, reflect, positionGeometry,
+} from "three/tsl";
+
+export const D = Math.PI / 180;
+
+/** The frames, in JavaScript: the same as tools/earth_frames.py. */
+export function makeFrames(WORLD) {
+  const lon0 = WORLD.pc[0] * D, lat0 = WORLD.pc[1] * D, sl0 = Math.sin(lat0), cl0 = Math.cos(lat0);
+  const { knee, w: dw, slope, max: dmax } = WORLD.disc;
+  /** lon, lat (degrees) -> the warp plane (radians, x east, y north at PC). */
+  function toPlane(lon, lat) {
+    const l = lon * D - lon0, p = lat * D;
+    const cc = Math.min(1, Math.max(-1, sl0 * Math.sin(p) + cl0 * Math.cos(p) * Math.cos(l)));
+    const c = Math.acos(cc), k = c > 1e-9 ? c / Math.sin(c) : 1;
+    return [k * Math.cos(p) * Math.sin(l), k * (cl0 * Math.sin(p) - sl0 * Math.cos(p) * Math.cos(l))];
+  }
+  /** The warp plane -> lon, lat (degrees). */
+  function fromPlane(x, y) {
+    const rho = Math.hypot(x, y);
+    if (rho < 1e-12) return [WORLD.pc[0], WORLD.pc[1]];
+    const s = Math.sin(rho), c = Math.cos(rho);
+    const lat = Math.asin(Math.max(-1, Math.min(1, c * sl0 + y * s * cl0 / rho)));
+    const lon = lon0 + Math.atan2(x * s, rho * cl0 * c - y * sl0 * s);
+    return [((lon / D + 540) % 360) - 180, lat / D];
+  }
+  /** Radius on the flat disc of a point rho radians from the centre (tools/earth_frames.py disc_r). */
+  function discR(rho) {
+    const tt = Math.min(1, Math.max(0, (rho - (knee - dw)) / (2 * dw)));
+    const S = tt ** 3 - tt ** 4 / 2;
+    return rho - (1 - slope) * (2 * dw * S + Math.max(rho - (knee + dw), 0));
+  }
+  return { toPlane, fromPlane, discR, discMax: dmax, knee, discW: dw, discSlope: slope };
+}
+
+/** The warp in JavaScript (for names, pieces and the camera): the same moving least squares as the field. */
+export function makeWarp(F, WORLD) {
+  const NP = WORLD.pairs.length;
+  const A = WORLD.pairs.map((p) => F.toPlane(...p.a)), E = WORLD.pairs.map((p) => F.toPlane(...p.e));
+  const S = A.map((a) => [...a]);
+  let w = 0;
+  const wt = new Float64Array(NP);
+  function setW(x) { w = x; for (let i = 0; i < NP; i++) { S[i][0] = A[i][0] + (E[i][0] - A[i][0]) * w; S[i][1] = A[i][1] + (E[i][1] - A[i][1]) * w; } }
+  /** At plane point p: the frame that carries it to Arda's map (dst A) or the Earth's (dst E). */
+  function frame(p, dst) {
+    let sw = 0, psx = 0, psy = 0, qx = 0, qy = 0;
+    for (let i = 0; i < NP; i++) {
+      const dx = p[0] - S[i][0], dy = p[1] - S[i][1];
+      const k = 1 / (dx * dx + dy * dy + 1e-4);
+      wt[i] = k; sw += k; psx += k * S[i][0]; psy += k * S[i][1]; qx += k * dst[i][0]; qy += k * dst[i][1];
+    }
+    psx /= sw; psy /= sw; qx /= sw; qy /= sw;
+    let a = 0, b = 0;
+    for (let i = 0; i < NP; i++) {
+      const px = S[i][0] - psx, py = S[i][1] - psy, ux = dst[i][0] - qx, uy = dst[i][1] - qy;
+      a += wt[i] * (px * ux + py * uy); b += wt[i] * (px * uy - py * ux);
+    }
+    const n = Math.max(Math.hypot(a, b), 1e-300);
+    return { psx, psy, qx, qy, c: a / n, s: b / n };
+  }
+  const apply = (f, p) => { const vx = p[0] - f.psx, vy = p[1] - f.psy; return [f.c * vx - f.s * vy + f.qx, f.s * vx + f.c * vy + f.qy]; };
+  /** Where a point of the map `dst` (in the plane) is now: the inverse, by a few rounds of the frame. */
+  function invert(q, dst) {
+    let p = [q[0], q[1]];
+    for (let k = 0; k < 8; k++) {
+      const f = frame(p, dst);
+      const dx = q[0] - f.qx, dy = q[1] - f.qy;
+      const np = [f.c * dx + f.s * dy + f.psx, -f.s * dx + f.c * dy + f.psy];
+      if (Math.hypot(np[0] - p[0], np[1] - p[1]) < 1e-7) return np;
+      p = np;
+    }
+    return p;
+  }
+  return {
+    NP, A, E, setW, get w() { return w; },
+    toA: (p) => apply(frame(p, A), p), toE: (p) => apply(frame(p, E), p),
+    fromA: (q) => (w <= 0 ? q : invert(q, A)), fromE: (q) => (w >= 1 ? q : invert(q, E)),
+  };
+}
+
+/** The surface at a plane point p (bent by m), lifted h world units: position and up. */
+export function surface(F, p, m, h = 0) {
+  const rho = Math.hypot(p[0], p[1]);
+  const dx = rho > 1e-9 ? p[0] / rho : 0, dy = rho > 1e-9 ? p[1] / rho : 0;
+  const s = F.discR(rho) + (rho - F.discR(rho)) * m;
+  const k = Math.max(m, 0.0005);
+  const hz = Math.sin(k * s) / k, vt = (Math.cos(k * s) - 1) / k;
+  const n = new THREE.Vector3(dx * Math.sin(k * s), Math.cos(k * s), -dy * Math.sin(k * s));
+  return { pos: new THREE.Vector3(dx * hz, vt, -dy * hz).addScaledVector(n, h), n };
+}
+
+/**
+ * The world: the field pass and the mesh. `tex`: the eight textures (arda/earth x world/region x color/relief).
+ * Returns { mesh, U (uniforms), updateField(renderer) }.
+ */
+export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fieldSize = 256 } = {}) {
+  const NP = warp.NP;
+  const lon0 = WORLD.pc[0] * D, lat0 = WORLD.pc[1] * D;
+  const sinL0 = Math.sin(lat0), cosL0 = Math.cos(lat0);
+  const [rLo0, rLo1, rLa0, rLa1] = WORLD.region;
+  const R = WORLD.rsdf, HMAX = WORLD.hmax;
+
+  const U = {
+    w: uniform(0), b: uniform(0), bc: uniform(0), m: uniform(0), k: uniform(1), lamps: uniform(0), bel: uniform(0), num: uniform(0),
+    ambient: uniform(new THREE.Color(1, 1, 1)), sunDir: uniform(new THREE.Vector3(-0.4, 0.8, 0.45).normalize()), sun: uniform(0),
+    sunCol: uniform(new THREE.Color(1, 0.96, 0.88)),
+    lampA: uniform(new THREE.Vector3()), lampB: uniform(new THREE.Vector3()), lampI: uniform(0), lampR: uniform(0.12),
+    trees: uniform(new THREE.Vector3()), treesI: uniform(0), treesCol: uniform(new THREE.Color(1, 0.85, 0.5)), treesR: uniform(0.05),
+    fire: uniform(0), fireA: uniform(new THREE.Vector3(0, 0, 0)), fireB: uniform(new THREE.Vector3(0, 0, 0)), fireR: uniform(0.28), ekkaia: uniform(1), dim: uniform(0), grid: uniform(0), fade: uniform(1),
+    numC: uniform(new THREE.Vector2(WORLD.numenor[0] * D, WORLD.numenor[1] * D)), numR: uniform(WORLD.numenor[2] * D),
+  };
+  const pairsU = uniformArray(warp.A.map((a, i) => new THREE.Vector4(a[0], a[1], warp.E[i][0], warp.E[i][1])), "vec4");
+
+  // --- the field: for each point of the plane, where it is on Arda's map and on the Earth's (offsets) -------------
+  const field = new THREE.RenderTarget(fieldSize, fieldSize, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false });
+  field.texture.minFilter = field.texture.magFilter = THREE.LinearFilter;
+  field.texture.wrapS = field.texture.wrapT = THREE.ClampToEdgeWrapping;
+  const fieldMat = new THREE.MeshBasicNodeMaterial({ toneMapped: false, fog: false, transparent: true, blending: THREE.NoBlending, depthTest: false, depthWrite: false });
+  fieldMat.colorNode = Fn(() => {
+    const p = uv().sub(0.5).mul(2 * Math.PI);
+    const sw = float(0).toVar(), ps = vec2(0).toVar(), qa = vec2(0).toVar(), qe = vec2(0).toVar();
+    Loop(NP, ({ i }) => {
+      const pr = pairsU.element(i);
+      const src = mix(pr.xy, pr.zw, U.w);
+      const d = p.sub(src);
+      const wt = float(1).div(dot(d, d).add(1e-4));
+      sw.addAssign(wt); ps.addAssign(src.mul(wt)); qa.addAssign(pr.xy.mul(wt)); qe.addAssign(pr.zw.mul(wt));
+    });
+    ps.divAssign(sw); qa.divAssign(sw); qe.divAssign(sw);
+    const ra = vec2(0).toVar(), re = vec2(0).toVar();
+    Loop(NP, ({ i }) => {
+      const pr = pairsU.element(i);
+      const src = mix(pr.xy, pr.zw, U.w);
+      const d = p.sub(src);
+      const wt = float(1).div(dot(d, d).add(1e-4));
+      const ph = src.sub(ps), ha = pr.xy.sub(qa), he = pr.zw.sub(qe);
+      ra.addAssign(vec2(ph.x.mul(ha.x).add(ph.y.mul(ha.y)), ph.x.mul(ha.y).sub(ph.y.mul(ha.x))).mul(wt));
+      re.addAssign(vec2(ph.x.mul(he.x).add(ph.y.mul(he.y)), ph.x.mul(he.y).sub(ph.y.mul(he.x))).mul(wt));
+    });
+    const ca = normalize(ra), ce = normalize(re);
+    const v = p.sub(ps);
+    const a = vec2(ca.x.mul(v.x).sub(ca.y.mul(v.y)), ca.y.mul(v.x).add(ca.x.mul(v.y))).add(qa);
+    const e = vec2(ce.x.mul(v.x).sub(ce.y.mul(v.y)), ce.y.mul(v.x).add(ce.x.mul(v.y))).add(qe);
+    return vec4(a.sub(p), e.sub(p));
+  })();
+  const quad = new THREE.QuadMesh(fieldMat);
+  let fieldW = -1;
+  function updateField(renderer, force = false) {
+    if (!force && Math.abs(U.w.value - fieldW) < 1e-5) return;
+    fieldW = U.w.value;
+    const prev = renderer.getRenderTarget();
+    renderer.setRenderTarget(field);
+    quad.render(renderer);
+    renderer.setRenderTarget(prev);
+  }
+
+  // --- reading the maps ---------------------------------------------------------------------------------------------
+  const planeToLL = (q) => {
+    const rho = max(length(q), 1e-6);
+    const s = sin(rho), c = cos(rho);
+    const lat = asin(clamp(c.mul(sinL0).add(q.y.mul(s).mul(cosL0).div(rho)), -1, 1));
+    const lon = atan(q.x.mul(s), rho.mul(cosL0).mul(c).sub(q.y.mul(sinL0).mul(s))).add(lon0);
+    return vec2(lon, lat);
+  };
+  const TAU = 2 * Math.PI;
+  /** A world texture and its region's, blended at the region's edge; `lod`: a level (vertex stage). */
+  function read(tw, tr, ll, lod = false) {
+    const t = ll.x.div(TAU).add(0.5);
+    let uW;
+    if (lod) uW = fract(t);
+    else {
+      // (the seam at the antimeridian: of two ways of wrapping, the one that does not jump here keeps its mip level)
+      const u1 = fract(t), u2 = fract(t.add(0.5)).sub(0.5);
+      uW = select(fwidth(u1).lessThanEqual(fwidth(u2).add(1e-6)), u1, u2);
+    }
+    const vW = float(0.5).sub(ll.y.div(Math.PI));
+    const lonD = fract(t).mul(360).sub(180), latD = ll.y.div(D);
+    const uR = lonD.sub(rLo0).div(rLo1 - rLo0), vR = float(rLa1).sub(latD).div(rLa1 - rLa0);
+    const edge = min(min(lonD.sub(rLo0), float(rLo1).sub(lonD)), min(latD.sub(rLa0), float(rLa1).sub(latD)));
+    const wR = smoothstep(0.5, 3.5, edge);
+    const a = lod ? texture(tw, vec2(uW, vW)).level(0) : texture(tw, vec2(uW, vW));
+    const b = lod ? texture(tr, vec2(uR, vR).clamp(0, 1)).level(0) : texture(tr, vec2(uR, vR).clamp(0, 1));
+    return mix(a, b, wR);
+  }
+  const dec = (c) => c.mul(255).sub(128).div(127).mul(R);
+  const fieldAt = (p, lod) => { const u = p.div(TAU).add(0.5); return lod ? texture(field.texture, u).level(0) : texture(field.texture, u); };
+
+  /** The shore of Arda at this moment of its story: the Lamps' days, the drowning of Beleriand, Númenor. */
+  function ardaShore(rel, llA) {
+    let s = mix(dec(rel.g), dec(rel.b), U.bel);
+    const dn = length(vec2(llA.x.sub(U.numC.x).mul(cos(U.numC.y)), llA.y.sub(U.numC.y)));
+    const inN = float(1).sub(smoothstep(U.numR.mul(0.75), U.numR, dn));
+    s = mix(s, float(R), inN.mul(float(1).sub(U.num)));
+    return mix(s, dec(rel.a), U.lamps);
+  }
+
+  const squeeze = (h) => min(h, 1200).add(max(h.sub(1200), 0).mul(0.3));
+
+  // --- the mesh -----------------------------------------------------------------------------------------------------
+  const NV = (rings + 1) * (sectors + 1);
+  const aP = new Float32Array(NV * 2), aDisc = new Float32Array(NV);
+  for (let j = 0, v = 0; j <= rings; j++) {
+    const rho = Math.PI * j / rings, dr = F.discR(rho);
+    for (let i = 0; i <= sectors; i++, v++) {
+      const th = 2 * Math.PI * i / sectors;
+      aP[v * 2] = rho * Math.cos(th); aP[v * 2 + 1] = rho * Math.sin(th); aDisc[v] = dr;
+    }
+  }
+  const idx = new Uint32Array(rings * sectors * 6);
+  for (let j = 0, q = 0; j < rings; j++) for (let i = 0; i < sectors; i++) {
+    const a = j * (sectors + 1) + i, b = a + 1, c = a + sectors + 1, d = c + 1;
+    idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(NV * 3), 3));
+  geo.setAttribute("aP", new THREE.BufferAttribute(aP, 2));
+  geo.setAttribute("aDisc", new THREE.BufferAttribute(aDisc, 1));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+
+  const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
+  const vN = varyingProperty("vec3", "vNormal"), vRho = varyingProperty("float", "vRho");
+  mat.positionNode = Fn(() => {
+    const p = attribute("aP", "vec2"), disc = attribute("aDisc", "float");
+    const rho = length(p);
+    const dir = p.div(max(rho, 1e-6));
+    const sR = mix(disc, rho, U.m);
+    const k = max(U.m, 0.0005);
+    const ks = k.mul(sR);
+    const n = vec3(dir.x.mul(sin(ks)), cos(ks), dir.y.negate().mul(sin(ks)));
+    vN.assign(n); vRho.assign(rho);
+    // the land's height (exaggerated: a relief map's)
+    const f = fieldAt(p, true);
+    const llA = planeToLL(p.add(f.xy)), llE = planeToLL(p.add(f.zw));
+    const rA = read(tex.ardaRelW, tex.ardaRelR, llA, true), rE = read(tex.earthRelW, tex.earthRelR, llE, true);
+    const s = mix(ardaShore(rA, llA), dec(rE.g), U.b);
+    const land = smoothstep(0.05, -0.12, s);
+    // (the heights above ~1200 m squeezed: the ranges are drawn by their faceted peaks, the ground only lifts under them)
+    const h = squeeze(mix(rA.r, rE.r, U.b).mul(HMAX)).mul(land).add(land.mul(40));
+    const lift = h.div(6.371e6).mul(U.k);
+    return vec3(dir.x.mul(sin(ks).div(k)), cos(ks).sub(1).div(k), dir.y.negate().mul(sin(ks).div(k))).add(n.mul(lift));
+  })();
+
+  mat.colorNode = Fn(() => {
+    const p = attribute("aP", "vec2");
+    const f = fieldAt(p, false);
+    const llA = planeToLL(p.add(f.xy)), llE = planeToLL(p.add(f.zw));
+    const rA = read(tex.ardaRelW, tex.ardaRelR, llA), rE = read(tex.earthRelW, tex.earthRelR, llE);
+    const cA = read(tex.ardaColW, tex.ardaColR, llA).rgb, cE = read(tex.earthColW, tex.earthColR, llE).rgb;
+    const s = mix(ardaShore(rA, llA), dec(rE.g), U.b);
+    const aa = max(fwidth(s).mul(0.9), 0.0015);
+    const land = float(1).sub(smoothstep(aa.negate(), aa, s));
+    // the land: the atlas's paint, its relief shaded in
+    let ground = mix(cA, cE, U.bc);
+    ground = mix(ground, vec3(dot(ground, vec3(0.3, 0.55, 0.15))).mul(0.85), U.dim);
+    // the sea: turquoise over the shelf, deep blue beyond; on the flat world the Outer Sea is darker and strange
+    const off = clamp(s, 0, R);
+    const shelf = smoothstep(0.9, 0.03, off);
+    const pw = positionWorld;
+    const nz = mx_fractal_noise_float(vec3(p.mul(60), time.mul(0.05)), 3, 2, 0.5);
+    let sea = mix(vec3(0.045, 0.13, 0.25), vec3(0.11, 0.33, 0.42), shelf.add(nz.mul(0.04)));
+    sea = mix(sea, vec3(0.42, 0.62, 0.62), smoothstep(0.12, 0.0, off).mul(0.55));                       // (the surf)
+    const ek = smoothstep(F.knee - 0.06, F.knee + 0.05, vRho).mul(float(1).sub(U.m)).mul(U.ekkaia);
+    sea = mix(sea, mix(vec3(0.03, 0.06, 0.16), vec3(0.10, 0.16, 0.32), nz.mul(0.5).add(0.5)), ek.mul(0.85));
+    // light
+    const nG = normalize(vN);
+    const fx = normalize(cross(dFdx(pw), dFdy(pw)));
+    const nF = select(dot(fx, nG).lessThan(0), fx.negate(), fx);
+    const n = normalize(mix(nG, nF, land.mul(0.8)));
+    let light = vec3(U.ambient).toVar();
+    light.addAssign(vec3(U.sunCol).mul(max(dot(n, U.sunDir), 0).mul(U.sun)));
+    const lampAt = (L, I, rad, col) => {
+      const d = L.sub(pw), dist = length(d);
+      const att = I.div(float(1).add(pow(dist.div(rad), 2)));
+      return col.mul(att.mul(max(dot(n, d.div(dist)), 0).mul(0.75).add(0.25)));
+    };
+    light.addAssign(lampAt(U.lampA, U.lampI, U.lampR, vec3(1.0, 0.86, 0.62)));
+    light.addAssign(lampAt(U.lampB, U.lampI, U.lampR, vec3(1.0, 0.92, 0.75)));
+    light.addAssign(lampAt(U.trees, U.treesI, U.treesR, vec3(U.treesCol)));
+    // the glint of the light on the sea
+    const vdir = normalize(cameraPosition.sub(pw));
+    const glint = pow(max(dot(reflect(U.sunDir.negate(), nG), vdir), 0), 90).mul(U.sun).mul(0.25);
+    let col = mix(sea.mul(light).add(glint), ground.mul(light), land);
+    // fire where the Lamps fell
+    // (the land breaks round where each fell: glowing cracks, thick near the Lamp, a few far off; the rest scorched)
+    const nearL = max(float(1).div(float(1).add(pow(length(pw.sub(U.fireA)).div(U.fireR), 2))),
+      float(1).div(float(1).add(pow(length(pw.sub(U.fireB)).div(U.fireR.mul(0.85)), 2))));
+    const crack = smoothstep(0.1, 0.0, abs(mx_noise_float(vec3(p.mul(float(7).div(U.fireR)), time.mul(0.15))))).mul(smoothstep(0.03, 0.45, nearL));
+    const glowF = crack.mul(2.4).add(nearL.mul(nearL).mul(0.9)).mul(U.fire).mul(land);
+    col = mix(col, col.mul(0.55), smoothstep(0.1, 0.5, nearL).mul(U.fire).mul(land));
+    col = col.add(vec3(1.0, 0.42, 0.1).mul(glowF).mul(mx_noise_float(vec3(p.mul(90), time.mul(1.2))).mul(0.35).add(0.9)));
+    // lines of latitude and longitude, once the world is ours
+    const g = vec2(llE.x, llE.y).div(D * 30);
+    const gw = fwidth(g);
+    const gl = smoothstep(gw.mul(1.2), vec2(0), abs(fract(g.add(0.5)).sub(0.5)));
+    col = mix(col, vec3(0.75, 0.82, 0.9), max(gl.x, gl.y).mul(0.12).mul(U.grid).mul(float(1).sub(land.mul(0.5))));
+    return col.mul(U.fade);
+  })();
+  // (the land's paint is in sRGB; the shader works in linear light: the textures are flagged so and decoded on read)
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+
+  /**
+   * The woods of Arda: a board-game tree on each point of `rows` (Float32Array of lon, lat, kind, seed: the texture
+   * build's arda-trees.bin), stood where that point of Arda's map is now. The warp's field says where a point of the
+   * plane comes from; a tree needs the inverse (where its point of Arda went), found by a few rounds of that field in
+   * its vertex stage. A tree grows only on the land of the moment (Beleriand's woods go down with it) and fades as the
+   * lands take our shapes. `size`: its height in world units, before U.treesOn.
+   */
+  function buildTrees(rows, { size = 0.0016, limit = Infinity } = {}) {
+    const all = Math.min(rows.length / 4, limit);
+    const kits = treeKits();
+    const group = new THREE.Group();
+    U.treesOn = uniform(0);
+    U.treeSize = uniform(size);
+    for (let kind = 0; kind < kits.length; kind++) {
+      const pick = [];
+      for (let i = 0; i < all; i++) if (rows[i * 4 + 2] === kind) pick.push(i);
+      if (!pick.length) continue;
+      const g = new THREE.InstancedBufferGeometry();
+      const kg = kits[kind];
+      g.index = kg.index;
+      g.setAttribute("position", kg.attributes.position);
+      g.setAttribute("color", kg.attributes.color);
+      const iT = new Float32Array(pick.length * 4);
+      pick.forEach((i, j) => { iT[j * 4] = rows[i * 4] * D; iT[j * 4 + 1] = rows[i * 4 + 1] * D; iT[j * 4 + 2] = rows[i * 4 + 3]; iT[j * 4 + 3] = kind; });
+      g.setAttribute("iTree", new THREE.InstancedBufferAttribute(iT, 4));
+      g.instanceCount = pick.length;
+      const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0 });
+      const vLand = varyingProperty("float", "vLand");
+      m.positionNode = Fn(() => {
+        const it = attribute("iTree", "vec4");
+        const llA = it.xy;                                         // (its place on Arda's map: lon, lat in radians)
+        const onE = abs(it.w.sub(4)).lessThan(0.5);                // (a peak of our Earth: it follows the Earth's map)
+        const broken = it.w.greaterThan(4.5);                      // (a peak of the Iron Mountains: gone with Beleriand)
+        // its point of the plane on its map
+        const cl = cos(llA.y), dl = llA.x.sub(lon0);
+        const cc = clamp(float(sinL0).mul(sin(llA.y)).add(float(cosL0).mul(cl).mul(cos(dl))), -1, 1);
+        const c = cc.acos(), kk = select(c.greaterThan(1e-6), c.div(sin(c)), float(1));
+        const qa = vec2(kk.mul(cl).mul(sin(dl)), kk.mul(float(cosL0).mul(sin(llA.y)).sub(float(sinL0).mul(cl).mul(cos(dl)))));
+        // where that point is now: p + field(p).xy = qa, by a few rounds
+        const p = qa.toVar();
+        for (let r = 0; r < 4; r++) { const f = fieldAt(p, true); p.assign(qa.sub(select(onE, f.zw, f.xy))); }
+        // the ground there, as the world's mesh has it
+        const rA = read(tex.ardaRelW, tex.ardaRelR, llA, true), rE = read(tex.earthRelW, tex.earthRelR, llA, true);
+        const sh = select(onE, dec(rE.g), ardaShore(rA, llA));
+        const land = smoothstep(-0.03, -0.12, sh);
+        const h = select(onE, rE.r, rA.r).mul(HMAX);
+        const rho = max(length(p), 1e-6), dir = p.div(rho);
+        const discR = rho.sub(float(1 - F.discSlope).mul(
+          float(2 * F.discW).mul(pow(clamp(rho.sub(F.knee - F.discW).div(2 * F.discW), 0, 1), 3).sub(pow(clamp(rho.sub(F.knee - F.discW).div(2 * F.discW), 0, 1), 4).div(2)))
+            .add(max(rho.sub(F.knee + F.discW), 0))));
+        const sR = mix(discR, rho, U.m), k = max(U.m, 0.0005), ks = k.mul(sR);
+        const n = vec3(dir.x.mul(sin(ks)), cos(ks), dir.y.negate().mul(sin(ks)));
+        const base = vec3(dir.x.mul(sin(ks).div(k)), cos(ks).sub(1).div(k), dir.y.negate().mul(sin(ks).div(k)))
+          .add(n.mul(squeeze(h).add(40).div(6.371e6).mul(U.k)));
+        const peak = it.w.greaterThan(2.5);
+        // a tree: not on the heights, only seen close, gone once the lands are ours; a peak: Arda's until the shapes
+        // become ours, then ours
+        const ardaOn = float(1).sub(smoothstep(0.25, 0.55, U.b)), earthOn = smoothstep(0.45, 0.75, U.b);
+        const grow = land.mul(select(peak, select(onE, earthOn, ardaOn.mul(select(broken, float(1).sub(U.bel), float(1)))),
+          smoothstep(3600, 2600, h).mul(ardaOn).mul(U.treesOn)));
+        vLand.assign(grow);
+        // (a peak stands as high as the land over the squeezed ground, and about as wide; a tree is a token)
+        const ph = max(h.sub(squeeze(h)).add(700), 800).div(6.371e6).mul(U.k).mul(select(onE, float(1.7), float(1.15)));
+        const sx = select(peak, ph.mul(0.85).max(U.treeSize.mul(1.6)), U.treeSize.mul(it.z.mul(0.5).add(0.75))).mul(grow);
+        const sy = select(peak, ph, U.treeSize.mul(it.z.mul(0.5).add(0.75))).mul(grow);
+        const t1 = normalize(cross(n, vec3(0.31, 0.0, 0.95))), t2 = cross(t1, n);
+        const q = positionGeometry;
+        return base.sub(n.mul(select(peak, ph.mul(0.12), float(0)))).add(t1.mul(q.x.mul(sx))).add(n.mul(q.y.mul(sy))).add(t2.mul(q.z.mul(sx)));
+      })();
+      const tint = kind >= 3 ? float(1) : attribute("iTree", "vec4").z.mul(0.25).add(0.88);
+      m.colorNode = attribute("color", "vec3").mul(tint);
+      const im = new THREE.Mesh(g, m);
+      im.frustumCulled = false;
+      im.userData.kind = kind;
+      group.add(im);
+    }
+    return group;
+  }
+  return { mesh, U, updateField, field, buildTrees };
+}
+
+/** The film's three trees, faceted like the atlas's board-game woods (unit height, foot at 0): a round broadleaf, a
+ * fir, and the dark gnarled tree of the old woods. Vertex colours, flat-shaded by the material. */
+function treeKits() {
+  const paint = (g, col) => {
+    g = g.index ? g.toNonIndexed() : g;
+    const n = g.attributes.position.count, c = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const y = g.attributes.position.getY(i); const cc = col(y); c[i * 3] = cc[0]; c[i * 3 + 1] = cc[1]; c[i * 3 + 2] = cc[2]; }
+    g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+    g.deleteAttribute("normal"); g.deleteAttribute("uv");
+    return g;
+  };
+  const merge = (parts) => {
+    let n = 0;
+    for (const p of parts) n += p.attributes.position.count;
+    const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+    let o = 0;
+    for (const p of parts) { pos.set(p.attributes.position.array, o * 3); col.set(p.attributes.color.array, o * 3); o += p.attributes.position.count; }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    g.setIndex([...Array(n).keys()]);
+    return g;
+  };
+  const trunk = (h, r) => paint(new THREE.CylinderGeometry(r * 0.7, r, h, 5).translate(0, h / 2, 0), () => [0.36, 0.25, 0.15]);
+  const broad = merge([trunk(0.35, 0.07),
+    paint(new THREE.IcosahedronGeometry(0.36, 0).scale(1, 0.9, 1).translate(0, 0.62, 0), (y) => (y > 0.7 ? [0.42, 0.62, 0.24] : [0.27, 0.47, 0.18]))]);
+  const fir = merge([trunk(0.2, 0.05),
+    paint(new THREE.ConeGeometry(0.3, 0.5, 6).translate(0, 0.42, 0), () => [0.16, 0.36, 0.22]),
+    paint(new THREE.ConeGeometry(0.22, 0.42, 6).translate(0, 0.72, 0), () => [0.2, 0.42, 0.25])]);
+  const old = merge([trunk(0.3, 0.09),
+    paint(new THREE.DodecahedronGeometry(0.34, 0).scale(1.2, 0.8, 1.1).translate(0, 0.55, 0), (y) => (y > 0.6 ? [0.2, 0.34, 0.17] : [0.13, 0.24, 0.13])),
+    paint(new THREE.DodecahedronGeometry(0.2, 0).translate(0.18, 0.8, 0.05), () => [0.22, 0.37, 0.18])]);
+  // a peak: a main faceted cone with two shoulders, rock below, snow on top
+  const rock = (y) => (y > 0.72 ? [0.93, 0.93, 0.9] : y > 0.45 ? [0.58, 0.54, 0.5] : [0.47, 0.42, 0.36]);
+  const cone = (r, h, x, z, seg, rot) => paint(new THREE.ConeGeometry(r, h, seg).rotateY(rot).translate(x, h / 2, z), rock);
+  const peak = merge([cone(0.5, 1, 0, 0, 5, 0.3), cone(0.32, 0.62, 0.32, 0.12, 5, 1.1), cone(0.28, 0.5, -0.26, -0.18, 4, 0.6)]);
+  return [broad, fir, old, peak, peak, peak];
+}
