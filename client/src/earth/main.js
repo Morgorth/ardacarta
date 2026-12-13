@@ -2287,7 +2287,7 @@ function frame() {
   U.k.value = S.k * (1 - 0.4 * S.m) * (1 - 0.3 * S.b * S.m) * (far > 1 ? Math.pow(far, 0.65) : far);
   // (the peaks grow less with the distance than the ground: drawn as tall as it, from afar the ranges stood like
   // palisades of stakes)
-  U.kPeak.value = U.k.value / Math.pow(Math.max(far, 1), 0.2);
+  U.kPeak.value = U.k.value / Math.pow(Math.max(far, 1), 0.4);
   U.ambient.value.setScalar(S.amb).multiply(new THREE.Color(lerp(1, 0.55, S.night), lerp(1, 0.62, S.night), lerp(1, 0.95, S.night)));
   U.sun.value = S.sun + 0.9 * S.m * (S.sun > 0.01 ? 0 : 1);
   starU.value = S.stars;
