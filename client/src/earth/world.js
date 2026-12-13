@@ -144,9 +144,10 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     sunCol: uniform(new THREE.Color(1, 0.96, 0.88)),
     lampA: uniform(new THREE.Vector3()), lampB: uniform(new THREE.Vector3()), lampI: uniform(0), lampR: uniform(0.12),
     trees: uniform(new THREE.Vector3()), treesI: uniform(0), treesCol: uniform(new THREE.Color(1, 0.85, 0.5)), treesR: uniform(0.05),
-    fire: uniform(0), fireA: uniform(new THREE.Vector3(0, 0, 0)), fireB: uniform(new THREE.Vector3(0, 0, 0)), fireR: uniform(0.28), ekkaia: uniform(1), dim: uniform(0), grid: uniform(0), fade: uniform(1),
+    fire: uniform(0), fireA: uniform(new THREE.Vector3(0, 0, 0)), fireB: uniform(new THREE.Vector3(0, 0, 0)), fireR: uniform(0.28), fireCut: uniform(0.08), ekkaia: uniform(1), dim: uniform(0), grid: uniform(0), fade: uniform(1),
     numC: uniform(new THREE.Vector2(WORLD.numenor[0] * D, WORLD.numenor[1] * D)), numR: uniform(WORLD.numenor[2] * D),
     join: uniform(0), bFar: uniform(0), bcFar: uniform(0), ice: uniform(0), spring: uniform(0), pelGone: uniform(0),
+    wave: uniform(0),
   };
   const pairsU = uniformArray(warp.A.map((a, i) => new THREE.Vector4(a[0], a[1], warp.E[i][0], warp.E[i][1])), "vec4");
   const meU = uniformArray(warp.ME.map((f) => f), "float");
@@ -226,6 +227,15 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
   const dec = (c) => c.mul(255).sub(128).div(127).mul(R);
   const fieldAt = (p, lod) => { const u = p.div(TAU).add(0.5); return lod ? texture(field.texture, u).level(0) : texture(field.texture, u); };
 
+  /** The great wave of the Downfall at a point of Arda's map (radians): a ring running out from Númenor's middle as
+   * U.wave goes 0 to 1, its crest 1, fading as it goes ("a great wave ... crowned with foam": Akallabêth). */
+  const waveAt = (llA) => {
+    const dn = length(vec2(llA.x.sub(U.numC.x).mul(cos(U.numC.y)), llA.y.sub(U.numC.y)));
+    // (its crest uneven, as a wave's is: a perfect circle read as a drawn ring)
+    const wob = mx_noise_float(vec3(llA.div(D).mul(0.35), 2.7)).mul(0.012);
+    const r = U.wave.mul(0.42), x = dn.sub(r).add(wob).div(0.016);
+    return exp(x.mul(x).negate()).mul(float(1).sub(U.wave)).mul(smoothstep(0, 0.04, U.wave));
+  };
   /** The shore of Arda at this moment of its story: the Lamps' days, the drowning of Beleriand, Númenor. */
   function ardaShore(rel, llA) {
     let s = mix(dec(rel.g), dec(rel.b), U.bel);
@@ -399,7 +409,9 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     vLake.assign(lakeW);
     const wl = max(land, lakeW);
     const h = hD.mul(wl).add(wl.mul(detail ? 70 : 40));
-    const lift = h.div(6.371e6).mul(U.k);
+    // (the great wave of the Downfall, running out over the sea from where Númenor went down)
+    const hW = waveAt(planeToLL(A.q)).mul(float(1).sub(land)).mul(2600);
+    const lift = h.add(hW).div(6.371e6).mul(U.k);
     return vec3(dir.x.mul(sin(ks).div(k)), cos(ks).sub(1).div(k), dir.y.negate().mul(sin(ks).div(k))).add(n.mul(lift));
   })();
 
@@ -540,6 +552,8 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       iceCol.assign(mix(vec3(0.70, 0.79, 0.88), vec3(0.90, 0.94, 0.97), smoothstep(-0.1, 0.4, nI)));
     });
     sea = mix(sea, iceCol, ice);
+    // (the great wave's foaming crest)
+    sea = mix(sea, vec3(0.86, 0.93, 0.95), waveAt(llA).mul(0.85));
     // light
     const n = normalize(mix(nG, nD, land.mul(detail ? 1 : 0.8)));
     let light = vec3(U.ambient).toVar();
@@ -574,7 +588,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       float(1).div(float(1).add(pow(length(pw.sub(U.fireB)).div(U.fireR.mul(0.85)), 2))));
     // (the cracks thin out with distance and stop well short of the far coasts: a few bold ones, not a net)
     const cw = smoothstep(0.1, 0.75, nearL).mul(0.11);
-    const crack = smoothstep(cw.add(1e-3), cw.mul(0.25), abs(mx_noise_float(vec3(p.mul(float(4.2).div(U.fireR)), time.mul(0.12))))).mul(smoothstep(0.08, 0.2, nearL));
+    const crack = smoothstep(cw.add(1e-3), cw.mul(0.25), abs(mx_noise_float(vec3(p.mul(float(4.2).div(U.fireR)), time.mul(0.12))))).mul(smoothstep(U.fireCut, U.fireCut.add(0.12), nearL));
     const glowF = crack.mul(2.4).add(nearL.mul(nearL).mul(0.9)).mul(U.fire).mul(land);
     col = mix(col, col.mul(0.55), smoothstep(0.1, 0.5, nearL).mul(U.fire).mul(land));
     col = col.add(vec3(1.0, 0.42, 0.1).mul(glowF).mul(mx_noise_float(vec3(p.mul(90), time.mul(1.2))).mul(0.35).add(0.9)));

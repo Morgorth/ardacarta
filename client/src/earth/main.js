@@ -91,8 +91,8 @@ const CHAPTERS = [
     when: { en: "The Years of the Trees", fr: "Les Années des Arbres" },
     title: { en: "The Grinding Ice", fr: "La Glace Broyante" },
     arda: {
-      en: "Then Melkor and the great spider Ungoliant killed the Two Trees, and Aman went dark. Only in the far north did the two shores nearly meet, across the Helcaraxë, the Grinding Ice. Fingolfin led his people over it on foot to reach Middle-earth.",
-      fr: "Puis Melkor et l'araignée géante Ungoliant tuèrent les Deux Arbres, et Aman fut plongé dans le noir. Tout au nord seulement, les deux rivages se touchaient presque, par l'Helcaraxë, la Glace Broyante. Fingolfin et son peuple la traversèrent à pied pour gagner la Terre du Milieu.",
+      en: "Then Melkor and the great spider Ungoliant killed the Two Trees, and Aman went dark. Fëanor took the ships to Middle-earth and burned them at Losgar. Left behind, Fingolfin led his people on foot over the Helcaraxë, the Grinding Ice, where the two shores nearly meet in the far north.",
+      fr: "Puis Melkor et l'araignée géante Ungoliant tuèrent les Deux Arbres, et Aman fut plongé dans le noir. Fëanor prit les navires pour gagner la Terre du Milieu et les brûla à Losgar. Abandonné, Fingolfin mena son peuple à pied par l'Helcaraxë, la Glace Broyante, là où les deux rivages se touchent presque, tout au nord.",
     },
     source: { en: "The Silmarillion, ch. 8 and 9: Of the Darkening of Valinor; Of the Flight of the Noldor.", fr: "Le Silmarillion, ch. 8 et 9 : De l'obscurcissement de Valinor ; De la fuite des Noldor." },
   },
@@ -110,8 +110,8 @@ const CHAPTERS = [
     when: { en: "The end of the First Age", fr: "La fin du Premier Âge" },
     title: { en: "The War of Wrath", fr: "La Guerre de la Colère" },
     arda: {
-      en: "The host of the Valar came over the sea to overthrow Morgoth, and Eärendil sailed with them through the sky in his ship, a Silmaril shining on his brow like a star. The battle was so great that Beleriand was broken, and the sea flowed in over it. Only a little of Ossiriand was left: Lindon.",
-      fr: "L'armée des Valar traversa la mer pour abattre Morgoth, et Eärendil l'accompagnait dans le ciel sur son navire, un Silmaril brillant sur son front comme une étoile. La bataille fut si terrible que le Beleriand fut brisé et la mer le recouvrit. Il ne resta qu'un peu de l'Ossiriand : le Lindon.",
+      en: "The host of the Valar came over the sea to overthrow Morgoth. Eärendil sailed with them through the sky, a Silmaril on his brow like a star, and slew Ancalagon the Black, the greatest of the dragons. The battle was so great that Beleriand was broken and the sea flowed in over it. Only a little of Ossiriand was left: Lindon.",
+      fr: "L'armée des Valar traversa la mer pour abattre Morgoth. Eärendil l'accompagnait dans le ciel, un Silmaril au front comme une étoile, et tua Ancalagon le Noir, le plus grand des dragons. La bataille fut si terrible que le Beleriand fut brisé et la mer le recouvrit. Il ne resta qu'un peu de l'Ossiriand : le Lindon.",
     },
   },
   {
@@ -189,7 +189,7 @@ const START = {
   w: 0, wMe: 0, b: 0, bc: 0, bFar: 0, bcFar: 0, m: 0, k: 18, lamps: 1, join: 1, pelGone: 1, bel: 0, num: 0, ice: 0, spring: 1,
   amb: 1.0, sun: 0, lampI: 0, lampsUp: 1, treesI: 0, fire: 0, night: 0, stars: 0.35, ekkaia: 1, dim: 0, grid: 0,
   gArda: 0, gLamps: 0, gTrees: 0, gHelc: 0, gBel: 0, gNum: 0, gTA: 0, gCtry: 0, gReveal: 0, newlands: 0, road: 0, fade: 0,
-  title: 0, unl: 0, clouds: 0, elves: 0, jny: 0, jnyA: 0, fing: 0, fingA: 0, west: 0, westA: 0, ring: 0, ringA: 0, wrath: 0, wrathA: 0, flee: 0, fleeA: 0, ear: 0, earA: 0, earR: 0, moonU: 0, moonA: 0, sunU: 0, sunA: 0,
+  title: 0, unl: 0, clouds: 0, elves: 0, jny: 0, jnyA: 0, fing: 0, fingA: 0, west: 0, westA: 0, ring: 0, ringA: 0, wave: 0, losA: 0, wrath: 0, wrathA: 0, flee: 0, fleeA: 0, ear: 0, earA: 0, earR: 0, moonU: 0, moonA: 0, sunU: 0, sunA: 0,
 };
 
 // The keys of the film: at time t, these numbers have these values; between keys every number glides.
@@ -228,6 +228,8 @@ const KEYS = [
   [63.5, { lon: 6, lat: 48, dist: 1.8, pitch: 38, yaw: 0 }], [67, { lon: -24, lat: 45, dist: 2.2, yaw: -4 }],
   [56, { elves: 0 }], [58.5, { elves: 1 }], [66, { elves: 1 }], [68, { elves: 0 }],
   [60, { jny: 0, jnyA: 0 }], [61, { jnyA: 1 }], [67, { jny: 1 }], [70, { jnyA: 1 }], [72, { jnyA: 0 }],
+  // (Fëanor's ships burning at Losgar, seen from Araman, before Fingolfin's host sets out over the ice)
+  [72.6, { losA: 0 }], [73.4, { losA: 1 }], [76, { losA: 1 }], [77.5, { losA: 0 }],
   // (and Fingolfin's host over the Grinding Ice)
   [73, { fing: 0, fingA: 0 }], [74, { fingA: 1 }], [78.5, { fing: 1 }], [79.5, { fingA: 1 }], [81, { fingA: 0 }],
   // the first Moonrise, then the first Sunrise, seen from over the sea before the camera goes down to Beleriand
@@ -250,7 +252,10 @@ const KEYS = [
   [92.6, { ear: 0, earA: 0 }], [93.4, { earA: 1 }], [96.4, { ear: 1 }], [100.5, { earA: 1 }], [102.5, { earA: 0 }],
   [92.3, { wrath: 0, wrathA: 0 }], [92.9, { wrathA: 1 }], [96.2, { wrath: 1 }], [99, { wrathA: 1 }], [100.5, { wrathA: 0 }],
   [93.8, { lon: -27, lat: 50, dist: 1.45, pitch: 52, yaw: 0 }], [96.6, { lon: -15, lat: 55, dist: 0.8, pitch: 54, yaw: 12 }],
-  [94, { bel: 0, fire: 0 }], [95.5, { fire: 0.8 }], [98, { fire: 0.6 }], [101.5, { bel: 1, fire: 0 }], [98, { dist: 0.75, yaw: 18 }],
+  [94, { fire: 0 }], [95.5, { fire: 0.55 }], [99.4, { bel: 0, fire: 0.5 }], [103.6, { bel: 1, fire: 0 }],
+  // down over Thangorodrim while Eärendil and Ancalagon fight, then back out to see Beleriand go down
+  [97.4, { lon: -16.6, lat: 57.4, dist: 0.32, pitch: 50, yaw: 16 }], [99.2, { lon: -16.8, lat: 57.8, dist: 0.3, pitch: 52, yaw: 20 }],
+  [101.2, { lon: -15, lat: 55, dist: 0.78, pitch: 54, yaw: 18 }],
   [103, { gBel: 1 }], [105, { gBel: 0 }],
   // Númenor rises
   [106, { num: 0, gNum: 0 }], [110, { num: 1 }], [108.5, { gNum: 1 }],
@@ -260,6 +265,8 @@ const KEYS = [
   // (a dark sky and fire over the isle as it goes down)
   [116.5, { fire: 0, amb: 0.34, night: 0, sun: 0.72 }], [118, { fire: 0.75, amb: 0.16, night: 0.5, sun: 0.2 }], [120.5, { fire: 0.3 }],
   [122.5, { fire: 0, amb: 0.3, night: 0, sun: 0.72 }],
+  // (the great wave runs out from the sinking isle)
+  [118, { wave: 0 }], [122.5, { wave: 1 }],
   [118.6, { flee: 0, fleeA: 0 }], [119.2, { fleeA: 1 }], [123, { flee: 1 }], [125, { fleeA: 1 }], [126.5, { fleeA: 0 }],
   [121, { road: 0, gArda: 1 }], [123, { road: 1, gArda: 0 }], [132, { road: 1 }], [135, { road: 0 }],
   [118, { lon: -32.5, lat: 42.8, dist: 0.3, pitch: 56, yaw: 12 }], [123.5, { lon: 10, lat: 30, dist: 4.4, pitch: 30, yaw: 0 }],
@@ -651,6 +658,10 @@ const PIECES = [
   { dir: "aman", file: "cuivienen.glb", name: "cuivienen", size: 0.054, from: 55.5, to: 82 },
   // (Angband stands on the land at the mountains' foot, not on their crests: set on the highest point near it, it floated
   // over the Iron Mountains)
+  // (Ancalagon the Black over Thangorodrim in the War of Wrath, till Eärendil casts him down: the atlas's dragon,
+  // darkened; Silm ch. 24)
+  { dir: "creatures", file: "smaug.glb", name: "angband", off: [0.5, -0.6], fly: 0.012, size: 0.026, rot: 2.2, tint: [0.16, 0.14, 0.14],
+    from: 96.2, to: 99.6 },
   { dir: "first-age", file: "thangorodrim.glb", name: "angband", size: 0.063, from: 74, to: 103, sink: "bel", low: true },
   { dir: "beleriand", file: "menegroth.glb", name: "menegroth", size: 0.029, from: 82, to: 103, sink: "bel" },
   { dir: "beleriand", file: "gondolin.glb", name: "gondolin", size: 0.029, from: 82.5, to: 103, sink: "bel" },
@@ -713,9 +724,16 @@ const PIECES = [
   // (not Nogrod or Belegost: the atlas's are blocks of mountain with a door, which the atlas's own range hides; the
   // havens without their square of grass, which showed as tiles)
   ...[["himring", 0.019], ["barad-eithel", 0.018], ["eglarest", 0.018], ["brithombar", 0.017],
-    ["tol-sirion", 0.016], ["vinyamar", 0.017], ["eithel-ivrin", 0.014]]
+    ["tol-sirion", 0.016], ["vinyamar", 0.017], ["eithel-ivrin", 0.014],
+    // (and the Edain's and Doriath's: Hírilorn, Lúthien's beech in Neldoreth; Hador's hall in Dor-lómin; the Haladin's
+    // stockade in Brethil; Bëor's Ladros in Dorthonion; Finrod's tower of Barad Nimras over the sea)
+    ["hirilorn", 0.014], ["house-of-hador", 0.016], ["haladin", 0.015], ["ladros", 0.015], ["barad-nimras", 0.009]]
     .map(([f, size], i) => ({ dir: "beleriand", file: `${f}.glb`, at: f, size, from: 83.3 + i * 0.2, to: 103, sink: "bel",
-      dropMat: ["eglarest", "brithombar", "vinyamar"].includes(f) ? ["free_grass"] : undefined })),
+      // (the havens, Hírilorn and Barad Nimras without their grass, the Edain's halls without their turf: squares and
+      // discs on the film's ground; Barad Nimras without its cape too, a raised block on the shore)
+      dropMat: ["eglarest", "brithombar", "vinyamar", "hirilorn", "barad-nimras"].includes(f) ? ["free_grass"]
+        : ["house-of-hador", "haladin", "ladros"].includes(f) ? ["free_turf"] : undefined,
+      ground: f === "barad-nimras" ? 60 : undefined })),
   ...[["romenna", 0.023], ["eldalonde", 0.021], ["emerie", 0.02], ["tower-of-meneldur", 0.018], ["nindamos", 0.019], ["hyarastorni", 0.019]]
     .map(([f, size], i) => ({ dir: "numenor", file: `${f}.glb`, at: f, size, from: 109 + i * 0.2, to: 122, sink: "num", grass: NUM_GRASS })),
   // the Second Age in Middle-earth, while the camera passes over Lindon to Númenor: Ost-in-Edhil, the Elven-smiths' city
@@ -730,7 +748,8 @@ const PIECES = [
   ...[["formenos", 0.032, 68], ["halls-of-mandos", 0.03, 45.5], ["mahanaxar", 0.028, 45.8], ["lorellin", 0.026, 46.1],
     ["mansions-of-aule", 0.03, 46.4], ["halls-of-nienna", 0.026, 46.7], ["house-of-ingwe", 0.026, 67, 121],
     ["white-tree-of-eressea", 0.018, 67.8, 121], ["doom-of-mandos", 0.02, 71.4, 76]]
-    // (Lórellin's lake taken out of its model, like Almaren's: it stood on the land as a raised blue plate)
+    // (Lórellin's lake taken out of its model, like Almaren's: it stood on the land as a raised blue plate; laid flat
+    // at the piece's foot instead, its shores left a ring of white teeth)
     .map(([f, size, from, to]) => ({ dir: "aman", file: `${f}.glb`, at: f, size, from, to: to || 121,
       water: f === "lorellin" ? 9999 : undefined })),
 ];
@@ -791,7 +810,7 @@ function dropLawn(mesh, yMax, water = false) {
     for (let k = t; k < t + 3 && lawn; k++) {
       const r = c.getX(k), gr = c.getY(k), b = c.getZ(k);
       // (water: flat blue, or the dark lake bed under it)
-      lawn = p.getY(k) < yMax && (water ? b > r * 1.6 || r + gr + b < 0.6 : gr > r * 1.15 && gr > b * 1.15);
+      lawn = p.getY(k) < yMax && (water === "any" || (water ? b > r * 1.6 || r + gr + b < 0.6 : gr > r * 1.15 && gr > b * 1.15));
     }
     if (!lawn) keep.push(t);
   }
@@ -821,6 +840,8 @@ async function loadPieces() {
           o.material.emissive?.setHex(0x1c140e);
         }
       });
+      // (`tint`: every colour of the model times this, Ancalagon black where the atlas's Smaug is red-gold)
+      if (e.tint) obj.traverse((o) => { if (o.isMesh && o.material?.color) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(...e.tint)); } });
       // (parts of a model the film leaves out, by their order in it)
       if (e.drop) {
         const ms = [];
@@ -849,6 +870,8 @@ async function loadPieces() {
       // on the film's own land)
       if (e.lawn) obj.traverse((o) => { if (o.isMesh && o.material?.name === "free_paint") dropLawn(o, e.lawn); });
       if (e.water) obj.traverse((o) => { if (o.isMesh && o.material?.name === "free_paint") dropLawn(o, e.water, true); });
+      // (`ground`: all its painted ground below this height, whatever its colour: Hírilorn's square of sand)
+      if (e.ground) obj.traverse((o) => { if (o.isMesh && o.material?.name === "free_paint") dropLawn(o, e.ground, "any"); });
       // (`cut`: all lying wholly below this height, in the model's metres, taken away before the piece is measured:
       // Orodruin's plain of ash, 8 km across round a cone 1.4 km high, read from the film's height as a dark disc)
       if (e.cut) stripBase(obj, null, e.cut);
@@ -1172,12 +1195,14 @@ function placeObjects(S, t) {
     g.userData.halo.material.userData.u.value = S.lampI * (0.85 + 0.15 * Math.sin(t * 7.1 + g.id));
     g.updateMatrixWorld();
   }
-  U.fireR.value = S.t >= 72 ? 0.06 : 0.28;
+  U.fireR.value = S.t >= 72 ? 0.042 : 0.28;
+  // (the War of Wrath and the Downfall break the land only near the blow, not in a net over all Beleriand)
+  U.fireCut.value = S.t >= 72 ? 0.3 : 0.08;
   if (!(S.t >= 72)) { U.fireA.value.copy(LAMPS[0].position); U.fireB.value.copy(LAMPS[1].position); }
-  else {   // (the War of Wrath: fire about Angband and over Beleriand; at the Downfall, about Númenor)
-    const late = S.t > 112;
-    U.fireA.value.copy(at3(planeA(late ? WORLD.numenor : NAMES.angband.a), S.m).pos);
-    U.fireB.value.copy(at3(planeA(late ? NAMES.armenelos.a : NAMES.menegroth.a), S.m).pos);
+  else {   // (the War of Wrath: fire about Angband and on Anfauglith below it, where the hosts met; at the Downfall, about Númenor)
+    const late = S.t > 112, ang = NAMES.angband.a;
+    U.fireA.value.copy(at3(planeA(late ? WORLD.numenor : ang), S.m).pos);
+    U.fireB.value.copy(at3(planeA(late ? NAMES.armenelos.a : [ang[0] + 0.3, ang[1] - 1.4]), S.m).pos);
   }
   U.lampA.value.set(0, 0.165, 0).applyMatrix4(LAMPS[0].matrixWorld);
   U.lampB.value.set(0, 0.165, 0).applyMatrix4(LAMPS[1].matrixWorld);
@@ -1440,6 +1465,26 @@ const JOURNEYS = {
   // the last ship: from the Grey Havens down the Gulf of Lune and out over the sea, into the West
   west: [[-4.4, 51.6], [-6.5, 51.3], [-9, 50.9], [-13, 50.4], [-18, 49.8], [-24, 49.2], [-30, 48.6]],
 };
+/** Fëanor's ships burning at Losgar: a flickering fire on the shore, and what it is. */
+function burning(ll, alpha, k, what) {
+  const h = onA(ll, 0.006);
+  if (!h) return;
+  const t = performance.now() / 1000, fl = 0.85 + 0.15 * Math.sin(t * 9.1) * Math.sin(t * 5.3 + 1.7);
+  oc.save();
+  oc.globalAlpha = alpha;
+  for (const [r, c0, c1] of [[34 * k * fl, "rgba(255,140,40,.55)", "rgba(255,80,20,0)"], [13 * k * fl, "rgba(255,240,190,1)", "rgba(255,150,50,0)"]]) {
+    const gr = oc.createRadialGradient(h.x, h.y, 0, h.x, h.y, r);
+    gr.addColorStop(0, c0); gr.addColorStop(1, c1);
+    oc.fillStyle = gr; oc.beginPath(); oc.arc(h.x, h.y, r, 0, 2 * Math.PI); oc.fill();
+  }
+  oc.font = `italic ${Math.round(16 * k)}px "IM Fell English", Georgia, serif`;
+  const w = oc.measureText(what).width, fh = 18 * k;
+  if (claim(h.x + 16 * k, h.y - fh / 2, w, fh)) {
+    oc.textAlign = "left"; oc.textBaseline = "middle"; oc.lineWidth = 3.5; oc.strokeStyle = "rgba(20,12,4,.85)";
+    oc.strokeText(what, h.x + 16 * k, h.y); oc.fillStyle = "#ffd9a0"; oc.fillText(what, h.x + 16 * k, h.y);
+  }
+  oc.restore();
+}
 function journey(pts, prog, alpha, k, who) {
   // (densified in lon/lat, so the line bends with the world under it)
   const dense = [];
@@ -1537,6 +1582,7 @@ function drawNames(S) {
   // the journeys first, under every name
   if (S.jnyA > 0.01) journey(JOURNEYS.great, S.jny, S.jnyA, k, FR ? "les Elfes" : "the Elves");
   if (S.fingA > 0.01) journey(JOURNEYS.fingolfin, S.fing, S.fingA, k, "Fingolfin");
+  if (S.losA > 0.01 && WORLD.places.losgar) burning(WORLD.places.losgar.a, S.losA, k, FR ? "les navires brûlent" : "the ships burn");
   if (S.westA > 0.01) journey(JOURNEYS.west, S.west, S.westA, k, FR ? "les derniers Elfes" : "the last Elves");
   if (S.wrathA > 0.01) journey(JOURNEYS.wrath, S.wrath, S.wrathA, k, FR ? "l'armée des Valar" : "the Host of the Valar");
   if (S.fleeA > 0.01) journey(JOURNEYS.flee, S.flee, S.fleeA, k, "Elendil");
@@ -2148,12 +2194,13 @@ function frame() {
   S = stateAt(T);
   S.t = T;
   warp.setW(S.w, S.wMe);
-  for (const k of ["w", "wMe", "b", "bc", "bFar", "bcFar", "m", "lamps", "bel", "num", "fire", "ekkaia", "dim", "grid", "fade", "join", "ice", "spring", "pelGone"]) U[k].value = S[k];
+  for (const k of ["w", "wMe", "b", "bc", "bFar", "bcFar", "m", "lamps", "bel", "num", "fire", "ekkaia", "dim", "grid", "fade", "join", "ice", "spring", "pelGone", "wave"]) U[k].value = S[k];
   // (dev: &set=bFar:0,b:1 holds world uniforms, to find what draws what)
   if (SET) for (const [k, v] of SET) if (U[k]) U[k].value = v;
   // (the relief drawn higher the farther the eye: seen whole, the ranges must still stand out)
   // (our Earth's own ranges less so: the Himalaya stood out of the globe's rim like a fin)
-  const far = clamp01(S.dist * user.zoom / 0.42, 1, 6);
+  // (and lower close up: at 18 times, a range seen from near stood up as a wall; the atlas draws its own nearer life-size)
+  const far = clamp01(S.dist * user.zoom / 0.42, 0.45, 6);
   U.k.value = S.k * (1 - 0.4 * S.m) * (1 - 0.3 * S.b * S.m) * far;
   // (the peaks grow less with the distance than the ground: drawn as tall as it, from afar the ranges stood like
   // palisades of stakes)
