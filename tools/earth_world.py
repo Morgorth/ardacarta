@@ -929,7 +929,8 @@ ARDA_NAMES = [
     ("avathar", "avathar", "Avathar", None, "place", "trees"),
     ("helcaraxe", "helcaraxe", "Helcaraxë", None, "big", "ice"),
     ("belegaer", ("disc", -0.47, 0.10), "Belegaer, the Great Sea", "Belegaer, la Grande Mer", "sea", "arda"),
-    ("ekkaia", ("disc", -0.80, -0.62), "Ekkaia, the Outer Sea", "Ekkaia, la Mer Extérieure", "sea", "flat"),
+    # (on the ring's near side, south, as the film opens: on its west rim the name hung half off the world)
+    ("ekkaia", ("disc", *_polar(-105, 0.885)), "Ekkaia, the Outer Sea", "Ekkaia, la Mer Extérieure", "sea", "flat"),
     ("hither", ("disc", 0.13, -0.10), "Middle-earth", "Terre du Milieu", "big", "arda"),
     ("helcar", "sea-of-helcar", "Helcar", None, "sea", "helcar"),
     ("cuivienen", "cuivienen", "Cuiviénen", None, "place", "trees"),

@@ -943,7 +943,9 @@ const TA_ORDER = [...DATA.arda.ta.places].sort((a, b) => rankOf(a) - rankOf(b));
 const ANCHORS = [{ at: [-1.26, 51.75], name: { en: "Oxford", fr: "Oxford" } }, { at: [12.4964, 41.9028], name: { en: "Rome", fr: "Rome" } }];
 const EU_BOX = [-25, 24, 50, 71];
 const KNOWN = ["GBR", "FRA", "DEU", "ITA", "POL", "ESP", "IRL", "GRC", "TUN", "TUR", "SYR", "JOR", "ISR", "IRQ", "EGY", "SAU", "UKR"];
-const NAMED = DATA.countries.filter((c) => c.label[0] > EU_BOX[0] && c.label[0] < EU_BOX[2] && c.label[1] > EU_BOX[1] && c.label[1] < EU_BOX[3] && c.rank <= 6)
+// (no tiny states or islands of a few houses: Andorra stood alone where Spain's name had no room)
+const SKIP = ["AND", "ALD", "IMN", "FRO", "CYN"];
+const NAMED = DATA.countries.filter((c) => !SKIP.includes(c.id) && c.label[0] > EU_BOX[0] && c.label[0] < EU_BOX[2] && c.label[1] > EU_BOX[1] && c.label[1] < EU_BOX[3] && c.rank <= 6)
   .sort((a, b) => (KNOWN.includes(b.id) - KNOWN.includes(a.id)) || a.rank - b.rank);
 const BORDERS = [];
 for (const c of DATA.countries) for (const r of c.rings) {
