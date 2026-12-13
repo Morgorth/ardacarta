@@ -15,7 +15,7 @@ import * as THREE from "three/webgpu";
 import { quality } from "./quality.js";
 // The Light tier (phones): the far pieces barest, one crown and a stick. From afar the woods drew ~35,000 of them at
 // ~500 vertices each, some 17 million vertices a frame, more than a phone's GPU can carry.
-const LITE = quality.tier === "low";
+let LITE = quality.tier === "low";      // (let: buildFarTrees may ask for the light pieces on any tier)
 
 function rng(seed) {
   let s = (seed * 2654435761) >>> 0 || 1;
@@ -423,6 +423,15 @@ export function familyOf(id) {
 const FAMILY_REP = { conifer: "spruce-a", pine: "pine-a", birch: "birch-a", ancient: "ent-a", mirk: "mirk-a", mallorn: "mallorn-a", broad: "oak-a", palm: "palm-a" };
 
 export const SPECIES_IDS = Object.keys(SPECIES);
+
+/** Only the families' light pieces (the "Arda and our Earth" film draws its woods with these, seen from afar). */
+export function buildFarTrees({ lite = false } = {}) {
+  const far = {}, was = LITE;
+  LITE = lite || was;
+  for (const fam in FAMILY_REP) far[fam] = SPECIES[FAMILY_REP[fam]](7 + fam.length * 13, false);
+  LITE = was;
+  return far;
+}
 
 /** Build every species' near geometry, and each family's light piece. */
 export function buildTreeKit() {

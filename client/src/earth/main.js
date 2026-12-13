@@ -370,6 +370,7 @@ const pieces = WORLD.pieces && await new Promise((res) => loader.load("/earth/ar
 const world = buildWorld(WORLD, F, warp, { ardaColW, ardaRelW, ardaColR, ardaRelR, earthColW, earthRelW, earthColR, earthRelR, pieces },
   LIGHT ? { rings: 180, sectors: 360, fieldSize: 192, light: true } : { rings: 320, sectors: 640, fieldSize: 256 });
 scene.add(world.mesh);
+scene.add(world.patch);
 const U = world.U;
 // the woods (tools/earth_world.py's arda-trees.bin), once the land is up
 let woods = null;
@@ -385,7 +386,8 @@ fetch("/earth/arda-trees.bin").then((r) => (r.ok ? r.arrayBuffer() : null)).then
     return Math.hypot(px - ux * t, py - uy * t) < 2.6;
   }));
   for (let i = 0; i < rows.length; i += 4) if (rows[i + 2] === 3 && near(rows[i], rows[i + 1])) rows[i + 2] = 5;
-  woods = world.buildTrees(rows, { size: 0.0017, limit: LIGHT ? 14000 : Infinity });
+  // (the atlas's tree pieces are ~2.4x the old stand-ins' vertices: fewer of them on the Light tier, about the same load)
+  woods = world.buildTrees(rows, { size: 0.0017, limit: LIGHT ? 9000 : Infinity });
   scene.add(woods);
 }).catch(() => { /* a film without woods */ });
 
@@ -779,6 +781,25 @@ function heightAt(ll, which, low = false) {
 }
 
 const squeezeH = (h) => Math.min(h, 1200) + Math.max(h - 1200, 0) * 0.3;
+// the fine ground's heights, as world.js has them (mountain, broadH; without the ridges' noise)
+const mountainH = (h) => Math.min(h, 1200) + Math.max(h - 1200, 0) * 0.55;
+function broadAt(ll, h0, which) {
+  const q = F.toPlane(ll[0], ll[1]);
+  let hx = h0;
+  for (let i = 0; i < 6; i++) for (const r of [8, 16]) {
+    const a = (i + (r > 10 ? 0.5 : 0)) * Math.PI / 3;
+    hx = Math.max(hx, heightAt(F.fromPlane(q[0] + Math.cos(a) * r / 6371, q[1] + Math.sin(a) * r / 6371), which) - r * 110);
+  }
+  return hx;
+}
+/** How much the fine ground under the camera draws plane point p (world.js detailAt). */
+function detailAtJS(p) {
+  const R = U.patchR.value;
+  if (R < 1e-5) return 0;
+  const d = Math.max(Math.abs(p[0] - U.patchC.value.x), Math.abs(p[1] - U.patchC.value.y)) / R;
+  const t = clamp01((d - 0.97) / (0.72 - 0.97));
+  return t * t * (3 - 2 * t);
+}
 /** A piece's place in the plane now: Arda's map until the lands take our shapes, then the Earth's. */
 function piecePlane(e, S) {
   if (e.ta) {
@@ -811,9 +832,12 @@ function placePieces(S, t) {
       const a = e.ta ? WORLD.ta[e.ta] : e.ll ? e.ll() : NAMES[e.name].a;
       e.hA = heightAt(e.off ? [a[0] + e.off[0], a[1] + e.off[1]] : a, "a", e.low);
       e.hE = ta ? heightAt(e.off ? [ta.at[0] + e.off[0], ta.at[1] + e.off[1]] : ta.at, "e") : 0;
+      e.hAb = broadAt(e.off ? [a[0] + e.off[0], a[1] + e.off[1]] : a, e.hA, "a");
     }
     // (the ground as the world's mesh has it: above ~1200 m its heights are squeezed, world.js)
-    const hm = squeezeH(lerp(e.hA, e.hE, S.b)) + 40;
+    // (under the camera the fine ground has them at their full height, 30 m higher: world.js detailAt)
+    const dt = detailAtJS(p), hb = lerp(lerp(e.hA, e.hAb, dt), e.hE, S.b);
+    const hm = lerp(squeezeH(hb), mountainH(hb), dt) + 40 + 30 * dt;
     // (the drowned lands' pieces go down with them, under the sea, as it rises; the Meneltarma, the island's
     // last height, goes last)
     let down = 0;
@@ -853,6 +877,101 @@ const planeE = (ll) => warp.fromE(F.toPlane(ll[0], ll[1]));
 const at3 = (p, m, h = 0) => surface(F, p, m, h);
 
 let S = stateAt(0);
+
+// --- the rivers: ribbons lying on the ground -------------------------------------------------------------------------
+// (they were drawn on the screen, over everything: across the pieces, over the ranges in front of them. Now they lie
+// on the land at its height as the mesh has it, in its valleys, and what stands before them hides them)
+const RIVERS = WORLD.rivers ? (() => {
+  const SUB = 4;
+  const dens = (pts) => {
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < SUB; j++) {
+      const t = j / SUB;
+      out.push([lerp(pts[i][0], pts[i + 1][0], t), lerp(pts[i][1], pts[i + 1][1], t)]);
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  };
+  const list = WORLD.rivers.map((r) => ({ r, a: dens(r.a), e: dens(r.e), h: null }));
+  const NV = list.reduce((n, x) => n + x.a.length * 2, 0);
+  const mk = (col, order) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(NV * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute("rA", new THREE.BufferAttribute(new Float32Array(NV), 1).setUsage(THREE.DynamicDrawUsage));
+    const idx = [];
+    let v = 0;
+    for (const x of list) {
+      for (let i = 0; i < x.a.length - 1; i++) { const a = v + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      v += x.a.length * 2;
+    }
+    g.setIndex(idx);
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    m.colorNode = vec3(...col);
+    m.opacityNode = attribute("rA", "float");
+    const mesh = new THREE.Mesh(g, m);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = order;
+    mesh.visible = false;
+    scene.add(mesh);
+    return mesh;
+  };
+  // (an edge of dark water under the bright line, as the names have their outline)
+  return { list, edge: mk([0.02, 0.06, 0.1], 2), water: mk([0.16, 0.45, 0.76], 3) };
+})() : null;
+const _rt = new THREE.Vector3(), _rs = new THREE.Vector3();
+/** Each frame: the rivers on the land, `rTA` / `rFA` how much the Third Age's and Beleriand's show. */
+function placeRivers(S, rTA, rFA) {
+  if (!RIVERS) return;
+  const on = (rTA > 0.01 || rFA > 0.01) && cam;
+  RIVERS.edge.visible = RIVERS.water.visible = !!on;
+  if (!on) return;
+  const useE = S.b > 0.5;
+  const pxW = 2 * Math.tan(camera.fov * D / 2) / H;
+  let v = 0;
+  const pE = RIVERS.edge.geometry.attributes.position.array, pW = RIVERS.water.geometry.attributes.position.array;
+  const aE = RIVERS.edge.geometry.attributes.rA.array, aW = RIVERS.water.geometry.attributes.rA.array;
+  for (const x of RIVERS.list) {
+    const r = x.r, rA = r.era === "fa" ? rFA : rTA;
+    // (the land's height along it, once: the valley's floor, not the ridges beside it)
+    x.h ??= x.a.map((ll, i) => {
+      const hA = heightAt(ll, "a", true);
+      return { hA, hAb: broadAt(ll, hA, "a"), hE: heightAt(x.e[i], "e", true) };
+    });
+    const pts = x.a.map((ll, i) => {
+      const p = useE ? planeE(x.e[i]) : planeA(ll);
+      const dt = detailAtJS(p), hh = x.h[i];
+      const hb = lerp(lerp(hh.hA, hh.hAb, dt), hh.hE, S.b);
+      const hm = lerp(squeezeH(hb), mountainH(hb), dt) + 40 + 30 * dt;
+      const s = at3(p, S.m, 0);
+      return { s, hm };
+    });
+    const wW = (r.big ? 2.4 : 1.4) * (isPhone ? 0.85 : 1.05), wE = wW + 1.8;
+    for (let i = 0; i < pts.length; i++) {
+      const { s, hm } = pts[i];
+      const d = camera.position.distanceTo(s.pos);
+      // (a hair above the ground, more from afar: the mesh's facets are coarse there)
+      const lift = hm / 6.371e6 * U.k.value + d * 0.004;
+      const a = pts[Math.max(0, i - 1)].s.pos, b = pts[Math.min(pts.length - 1, i + 1)].s.pos;
+      _rt.subVectors(b, a);
+      _rs.crossVectors(s.n, _rt).normalize();
+      const k = d * pxW / 2;
+      for (const [arr, al, w, alpha] of [[pE, aE, wE, 0.35], [pW, aW, wW, r.big ? 0.95 : 0.8]]) {
+        for (const side of [-1, 1]) {
+          const j = v + (side < 0 ? 0 : 1);
+          arr[j * 3] = s.pos.x + s.n.x * lift + _rs.x * side * w * k;
+          arr[j * 3 + 1] = s.pos.y + s.n.y * lift + _rs.y * side * w * k;
+          arr[j * 3 + 2] = s.pos.z + s.n.z * lift + _rs.z * side * w * k;
+          al[j] = rA * alpha;
+        }
+      }
+      v += 2;
+    }
+  }
+  for (const m of [RIVERS.edge, RIVERS.water]) {
+    m.geometry.attributes.position.needsUpdate = true;
+    m.geometry.attributes.rA.needsUpdate = true;
+  }
+}
 function placeObjects(S, t) {
   for (const g of LAMPS) {
     const n = NAMES[g.userData.id];
@@ -960,6 +1079,8 @@ function northAt(p, m, s = at3(p, m)) {
 // world under the finger), turn, tilt and zoom, as on the atlas's map.
 const user = { yaw: 0, pitch: 0, zoom: 1, pan: [0, 0], vx: 0, vy: 0, touched: 0, held: false };
 let cam = null, homing = 0;              // (the last frame's camera: what a drag on the screen moves)
+// (the camera's distance below which the fine ground is drawn; ?nopatch: never, to compare)
+const PATCH_MAX = params.has("nopatch") ? 0 : 1.1;
 function cameraAt(S) {
   const pa = planeA([S.lon, S.lat]);
   const p0 = S.cf > 0.001 ? (() => { const pe = planeE([S.lon, S.lat]); return [lerp(pa[0], pe[0], S.cf), lerp(pa[1], pe[1], S.cf)]; })() : pa;
@@ -980,6 +1101,13 @@ function cameraAt(S) {
   camera.position.copy(pos);
   camera.lookAt(s.pos);
   cam = { p, s, n, fwd, pitch, dist, m: S.m };
+  // the fine ground under the camera (world.js): the ranges at their full height, as the atlas draws them; only seen
+  // close (from afar the world's mesh and its peak pieces do), and kept within the world's rim
+  const pr = Math.min(dist * 1.9, (Math.PI * 0.93 - Math.hypot(...p)) / 1.42);
+  const pOn = dist < PATCH_MAX && pr > 0.02;
+  U.patchR.value = pOn ? pr : 0;
+  U.patchC.value.set(p[0], p[1]);
+  world.patch.visible = pOn;
   camera.near = Math.max(0.0005, dist * 0.02);
   camera.far = 200;
   camera.updateProjectionMatrix();
@@ -1193,15 +1321,9 @@ function drawNames(S) {
     for (const r of WORLD.rivers) {
       const rA = r.era === "fa" ? rFA : rTA;
       if (rA < 0.01) continue;
+      if (!r.big) continue;
       const pts = S.b > 0.5 ? r.e.map((ll) => screen(at3(planeE(ll), S.m, 0.002))) : r.a.map((ll) => screen(at3(planeA(ll), S.m, 0.002)));
-      for (const [w, c] of [[(r.big ? 4.2 : 2.6) * k, "rgba(20,40,60,.35)"], [(r.big ? 2.4 : 1.3) * k, "#6fb3e0"]]) {
-        oc.globalAlpha = rA * (r.big ? 0.95 : 0.8);
-        oc.lineWidth = w; oc.strokeStyle = c;
-        oc.beginPath();
-        let on = false;
-        for (const q of pts) { if (q && on) oc.lineTo(q.x, q.y); else if (q) { oc.moveTo(q.x, q.y); on = true; } else on = false; }
-        oc.stroke();
-      }
+      // (the river itself lies on the land: placeRivers)
       // the Great River's name, along its middle course, close up
       if (r.big && S.dist < 1.4) {
         const i = Math.floor(pts.length * 0.42), q = pts[i];
@@ -1855,6 +1977,7 @@ function frame() {
   placeObjects(S, (now - clock0) / 1000);
   placePieces(S, T);
   cameraAt(S);
+  placeRivers(S, S.gTA * (1 - S.gCtry), S.gBel * (1 - smooth(clamp01((S.bel - 0.1) / 0.45))) * clamp01((1.3 - S.dist) / 0.4));
   post.render();
   drawNames(S);
 }
