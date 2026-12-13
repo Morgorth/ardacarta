@@ -469,6 +469,8 @@ const clouds = (() => {
 
 // --- the Lamps, the Trees, the Straight Road ------------------------------------------------------------------------
 
+// (the holy mountain in the middle of Númenor, where its miniature stands: named after Armenelos and Andúnië)
+WORLD.names.push({ id: "meneltarma", a: [WORLD.numenor[0], WORLD.numenor[1]], en: "the Meneltarma", fr: "le Meneltarma", kind: "place", era: "sa" });
 const NAMES = Object.fromEntries(WORLD.names.map((n) => [n.id, n]));
 const glowMat = (c, k) => {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -1205,7 +1207,9 @@ function drawNames(S) {
     if (a < 0.01) continue;
     // (a drowned land, shown only at the reveal: where this theory lays it on our map, west of Ireland, by the Azores)
     const sunk = SUNK[n.id] && S.gReveal > 0.01 && warp.w > 0.98 ? SUNK[n.id] : null;
-    const q = sunk ? onE(sunk, 0.004) : onA(n.a, n.kind === "lamp" ? 0.16 : 0.004, n.piece);
+    // (Númenor's own name goes over its southern arm: in the middle it hid the Meneltarma and Armenelos)
+    const at = n.id === "numenor" && !sunk ? [n.a[0] - 0.6, n.a[1] - 2.9] : n.a;
+    const q = sunk ? onE(sunk, 0.004) : onA(at, n.kind === "lamp" ? 0.16 : 0.004, n.piece);
     if (!q) continue;
     oc.globalAlpha = a;
     const name = FR ? n.fr : n.en;

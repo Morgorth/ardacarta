@@ -361,7 +361,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const inI = float(1).sub(smoothstep(0.55, 1.15, dot(dI, dI)));
     const nI = mx_fractal_noise_float(vec3(llA.div(D).mul(0.55), time.mul(0.004)), 3, 2.1, 0.55);
     const thI = mix(float(0.9), float(-0.3), inI);
-    const ice = smoothstep(thI, thI.add(0.035), nI).mul(U.ice).mul(float(1).sub(bcL));
+    const ice = smoothstep(thI, thI.add(0.035), nI).mul(smoothstep(0.0, 0.2, inI)).mul(U.ice).mul(float(1).sub(bcL));
     sea = mix(sea, mix(vec3(0.70, 0.79, 0.88), vec3(0.90, 0.94, 0.97), smoothstep(-0.1, 0.4, nI)), ice);
     // light
     const nG = normalize(vN);
