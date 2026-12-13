@@ -388,7 +388,8 @@ DISC_RANGES = {
 }
 # Inland waters that come and go with the story: the lake of Almaren (only in the days of the Lamps), Helcar and
 # Ringil (made when the Lamps fell, where they had stood). Disc centre and radius.
-LAMPS_LAKE = ((0.0, -0.165), 0.035, 21)      # Almaren
+LAMPS_LAKE = ((0.0, -0.165), 0.062, 21)      # the Great Lake, with the isle of Almaren in its middle
+ALMAREN_ISLE = ((0.0, -0.165), 0.017, 23)
 RINGIL = ((0.04, -0.47), 0.045, 22)
 HELCAR_FILL = 0.06                           # (radius round the built Sea of Helcar filled as land before the fall)
 
@@ -532,7 +533,7 @@ def arda(g, B, pal, bio_img):
     helcar_fill = np.hypot(u - hel_c[0], v - hel_c[1]) < HELCAR_FILL
     land_fa = land & ~num & ~ringil
     land_sa = np.where(bel, ta, land) & ~ringil
-    land_lamps = (land_fa | (helcar_fill & lake) | ringil) & ~almaren
+    land_lamps = ((land_fa | (helcar_fill & lake) | ringil) & ~almaren) | disc_dist(g, *ALMAREN_ISLE)
     shade = hillshade(np.where(land, h, 0), g)
     col = np.clip(col * shade[..., None], 0, 255)
     print(f"  Arda on {g.w}x{g.h} ({time.time() - t:.0f}s)")

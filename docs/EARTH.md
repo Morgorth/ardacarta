@@ -46,7 +46,7 @@ country a place is in, only then).
 | The world made round | the Downfall; Aman taken away, the flat world bends into a globe; the Straight Road |
 | The Third Age | Middle-earth close, still Tolkien's; round it the far lands already take our shapes |
 | The world we know | the Fourth Age and after, ~6,000 years (Letters 211); Middle-earth too becomes ours |
-| And if it were our world? | the reveal: Arda's names with ours under them |
+| And if it were our world? | the reveal: Arda's names with ours under them; Beleriand named under the sea west of Ireland, Númenor's shore dashed by the Azores |
 | Middle-earth today | today's countries under Middle-earth's places |
 
 `?scene=N` opens at chapter N; `?t=S` holds the film at S seconds (for checking by eye).
@@ -73,13 +73,20 @@ signed distance to the shore are blended by `b`, so coasts flow instead of cross
 Tolkien's) until the Fourth Age, as the user asked. The rest of the world follows its own `bFar` (`meAt()`: an
 ellipse round Middle-earth keeps `b`): what Aman and the far lands were by the Third Age nobody knows, so they take
 our shapes from then (the user, 2026-12-13: "start shaping Aman into Americas earlier, during the 3rd age").
+The drift is split the same way: the pairs inside Middle-earth (`ME_PINS` in world.js: Hobbiton, Rivendell, Minas
+Tirith, Mordor's places...) follow their own track `wMe`, held at 0 until the Fourth Age, so the Third Age's map is
+Tolkien's, whole; before, Mordor already drifting toward Turkey stretched the land between Minas Tirith and the
+Ephel Dúath into a smear.
 
 **Arda** (`tools/earth_world.py`) is our atlas's own map at its true size (Hobbiton at Oxford): the all-ages sheet
 where it reaches, the built map of the Years of the Trees round it, and beyond them the rest of Tolkien's world after
 the Ambarkanta, redrawn from its relations, never traced: the Hither Lands east to the East Sea and south to the Sea
 of Ringil, the Northern Waste, the Dark Land, the East Land and the Walls of the Sun, Aman running on south along the
-western rim. The shore has three moments: the days of the Lamps (no Helcar nor Ringil, the lake of Almaren), the
-First Age, and after the War of Wrath (Beleriand drowned); Númenor rises and sinks by a circle the page opens.
+western rim. The shore has three moments: the days of the Lamps (no Helcar nor Ringil, the Great Lake with the isle
+of Almaren in its middle), the First Age, and after the War of Wrath (Beleriand drowned). Númenor rises from its
+middle: inside a circle round the Meneltarma, land may be only within a radius that grows with `num`, so the mountain
+comes up first and, at the Downfall, goes down last (a first version lerped the whole circle toward deep sea, and the
+tips of the star, which reach past it, came up first as a ring of islets).
 
 **The one land of the Lamps.** The user's story (2026-12-13): in the days of the Lamps the world is flat and there is
 one land, no Aman and no lands of the East; when the Lamps fall the land breaks and Aman tears away into the West (the
@@ -108,7 +115,10 @@ The atlas's own miniatures stand in their chapters, far larger than life, rising
 Utumno, the Two Trees, Tirion, Valmar, Alqualondë, Ilmarin, Cuiviénen, Thangorodrim, Menegroth, Gondolin,
 Nargothrond, the Meneltarma, Armenelos, Andúnië, then Hobbiton, Rivendell, Minas Tirith, Orodruin, Barad-dûr,
 Orthanc, Edoras, Erebor, Caras Galadhon, Dol Amroth and Umbar (`PIECES` in main.js). Their square tiles of ground are
-cut round.
+cut round. The pieces of drowned lands (`sink`) go down under the sea with their land rather than shrinking in place
+over it, the Meneltarma last; the towns' names go with them, the land's own name stays a moment. Mordor's ash and
+basalt, near black in the atlas's close view, read from this far as holes in the map: their texture is brightened and
+given a faint brown glow.
 
 **Light and heavens.** Before the Sun the world is lit by the Lamps (pillars of light at Illuin and Ormal; when they
 fall, glowing cracks break the land round each, then Helcar and Ringil fill the holes), then by the Two Trees in Aman
@@ -117,11 +127,15 @@ the side in the opening: the Outer Sea pours over its rim and under it is the ro
 as the world is made round. (A glass sphere for the Walls of the World, Ilurambar, made the flat world look like a
 globe, which the user saw as "the world round" too early: it was taken out on 2026-12-13.) The Straight Road leaves Tol Eressëa into the west as the world bends away under it.
 
-Once round, the world has air: a blue halo past its rim and a haze over its edge. The sea has small waves that catch
+Once round, the world has air: a blue halo past its rim and a haze over its edge; in the long years after the Third
+Age, clouds in bands drift over it (gone again for the reveal; not in the light tier). The sea has small waves that catch
 the Sun (not in the light tier).
 
 Names are drawn on a canvas over the scene: Arda's in Cinzel, the Earth's in italic under them, ranges in spaced
-capitals, each in its part of the story; names claim their place so none covers another.
+capitals, each in its part of the story; names claim their place so none covers another, and the story card and the
+title cartouche are claimed first, so no name goes half under them. Ranges are named only close up (under 1.6 globe
+radii): from farther they crowded into each other over the north. A land's name that would fall at sea on today's
+map goes well inland (Harad, which the bend lays in the Mediterranean, on the desert of Libya).
 
 ## How Arda is laid on the Earth
 

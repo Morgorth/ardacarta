@@ -54,14 +54,27 @@ export function makeFrames(WORLD) {
   return { toPlane, fromPlane, discR, discMax: dmax, knee, discW: dw, discSlope: slope };
 }
 
+/** The pins of Middle-earth's own places (tools/earth_world.py TA_PAIRS). */
+export const ME_PINS = new Set(["hobbiton", "grey-havens", "rivendell", "moria", "isengard", "edoras", "minas-tirith",
+  "dol-amroth", "fornost", "bree", "erebor", "umbar", "barad-dur", "mount-doom", "morannon", "nurnen", "pelargir",
+  "sea-of-rhun", "lothlorien", "menegroth"]);
+
 /** The warp in JavaScript (for names, pieces and the camera): the same moving least squares as the field. */
 export function makeWarp(F, WORLD) {
   const NP = WORLD.pairs.length;
   const A = WORLD.pairs.map((p) => F.toPlane(...p.a)), E = WORLD.pairs.map((p) => F.toPlane(...p.e));
   const S = A.map((a) => [...a]);
-  let w = 0;
+  let w = 0, wMe = 0;
   const wt = new Float64Array(NP);
-  function setW(x) { w = x; for (let i = 0; i < NP; i++) { S[i][0] = A[i][0] + (E[i][0] - A[i][0]) * w; S[i][1] = A[i][1] + (E[i][1] - A[i][1]) * w; } }
+  // (Middle-earth's own pins, ME_PINS: they hold Tolkien's map whole until the Fourth Age, then move by wMe)
+  const ME = WORLD.pairs.map((p) => (ME_PINS.has(p.id) ? 1 : 0));
+  function setW(x, xMe = x) {
+    w = x; wMe = xMe;
+    for (let i = 0; i < NP; i++) {
+      const k = ME[i] ? wMe : w;
+      S[i][0] = A[i][0] + (E[i][0] - A[i][0]) * k; S[i][1] = A[i][1] + (E[i][1] - A[i][1]) * k;
+    }
+  }
   /** At plane point p: the frame that carries it to Arda's map (dst A) or the Earth's (dst E). */
   function frame(p, dst) {
     let sw = 0, psx = 0, psy = 0, qx = 0, qy = 0;
@@ -93,7 +106,7 @@ export function makeWarp(F, WORLD) {
     return p;
   }
   return {
-    NP, A, E, setW, get w() { return w; },
+    NP, A, E, ME, setW, get w() { return w; }, get wMe() { return wMe; },
     toA: (p) => apply(frame(p, A), p), toE: (p) => apply(frame(p, E), p),
     fromA: (q) => (w <= 0 ? q : invert(q, A)), fromE: (q) => (w >= 1 ? q : invert(q, E)),
   };
@@ -123,7 +136,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
   const R = WORLD.rsdf, HMAX = WORLD.hmax;
 
   const U = {
-    w: uniform(0), b: uniform(0), bc: uniform(0), m: uniform(0), k: uniform(1), lamps: uniform(0), bel: uniform(0), num: uniform(0),
+    w: uniform(0), b: uniform(0), bc: uniform(0), m: uniform(0), k: uniform(1), kPeak: uniform(1), lamps: uniform(0), bel: uniform(0), num: uniform(0),
     ambient: uniform(new THREE.Color(1, 1, 1)), sunDir: uniform(new THREE.Vector3(-0.4, 0.8, 0.45).normalize()), sun: uniform(0),
     sunCol: uniform(new THREE.Color(1, 0.96, 0.88)),
     lampA: uniform(new THREE.Vector3()), lampB: uniform(new THREE.Vector3()), lampI: uniform(0), lampR: uniform(0.12),
@@ -133,6 +146,8 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     join: uniform(0), bFar: uniform(0), bcFar: uniform(0),
   };
   const pairsU = uniformArray(warp.A.map((a, i) => new THREE.Vector4(a[0], a[1], warp.E[i][0], warp.E[i][1])), "vec4");
+  const meU = uniformArray(warp.ME.map((f) => f), "float");
+  U.wMe = uniform(0);
 
   // --- the field: for each point of the plane, where it is on Arda's map and on the Earth's (offsets) -------------
   const field = new THREE.RenderTarget(fieldSize, fieldSize, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false });
@@ -144,7 +159,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const sw = float(0).toVar(), ps = vec2(0).toVar(), qa = vec2(0).toVar(), qe = vec2(0).toVar();
     Loop(NP, ({ i }) => {
       const pr = pairsU.element(i);
-      const src = mix(pr.xy, pr.zw, U.w);
+      const src = mix(pr.xy, pr.zw, mix(U.w, U.wMe, meU.element(i)));
       const d = p.sub(src);
       const wt = float(1).div(dot(d, d).add(1e-4));
       sw.addAssign(wt); ps.addAssign(src.mul(wt)); qa.addAssign(pr.xy.mul(wt)); qe.addAssign(pr.zw.mul(wt));
@@ -153,7 +168,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const ra = vec2(0).toVar(), re = vec2(0).toVar();
     Loop(NP, ({ i }) => {
       const pr = pairsU.element(i);
-      const src = mix(pr.xy, pr.zw, U.w);
+      const src = mix(pr.xy, pr.zw, mix(U.w, U.wMe, meU.element(i)));
       const d = p.sub(src);
       const wt = float(1).div(dot(d, d).add(1e-4));
       const ph = src.sub(ps), ha = pr.xy.sub(qa), he = pr.zw.sub(qe);
@@ -167,10 +182,10 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     return vec4(a.sub(p), e.sub(p));
   })();
   const quad = new THREE.QuadMesh(fieldMat);
-  let fieldW = -1;
+  let fieldW = -1, fieldMe = -1;
   function updateField(renderer, force = false) {
-    if (!force && Math.abs(U.w.value - fieldW) < 1e-5) return;
-    fieldW = U.w.value;
+    if (!force && Math.abs(U.w.value - fieldW) < 1e-5 && Math.abs(U.wMe.value - fieldMe) < 1e-5) return;
+    fieldW = U.w.value; fieldMe = U.wMe.value;
     const prev = renderer.getRenderTarget();
     renderer.setRenderTarget(field);
     quad.render(renderer);
@@ -212,8 +227,12 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
   function ardaShore(rel, llA) {
     let s = mix(dec(rel.g), dec(rel.b), U.bel);
     const dn = length(vec2(llA.x.sub(U.numC.x).mul(cos(U.numC.y)), llA.y.sub(U.numC.y)));
-    const inN = float(1).sub(smoothstep(U.numR.mul(0.75), U.numR, dn));
-    s = mix(s, float(R), inN.mul(float(1).sub(U.num)));
+    const inN = float(1).sub(smoothstep(U.numR, U.numR.mul(1.35), dn));
+    // (Númenor rises from its middle, the Meneltarma first, and sinks back the same way, the peak last: the land may be
+    // only within a circle that grows from the mountain; still under the sea it lies deep)
+    const grow = dn.sub(U.numR.mul(U.num).mul(1.4)).div(D);
+    const sN = max(s, grow).add(float(1).sub(smoothstep(0, 0.12, U.num)).mul(R));
+    s = mix(s, sN, inN);
     return mix(s, dec(rel.a), U.lamps);
   }
 
@@ -458,7 +477,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
           smoothstep(3600, 2600, h).mul(ardaOn).mul(U.treesOn)));
         vLand.assign(grow);
         // (a peak stands as high as the land over the squeezed ground, and about as wide; a tree is a token)
-        const ph = max(h.sub(squeeze(h)).add(700), 800).div(6.371e6).mul(U.k).mul(select(onE, float(1.7), float(1.15)));
+        const ph = max(h.sub(squeeze(h)).add(700), 800).div(6.371e6).mul(U.kPeak).mul(select(onE, float(1.35), float(1.15)));
         const sx = select(peak, ph.mul(0.85).max(U.treeSize.mul(1.6)), U.treeSize.mul(it.z.mul(0.5).add(0.75))).mul(grow);
         const sy = select(peak, ph, U.treeSize.mul(it.z.mul(0.5).add(0.75))).mul(grow);
         const t1 = normalize(cross(n, vec3(0.31, 0.0, 0.95))), t2 = cross(t1, n);

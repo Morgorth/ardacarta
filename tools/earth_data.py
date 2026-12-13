@@ -359,6 +359,10 @@ def main():
         if p["today"] and p["today"]["sea"] and p["kind"] == "place":
             p["at"] = to_shore(p["at"], shapes)
             p["today"] = where_today(p["at"], shapes)
+        # (a land's name laid at sea, Harad in the Mediterranean: it goes well inland, on the desert of Libya)
+        elif p["kind"] == "big" and not (p["today"] and not p["today"]["sea"]):
+            p["at"] = to_shore(p["at"], shapes, inland=4.0)
+            p["today"] = where_today(p["at"], shapes)
         if p["id"] in TOLKIEN_SAID: p["tolkien"] = TOLKIEN_SAID[p["id"]]
         if p["id"] in THEORY_SAID: p["theory"] = THEORY_SAID[p["id"]]
 
