@@ -1128,7 +1128,8 @@ function drawNames(S) {
   }
   // (the Straight Road named while it shines: what the ribbon of light leaving the world is)
   if (road.visible && S.road > 0.35 && road.userData.mid) {
-    const q = screen({ pos: road.userData.mid });
+    // (out in space, past the rim: no horizon to hide behind, so its "normal" faces the camera)
+    const q = screen({ pos: road.userData.mid, n: camera.position.clone().sub(road.userData.mid).normalize() });
     if (q) {
       const name = FR ? "le Droit Chemin" : "the Straight Road";
       oc.save(); oc.globalAlpha = smooth(clamp01((S.road - 0.35) / 0.4));
