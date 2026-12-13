@@ -390,10 +390,24 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     // (the land breaks round where each fell: glowing cracks, thick near the Lamp, a few far off; the rest scorched)
     const nearL = max(float(1).div(float(1).add(pow(length(pw.sub(U.fireA)).div(U.fireR), 2))),
       float(1).div(float(1).add(pow(length(pw.sub(U.fireB)).div(U.fireR.mul(0.85)), 2))));
-    const crack = smoothstep(0.1, 0.0, abs(mx_noise_float(vec3(p.mul(float(7).div(U.fireR)), time.mul(0.15))))).mul(smoothstep(0.03, 0.45, nearL));
+    // (the cracks thin out with distance and stop well short of the far coasts: a few bold ones, not a net)
+    const cw = smoothstep(0.1, 0.75, nearL).mul(0.11);
+    const crack = smoothstep(cw.add(1e-3), cw.mul(0.25), abs(mx_noise_float(vec3(p.mul(float(4.2).div(U.fireR)), time.mul(0.12))))).mul(smoothstep(0.08, 0.2, nearL));
     const glowF = crack.mul(2.4).add(nearL.mul(nearL).mul(0.9)).mul(U.fire).mul(land);
     col = mix(col, col.mul(0.55), smoothstep(0.1, 0.5, nearL).mul(U.fire).mul(land));
     col = col.add(vec3(1.0, 0.42, 0.1).mul(glowF).mul(mx_noise_float(vec3(p.mul(90), time.mul(1.2))).mul(0.35).add(0.9)));
+    // the rift: while Aman and the East tear away, the new sea where they lay glows along both torn shores
+    if (PC_) {
+      // (the sea a piece lay on while the land was one: where the piece's own shape sits, slid in by its whole offset)
+      let gap = float(0);
+      offU.forEach((o, k) => {
+        gap = max(gap, float(1).sub(smoothstep(0.3, 0.5, abs(pieceAt(p.add(f.xy).sub(o)).sub(k + 1)))));
+      });
+      const tear = smoothstep(0.0, 0.12, float(1).sub(U.join)).mul(smoothstep(0.0, 0.35, U.join));
+      const edge = smoothstep(1.1, 0.0, off).mul(float(1).sub(land));
+      const riftG = gap.mul(tear).mul(edge).mul(mx_noise_float(vec3(p.mul(70), time.mul(0.8))).mul(0.4).add(0.8));
+      col = col.add(vec3(0.9, 0.22, 0.03).mul(riftG.mul(riftG).mul(1.3)));
+    }
     // lines of latitude and longitude, once the world is ours
     const g = vec2(llE.x, llE.y).div(D * 30);
     const gw = fwidth(g);
