@@ -1169,6 +1169,20 @@ def gone_ranges():
     return out
 
 
+def later_ranges():
+    """The ranges raised after the Lamps fell: the Pelóri, which the Valar piled up on Aman's eastern shore when they
+    went into the West (Silmarillion 1). While the land is one they lie flat."""
+    out = []
+    for ft in json.loads((ROOT / "data/sources/relief/aman.geojson").read_text(encoding="utf8"))["features"]:
+        if ft["properties"]["id"].startswith("relief/pelori") and ft["geometry"]["type"] == "LineString":
+            c = np.array(ft["geometry"]["coordinates"])[:, :2]
+            lon, lat = display_ll_to_ll(c[:, 0], c[:, 1])
+            out.append([[round(float(a), 3), round(float(b), 3)] for a, b in zip(lon, lat)])
+    pts, _, _ = DISC_RANGES["pelori-south"]
+    out.append([[round(float(a), 3), round(float(b), 3)] for a, b in disc_to_lls(*np.array(catmull(pts, closed=False, n=6)).T)])
+    return out
+
+
 # --- the one land of the Lamps ---------------------------------------------------------------------------------------
 # In the days of the Lamps there was one land: no Aman, no lands beyond the East Sea. When the Lamps fell it broke, and
 # Aman, the East Land and the Dark Land drifted away to where Tolkien's map has them (the film's telling, the user's
@@ -1223,7 +1237,15 @@ def land_pieces():
         dl.line(list(zip((np.asarray(X) + ext) / px_r, (ext - np.asarray(Y)) / px_r)), fill=255, width=2)
     dg = ndimage.distance_transform_edt(np.array(lines) == 0) * px_r
     gone = np.clip((GONE_OUT - dg) / (GONE_OUT - GONE_IN), 0, 1)
-    Image.fromarray(np.stack([mask, (gone * 255).astype(np.uint8), np.zeros_like(mask)], -1)).save(PUBLIC / "arda-pieces.png", optimize=True)
+    # (blue: the ranges raised later, later_ranges(); the page lays them down while the land is one)
+    lines = Image.new("L", (n, n), 0)
+    dl = ImageDraw.Draw(lines)
+    for line in later_ranges():
+        X, Y = to_plane(*np.array(line).T)
+        dl.line(list(zip((np.asarray(X) + ext) / px_r, (ext - np.asarray(Y)) / px_r)), fill=255, width=2)
+    dl2 = ndimage.distance_transform_edt(np.array(lines) == 0) * px_r
+    later = np.clip((GONE_OUT - dl2) / (GONE_OUT - GONE_IN), 0, 1)
+    Image.fromarray(np.stack([mask, (gone * 255).astype(np.uint8), (later * 255).astype(np.uint8)], -1)).save(PUBLIC / "arda-pieces.png", optimize=True)
     # the offsets: toward the middle land's centre (or up to 40 degrees off it), the shortest slide that brings `meet`
     # of the piece's land within ~50 km of the middle land's shore (on a coarser grid: quick)
     f = 4

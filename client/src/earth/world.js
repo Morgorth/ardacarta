@@ -143,7 +143,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     trees: uniform(new THREE.Vector3()), treesI: uniform(0), treesCol: uniform(new THREE.Color(1, 0.85, 0.5)), treesR: uniform(0.05),
     fire: uniform(0), fireA: uniform(new THREE.Vector3(0, 0, 0)), fireB: uniform(new THREE.Vector3(0, 0, 0)), fireR: uniform(0.28), ekkaia: uniform(1), dim: uniform(0), grid: uniform(0), fade: uniform(1),
     numC: uniform(new THREE.Vector2(WORLD.numenor[0] * D, WORLD.numenor[1] * D)), numR: uniform(WORLD.numenor[2] * D),
-    join: uniform(0), bFar: uniform(0), bcFar: uniform(0), ice: uniform(0), spring: uniform(0),
+    join: uniform(0), bFar: uniform(0), bcFar: uniform(0), ice: uniform(0), spring: uniform(0), pelGone: uniform(0),
   };
   const pairsU = uniformArray(warp.A.map((a, i) => new THREE.Vector4(a[0], a[1], warp.E[i][0], warp.E[i][1])), "vec4");
   const meU = uniformArray(warp.ME.map((f) => f), "float");
@@ -257,6 +257,12 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const e = PC_.ext;
     return texture(tex.pieces, vec2(q.x.add(e).div(2 * e), float(e).sub(q.y).div(2 * e))).level(0).g;
   };
+  /** The ranges raised after the Lamps fell (the Pelóri: the blue of the pieces mask): 1 on them. */
+  const laterAt = (q) => {
+    if (!PC_) return float(0);
+    const e = PC_.ext;
+    return texture(tex.pieces, vec2(q.x.add(e).div(2 * e), float(e).sub(q.y).div(2 * e))).level(0).b;
+  };
   /** The point of Arda's map seen where the plain warp says qA, at this moment: qA itself, or (while the land is one)
    * a piece slid in over it, or open sea where a piece has gone from. Its relief and its shore value. */
   function ardaPick(qA, lod) {
@@ -319,7 +325,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const land = smoothstep(0.05, -0.12, s);
     // (the heights above ~1200 m squeezed: the ranges are drawn by their faceted peaks, the ground only lifts under them;
     // a broken range's ground laid down once Beleriand is drowned)
-    const hA = rA.r.mul(float(1).sub(goneAt(A.q).mul(U.bel)));
+    const hA = rA.r.mul(float(1).sub(goneAt(A.q).mul(U.bel))).mul(float(1).sub(laterAt(A.q).mul(U.pelGone)));
     const h = squeeze(mix(hA, rE.r, bL).mul(HMAX)).mul(land).add(land.mul(40));
     const lift = h.div(6.371e6).mul(U.k);
     return vec3(dir.x.mul(sin(ks).div(k)), cos(ks).sub(1).div(k), dir.y.negate().mul(sin(ks).div(k))).add(n.mul(lift));
@@ -337,6 +343,11 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     if (PC_) If(U.bel.greaterThan(1e-3), () => {
       const g = goneAt(A.q).mul(U.bel);
       cA.assign(mix(cA, read(tex.ardaColW, tex.ardaColR, llA.add(vec2(0, 3.2 * D))).rgb, g));
+    });
+    // (the Pelóri not yet raised, while the land is one: painted as Valinor's plain just west of them)
+    if (PC_) If(U.pelGone.greaterThan(1e-3), () => {
+      const g = laterAt(A.q).mul(U.pelGone);
+      cA.assign(mix(cA, read(tex.ardaColW, tex.ardaColR, llA.sub(vec2(3.0 * D, 0))).rgb, g));
     });
     const meL = meAt(planeToLL(p.add(f.xy)));
     const bL = mix(U.bFar, U.b, meL), bcL = mix(U.bcFar, U.bc, meL);
@@ -515,7 +526,8 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
         // a tree: not on the heights, only seen close, gone once the lands are ours; a peak: Arda's until the shapes
         // become ours, then ours
         const bL = mix(U.bFar, U.b, meAt(llA));
-        const ardaOn = float(1).sub(smoothstep(0.25, 0.55, bL)).mul(float(1).sub(goneAt(qa).mul(U.bel))), earthOn = smoothstep(0.45, 0.75, bL);
+        const ardaOn = float(1).sub(smoothstep(0.25, 0.55, bL)).mul(float(1).sub(goneAt(qa).mul(U.bel)))
+          .mul(float(1).sub(laterAt(qa).mul(U.pelGone).mul(1.6)).max(0)), earthOn = smoothstep(0.45, 0.75, bL);
         const grow = land.mul(select(peak, select(onE, earthOn, ardaOn.mul(select(broken, float(1).sub(U.bel), float(1)))),
           smoothstep(3600, 2600, h).mul(ardaOn).mul(U.treesOn)));
         vLand.assign(grow);

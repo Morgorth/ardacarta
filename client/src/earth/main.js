@@ -181,11 +181,12 @@ const END = 209;
 //  the rest of the world's), m flat (0) to round (1),
 //  k the relief's exaggeration, lamps the land of the Lamps' days, bel Beleriand drowned, num Númenor up.
 //  join: the one land of the Lamps (1: Aman and the lands of the East slid in against the middle; 0: drifted away).
+//  pelGone: the Pelóri not yet raised (1) or standing (0).
 //  Light: amb, sun, lampI (the Lamps), lampsUp (standing), treesI, fire, night (the film's night grade), stars.
 //  Names: g* how much of each set of names shows.
 const START = {
   cf: 0, lon: 22, lat: 18, dist: 5.0, pitch: 60, yaw: -14,
-  w: 0, wMe: 0, b: 0, bc: 0, bFar: 0, bcFar: 0, m: 0, k: 18, lamps: 1, join: 1, bel: 0, num: 0, ice: 0, spring: 1,
+  w: 0, wMe: 0, b: 0, bc: 0, bFar: 0, bcFar: 0, m: 0, k: 18, lamps: 1, join: 1, pelGone: 1, bel: 0, num: 0, ice: 0, spring: 1,
   amb: 1.0, sun: 0, lampI: 0, lampsUp: 1, treesI: 0, fire: 0, night: 0, stars: 0.35, ekkaia: 1, dim: 0, grid: 0,
   gArda: 0, gLamps: 0, gTrees: 0, gHelc: 0, gBel: 0, gNum: 0, gTA: 0, gCtry: 0, gReveal: 0, newlands: 0, road: 0, fade: 0,
   title: 0, unl: 0, clouds: 0, elves: 0, jny: 0, jnyA: 0, fing: 0, fingA: 0, west: 0, westA: 0, wrath: 0, wrathA: 0, flee: 0, fleeA: 0, ear: 0, earA: 0, earR: 0, moonU: 0, moonA: 0, sunU: 0, sunA: 0,
@@ -205,6 +206,8 @@ const KEYS = [
   [35, { lamps: 0, fire: 0.25, gLamps: 0 }], [40, { fire: 0, lampI: 0 }],
   // ...and the land breaks: Aman drifts away into the West, the East Land and the Dark Land into the East
   [30.8, { join: 1 }], [41, { join: 0 }],
+  // (and the Valar raise the Pelóri on Aman's eastern shore as it comes to rest: none stood in the Lamps' days)
+  [37, { pelGone: 1 }], [43, { pelGone: 0 }],
   // (the Grinding Ice fills the strait once Aman lies apart in the north-west)
   [40, { ice: 0 }], [45, { ice: 1 }],
   // (the Spring of Arda ends with the Lamps: the green goes as their fire spreads)
@@ -560,17 +563,64 @@ const SUN_DIR0 = new THREE.Vector3(-0.4, 0.8, 0.45).normalize();
 function arcAt(u, side) {
   return new THREE.Vector3(-2.3 + 0.55 * u, -0.25 + 0.8 * Math.sin(u * Math.PI / 2), side);
 }
-// the Straight Road: a ribbon of light, brightest at Tol Eressëa, fading as it runs on into the west
+// the Straight Road: a lane of light on the sea from the Grey Havens into the West, which runs on straight where the
+// bent world falls away under it, out into the dark; an Elven ship sails it. (It was a 2.2-long line shot from Tol
+// Eressëa into space, which on screen pointed anywhere: the user, 2026-12-13.)
+const ROAD_SEA = [[-4.4, 51.6], [-6.5, 51.3], [-9, 50.9], [-13, 50.4], [-18, 49.8], [-24, 49.2], [-30, 48.6], [-36, 48.0]];
+const ROAD_N = 48, ROAD_UP = 14;        // (samples over the sea, and on the straight part)
 const road = (() => {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const u = uniform(1);
   const along = uv().y, across = abs(uv().x.sub(0.5)).mul(2);
-  m.colorNode = vec4(vec3(0.8, 0.9, 1.0).mul(u).mul(float(1).sub(along).pow(1.5)).mul(float(1).sub(across.mul(across))).mul(1.6), 1);
+  // (brightest over the sea, fading out as it leaves the world; soft at its edges)
+  m.colorNode = vec4(vec3(0.85, 0.93, 1.0).mul(u).mul(float(1).sub(along).pow(1.2)).mul(float(1).sub(across.mul(across))).mul(1.5), 1);
   m.userData.u = u;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 1, 1, 1).translate(0, 0.5, 0), m);
+  const n = ROAD_N + ROAD_UP;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 2 * 3), 3));
+  const uvs = new Float32Array(n * 2 * 2);
+  for (let i = 0; i < n; i++) { uvs.set([0, i / (n - 1), 1, i / (n - 1)], i * 4); }
+  g.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  const ix = [];
+  for (let i = 0; i < n - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  g.setIndex(ix);
+  const mesh = new THREE.Mesh(g, m);
+  mesh.frustumCulled = false;
   scene.add(mesh);
   return mesh;
 })();
+/** The road's middle line now: over the sea along ROAD_SEA, and on to the world's rim as the eye sees it (where the
+ * ground turns edge-on), then straight on along its last direction, off the bent world. (Lifted in mid-ocean, it looked
+ * as if it turned up at random; from the rim it reads as what it is: the road runs on straight, the world falls away.) */
+function roadLine(S) {
+  // (a great circle set off due west from the Havens: on the round world the straightest way over the sea. The sea's
+  // surface is a sphere of radius R = 1/m about (0, -R, 0) (flat, R is huge and it is a straight line); the road is
+  // walked along it by arc length)
+  const p0 = planeA(ROAD_SEA[0]), s0 = at3(p0, S.m, 0.0025);
+  const west = new THREE.Vector3().crossVectors(s0.n, northAt(p0, S.m, s0)).normalize();
+  const R = 1 / Math.max(S.m, 1e-3), o = new THREE.Vector3(0, -R, 0);
+  const r0 = s0.pos.clone().sub(o), axis = new THREE.Vector3().crossVectors(r0, west).normalize();
+  const len = 2.4, M = 160, all = [];
+  for (let i = 0; i <= M; i++) {
+    const v = r0.clone().applyAxisAngle(axis, len * i / M / r0.length());
+    all.push({ pos: o.clone().add(v), n: v.clone().normalize() });
+  }
+  // where it leaves: at the rim as seen (once the world is well bent), else after ~0.35 of its length over the sea
+  let cut = Math.round(M * 0.15);
+  if (S.m > 0.5) {
+    const rim = all.findIndex((q) => q.n.dot(camera.position.clone().sub(q.pos).normalize()) < 0.1);
+    if (rim > 4) cut = rim;
+  }
+  const pts = [];
+  for (let i = 0; i < ROAD_N; i++) {
+    const f = i / (ROAD_N - 1) * cut, k = Math.min(cut - 1, Math.floor(f)), r = f - k;
+    pts.push({ pos: all[k].pos.clone().lerp(all[k + 1].pos, r), n: all[k].n.clone().lerp(all[k + 1].n, r).normalize() });
+  }
+  const last = pts[pts.length - 1], prev = pts[pts.length - 2];
+  const dir = last.pos.clone().sub(prev.pos).normalize();
+  for (let i = 1; i <= ROAD_UP; i++) pts.push({ pos: last.pos.clone().addScaledVector(dir, 0.5 * i / ROAD_UP), n: last.n.clone(), up: true });
+  return pts;
+}
 const UP = new THREE.Vector3(0, 1, 0);
 
 // --- the miniatures: Ardacarta's own pieces, each in its part of the story -----------------------------------------
@@ -588,12 +638,16 @@ const PIECES = [
   { dir: "aman", file: "alqualonde.glb", name: "alqualonde", size: 0.032, from: 44.5, to: 121 },
   { dir: "aman", file: "ilmarin.glb", name: "taniquetil", size: 0.036, from: 45, to: 121 },
   { dir: "aman", file: "cuivienen.glb", name: "cuivienen", size: 0.054, from: 44, to: 82 },
-  { dir: "first-age", file: "thangorodrim.glb", name: "angband", size: 0.063, from: 74, to: 103, sink: "bel" },
+  // (Angband stands on the land at the mountains' foot, not on their crests: set on the highest point near it, it floated
+  // over the Iron Mountains)
+  { dir: "first-age", file: "thangorodrim.glb", name: "angband", size: 0.063, from: 74, to: 103, sink: "bel", low: true },
   { dir: "beleriand", file: "menegroth.glb", name: "menegroth", size: 0.029, from: 82, to: 103, sink: "bel" },
   { dir: "beleriand", file: "gondolin.glb", name: "gondolin", size: 0.029, from: 82.5, to: 103, sink: "bel" },
   { dir: "beleriand", file: "nargothrond.glb", name: "nargothrond", size: 0.025, from: 83, to: 103, sink: "bel" },
-  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.032, from: 107, to: 122, sink: "num", late: 0.5 },
-  { dir: "numenor", file: "armenelos.glb", name: "armenelos", size: 0.029, from: 108, to: 122, sink: "num" },
+  // (Armenelos stands beside the Meneltarma, a little east of its true place: the pieces are drawn far larger than life,
+  // and at its own place, 50 km from the mountain, the mountain's slopes buried it)
+  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.026, from: 107, to: 122, sink: "num", late: 0.5 },
+  { dir: "numenor", file: "armenelos.glb", name: "armenelos", off: [1.6, -0.15], size: 0.027, from: 108, to: 122, sink: "num" },
   { dir: "numenor", file: "andunie.glb", name: "andunie", size: 0.022, from: 108.5, to: 122, sink: "num" },
   // (the Third Age's pieces drawn larger than the older ones: Middle-earth is seen from farther, the globe whole, and
   // at the old sizes Minas Tirith hid under its own dot)
@@ -617,19 +671,25 @@ const skyLight = new THREE.HemisphereLight(0xc8d8ff, 0x3a3020, 1);
 const lampLights = [0, 1].map(() => new THREE.PointLight(0xffdca0, 0, 0.5, 1));
 const treesLight = new THREE.PointLight(0xfff0c0, 0, 0.3, 1);
 scene.add(sunLight, sunLight.target, skyLight, treesLight, ...lampLights);
-/** The atlas's pieces stand on square tiles of ground, made to sit in its painted land: cut round, they read as pieces
- * of a board game set on this map, not as squares pasted on it. */
-function roundBase(obj, box) {
-  const c = box.getCenter(new THREE.Vector3()), R = 0.5 * Math.min(box.max.x - box.min.x, box.max.z - box.min.z) * 0.92;
+/** The atlas's pieces stand on tiles of ground made to sit in its painted land. Here they read as squares and discs
+ * pasted on the map (Andúnië's a grey square, Angband's a floating slab, the Meneltarma's a green disc over Armenelos):
+ * the low triangles of every piece are taken away, and what is built stands on the film's own ground. */
+function stripBase(obj, box) {
+  const big = Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z);
+  const top = box.min.y + 0.035 * big;
   obj.updateMatrixWorld(true);
-  const v = new THREE.Vector3();
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   obj.traverse((o) => {
-    if (!o.isMesh || !/grass|turf/.test(o.material?.name || "") || !o.geometry.index) return;
+    if (!o.isMesh || !o.geometry.index) return;
     const g = o.geometry, pos = g.attributes.position, ix = g.index.array, keep = [];
     for (let i = 0; i < ix.length; i += 3) {
-      let x = 0, z = 0;
-      for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, ix[i + k]).applyMatrix4(o.matrixWorld); x += v.x / 3; z += v.z / 3; }
-      if (Math.hypot(x - c.x, z - c.z) < R) keep.push(ix[i], ix[i + 1], ix[i + 2]);
+      a.fromBufferAttribute(pos, ix[i]).applyMatrix4(o.matrixWorld);
+      b.fromBufferAttribute(pos, ix[i + 1]).applyMatrix4(o.matrixWorld);
+      c.fromBufferAttribute(pos, ix[i + 2]).applyMatrix4(o.matrixWorld);
+      const low = a.y < top && b.y < top && c.y < top;
+      // (all that lies wholly below ~3.5% of the piece's size: the tile, its bevelled edge and its sides; the Meneltarma
+      // kept a dark ring of them round its foot)
+      if (!low) keep.push(ix[i], ix[i + 1], ix[i + 2]);
     }
     g.setIndex(keep);
   });
@@ -653,7 +713,7 @@ async function loadPieces() {
         }
       });
       const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
-      roundBase(obj, box);
+      stripBase(obj, box);
       const k = e.size / Math.max(size.x, size.y, size.z, 1e-6);
       const c = box.getCenter(new THREE.Vector3());
       obj.position.set(-c.x, -box.min.y, -c.z);     // (its foot on the ground, centred)
@@ -668,6 +728,22 @@ async function loadPieces() {
   }
 }
 loadPieces();
+// the Elven ship that sails the Straight Road (the atlas's own, its bow along +z once turned)
+let roadShip = null;
+sharedLoader().loadAsync(new URL("../assets/models/creatures/ship-elven.glb", import.meta.url).href).then((g) => {
+  const obj = g.scene, box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
+  const c = box.getCenter(new THREE.Vector3());
+  obj.position.set(-c.x, -box.min.y, -c.z);
+  const inner = new THREE.Group();
+  inner.add(obj);
+  // (its longest side is its length: laid along +z)
+  if (size.x > size.z) inner.rotation.y = Math.PI / 2;
+  inner.scale.setScalar(0.05 / Math.max(size.x, size.y, size.z));      // (board-game large: smaller, it was a speck on the globe)
+  roadShip = new THREE.Group();
+  roadShip.add(inner);
+  roadShip.visible = false;
+  scene.add(roadShip);
+}).catch((err) => console.warn("ship", err));
 
 // The land's height under a piece (the relief maps' red channel, read once on the CPU), so a piece on a mountain stands
 // on its top and not inside it.
@@ -680,7 +756,7 @@ function heights(tex) {
   return { r, w, h };
 }
 let HTS = null;
-function heightAt(ll, which) {
+function heightAt(ll, which, low = false) {
   HTS ??= {
     aW: heights(ardaRelW), aR: heights(ardaRelR), eW: heights(earthRelW), eR: heights(earthRelR),
   };
@@ -689,12 +765,16 @@ function heightAt(ll, which) {
   const t = HTS[which + (inR ? "R" : "W")];
   const u = inR ? (ll[0] - lo0) / (lo1 - lo0) : (ll[0] + 180) / 360, v = inR ? (la1 - ll[1]) / (la1 - la0) : (90 - ll[1]) / 180;
   const x = Math.min(t.w - 1, Math.max(0, Math.round(u * t.w - 0.5))), y = Math.min(t.h - 1, Math.max(0, Math.round(v * t.h - 0.5)));
-  // (the highest within a few pixels: a peak's top, not its slope)
-  let m = 0;
-  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+  // (the highest within a few pixels: a peak's top, not its slope; or, `low`, the lowest within a wider ring: the
+  // land at a range's foot)
+  const r = low ? 6 : 2;
+  let m = low ? 255 : 0;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const xx = Math.min(t.w - 1, Math.max(0, x + dx)), yy = Math.min(t.h - 1, Math.max(0, y + dy));
-    m = Math.max(m, t.r[yy * t.w + xx]);
+    const v = t.r[yy * t.w + xx];
+    m = low ? (v > 0 ? Math.min(m, v) : m) : Math.max(m, v);
   }
+  if (m === 255 && low) m = 0;
   return m / 255 * WORLD.hmax;
 }
 
@@ -707,7 +787,8 @@ function piecePlane(e, S) {
     if (e.off) { a = [a[0] + e.off[0], a[1] + e.off[1]]; el = el && [el[0] + e.off[0], el[1] + e.off[1]]; }
     return S.b > 0.5 && el ? planeE(el) : planeA(a);
   }
-  return planeA(e.ll ? e.ll() : NAMES[e.name].a);
+  const a = e.ll ? e.ll() : NAMES[e.name].a;
+  return planeA(e.off ? [a[0] + e.off[0], a[1] + e.off[1]] : a);
 }
 const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _z = new THREE.Vector3();
 function placePieces(S, t) {
@@ -728,7 +809,7 @@ function placePieces(S, t) {
     if (e.hA === undefined) {
       const ta = e.ta && DATA.arda.ta.places.find((q) => q.id === e.ta);
       const a = e.ta ? WORLD.ta[e.ta] : e.ll ? e.ll() : NAMES[e.name].a;
-      e.hA = heightAt(e.off ? [a[0] + e.off[0], a[1] + e.off[1]] : a, "a");
+      e.hA = heightAt(e.off ? [a[0] + e.off[0], a[1] + e.off[1]] : a, "a", e.low);
       e.hE = ta ? heightAt(e.off ? [ta.at[0] + e.off[0], ta.at[1] + e.off[1]] : ta.at, "e") : 0;
     }
     // (the ground as the world's mesh has it: above ~1200 m its heights are squeezed, world.js)
@@ -832,22 +913,36 @@ function placeObjects(S, t) {
   }
   if (S.sunA > 0.01) U.sunDir.value.copy(arcAt(S.sunU, 0.35).normalize()).lerp(SUN_DIR0, smooth(clamp01((S.sunU - 0.6) / 0.4))).normalize();
   else U.sunDir.value.copy(SUN_DIR0);
-  // the Straight Road: from Tol Eressëa, straight on into the west, as the world bends away under it
+  // the Straight Road: from the Grey Havens over the sea, straight on into the West as the world bends away under it
   road.visible = S.road > 0.01;
   if (road.visible) {
-    const pe = planeA(WORLD.eressea), e = at3(pe, S.m, 0.002);
-    const west = new THREE.Vector3().crossVectors(e.n, northAt(pe, S.m, e)).normalize();     // (n x north: west)
-    // (straight on, the way it left: the world curves away beneath it; the ribbon lies flat, facing up)
-    const dir = west.clone().addScaledVector(e.n, 0.04).normalize();
-    road.position.copy(e.pos);
-    const side = new THREE.Vector3().crossVectors(dir, e.n).normalize();
-    road.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, dir, side.clone().cross(dir)));
-    road.scale.set(1, 2.2 * S.road, 1);
+    const pts = roadLine(S), pos = road.geometry.attributes.position, w = 0.008;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)].pos, b = pts[Math.min(pts.length - 1, i + 1)].pos;
+      const side = b.clone().sub(a).cross(pts[i].n).normalize().multiplyScalar(w);
+      pos.setXYZ(i * 2, pts[i].pos.x - side.x, pts[i].pos.y - side.y, pts[i].pos.z - side.z);
+      pos.setXYZ(i * 2 + 1, pts[i].pos.x + side.x, pts[i].pos.y + side.y, pts[i].pos.z + side.z);
+    }
+    pos.needsUpdate = true;
     road.material.userData.u.value = S.road;
-    road.userData.mid = e.pos.clone().addScaledVector(dir, 1.5 * S.road);
-  }
+    // (named where it leaves the world: a little way out along the straight part)
+    road.userData.mid = pts[ROAD_N + 3].pos.clone();
+    // the Elven ship, sailing it out of the world
+    if (roadShip) {
+      roadShip.visible = S.road > 0.2;
+      const f = clamp01((t % 9) / 9) * (pts.length - 1);
+      const i = Math.min(pts.length - 2, Math.floor(f)), r = f - i;
+      const p = pts[i].pos.clone().lerp(pts[i + 1].pos, r), fwd = pts[i + 1].pos.clone().sub(pts[i].pos).normalize();
+      const up = pts[i].n.clone(), z = fwd.clone().addScaledVector(up, -fwd.dot(up)).normalize();
+      if (pts[i].up) z.copy(fwd);
+      const x = up.clone().cross(z).normalize();
+      up.copy(z.clone().cross(x));
+      roadShip.position.copy(p);
+      roadShip.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, z));
+      roadShip.scale.setScalar(S.road * (1 - smooth(clamp01((f - (pts.length - 6)) / 5))));
+    }
+  } else if (roadShip) roadShip.visible = false;
 }
-
 /** North along the ground at plane point p: the disc's own up while it is flat, the Earth's north once round. */
 function northAt(p, m, s = at3(p, m)) {
   const ll = F.fromPlane(p[0], p[1]);
@@ -1731,7 +1826,7 @@ function frame() {
   S = stateAt(T);
   S.t = T;
   warp.setW(S.w, S.wMe);
-  for (const k of ["w", "wMe", "b", "bc", "bFar", "bcFar", "m", "lamps", "bel", "num", "fire", "ekkaia", "dim", "grid", "fade", "join", "ice", "spring"]) U[k].value = S[k];
+  for (const k of ["w", "wMe", "b", "bc", "bFar", "bcFar", "m", "lamps", "bel", "num", "fire", "ekkaia", "dim", "grid", "fade", "join", "ice", "spring", "pelGone"]) U[k].value = S[k];
   // (dev: &set=bFar:0,b:1 holds world uniforms, to find what draws what)
   if (SET) for (const [k, v] of SET) if (U[k]) U[k].value = v;
   // (the relief drawn higher the farther the eye: seen whole, the ranges must still stand out)
@@ -1764,4 +1859,4 @@ function frame() {
   drawNames(S);
 }
 renderer.setAnimationLoop(frame);
-if (params.has("dev")) window.__earth = { PIECES, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, get T() { return T; } };
+if (params.has("dev")) window.__earth = { PIECES, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, get ship() { return roadShip; }, get T() { return T; } };
