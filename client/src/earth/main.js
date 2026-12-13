@@ -631,6 +631,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 // when its age begins and sinks back when it ends. `at`: a place of Arda's map (id of WORLD.names, or of WORLD.ta for
 // Middle-earth, which also follows the Earth once the lands take our shapes); `size`: its longest side in world units
 // (the globe's radius is 1); `from`/`to`: the film's seconds.
+// (Númenor's ground as the film paints it: the dioramas' grass is laid in it)
+const NUM_GRASS = [0.62, 0.68, 0.36];
 const PIECES = [
   { dir: "aman", file: "utumno.glb", name: "utumno", size: 0.09, from: 23, to: 61.5 },
   { dir: "aman", file: "two-trees.glb", ll: () => WORLD.trees, size: 0.05, from: 43, to: 71.2 },
@@ -648,9 +650,9 @@ const PIECES = [
   { dir: "beleriand", file: "nargothrond.glb", name: "nargothrond", size: 0.025, from: 83, to: 103, sink: "bel" },
   // (Armenelos stands beside the Meneltarma, a little east of its true place: the pieces are drawn far larger than life,
   // and at its own place, 50 km from the mountain, the mountain's slopes buried it)
-  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.026, from: 107, to: 122, sink: "num", late: 0.5, low: "peak" },
-  { dir: "numenor", file: "armenelos.glb", name: "armenelos", off: [1.6, -0.15], size: 0.027, from: 108, to: 122, sink: "num" },
-  { dir: "numenor", file: "andunie.glb", name: "andunie", size: 0.022, from: 108.5, to: 122, sink: "num" },
+  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.026, from: 107, to: 122, sink: "num", late: 0.5, grass: NUM_GRASS },
+  { dir: "numenor", file: "armenelos.glb", name: "armenelos", off: [1.0, -1.0], size: 0.027, from: 108, to: 122, sink: "num", lawn: 45 },
+  { dir: "numenor", file: "andunie.glb", name: "andunie", size: 0.022, from: 108.5, to: 122, sink: "num", grass: NUM_GRASS },
   // (the Third Age's pieces drawn larger than the older ones: Middle-earth is seen from farther, the globe whole, and
   // at the old sizes Minas Tirith hid under its own dot)
   { dir: "free", file: "hobbiton.glb", ta: "the-shire", size: 0.029, from: 139, to: 157 },
@@ -699,10 +701,11 @@ const PIECES = [
     .map(([f, size], i) => ({ dir: "beleriand", file: `${f}.glb`, at: f, size, from: 83.3 + i * 0.2, to: 103, sink: "bel",
       dropMat: ["eglarest", "brithombar", "vinyamar"].includes(f) ? ["free_grass"] : undefined })),
   ...[["romenna", 0.023], ["eldalonde", 0.021], ["emerie", 0.02], ["tower-of-meneldur", 0.018], ["nindamos", 0.019], ["hyarastorni", 0.019]]
-    .map(([f, size], i) => ({ dir: "numenor", file: `${f}.glb`, at: f, size, from: 109 + i * 0.2, to: 122, sink: "num" })),
+    .map(([f, size], i) => ({ dir: "numenor", file: `${f}.glb`, at: f, size, from: 109 + i * 0.2, to: 122, sink: "num", grass: NUM_GRASS })),
   ...[["formenos", 0.032, 50], ["halls-of-mandos", 0.03, 45.5], ["mahanaxar", 0.028, 45.8]]
     .map(([f, size, from]) => ({ dir: "aman", file: `${f}.glb`, at: f, size, from, to: 121 })),
 ];
+const PIECE_OFF = Object.fromEntries(PIECES.filter((e) => e.name && e.off).map((e) => [e.name, e.off]));
 const pieceUrl = (e) => (e.dir === "creatures" ? new URL(`../assets/models/creatures/${e.file}`, import.meta.url)
   : new URL(`../assets/models/map/${e.dir}/${e.file}`, import.meta.url)).href;
 const piecesRoot = new THREE.Group();
@@ -735,6 +738,28 @@ function stripBase(obj, box) {
     g.setIndex(keep);
   });
 }
+/** Takes out of a painted mesh its green triangles lying below `yMax` (model units): a diorama's lawn. */
+function dropLawn(mesh, yMax) {
+  const g0 = mesh.geometry, g = g0.index ? g0.toNonIndexed() : g0;
+  const p = g.attributes.position, c = g.attributes.color;
+  if (!c) return;
+  const keep = [];
+  for (let t = 0; t < p.count; t += 3) {
+    let lawn = true;
+    for (let k = t; k < t + 3 && lawn; k++) {
+      const r = c.getX(k), gr = c.getY(k), b = c.getZ(k);
+      lawn = p.getY(k) < yMax && gr > r * 1.15 && gr > b * 1.15;
+    }
+    if (!lawn) keep.push(t);
+  }
+  const out = new THREE.BufferGeometry();
+  for (const [name, at] of Object.entries(g.attributes)) {
+    const n = at.itemSize, src = at.array, dst = new src.constructor(keep.length * 3 * n);
+    keep.forEach((t, j) => dst.set(src.subarray(t * n, (t + 3) * n), j * 3 * n));
+    out.setAttribute(name, new THREE.BufferAttribute(dst, n, at.normalized));
+  }
+  mesh.geometry = out;
+}
 async function loadPieces() {
   const loader = sharedLoader();
   for (const e of PIECES) {
@@ -765,6 +790,13 @@ async function loadPieces() {
         obj.traverse((o) => { if (o.isMesh && e.dropMat.includes(o.material?.name)) ms.push(o); });
         for (const o of ms) o.removeFromParent();
       }
+      // (a diorama's grass, painted for the atlas's green: laid in the film's own ground colour instead)
+      if (e.grass) obj.traverse((o) => {
+        if (o.isMesh && o.material?.name === "free_grass") { o.material.map = null; o.material.color.setRGB(...e.grass); o.material.needsUpdate = true; }
+      });
+      // (a city's lawns and green ground in its painted mesh, below `lawn` model units: taken out, the buildings stand
+      // on the film's own land)
+      if (e.lawn) obj.traverse((o) => { if (o.isMesh && o.material?.name === "free_paint") dropLawn(o, e.lawn); });
       const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
       if (e.dir !== "creatures") stripBase(obj, box);
       const k = e.size / Math.max(size.x, size.y, size.z, 1e-6);
@@ -893,7 +925,9 @@ function piecePlane(e, S) {
   return planeA(e.off ? [a[0] + e.off[0], a[1] + e.off[1]] : a);
 }
 const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _z = new THREE.Vector3();
+const _clear = [];
 function placePieces(S, t) {
+  _clear.length = 0;
   for (const e of PIECES) {
     const h = e.holder;
     if (!h) continue;
@@ -928,6 +962,17 @@ function placePieces(S, t) {
     else if (e.sink === "num" && t > 113) down = smooth(clamp01((1 - S.num - (e.late || 0) * 0.5) / (1 - (e.late || 0) * 0.5)));
     h.position.copy(s.pos).addScaledVector(s.n, hm / 6.371e6 * U.k.value - 0.0004 + (e.fly || 0) - (e.bury || 0) * e.size * grow - down * e.size * 1.6);
     h.scale.set(grow, grow, grow);
+    if (e.dir !== "creatures" && down < 0.5) _clear.push([p[0], p[1], e.size * 0.62 * grow]);
+  }
+  // (the woods open about the pieces nearest the camera)
+  if (U.clear) {
+    const c = cam?.p || [0, 0];
+    _clear.sort((a, b) => Math.hypot(a[0] - c[0], a[1] - c[1]) - Math.hypot(b[0] - c[0], b[1] - c[1]));
+    const arr = U.clear.array;
+    for (let k = 0; k < arr.length; k++) {
+      const q = _clear[k];
+      if (q && q[2] > 1e-4) arr[k].set(q[0], q[1], q[2], 0); else arr[k].set(9, 9, 1e-4, 0);
+    }
   }
   // the light on the pieces: the same as on the land
   const sunWorld = U.sunDir.value;
@@ -1606,7 +1651,9 @@ function drawNames(S) {
     // (a drowned land, shown only at the reveal: where this theory lays it on our map, west of Ireland, by the Azores)
     const sunk = SUNK[n.id] && S.gReveal > 0.01 && warp.w > 0.98 ? SUNK[n.id] : null;
     // (Númenor's own name goes over its southern arm: in the middle it hid the Meneltarma and Armenelos)
-    const at = n.id === "numenor" && !sunk ? [n.a[0] - 0.6, n.a[1] - 2.9] : n.a;
+    // (a name whose piece was set off its point, Armenelos beside the Meneltarma: written at its piece)
+    const pOff = PIECE_OFF[n.id];
+    const at = n.id === "numenor" && !sunk ? [n.a[0] - 0.6, n.a[1] - 2.9] : pOff ? [n.a[0] + pOff[0], n.a[1] + pOff[1]] : n.a;
     const q = sunk ? onE(sunk, 0.004) : onA(at, n.kind === "lamp" ? 0.16 : 0.004, n.piece);
     if (!q) continue;
     oc.globalAlpha = a;

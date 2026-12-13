@@ -24,6 +24,8 @@ import {
 } from "three/tsl";
 import { buildFarTrees } from "../atlas/tree-kit.js";
 
+const CLEARINGS = 16;     // (woods cleared about this many pieces at once)
+
 export const D = Math.PI / 180;
 
 /** The frames, in JavaScript: the same as tools/earth_frames.py. */
@@ -632,6 +634,9 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const kits = treeKits();
     const group = new THREE.Group();
     U.treesOn = uniform(0);
+    // (clearings: the standing pieces' places in the plane and their reach, so no wood grows through a city; set each
+    // frame by the page, the pieces nearest the camera first)
+    U.clear = uniformArray(Array.from({ length: CLEARINGS }, () => new THREE.Vector4(9, 9, 1e-4, 0)), "vec4");
     U.treeSize = uniform(size);
     for (let kind = 0; kind < kits.length; kind++) for (let fam = 0; fam < kits[kind].length; fam++) {
       // (each kind's trees shared among its families by their seed)
@@ -686,6 +691,11 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
         const base = vec3(dir.x.mul(sin(ks).div(k)), cos(ks).sub(1).div(k), dir.y.negate().mul(sin(ks).div(k)))
           .add(n.mul(mix(squeeze(h), mountain(h, llA), detailAt(p)).add(mix(float(40), float(70), detailAt(p))).div(6.371e6).mul(U.k)));
         const peak = it.w.greaterThan(2.5);
+        let open = float(1);
+        for (let k = 0; k < CLEARINGS; k++) {
+          const c = U.clear.element(k);
+          open = open.mul(smoothstep(c.z.mul(0.55), c.z, length(p.sub(c.xy))));
+        }
         // a tree: not on the heights, only seen close, gone once the lands are ours; a peak: Arda's until the shapes
         // become ours, then ours
         const bL = mix(U.bFar, U.b, meAt(llA));
@@ -694,7 +704,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
         // (a peak gives way to the fine ground's own ranges under the camera)
         const grow = land.mul(select(peak, select(onE, earthOn, ardaOn.mul(select(broken, float(1).sub(U.bel), float(1))))
           .mul(smoothstep(0.55, 0.15, detailAt(p))),
-          smoothstep(3600, 2600, h).mul(ardaOn).mul(U.treesOn)));
+          smoothstep(3600, 2600, h).mul(ardaOn).mul(U.treesOn).mul(open)));
         vLand.assign(grow);
         // (a peak stands as high as the land over the squeezed ground, and about as wide; a tree is a token)
         // (on the globe, a range seen edge-on at its rim is laid down: drawn high to be seen from afar, it stood out of
@@ -717,7 +727,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     }
     return group;
   }
-  return { mesh, patch, U, updateField, field, buildTrees };
+  return { mesh, patch, U, updateField, field, buildTrees, CLEARINGS };
 }
 
 /** The film's three trees, faceted like the atlas's board-game woods (unit height, foot at 0): a round broadleaf, a
