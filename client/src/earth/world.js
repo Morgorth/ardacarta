@@ -11,11 +11,14 @@
 //    texture whenever w moves (the mesh and its pixels read it), not worked out for each vertex each frame.
 //  * The land: each map's signed distance to the shore, blended by b (Arda's shapes to ours), so coasts flow instead of
 //    cross-fading. b runs behind w: the lands drift toward their places long before they take our shapes.
+//  * The one land of the Lamps (WORLD.pieces, tools/earth_world.py land_pieces): while `join` is above 0, Aman, the East
+//    Land and the Dark Land are drawn slid in against the land in the middle (join x their offsets), and the sea where
+//    they lay is open sea; as join goes to 0 they drift out to their places on Tolkien's map.
 import * as THREE from "three/webgpu";
 import {
   Fn, Loop, uniform, uniformArray, attribute, texture, vec2, vec3, vec4, float, mix, smoothstep, clamp, max, min, abs,
   sin, cos, asin, atan, length, normalize, dot, cross, fract, select, dFdx, dFdy, fwidth, positionWorld, cameraPosition,
-  uv, time, mx_noise_float, mx_fractal_noise_float, pow, exp, varyingProperty, reflect, positionGeometry,
+  uv, time, mx_noise_float, mx_fractal_noise_float, pow, exp, varyingProperty, reflect, positionGeometry, If,
 } from "three/tsl";
 
 export const D = Math.PI / 180;
@@ -124,6 +127,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     trees: uniform(new THREE.Vector3()), treesI: uniform(0), treesCol: uniform(new THREE.Color(1, 0.85, 0.5)), treesR: uniform(0.05),
     fire: uniform(0), fireA: uniform(new THREE.Vector3(0, 0, 0)), fireB: uniform(new THREE.Vector3(0, 0, 0)), fireR: uniform(0.28), ekkaia: uniform(1), dim: uniform(0), grid: uniform(0), fade: uniform(1),
     numC: uniform(new THREE.Vector2(WORLD.numenor[0] * D, WORLD.numenor[1] * D)), numR: uniform(WORLD.numenor[2] * D),
+    join: uniform(0),
   };
   const pairsU = uniformArray(warp.A.map((a, i) => new THREE.Vector4(a[0], a[1], warp.E[i][0], warp.E[i][1])), "vec4");
 
@@ -212,6 +216,34 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
 
   const squeeze = (h) => min(h, 1200).add(max(h.sub(1200), 0).mul(0.3));
 
+  // --- the one land of the Lamps: the pieces that drift away when it breaks ------------------------------------------
+  const PC_ = tex.pieces && WORLD.pieces;
+  const offU = PC_ ? PC_.offsets.map((o) => uniform(new THREE.Vector2(o[0], o[1]))) : [];
+  /** The piece a point of Arda's map (plane) belongs to: 0 the land in the middle, 1.. a piece (float). */
+  const pieceAt = (q) => {
+    const e = PC_.ext;
+    return texture(tex.pieces, vec2(q.x.add(e).div(2 * e), float(e).sub(q.y).div(2 * e))).level(0).r.mul(255 / PC_.step).round();
+  };
+  /** The point of Arda's map seen where the plain warp says qA, at this moment: qA itself, or (while the land is one)
+   * a piece slid in over it, or open sea where a piece has gone from. Its relief and its shore value. */
+  function ardaPick(qA, lod) {
+    const q = vec2(qA).toVar();
+    const ll0 = planeToLL(qA);
+    const r = read(tex.ardaRelW, tex.ardaRelR, ll0, lod).toVar();
+    const s = ardaShore(r, ll0).toVar();
+    if (PC_) If(U.join.greaterThan(1e-4), () => {
+      s.assign(select(pieceAt(qA).greaterThan(0.5), float(R), s));
+      offU.forEach((o, k) => {
+        const qk = qA.sub(o.mul(U.join));
+        const llk = planeToLL(qk);
+        const rk = read(tex.ardaRelW, tex.ardaRelR, llk, lod);
+        const sk = select(abs(pieceAt(qk).sub(k + 1)).lessThan(0.5), ardaShore(rk, llk), float(R));
+        If(sk.lessThan(s), () => { s.assign(sk); q.assign(qk); r.assign(rk); });
+      });
+    });
+    return { q, r, s };
+  }
+
   // --- the mesh -----------------------------------------------------------------------------------------------------
   const NV = (rings + 1) * (sectors + 1);
   const aP = new Float32Array(NV * 2), aDisc = new Float32Array(NV);
@@ -246,9 +278,10 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     vN.assign(n); vRho.assign(rho);
     // the land's height (exaggerated: a relief map's)
     const f = fieldAt(p, true);
-    const llA = planeToLL(p.add(f.xy)), llE = planeToLL(p.add(f.zw));
-    const rA = read(tex.ardaRelW, tex.ardaRelR, llA, true), rE = read(tex.earthRelW, tex.earthRelR, llE, true);
-    const s = mix(ardaShore(rA, llA), dec(rE.g), U.b);
+    const llE = planeToLL(p.add(f.zw));
+    const A = ardaPick(p.add(f.xy), true), rA = A.r;
+    const rE = read(tex.earthRelW, tex.earthRelR, llE, true);
+    const s = mix(A.s, dec(rE.g), U.b);
     const land = smoothstep(0.05, -0.12, s);
     // (the heights above ~1200 m squeezed: the ranges are drawn by their faceted peaks, the ground only lifts under them)
     const h = squeeze(mix(rA.r, rE.r, U.b).mul(HMAX)).mul(land).add(land.mul(40));
@@ -259,10 +292,11 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
   mat.colorNode = Fn(() => {
     const p = attribute("aP", "vec2");
     const f = fieldAt(p, false);
-    const llA = planeToLL(p.add(f.xy)), llE = planeToLL(p.add(f.zw));
-    const rA = read(tex.ardaRelW, tex.ardaRelR, llA), rE = read(tex.earthRelW, tex.earthRelR, llE);
-    const cA = read(tex.ardaColW, tex.ardaColR, llA).rgb, cE = read(tex.earthColW, tex.earthColR, llE).rgb;
-    const s = mix(ardaShore(rA, llA), dec(rE.g), U.b);
+    const llE = planeToLL(p.add(f.zw));
+    const A = ardaPick(p.add(f.xy), false);
+    const rE = read(tex.earthRelW, tex.earthRelR, llE);
+    const cA = read(tex.ardaColW, tex.ardaColR, planeToLL(A.q)).rgb, cE = read(tex.earthColW, tex.earthColR, llE).rgb;
+    const s = mix(A.s, dec(rE.g), U.b);
     const aa = max(fwidth(s).mul(0.9), 0.0015);
     const land = float(1).sub(smoothstep(aa.negate(), aa, s));
     // the land: the atlas's paint, its relief shaded in
@@ -354,9 +388,17 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
         const cc = clamp(float(sinL0).mul(sin(llA.y)).add(float(cosL0).mul(cl).mul(cos(dl))), -1, 1);
         const c = cc.acos(), kk = select(c.greaterThan(1e-6), c.div(sin(c)), float(1));
         const qa = vec2(kk.mul(cl).mul(sin(dl)), kk.mul(float(cosL0).mul(sin(llA.y)).sub(float(sinL0).mul(cl).mul(cos(dl)))));
-        // where that point is now: p + field(p).xy = qa, by a few rounds
-        const p = qa.toVar();
-        for (let r = 0; r < 4; r++) { const f = fieldAt(p, true); p.assign(qa.sub(select(onE, f.zw, f.xy))); }
+        // (on a piece of the one land of the Lamps: slid in with it while the land is one)
+        let qs = qa;
+        if (PC_) {
+          const pc = pieceAt(qa);
+          let off = vec2(0);
+          offU.forEach((o, k) => { off = off.add(o.mul(select(abs(pc.sub(k + 1)).lessThan(0.5), float(1), float(0)))); });
+          qs = qa.add(select(onE, vec2(0), off.mul(U.join)));
+        }
+        // where that point is now: p + field(p).xy = qs, by a few rounds
+        const p = qs.toVar();
+        for (let r = 0; r < 4; r++) { const f = fieldAt(p, true); p.assign(qs.sub(select(onE, f.zw, f.xy))); }
         // the ground there, as the world's mesh has it
         const rA = read(tex.ardaRelW, tex.ardaRelR, llA, true), rE = read(tex.earthRelW, tex.earthRelR, llA, true);
         const sh = select(onE, dec(rE.g), ardaShore(rA, llA));

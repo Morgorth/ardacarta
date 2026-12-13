@@ -40,14 +40,14 @@ const CHAPTERS = [
   {
     t: 0,
     when: { en: "Before the Sun and the Moon", fr: "Avant le Soleil et la Lune" },
-    title: { en: "Arda, as Tolkien drew it", fr: "Arda, telle que Tolkien l'a dessinée" },
+    title: { en: "The flat world", fr: "Le monde plat" },
     arda: {
-      en: "Tolkien drew the whole world of Arda: flat and round like a dish, ringed by the Outer Sea, inside the Walls of the World. In the west, Aman, the land of the gods; in the middle, Middle-earth; beyond the East Sea, the Dark Land and the East Land.",
-      fr: "Tolkien a dessiné le monde entier d'Arda : plat et rond comme un plat, entouré par la Mer Extérieure, à l'intérieur des Murs du Monde. À l'ouest, Aman, la terre des dieux ; au milieu, la Terre du Milieu ; au-delà de la Mer de l'Est, la Terre Sombre et la Terre de l'Est.",
+      en: "At first the world of Arda was flat, like a great dish ringed by the Outer Sea. There was only one land, in the middle: no Aman in the West yet, and no lands beyond the sea in the East.",
+      fr: "Au tout début, le monde d'Arda était plat, comme un grand plat entouré par la Mer Extérieure. Il n'y avait qu'une seule terre, au milieu : pas encore d'Aman à l'ouest, ni de terres au-delà de la mer à l'est.",
     },
     earth: {
-      en: "Its north-west is the map of our atlas, at its true size. Watch his world slowly turn into ours, the way the fan theory tells it.",
-      fr: "Son nord-ouest, c'est la carte de notre atlas, à sa vraie taille. Regarde son monde se changer peu à peu en le nôtre, comme le raconte la théorie des fans.",
+      en: "The north-west of that land is the map of our atlas, at its true size. Watch Tolkien's world slowly turn into ours, the way the fan theory tells it.",
+      fr: "Le nord-ouest de cette terre, c'est la carte de notre atlas, à sa vraie taille. Regarde le monde de Tolkien se changer peu à peu en le nôtre, comme le raconte la théorie des fans.",
     },
     source: { en: "After Tolkien's maps of the world in the Ambarkanta (The Shaping of Middle-earth). Redrawn, not copied.", fr: "D'après les cartes du monde de Tolkien dans l'Ambarkanta (The Shaping of Middle-earth). Redessinées, pas copiées." },
   },
@@ -69,13 +69,14 @@ const CHAPTERS = [
     when: { en: "The fall of the Lamps", fr: "La chute des Lampes" },
     title: { en: "The Lamps fall", fr: "La chute des Lampes" },
     arda: {
-      en: "Melkor came out of the dark and threw down the Lamps. Their fire burst over the land and the earth broke. Where Illuin fell, the Inland Sea of Helcar filled the hole; where Ormal fell, the Sea of Ringil.",
-      fr: "Melkor surgit des ténèbres et renversa les Lampes. Leur feu se répandit et la terre se brisa. Là où Illuin tomba, la mer intérieure d'Helcar remplit le trou ; là où tomba Ormal, la mer de Ringil.",
+      en: "Melkor came out of the dark and threw down the Lamps. Their fire burst over the land and the earth broke. Where Illuin fell, the Inland Sea of Helcar filled the hole; where Ormal fell, the Sea of Ringil. In the West a great piece of the land tore away and drifted off: it would be Aman. In the East, the Dark Land and the East Land drifted away too.",
+      fr: "Melkor surgit des ténèbres et renversa les Lampes. Leur feu se répandit et la terre se brisa. Là où Illuin tomba, la mer intérieure d'Helcar remplit le trou ; là où tomba Ormal, la mer de Ringil. À l'ouest, un grand morceau de la terre s'arracha et partit à la dérive : ce serait Aman. À l'est, la Terre Sombre et la Terre de l'Est s'éloignèrent aussi.",
     },
     earth: {
-      en: "Pangaea began to tear apart. Long cracks opened and the sea filled them: the beginning of the Atlantic.",
-      fr: "La Pangée commença à se déchirer. De longues failles s'ouvrirent et la mer les remplit : le début de l'Atlantique.",
+      en: "Pangaea began to tear apart. Long cracks opened and the sea filled them: the beginning of the Atlantic. The Americas drifted off to the west, Australia to the east.",
+      fr: "La Pangée commença à se déchirer. De longues failles s'ouvrirent et la mer les remplit : le début de l'Atlantique. Les Amériques partirent vers l'ouest, l'Australie vers l'est.",
     },
+    source: { en: "The Lamps, Helcar and Ringil: The Silmarillion and the Ambarkanta. Aman and the East breaking away from one land: this film's telling.", fr: "Les Lampes, Helcar et Ringil : Le Silmarillion et l'Ambarkanta. Aman et l'Est arrachés à une seule terre : le récit de ce film." },
   },
   {
     t: 42,
@@ -164,10 +165,10 @@ const CHAPTERS = [
       fr: "Le Troisième Âge : la Comté, Fondcombe, le Rohan, le Gondor et le Mordor, sur un monde rond désormais, mais encore presque celui de Tolkien.",
     },
     earth: {
-      en: "Tolkien wrote in a letter that Hobbiton is at about the latitude of Oxford: the Shire is England. In this theory Minas Tirith is Rome, and Mordor will drift to the Middle East.",
-      fr: "Tolkien a écrit dans une lettre que Hobbitebourg est à peu près à la latitude d'Oxford : la Comté, c'est l'Angleterre. Dans cette théorie, Minas Tirith est Rome, et le Mordor glissera jusqu'au Moyen-Orient.",
+      en: "Tolkien wrote in a letter that Hobbiton is at about the latitude of Oxford: the Shire is England. In this theory Minas Tirith is Rome, and Mordor will drift to Turkey, by the Black Sea that the Sea of Helcar becomes.",
+      fr: "Tolkien a écrit dans une lettre que Hobbitebourg est à peu près à la latitude d'Oxford : la Comté, c'est l'Angleterre. Dans cette théorie, Minas Tirith est Rome, et le Mordor glissera jusqu'en Turquie, au bord de la mer Noire que devient la mer d'Helcar.",
     },
-    source: { en: "Oxford: The Letters of J.R.R. Tolkien, no. 294. Rome and the Middle East: this theory's choice, not Tolkien's.", fr: "Oxford : Lettres de J.R.R. Tolkien, n° 294. Rome et le Moyen-Orient : le choix de cette théorie, pas de Tolkien." },
+    source: { en: "Oxford: The Letters of J.R.R. Tolkien, no. 294. Rome and Turkey: this theory's choice, not Tolkien's.", fr: "Oxford : Lettres de J.R.R. Tolkien, n° 294. Rome et la Turquie : le choix de cette théorie, pas de Tolkien." },
   },
   {
     t: 141,
@@ -192,8 +193,8 @@ const CHAPTERS = [
       fr: "De la Terre du Milieu, il ne reste que les histoires…",
     },
     earth: {
-      en: "…but if the theory is right, the Shire is in England, Rivendell in Germany, Isengard in the French Alps, Minas Tirith is Rome, Umbar lies by old Carthage, and Mount Doom smokes in Syria. Tap a place to see where it is today.",
-      fr: "…mais si la théorie dit vrai, la Comté est en Angleterre, Fondcombe en Allemagne, l'Isengard dans les Alpes françaises, Minas Tirith est Rome, Umbar est près de l'ancienne Carthage, et la Montagne du Destin fume en Syrie. Touche un lieu pour voir où il est aujourd'hui.",
+      en: "…but if the theory is right, the Shire is in England, Rivendell in Germany, Isengard in the French Alps, Minas Tirith is Rome, Umbar lies by old Carthage, and Mount Doom smokes in the middle of Turkey. Tap a place to see where it is today.",
+      fr: "…mais si la théorie dit vrai, la Comté est en Angleterre, Fondcombe en Allemagne, l'Isengard dans les Alpes françaises, Minas Tirith est Rome, Umbar est près de l'ancienne Carthage, et la Montagne du Destin fume au milieu de la Turquie. Touche un lieu pour voir où il est aujourd'hui.",
     },
   },
 ];
@@ -204,26 +205,29 @@ const END = 184;
 //  pitch (degrees from straight down), yaw (degrees from north).
 //  World: w the lands' drift (0 Arda's places, 1 ours), b their shapes, bc their colours, m flat (0) to round (1),
 //  k the relief's exaggeration, lamps the land of the Lamps' days, bel Beleriand drowned, num Númenor up.
-//  Light: amb, sun, lampI (the Lamps), lampsUp (standing), treesI, fire, night (the film's night grade), stars, walls.
+//  join: the one land of the Lamps (1: Aman and the lands of the East slid in against the middle; 0: drifted away).
+//  Light: amb, sun, lampI (the Lamps), lampsUp (standing), treesI, fire, night (the film's night grade), stars.
 //  Names: g* how much of each set of names shows.
 const START = {
-  cf: 0, lon: 22, lat: 36, dist: 5.2, pitch: 40, yaw: -14,
-  w: 0, b: 0, bc: 0, m: 0, k: 18, lamps: 0, bel: 0, num: 0,
-  amb: 1.0, sun: 0, lampI: 0, lampsUp: 1, treesI: 0, fire: 0, night: 0, stars: 0.35, walls: 1, ekkaia: 1, dim: 0, grid: 0,
+  cf: 0, lon: 22, lat: 18, dist: 5.0, pitch: 60, yaw: -14,
+  w: 0, b: 0, bc: 0, m: 0, k: 18, lamps: 1, join: 1, bel: 0, num: 0,
+  amb: 1.0, sun: 0, lampI: 0, lampsUp: 1, treesI: 0, fire: 0, night: 0, stars: 0.35, ekkaia: 1, dim: 0, grid: 0,
   gArda: 0, gLamps: 0, gTrees: 0, gHelc: 0, gBel: 0, gNum: 0, gTA: 0, gCtry: 0, newlands: 0, gEarth: 0, road: 0, fade: 0,
 };
 
 // The keys of the film: at time t, these numbers have these values; between keys every number glides.
 const KEYS = [
-  // Tolkien's world comes up out of the dark, turning slowly inside the Walls of the World
+  // the flat world comes up out of the dark, one land in the middle of the Outer Sea, turning slowly
   [0, { fade: 0 }], [2.5, { fade: 1 }], [1.5, { gArda: 0 }], [4.5, { gArda: 1 }],
-  [8, { yaw: -4, dist: 4.9 }], [15, { yaw: 8, dist: 4.6, lat: 36 }],
+  [8, { yaw: -4, dist: 4.7, pitch: 58, lat: 20 }], [15, { yaw: 8, dist: 4.3, lat: 26, pitch: 50 }],
   // the Lamps: before them the world was dark; Helcar and Ringil not yet made, the lake of Almaren
-  [16, { amb: 1.0, lampI: 0, night: 0, lamps: 0, gLamps: 0, stars: 0.35 }], [19.5, { amb: 0.16, lampI: 1, night: 0.55, lamps: 1, gLamps: 1, stars: 0.15 }],
+  [16, { amb: 1.0, lampI: 0, night: 0, lamps: 1, gLamps: 0, stars: 0.35 }], [19.5, { amb: 0.16, lampI: 1, night: 0.55, lamps: 1, gLamps: 1, stars: 0.15 }],
   [20, { dist: 3.9, pitch: 46, lat: 34, yaw: 14 }], [27.5, { dist: 3.6, yaw: 18 }],
   // the fall: the Lamps go down, fire runs over the land, the seas fill the holes
   [29.4, { lampsUp: 1, lampI: 1, fire: 0 }], [30.6, { lampsUp: 0, lampI: 0.15, fire: 1 }], [31.5, { lamps: 1, gLamps: 1 }],
   [35, { lamps: 0, fire: 0.25, gLamps: 0 }], [40, { fire: 0, lampI: 0 }],
+  // ...and the land breaks: Aman drifts away into the West, the East Land and the Dark Land into the East
+  [30.8, { join: 1 }], [41, { join: 0 }],
   // (the lands start to drift; their shapes stay Tolkien's until the Fourth Age)
   [30, { w: 0 }], [42, { w: 0.05 }], [56, { w: 0.1 }], [68, { w: 0.15 }], [81, { w: 0.2 }], [93, { w: 0.28 }], [105, { w: 0.36 }],
   [118, { w: 0.44 }], [124, { w: 0.48 }], [141, { w: 0.5 }], [158, { w: 1 }],
@@ -247,7 +251,7 @@ const KEYS = [
   [109, { road: 0, gArda: 1, treesI: 0.35 }], [111, { road: 1, gArda: 0, treesI: 0 }], [120, { road: 1 }], [123, { road: 0 }],
   [106, { lon: -32.5, lat: 42.8, dist: 0.3, pitch: 56, yaw: 12 }], [111.5, { lon: 10, lat: 30, dist: 4.4, pitch: 30, yaw: 0 }],
   [119, { lon: 20, lat: 30, dist: 3.4, pitch: 8, yaw: 0 }],
-  [111, { m: 0, walls: 1, ekkaia: 1, stars: 0.15, amb: 0.3 }], [118.5, { m: 1, walls: 0, ekkaia: 0, stars: 0.6, amb: 0.22 }],
+  [111, { m: 0, ekkaia: 1, stars: 0.15, amb: 0.3 }], [118.5, { m: 1, ekkaia: 0, stars: 0.6, amb: 0.22 }],
   [110, { newlands: 0 }], [116, { newlands: 1 }], [121, { newlands: 1 }], [124, { newlands: 0 }],
   // Middle-earth on Europe (on a world still mostly Tolkien's); from here the camera follows places of our Earth
   [121, { cf: 0 }], [125, { cf: 1 }],
@@ -334,7 +338,13 @@ const [ardaColW, ardaRelW, ardaColR, ardaRelR, earthColW, earthRelW, earthColR, 
   load("arda-world-color", true, true), load("arda-world-relief", false, true), load("arda-region-color", true, false), load("arda-region-relief", false, false),
   load("earth-world-color", true, true), load("earth-world-relief", false, true), load("earth-region-color", true, false), load("earth-region-relief", false, false),
 ]);
-const world = buildWorld(WORLD, F, warp, { ardaColW, ardaRelW, ardaColR, ardaRelR, earthColW, earthRelW, earthColR, earthRelR },
+// the one land of the Lamps: which piece of Arda's map drifts away when it breaks (tools/earth_world.py land_pieces)
+const pieces = WORLD.pieces && await new Promise((res) => loader.load("/earth/arda-pieces.png", (t) => {
+  t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false;
+  t.minFilter = t.magFilter = THREE.NearestFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.needsUpdate = true; res(t);
+}, undefined, () => res(null)));
+const world = buildWorld(WORLD, F, warp, { ardaColW, ardaRelW, ardaColR, ardaRelR, earthColW, earthRelW, earthColR, earthRelR, pieces },
   LIGHT ? { rings: 180, sectors: 360, fieldSize: 192 } : { rings: 320, sectors: 640, fieldSize: 256 });
 scene.add(world.mesh);
 const U = world.U;
@@ -356,7 +366,7 @@ fetch("/earth/arda-trees.bin").then((r) => (r.ok ? r.arrayBuffer() : null)).then
   scene.add(woods);
 }).catch(() => { /* a film without woods */ });
 
-// --- the heavens: stars, the Walls of the World, the Outer Sea's rim ------------------------------------------------
+// --- the heavens: stars, the edge of the flat world ------------------------------------------------
 
 const starU = uniform(0.4);
 {
@@ -376,32 +386,29 @@ const starU = uniform(0.4);
   m.colorNode = vec4(mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.92, 0.8), fract(sd.mul(7.3))).mul(tw).mul(starU).mul(sd.mul(0.8).add(0.4)), 1);
   scene.add(new THREE.Points(g, m));
 }
-// Ilurambar, the Walls of the World: a glass of air round Arda, with Vaiya, the Enfolding Ocean, below.
-const wallsU = uniform(1);
-const walls = (() => {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide });
-  const vd = normalize(cameraPosition.sub(positionWorld));
-  const fres = pow(float(1).sub(abs(dot(normalWorld, vd))), 3);
-  const below = smoothstep(0.1, -0.9, positionWorld.y);
-  m.colorNode = vec4(mix(vec3(0.35, 0.5, 1.0), vec3(0.1, 0.25, 0.6), below).mul(fres.mul(0.55).add(below.mul(0.12))).mul(wallsU), 1);
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), m);
-  mesh.scale.set(F.discMax * 1.12, F.discMax * 0.75, F.discMax * 1.12);
-  mesh.position.y = -0.12;
-  return mesh;
-})();
-scene.add(walls);
 // the rim of the flat world: the Outer Sea pours over its edge into the dark
 const rimU = uniform(1);
+// (a dish: the Outer Sea pours over its edge, under it the rock of the world, in layers, seen from the side)
 const rim = (() => {
-  const g = new THREE.CylinderGeometry(F.discMax, F.discMax * 0.97, 0.16, 256, 1, true);
-  g.translate(0, -0.08, 0);
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  const v = uv();
-  const streak = mx_noise_float(vec3(v.x.mul(900), v.y.mul(6).add(time.mul(0.8)), 0)).mul(0.5).add(0.5);
-  const a = pow(v.y, 1.5).mul(rimU);
-  m.colorNode = vec4(mix(vec3(0.02, 0.05, 0.12), vec3(0.35, 0.5, 0.65), streak.mul(v.y)), 1);
-  m.opacityNode = a;
-  return new THREE.Mesh(g, m);
+  const T = 0.34, g = new THREE.CylinderGeometry(F.discMax, F.discMax * 0.86, T, 256, 8, true);
+  g.translate(0, -T / 2, 0);
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.FrontSide });
+  const v = uv(), y = positionWorld.y.negate().div(T);                           // (0 at the rim, 1 at the bottom)
+  const streak = mx_noise_float(vec3(v.x.mul(900), y.mul(40).sub(time.mul(1.2)), 0)).mul(0.5).add(0.5);
+  const water = mix(vec3(0.05, 0.12, 0.22), vec3(0.45, 0.6, 0.72), streak).mul(smoothstep(0.16, 0.0, y));
+  const band = mx_noise_float(vec3(v.x.mul(14), y.mul(9), 3)).mul(0.5).add(0.5);
+  const rock = mix(vec3(0.24, 0.18, 0.13), vec3(0.42, 0.33, 0.24), smoothstep(0.35, 0.65, fract(y.mul(5).add(band.mul(0.6)))))
+    .mul(float(1).sub(y.mul(0.55)));
+  const side = normalize(vec3(normalWorld.x, 0, normalWorld.z));
+  const shade = dot(side, normalize(vec3(-0.5, 0, 0.8))).mul(0.3).add(0.75);
+  m.colorNode = vec4(mix(rock.mul(shade), water, smoothstep(0.2, 0.08, y)), 1);
+  m.opacityNode = rimU;
+  const mesh = new THREE.Mesh(g, m);
+  const bottom = new THREE.Mesh(new THREE.CircleGeometry(F.discMax * 0.86, 128).rotateX(Math.PI / 2).translate(0, -T, 0),
+    new THREE.MeshBasicNodeMaterial({ color: 0x0c0907, transparent: true, depthWrite: false }));
+  bottom.material.opacityNode = rimU;
+  mesh.add(bottom);
+  return mesh;
 })();
 scene.add(rim);
 
@@ -614,7 +621,12 @@ postUniforms.glow.value = 0.22;
 
 // --- placing things on the world -------------------------------------------------------------------------------------
 
-const planeA = (ll) => warp.fromA(F.toPlane(ll[0], ll[1]));
+/** Where a point of Arda's map is now (piece: the piece of the one land of the Lamps it is on, slid in while joined). */
+const planeA = (ll, piece = 0) => {
+  let q = F.toPlane(ll[0], ll[1]);
+  if (piece && pieces && S.join > 0) { const o = WORLD.pieces.offsets[piece - 1]; q = [q[0] + o[0] * S.join, q[1] + o[1] * S.join]; }
+  return warp.fromA(q);
+};
 const planeE = (ll) => warp.fromE(F.toPlane(ll[0], ll[1]));
 const at3 = (p, m, h = 0) => surface(F, p, m, h);
 
@@ -722,7 +734,7 @@ function screen(s) {
   if (v3.z > 1 || v3.z < -1) return null;
   return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H };
 }
-const onA = (ll, lift = 0.003) => screen(at3(planeA(ll), S.m, lift));
+const onA = (ll, lift = 0.003, piece = 0) => screen(at3(planeA(ll, piece), S.m, lift));
 const onE = (ll, lift = 0.003) => screen(at3(planeE(ll), S.m, lift));
 
 let boxes = [];
@@ -880,9 +892,11 @@ function drawNames(S) {
   for (const n of order) {
     let a = (n.kind === "range" ? ERA.ranges : ERA[n.era] || ERA.arda)(S);
     if (n.id === "aman") a *= 1 - S.newlands;
+    // (while the land is one there is no Aman, no East Land nor Dark Land, and no sea between)
+    if (n.piece || n.id === "belegaer" || n.id === "east-sea") a *= 1 - smooth(clamp01(S.join * 1.6));
     if (n.kind === "sea" && n.id !== "helcar" && n.id !== "ringil") a *= S.gArda;
     if (a < 0.01) continue;
-    const q = onA(n.a, n.kind === "lamp" ? 0.16 : 0.004);
+    const q = onA(n.a, n.kind === "lamp" ? 0.16 : 0.004, n.piece);
     if (!q) continue;
     oc.globalAlpha = a;
     const name = FR ? n.fr : n.en;
@@ -912,17 +926,6 @@ function drawNames(S) {
       if (!claim(q.x - w / 2, q.y - 12 * ardaK, w, 34 * ardaK)) continue;
       label(q.x, q.y, name, earth ? L(earth) : null, { big: n.kind === "big", size: ardaK * (n.kind === "big" ? 1 : 1.05), earthAlpha: ea, color: n.kind === "sea" ? "#a9d7ee" : undefined });
     }
-  }
-  // the Walls of the World and Vaiya, while the world is flat and seen whole
-  const wa = S.walls * S.gArda * (1 - S.m) * clamp01((S.dist - 2.2) / 0.8);
-  if (wa > 0.01) {
-    oc.globalAlpha = wa;
-    const R = F.discMax * 1.12, top = walls.position.y + F.discMax * 0.75 * 0.62;
-    const up = new THREE.Vector3(0, top, 0), side = camera.position.clone().setY(0).normalize();
-    const back = screen({ pos: up.clone().addScaledVector(side, -R * 0.78), n: UP });
-    if (back) label(back.x, back.y, L({ en: "Ilurambar, the Walls of the World", fr: "Ilurambar, les Murs du Monde" }), null, { size: k * 0.9, color: "#bcd0ff" });
-    const below = screen({ pos: new THREE.Vector3(0, walls.position.y - F.discMax * 0.75 * 0.55, 0).addScaledVector(side, R * 0.55), n: UP });
-    if (below) label(below.x, below.y, L({ en: "Vaiya, the Enfolding Ocean", fr: "Vaiya, l'Océan qui enveloppe" }), null, { size: k * 0.8, color: "#9fb8e8" });
   }
   if (S.newlands > 0.01) {
     const q = onA(NAMES.aman.a);
@@ -1089,15 +1092,13 @@ function frame() {
   S = stateAt(T);
   S.t = T;
   warp.setW(S.w);
-  for (const k of ["w", "b", "bc", "m", "lamps", "bel", "num", "fire", "ekkaia", "dim", "grid", "fade"]) U[k].value = S[k];
+  for (const k of ["w", "b", "bc", "m", "lamps", "bel", "num", "fire", "ekkaia", "dim", "grid", "fade", "join"]) U[k].value = S[k];
   // (the relief drawn higher the farther the eye: seen whole, the ranges must still stand out)
   U.k.value = S.k * (1 - 0.4 * S.m) * clamp01(S.dist * user.zoom / 0.42, 1, 6);
   U.ambient.value.setScalar(S.amb).multiply(new THREE.Color(lerp(1, 0.55, S.night), lerp(1, 0.62, S.night), lerp(1, 0.95, S.night)));
   U.sun.value = S.sun + 0.9 * S.m * (S.sun > 0.01 ? 0 : 1);
   starU.value = S.stars;
-  wallsU.value = S.walls * (S.fade);
-  walls.visible = S.walls > 0.01;
-  rimU.value = S.ekkaia * (1 - clamp01(S.m * 20));
+  rimU.value = S.ekkaia * S.fade * (1 - clamp01(S.m * 20));
   rim.visible = rimU.value > 0.01;
   postUniforms.night.value = S.night;
   postUniforms.glow.value = 0.22 + 0.4 * Math.max(S.lampI, S.treesI * 0.25, S.fire);

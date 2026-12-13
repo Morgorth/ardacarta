@@ -42,7 +42,7 @@ from shapely.geometry import Polygon, shape
 from pipeline.arda.grid import lonlat_to_xy, R as _R_GRID
 from tools import earth_data as ED
 from tools.earth_frames import (PC, DISC_KNEE, DISC_SLOPE, DISC_W, arda_to_ll, display_ll_to_ll, ll_to_arda,
-                                to_disc, from_disc)
+                                to_disc, from_disc, to_plane, from_plane)
 
 Image.MAX_IMAGE_PIXELS = None
 ROOT = Path(__file__).resolve().parents[1]
@@ -865,7 +865,7 @@ PAIRS = [
     ("east-sea", ("disc", 0.33, -0.15), (75.0, -5.0)), ("east-sea-s", ("disc", 0.20, -0.66), (65.0, -38.0)),
 ]
 # Middle-earth's own places pin it: the West stays where it lies (Hobbiton on Oxford, Minas Tirith on Rome), Mordor
-# goes to the Middle East, and the places between follow tools/earth_data.py's bend (the names of the map of today).
+# goes to Turkey, and the places between follow tools/earth_data.py's bend (the names of the map of today).
 TA_PAIRS = ["hobbiton", "grey-havens", "rivendell", "moria", "isengard", "edoras", "minas-tirith", "dol-amroth",
             "fornost", "bree", "erebor", "umbar", "barad-dur", "mount-doom", "morannon", "nurnen", "pelargir",
             "sea-of-rhun", "lothlorien", "menegroth"]
@@ -1075,6 +1075,78 @@ def gone_ranges():
     return out
 
 
+# --- the one land of the Lamps ---------------------------------------------------------------------------------------
+# In the days of the Lamps there was one land: no Aman, no lands beyond the East Sea. When the Lamps fell it broke, and
+# Aman, the East Land and the Dark Land drifted away to where Tolkien's map has them (the film's telling, the user's
+# story, 2026-12-13). Each piece is a land of the built map, moved whole (its shape kept) by join x its offset: the
+# offset slides it toward the middle land until a good stretch of its shore lies against that land's (inland seas stay
+# between, as Pangaea had). The page reads a mask of the pieces on the warp plane (arda-pieces.png: 0 the middle land,
+# PIECE_STEP x the piece's number; each piece keeps the sea along its shore, so its shelf goes with it).
+PIECES = [("aman", "tirion", 0.22), ("east", (92.4, 21.1), 0.15), ("dark", (55.9, -12.4), 0.12)]   # (a place in it; how much shore meets)
+PIECE_N, PIECE_EXT, PIECE_STEP = 1024, 1.6, 60
+PIECE_HALO = math.radians(1.3)      # (the sea that goes with a piece: past the shelf, which ends ~0.9 degrees out)
+
+
+def land_pieces():
+    """The pieces of the one land of the Lamps, from the built relief: the mask (written to PUBLIC), each piece's
+    offset (plane radians) and a lookup of the piece a point of Arda is in."""
+    rel_path = PUBLIC / "arda-world-relief.png"
+    if not rel_path.exists():
+        return None
+    rel = np.array(Image.open(rel_path))
+    H, W = rel.shape[:2]
+    n, ext = PIECE_N, PIECE_EXT
+    px_r = 2 * ext / n
+    ys, xs = np.mgrid[0:n, 0:n]
+    x = (xs + 0.5) * px_r - ext
+    y = ext - (ys + 0.5) * px_r
+    lon, lat = (np.asarray(a) for a in from_plane(x, y))
+    px = np.clip(((lon + 180) / 360 * W).astype(int), 0, W - 1)
+    py = np.clip(((90 - lat) / 180 * H).astype(int), 0, H - 1)
+    land = rel[py, px, 1] < 128
+    lab, _ = ndimage.label(land)
+
+    def label_at(pid):
+        X, Y = to_plane(*(at_place(pid) if isinstance(pid, str) else pid))
+        return lab[int((ext - Y) / (2 * ext) * n), int((X + ext) / (2 * ext) * n)]
+    main = label_at("hobbiton")
+    ids = [label_at(pl) for _, pl, _ in PIECES]
+    assert main and all(ids) and len({main, *ids}) == 4, (main, ids)
+    # each sea pixel goes with its nearest land, out to the halo
+    dist, (iy, ix) = ndimage.distance_transform_edt(lab == 0, return_indices=True)
+    near = np.where(lab > 0, lab, lab[iy, ix])
+    near = np.where(dist * px_r <= PIECE_HALO, near, 0)
+    mask = np.zeros((n, n), np.uint8)
+    for k, L in enumerate(ids, 1):
+        mask[near == L] = k * PIECE_STEP
+    Image.fromarray(mask).save(PUBLIC / "arda-pieces.png", optimize=True)
+    # the offsets: toward the middle land's centre (or up to 40 degrees off it), the shortest slide that brings `meet`
+    # of the piece's land within ~50 km of the middle land's shore (on a coarser grid: quick)
+    f = 4
+    mainc = ndimage.binary_dilation(lab[::f, ::f] == main, iterations=2)
+    cm = np.array(ndimage.center_of_mass(lab[::f, ::f] == main))
+    offs = []
+    for (_, _, meet), L in zip(PIECES, ids):
+        m = (lab[::f, ::f] == L).astype(np.uint8)
+        d = cm - np.array(ndimage.center_of_mass(m)); d /= np.linalg.norm(d)
+        best = None
+        for ang in np.radians(np.arange(-40, 41, 5)):
+            dd = np.array([[math.cos(ang), -math.sin(ang)], [math.sin(ang), math.cos(ang)]]) @ d
+            for s in np.arange(0.5, 100, 0.5):
+                if best and s >= best[0]: break
+                if (ndimage.shift(m, dd * s, order=0).astype(bool) & mainc).sum() > meet * m.sum():
+                    best = (s, dd * s)
+                    break
+        di, dj = best[1] * f
+        offs.append([round(float(dj * px_r), 4), round(float(-di * px_r), 4)])      # (rows run south: y is -row)
+
+    def piece_of(ll):
+        X, Y = to_plane(*ll)
+        i, j = int((ext - Y) / (2 * ext) * n), int((X + ext) / (2 * ext) * n)
+        return int(mask[i, j]) // PIECE_STEP if 0 <= i < n and 0 <= j < n else 0
+    return {"ext": ext, "step": PIECE_STEP, "ids": [k for k, _, _ in PIECES], "offsets": offs}, piece_of
+
+
 def write_json():
     from tools.earth_frames import DISC_MAX
     lo0, lo1, la0, la1 = REGION
@@ -1087,6 +1159,14 @@ def write_json():
         "trees": at_place("two-trees"), "eressea": at_place("tol-eressea"),
         "gone": gone_ranges(),
     }
+    got = land_pieces()
+    if got:
+        world["pieces"], piece_of = got
+        for nm in world["names"]:
+            k = piece_of(nm["a"])
+            if k: nm["piece"] = k
+    else:
+        print("  (no arda-world-relief.png yet: the one land of the Lamps left out)")
     (SRC / "earth-world.json").write_text(json.dumps(world, ensure_ascii=False, separators=(",", ":")), encoding="utf8")
     print(f"earth-world.json: {(SRC / 'earth-world.json').stat().st_size / 1024:.0f} KB")
 

@@ -22,16 +22,16 @@ the voice to finish.
 
 | Chapter | Arda | Earth |
 |---|---|---|
-| Arda, as Tolkien drew it | the flat round world in the Outer Sea | "watch his map turn into ours" |
+| The flat world | a dish in the Outer Sea, one land in the middle: no Aman, no lands of the East | "watch his map turn into ours" |
 | The Two Lamps | Illuin, Ormal, Almaren in its lake | Pangaea, ~250 Ma |
-| The Lamps fall | the seas of Helcar and Ringil fill the holes; the map starts to flow | Pangaea starts to split |
+| The Lamps fall | the seas of Helcar and Ringil fill the holes; the land breaks: Aman drifts west, the East Land and the Dark Land east | Pangaea splits, the Americas go west, Australia east |
 | The Sundering Seas | Aman lit by the Trees, Belegaer | the Americas drift away, the Atlantic opens |
 | The Grinding Ice | the Helcaraxë | Greenland, Iceland |
 | Beleriand | First Age, west of the Blue Mountains | in the Atlantic west of Ireland |
 | The War of Wrath | Beleriand drowned, Lindon left | the sea rising after the Ice Age, Doggerland |
 | Númenor | the star-shaped isle | near the Azores; Atalantë and Atlantis |
 | The world made round | the Downfall; the map becomes ours, then bends into a globe | sailors find "new lands": the Americas |
-| Middle-earth on Europe | Third Age, on a world still half Tolkien's | Oxford (Letters 294); Rome and the Middle East (this theory) |
+| Middle-earth on Europe | Third Age, on a world still half Tolkien's | Oxford (Letters 294); Rome and Turkey (this theory) |
 | The world we know | the Fourth Age, ~6,000 years (Letters 211); the globe turns while the coasts become ours | ice ages, seas rising and falling |
 | Today | only the stories are left | today's countries; tap a place for its country |
 
@@ -61,6 +61,20 @@ of Ringil, the Northern Waste, the Dark Land, the East Land and the Walls of the
 western rim. The shore has three moments: the days of the Lamps (no Helcar nor Ringil, the lake of Almaren), the
 First Age, and after the War of Wrath (Beleriand drowned); Númenor rises and sinks by a circle the page opens.
 
+**The one land of the Lamps.** The user's story (2026-12-13): in the days of the Lamps the world is flat and there is
+one land, no Aman and no lands of the East; when the Lamps fall the land breaks and Aman tears away into the West (the
+East Land and the Dark Land into the East); the world is made round only at the end of Númenor. Tolkien's own texts
+have the Lamps, Helcar and Ringil, not this breaking; the chapter's source line says it is the film's telling.
+`land_pieces()` in `tools/earth_world.py` finds the three lands of the built map that drift (by a place in each),
+writes their mask on the warp plane (`build/earth/arda-pieces.png`, each keeping ~1.3° of sea along its shore so its
+shelf goes with it) and, for each, the shortest whole slide toward the middle land that brings a good stretch of its
+shore against that land's (inland seas stay between, as in Pangaea). The film's `join` track holds them slid in
+(1) until the fall, then lets them drift out (to 0 by 41 s). In the shader (`ardaPick`), while `join` is above 0
+each point looks at the middle land and at the three pieces slid in, takes the one with land (or the shallowest sea),
+and is open sea where a piece has gone from; trees, peaks and names on a piece slide with it (`piece` in
+earth-world.json's names). A slide keeps a piece's shape; a first try that pulled each piece in by a different amount
+at each angle squeezed Aman's northern arm into a sliver.
+
 **Detail, the atlas's way.** The atlas draws its ranges as pieces on a band of height and its woods as little trees;
 the film does the same. `arda-trees.bin` holds a tree at most every ~10 km where the biome is a wood (three kinds:
 broadleaf, fir, the dark old woods) and a faceted, snow-capped peak on high ground, for Arda and for our Earth. The
@@ -78,9 +92,10 @@ cut round.
 
 **Light and heavens.** Before the Sun the world is lit by the Lamps (pillars of light at Illuin and Ormal; when they
 fall, glowing cracks break the land round each, then Helcar and Ringil fill the holes), then by the Two Trees in Aman
-(silver and gold in turn), then by the first Sunrise. Stars twinkle overhead; the Walls of the World (Ilurambar) are a
-glass of air round the flat world, with Vaiya below, and the Outer Sea pours over the rim; they fade as the world is
-made round. The Straight Road leaves Tol Eressëa into the west as the world bends away under it.
+(silver and gold in turn), then by the first Sunrise. Stars twinkle overhead. The flat world is a dish, seen low from
+the side in the opening: the Outer Sea pours over its rim and under it is the rock of the world, in layers; it fades
+as the world is made round. (A glass sphere for the Walls of the World, Ilurambar, made the flat world look like a
+globe, which the user saw as "the world round" too early: it was taken out on 2026-12-13.) The Straight Road leaves Tol Eressëa into the west as the world bends away under it.
 
 Names are drawn on a canvas over the scene: Arda's in Cinzel, the Earth's in italic under them, ranges in spaced
 capitals, each in its part of the story; names claim their place so none covers another.
@@ -93,14 +108,16 @@ Two rigid pieces, each keeping its true shape and size, and a smooth bend betwee
 * **The West** (Eriador, Rohan, Gondor, Umbar...): Hobbiton at Oxford, Tolkien's own anchor (Letters 294: "at about
   the latitude of Oxford"), and Minas Tirith at Rome, the user's choice for this theory (2026-12-12). Oxford to Rome
   is about as far as Hobbiton to Minas Tirith, so the West keeps its scale.
-* **Mordor**: the same way up and the same size, with Barad-dûr in the Middle East (the user's choice): Mount Doom
-  falls in Syria.
+* **Mordor**: the same way up and the same size, with Barad-dûr in the middle of Turkey (the user's choice,
+  2026-12-13, after an earlier one in the Middle East): Mount Doom falls in central Anatolia, Mordor on the south shore
+  of the Black Sea, which the Sea of Helcar becomes (Helcar lies just east of Mordor on Tolkien's map, so it cannot
+  become the Mediterranean without twisting the land between).
 * Pins hold each piece (`WEST_PINS`, `MORDOR_PINS`); everything else is placed by moving least squares (rigid), so
-  only the land between the pieces stretches: Osgiliath, Ithilien and the lower Anduin reach to Pelargir by Crete.
+  only the land between the pieces stretches: Osgiliath, Ithilien and the lower Anduin reach to Pelargir in the Aegean.
   Beleriand and Númenor follow the West (west of Ireland; by the Azores).
 
 This drops Tolkien's other two latitudes in Letter 294 (Minas Tirith at Florence's, Pelargir at Troy's); the page
-says that Rome and the Middle East are the theory's, not Tolkien's. The first version (true distances from Oxford
+says that Rome and Turkey are the theory's, not Tolkien's. The first version (true distances from Oxford
 only, Mordor in the Adriatic) is commit ee7c2ed.
 
 The coasts are traced from our own built terrain (`build/<age>/elevation.npy`, sea level), so the page shows the
@@ -112,6 +129,7 @@ atlas's lands.
     python -m tools.earth_world    # build/earth/ (maps, woods and peaks; served at /earth/, shipped by stage-site.mjs)
                                    # and client/src/earth/earth-world.json; about 25 minutes
     python -m tools.earth_world --preview   # small and fast, for designing; --json: only earth-world.json
+                                            # (and the pieces of the one land, arda-pieces.png, from the built relief)
 
 It needs the built ages `yt-1490`, `ta-2941`, `fa-450` and `sa-3300` and the all-ages sheet, and downloads Natural
 Earth once into `build/downloads/natural-earth/`. The maps are about 5 MB (a half-size set for phones and the light

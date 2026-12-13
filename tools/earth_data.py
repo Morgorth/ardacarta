@@ -7,7 +7,7 @@ Two parts, one JSON (Tolkien's whole world, and the textures it becomes ours thr
 * Earth today: Natural Earth 1:50m countries (public domain, naturalearthdata.com), simplified, with their English
   and French names.
 * Arda laid on the Earth: Hobbiton at Oxford (Tolkien's own anchor, Letters 294) and, as this theory chooses,
-  Minas Tirith at Rome and Mordor in the Middle East. The West and Mordor are two rigid pieces at their true size;
+  Minas Tirith at Rome and Mordor in Turkey. The West and Mordor are two rigid pieces at their true size;
   a rigid moving-least-squares bend stretches the land between them (see docs/EARTH.md). Coasts are traced from
   our own built terrain (build/<age>/elevation.npy, sea level), ranges and rivers from data/sources, so the page
   shows the same lands as the atlas.
@@ -128,11 +128,12 @@ def place_xy(pid, layer="v0-sketch"):
 
 # How Middle-earth is laid on the Earth. Two anchors set the West (one rigid piece, its true shape and size): Hobbiton
 # at Oxford is Tolkien's (Letters 294), Minas Tirith at Rome is the user's choice for this theory (2026-12-12). Mordor
-# is a second rigid piece, the same way up, with Barad-dûr in the Middle East (also the user's choice). Pins hold each
+# is a second rigid piece, the same way up, with Barad-dûr in the middle of Turkey (also the user's choice, 2026-12-13: Mordor on the
+# south shore of the Black Sea, which the Sea of Helcar becomes). Pins hold each
 # piece; between them the map bends smoothly (moving least squares, rigid: Schaefer, McPhail & Warren 2006), so only
 # the country between the two pieces stretches: Osgiliath, Ithilien and the Anduin's crossing.
 WEST_ANCHORS = [("hobbiton", OXFORD), ("minas-tirith", (12.4964, 41.9028))]
-MORDOR_AT = ("barad-dur", (38.0, 32.8))
+MORDOR_AT = ("barad-dur", (35.76, 39.26))
 WEST_PINS = ["hobbiton", "grey-havens", "rivendell", "moria", "lothlorien", "isengard", "edoras", "minas-tirith",
              "dol-amroth", "fornost", "bree", "carn-dum", "dunharrow", "erech"]
 MORDOR_PINS = ["barad-dur", "mount-doom", "morannon", "minas-morgul", "cirith-ungol", "nurnen", "durthang",
@@ -310,7 +311,7 @@ TOLKIEN_SAID = {
 }
 THEORY_SAID = {
     "minas-tirith": {"en": "In this theory, Minas Tirith is Rome", "fr": "Dans cette théorie, Minas Tirith est Rome"},
-    "mount-doom": {"en": "In this theory, Mordor lies in the Middle East", "fr": "Dans cette théorie, le Mordor est au Moyen-Orient"},
+    "mount-doom": {"en": "In this theory, Mordor lies in Turkey", "fr": "Dans cette théorie, le Mordor est en Turquie"},
 }
 
 
