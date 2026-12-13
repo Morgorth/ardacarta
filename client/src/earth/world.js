@@ -363,10 +363,15 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     // they ride the warp; thinning out toward the edges of the strait, gone as our Earth's shapes take over)
     const dI = vec2(llA.x.div(D).add(45).div(14), llA.y.div(D).sub(57).div(6.5));
     const inI = float(1).sub(smoothstep(0.55, 1.15, dot(dI, dI)));
-    const nI = mx_fractal_noise_float(vec3(llA.div(D).mul(0.55), time.mul(0.004)), 3, 2.1, 0.55);
-    const thI = mix(float(0.9), float(-0.3), inI);
-    const ice = smoothstep(thI, thI.add(0.035), nI).mul(smoothstep(0.0, 0.2, inI)).mul(U.ice).mul(float(1).sub(bcL));
-    sea = mix(sea, mix(vec3(0.70, 0.79, 0.88), vec3(0.90, 0.94, 0.97), smoothstep(-0.1, 0.4, nI)), ice);
+    // (the noise only where there can be ice: elsewhere, and outside its years, nothing is computed)
+    const ice = float(0).toVar(), iceCol = vec3(0).toVar();
+    If(U.ice.greaterThan(1e-3).and(inI.greaterThan(1e-3)), () => {
+      const nI = mx_fractal_noise_float(vec3(llA.div(D).mul(0.55), time.mul(0.004)), 3, 2.1, 0.55);
+      const thI = mix(float(0.9), float(-0.3), inI);
+      ice.assign(smoothstep(thI, thI.add(0.035), nI).mul(smoothstep(0.0, 0.2, inI)).mul(U.ice).mul(float(1).sub(bcL)));
+      iceCol.assign(mix(vec3(0.70, 0.79, 0.88), vec3(0.90, 0.94, 0.97), smoothstep(-0.1, 0.4, nI)));
+    });
+    sea = mix(sea, iceCol, ice);
     // light
     const nG = normalize(vN);
     const fx = normalize(cross(dFdx(pw), dFdy(pw)));
