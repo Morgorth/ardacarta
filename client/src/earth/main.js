@@ -486,8 +486,21 @@ const glowMat = (c, k) => {
 };
 function lamp(id) {
   const g = new THREE.Group();
-  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.011, 0.16, 12).translate(0, 0.08, 0),
-    new THREE.MeshBasicNodeMaterial({ color: 0xcfc6b0 }));
+  // a pillar of carved stone, faceted like the atlas's pieces: a stepped plinth, a tapered shaft with a band at its
+  // waist, and a cup that holds the flame (in the Silmarillion the Lamps stood on pillars higher than any mountain)
+  const stone = new THREE.MeshStandardNodeMaterial({ color: 0xd8ccb0, roughness: 0.85, metalness: 0, flatShading: true });
+  const gold = new THREE.MeshStandardNodeMaterial({ color: 0xe0b860, roughness: 0.45, metalness: 0.5, flatShading: true,
+    emissive: 0x6a4a10 });
+  const part = (geo, y, mat = stone) => new THREE.Mesh(geo.translate(0, y, 0), mat);
+  const pillar = new THREE.Group();
+  pillar.add(
+    part(new THREE.CylinderGeometry(0.019, 0.023, 0.008, 6), 0.004),
+    part(new THREE.CylinderGeometry(0.014, 0.017, 0.008, 6), 0.012),
+    part(new THREE.CylinderGeometry(0.0055, 0.0095, 0.13, 6), 0.081),
+    part(new THREE.CylinderGeometry(0.0085, 0.0085, 0.006, 6), 0.07, gold),
+    part(new THREE.CylinderGeometry(0.009, 0.007, 0.008, 6), 0.148),
+    part(new THREE.CylinderGeometry(0.018, 0.008, 0.012, 8, 1, true), 0.157, gold),
+  );
   const flame = new THREE.Mesh(new THREE.SphereGeometry(0.016, 24, 16).translate(0, 0.165, 0), glowMat([1, 0.9, 0.65], 4));
   const halo = new THREE.Mesh(new THREE.SphereGeometry(0.04, 24, 16).translate(0, 0.165, 0), glowMat([1, 0.75, 0.4], 0.35));
   g.add(pillar, flame, halo);
