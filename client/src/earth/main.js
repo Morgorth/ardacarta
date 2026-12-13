@@ -1316,6 +1316,16 @@ function drawNames(S) {
     oc.fillText(FR ? "L'histoire du monde, depuis les Deux Lampes" : "The story of the world, from the Two Lamps", W / 2, y + fs * 0.95);
     oc.restore();
   }
+  // Eärendil's star over the War of Wrath: named while it sails (at the reveal it says what it is today too)
+  if (S.earA > 0.05 && S.earR <= 0.01 && STAR.visible) {
+    v3.copy(STAR.position).project(camera);
+    const x = (v3.x + 1) / 2 * W, y = (1 - v3.y) / 2 * H;
+    oc.font = `600 ${Math.round(14 * k)}px Cinzel, serif`;
+    const w = oc.measureText("Eärendil").width;
+    if (v3.z < 1 && claim(x - w / 2, y + 12 * k, w, 18 * k)) {
+      oc.save(); oc.globalAlpha = S.earA; label(x, y + 21 * k, "Eärendil", null, { size: k, color: "#e6f1ff" }); oc.restore();
+    }
+  }
   // Eärendil's star at the reveal: Venus
   if (S.earR > 0.01 && STAR.visible) {
     v3.copy(STAR.position).project(camera);
