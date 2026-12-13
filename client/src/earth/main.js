@@ -644,6 +644,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 // (the globe's radius is 1); `from`/`to`: the film's seconds.
 // (the ground as the film paints it, Númenor's and Middle-earth's: the dioramas' grass is laid in it)
 const NUM_GRASS = [0.49, 0.54, 0.18];
+const FLOORLESS = new Set(["carrock", "isenmouthe", "erech", "cair-andros", "rhosgobel", "dale-town"]);
 const PIECES = [
   // (Almaren, the Valar's first dwelling in the Great Lake under the Lamps, made for the film in Blender
   // (tools/blender/almaren.py); destroyed when the Lamps fell)
@@ -721,15 +722,18 @@ const PIECES = [
     ["shadow", "fornost", "fornost", 0.017], ["free", "beorns-hall", "beorns-hall", 0.015], ["shadow", "iron-hills-hall", "iron-hills", 0.018],
     ["free", "white-towers", "white-towers", 0.014],
     // (and more of the atlas's Third Age: Carn Dûm of Angmar, Dale under Erebor, Cirith Ungol's tower, Radagast's
-    // Rhosgobel, Cair Andros in the Anduin, the Carrock, Durthang and the Isenmouthe in Mordor, the Stone of Erech, the
-    // Last Bridge and the Ford of Bruinen on the road to Rivendell, Annúminas by Lake Evendim)
+    // Rhosgobel, Cair Andros in the Anduin, the Carrock, Durthang and the Isenmouthe in Mordor, the Stone of Erech,
+    // Annúminas by Lake Evendim; not the Last Bridge or the Ford of Bruinen: their models carry their own raised banks
+    // and river, which stood as squares on the film's ground)
     ["shadow", "carn-dum", "carn-dum", 0.017], ["shadow", "dale-town", "dale", 0.015], ["shadow", "cirith-ungol", "cirith-ungol", 0.013],
     ["free", "rhosgobel", "rhosgobel", 0.012], ["free", "cair-andros", "cair-andros", 0.013], ["free", "carrock", "carrock", 0.011],
     ["shadow", "durthang", "durthang", 0.014], ["free", "isenmouthe", "isenmouthe", 0.013], ["free", "erech", "erech", 0.011],
-    ["free", "last-bridge", "last-bridge", 0.011], ["free", "ford-of-bruinen", "ford-of-bruinen", 0.011], ["shadow", "annuminas", "annuminas", 0.017]]
+    ["shadow", "annuminas", "annuminas", 0.017]]
     .map(([dir, f, at, size], i) => ({ dir, file: `${f}.glb`, at, size, from: f === "grey-havens" ? 104.5 : 141.6 + i * 0.15, to: 157,
       // (the Elvenking's hill without its square of painted forest floor, which showed as a tile in Mirkwood)
-      dropMat: f === "elvenking-halls" ? ["free_paint"] : undefined })),
+      dropMat: f === "elvenking-halls" ? ["free_paint"] : undefined,
+      // (the lesser ones without their floor: the bridges and fords stood on squares of grass with a block of river)
+      ground: FLOORLESS.has(f) ? 6 : undefined })),
   // (not Nogrod or Belegost: the atlas's are blocks of mountain with a door, which the atlas's own range hides; the
   // havens without their square of grass, which showed as tiles)
   ...[["himring", 0.019], ["barad-eithel", 0.018], ["eglarest", 0.018], ["brithombar", 0.017],
@@ -809,6 +813,7 @@ function stripBase(obj, box, cutAt) {
 }
 /** Takes out of a painted mesh its green triangles lying below `yMax` (model units): a diorama's lawn; or, `water`,
  * its flat blue ones: the lake a piece brings round it, where the film has its own. */
+const GROUND_MATS = new Set(["free_paint", "free_grass", "map_paint", "map_grass"]);
 function dropLawn(mesh, yMax, water = false) {
   const g0 = mesh.geometry, g = g0.index ? g0.toNonIndexed() : g0;
   const p = g.attributes.position, c = g.attributes.color;
@@ -880,7 +885,9 @@ async function loadPieces() {
       if (e.lawn) obj.traverse((o) => { if (o.isMesh && o.material?.name === "free_paint") dropLawn(o, e.lawn); });
       if (e.water) obj.traverse((o) => { if (o.isMesh && o.material?.name === "free_paint") dropLawn(o, e.water, true); });
       // (`ground`: all its painted ground below this height, whatever its colour: Hírilorn's square of sand)
-      if (e.ground) obj.traverse((o) => { if (o.isMesh && o.material?.name === "free_paint") dropLawn(o, e.ground, "any"); });
+      // (`ground`: the diorama's own floor taken out, the triangles of its paint and grass below that height, whatever
+      // their colour: on the film's ground it showed as a square tile under the piece)
+      if (e.ground) obj.traverse((o) => { if (o.isMesh && GROUND_MATS.has(o.material?.name)) dropLawn(o, e.ground, "any"); });
       // (`cut`: all lying wholly below this height, in the model's metres, taken away before the piece is measured:
       // Orodruin's plain of ash, 8 km across round a cone 1.4 km high, read from the film's height as a dark disc)
       if (e.cut) stripBase(obj, null, e.cut);

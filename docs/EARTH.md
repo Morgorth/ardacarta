@@ -237,8 +237,9 @@ The user asked (2026-12-14) to "check the veracity of what we display". What was
 - *the Helcaraxë*: the ice lies in a band along Fingolfin's own way (up Araman's coast, then east over the strait);
   an ellipse farther west stopped short of Aman, and his path set out over open sea.
 - *the Third Age, more of it*: Carn Dûm at the north end of the Misty Mountains, Dale under Erebor, Cirith Ungol,
-  Rhosgobel, Cair Andros, the Carrock, Durthang and the Isenmouthe, the Stone of Erech, the Last Bridge, the Ford of
-  Bruinen, Annúminas on Lake Evendim (the atlas's ruin: deserted by the War of the Ring); an Ent in Fangorn, fell beasts
+  Rhosgobel, Cair Andros, the Carrock, Durthang and the Isenmouthe, the Stone of Erech, Annúminas on Lake Evendim (the atlas's ruin: deserted by the War of the Ring), the lesser ones without their floor
+  (`ground`: their paint and grass below a height); not the Last Bridge or the Ford of Bruinen, whose models carry
+  their own banks and river (squares on the film's ground); an Ent in Fangorn, fell beasts
   over Mordor; Mount Doom a cone larger than Barad-dûr. The Downfall sends a great wave out over the sea from the
   sinking isle (`wave`, a ring of foam).
 - *the reveal's places*: read from earth-data.json's `today` (computed from Natural Earth): Rivendell in Germany,

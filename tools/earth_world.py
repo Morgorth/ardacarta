@@ -1180,7 +1180,7 @@ PIECE_PLACES = {
                   "dol-guldur", "west-gate", "minas-morgul", "morannon", "argonath", "weathertop", "fornost",
                   "beorns-hall", "iron-hills", "dunharrow", "tharbad", "white-towers", "ost-in-edhil", "fangorn",
                   "carn-dum", "dale", "cirith-ungol", "rhosgobel", "cair-andros", "carrock", "durthang", "isenmouthe",
-                  "erech", "last-bridge", "ford-of-bruinen", "annuminas"],
+                  "erech", "annuminas"],
     "beleriand": ["himring", "barad-eithel", "eglarest", "brithombar", "nogrod", "belegost", "tol-sirion", "vinyamar",
                   "eithel-ivrin", "hirilorn", "house-of-hador", "barad-nimras", "haladin", "ladros", "losgar"],
     "numenor": ["romenna", "eldalonde", "emerie", "tower-of-meneldur", "nindamos", "hyarastorni"],
