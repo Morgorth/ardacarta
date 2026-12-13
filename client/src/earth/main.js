@@ -1314,7 +1314,8 @@ function drawNames(S) {
     else if (n.kind === "lamp") {
       oc.font = `600 ${Math.round(14 * ardaK)}px Cinzel, serif`;
       const w = oc.measureText(name).width;
-      if (claim(q.x - w / 2, q.y - 22, w, 16)) label(q.x, q.y - 14, name, null, { size: ardaK, color: "#fff3c8" });
+      // (to the right of the flame: above it, Illuin's name ran into Utumno's, which lies north of it, as one name)
+      if (claim(q.x + 12, q.y - 8, w, 16)) label(q.x + 12 + w / 2, q.y, name, null, { size: ardaK, color: "#fff3c8" });
     }
     else {
       oc.font = `700 ${Math.round(19 * ardaK)}px Cinzel, serif`;
