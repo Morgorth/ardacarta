@@ -47,7 +47,7 @@ two places the theory hangs on keep their names among Middle-earth's.
 | The War of Wrath | the Host of the Valar sails from Alqualondë and marches on Angband, Eärendil's star (a soft sprite) over it; Beleriand broken and drowned, its pieces going down with it, Lindon left; the Iron Mountains gone |
 | Númenor | the star-shaped isle, rising from the Meneltarma outward |
 | The world made round | the Downfall; Elendil's ships flee to Lindon; Aman taken away, the flat world bends into a globe; the Straight Road, named out in the dark past the rim |
-| The Third Age | Middle-earth close, still Tolkien's, with its great rivers (the atlas's hydro layer, `RIVERS` in earth_world.py; the Anduin named close up; Beleriand's too, `FA_RIVERS`, until it drowns); round it the far lands already take our shapes |
+| The Third Age | Middle-earth close, still Tolkien's, with its great rivers (the atlas's hydro layer, `RIVERS` in earth_world.py; the Anduin named close up; Beleriand's too, `FA_RIVERS`, until it drowns; of Ossiriand's six streams only Ascar and Adurant, the rest drew a ladder); round it the far lands already take our shapes |
 | The world we know | the last ship sails from the Grey Havens into the West; the Fourth Age and after, ~6,000 years (Letters 211); Middle-earth too becomes ours |
 | And if it were our world? | the reveal: Arda's names with ours under them (each claims room for both lines); Eärendil's star beside the globe as Venus (Letters 297: Earendel); Beleriand named under the sea west of Ireland, Númenor's shore dashed by the Azores |
 | Middle-earth today | today's countries under Middle-earth's places |

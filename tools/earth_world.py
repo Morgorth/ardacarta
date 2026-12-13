@@ -1075,8 +1075,9 @@ def ta_arda():
 
 # The Third Age's great rivers, from our atlas's own hydro layer: where they run on Arda's map and, bent with the
 # land, on ours (the film draws them over Middle-earth while its names show).
+# (of Ossiriand's six streams only the first and last: at this scale all six drew a ladder of straight rungs)
 FA_RIVERS = ["sirion", "gelion", "narog", "aros", "celon", "esgalduin", "teiglin", "mindeb", "brithon", "nenning",
-             "ascar", "thalos", "legolin", "brilthor", "duilwen", "adurant", "little-gelion", "malduin"]
+             "ascar", "adurant", "little-gelion", "malduin"]
 RIVERS = ["anduin", "baranduin", "isen", "entwash", "mitheithel-gwathlo", "celduin", "carnen", "lhun", "bruinen",
           "glanduin", "gladden", "celebrant", "limlight", "forest-river", "snowbourn", "erui", "sirith", "gilrain",
           "ringlo", "morthond", "poros"]
