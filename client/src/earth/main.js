@@ -1339,15 +1339,22 @@ function drawNames(S) {
     oc.save();
     oc.globalAlpha = S.title;
     oc.textAlign = "center"; oc.textBaseline = "middle";
-    const fs = Math.round(Math.min(52, W / 13));
-    oc.font = `700 ${fs}px Cinzel, serif`;
-    if (oc.letterSpacing !== undefined) oc.letterSpacing = `${Math.round(fs * 0.12)}px`;
+    const TITLE = (FR ? "Arda et notre Terre" : "Arda and our Earth").toUpperCase();
+    let fs = Math.round(Math.min(52, W / 13));
+    const setTitleFont = () => {
+      oc.font = `700 ${fs}px Cinzel, serif`;
+      if (oc.letterSpacing !== undefined) oc.letterSpacing = `${Math.round(fs * 0.12)}px`;
+    };
+    setTitleFont();
+    // (kept inside the screen: on a phone the French title ran off both sides)
+    const tw = oc.measureText(TITLE).width;
+    if (tw > W * 0.9) { fs = Math.floor(fs * W * 0.9 / tw); setTitleFont(); }
     oc.shadowColor = "rgba(0,0,0,.85)"; oc.shadowBlur = 18;
     oc.fillStyle = "#f2d89a";
     const y = H * 0.2;
-    oc.fillText((FR ? "Arda et notre Terre" : "Arda and our Earth").toUpperCase(), W / 2, y);
+    oc.fillText(TITLE, W / 2, y);
     if (oc.letterSpacing !== undefined) oc.letterSpacing = "0px";
-    oc.font = `italic ${Math.round(fs * 0.42)}px "IM Fell English", Georgia, serif`;
+    oc.font = `italic ${Math.round(Math.max(13, fs * 0.42))}px "IM Fell English", Georgia, serif`;
     oc.fillStyle = "#d9c9a2";
     oc.fillText(FR ? "L'histoire du monde, depuis les Deux Lampes" : "The story of the world, from the Two Lamps", W / 2, y + fs * 0.95);
     oc.restore();
