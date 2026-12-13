@@ -30,22 +30,25 @@ into the room above it (`frameView()`: a camera view offset, and as much farther
 boxes, and stop comparing against the real world until the very end, like a reveal"). The cards tell only Arda's
 story; no Earth name shows until the chapter "And if it were our world?", where Arda's names get ours under them
 (`EARTH_OF`), and "Middle-earth today", where today's countries come under Middle-earth's places (a tap says which
-country a place is in, only then).
+country a place is in, only then). The journeys (`JOURNEYS`: the Great Journey, Fingolfin, the Host of the Valar,
+Elendil's flight, the last ship) are dashed lines drawn under every name, with a light at their head. The menu, open,
+goes over the story card. At the end Oxford and Rome are named first, beside their dots where there is room, so the
+two places the theory hangs on keep their names among Middle-earth's.
 
 | Chapter | What is seen |
 |---|---|
 | The flat world | a dish in the Outer Sea, one land in the middle: no Aman, no lands of the East |
-| The Two Lamps | Illuin, Ormal, Almaren in its lake |
+| The Two Lamps | Illuin, Ormal, the isle of Almaren in the Great Lake |
 | The Lamps fall | the seas of Helcar and Ringil fill the holes; the land breaks: Aman drifts west, the East Land and the Dark Land east |
 | The Sundering Seas | Aman walled by the Pelóri and lit by the Trees, across Belegaer |
 | The Elves awake | Elves at Cuiviénen, the Great Journey drawn west over the Misty and Blue Mountains to the Falas, then over the sea to Eldamar |
-| The Grinding Ice | the Helcaraxë, Fingolfin's march over it from Araman to Lammoth and Mithrim |
-| Beleriand | the first Moonrise and Sunrise out of the West, then Beleriand, Angband, Menegroth, Gondolin, Nargothrond |
-| The War of Wrath | Beleriand broken and drowned, Lindon left; the Iron Mountains and Utumno gone |
-| Númenor | the star-shaped isle |
-| The world made round | the Downfall; Aman taken away, the flat world bends into a globe; the Straight Road |
+| The Grinding Ice | the Darkening (Ungoliant kills the Trees: their light goes out, the dead Trees' piece stands), then the Helcaraxë and Fingolfin's march over it from Araman to Lammoth and Mithrim |
+| Beleriand | the first Moonrise and Sunrise out of the West (made from the Trees' last flower and fruit), then Beleriand, Angband, Menegroth, Gondolin, Nargothrond |
+| The War of Wrath | the Host of the Valar sails from Alqualondë and marches on Angband; Beleriand broken and drowned, its pieces going down with it, Lindon left; the Iron Mountains and Utumno gone |
+| Númenor | the star-shaped isle, rising from the Meneltarma outward |
+| The world made round | the Downfall; Elendil's ships flee to Lindon; Aman taken away, the flat world bends into a globe; the Straight Road |
 | The Third Age | Middle-earth close, still Tolkien's; round it the far lands already take our shapes |
-| The world we know | the Fourth Age and after, ~6,000 years (Letters 211); Middle-earth too becomes ours |
+| The world we know | the last ship sails from the Grey Havens into the West; the Fourth Age and after, ~6,000 years (Letters 211); Middle-earth too becomes ours |
 | And if it were our world? | the reveal: Arda's names with ours under them; Beleriand named under the sea west of Ireland, Númenor's shore dashed by the Azores |
 | Middle-earth today | today's countries under Middle-earth's places |
 
@@ -82,7 +85,8 @@ Ephel Dúath into a smear.
 where it reaches, the built map of the Years of the Trees round it, and beyond them the rest of Tolkien's world after
 the Ambarkanta, redrawn from its relations, never traced: the Hither Lands east to the East Sea and south to the Sea
 of Ringil, the Northern Waste, the Dark Land, the East Land and the Walls of the Sun, Aman running on south along the
-western rim. The shore has three moments: the days of the Lamps (no Helcar nor Ringil, the Great Lake with the isle
+western rim. The far lands' biome patches are softened across their edges (a masked gaussian, as for our Earth):
+flat, they read as camouflage from afar. The shore has three moments: the days of the Lamps (no Helcar nor Ringil, the Great Lake with the isle
 of Almaren in its middle), the First Age, and after the War of Wrath (Beleriand drowned). Númenor rises from its
 middle: inside a circle round the Meneltarma, land may be only within a radius that grows with `num`, so the mountain
 comes up first and, at the Downfall, goes down last (a first version lerped the whole circle toward deep sea, and the

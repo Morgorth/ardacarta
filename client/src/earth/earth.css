@@ -12,6 +12,8 @@ html, body.earth { background: radial-gradient(ellipse at 50% 40%, #16233a 0%, #
 .film-back { display: block; margin-top: 12px; font-family: Cinzel, serif; font-size: 12.5px; letter-spacing: 1px; color: var(--red);
   text-decoration: none; }
 .film-back:hover { text-decoration: underline; }
+/* (open, the menu goes over the story card: the card is z-index 5, and covered the lower chapters) */
+body.earth .cartouche.open { z-index: 7; }
 
 /* the card: a little wider than a journey's, the film's words are longer */
 .journey-bar.film-card { width: min(400px, calc(100vw - 48px)); z-index: 5; }

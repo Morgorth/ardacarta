@@ -983,10 +983,21 @@ function drawNames(S) {
     const r = document.getElementById(id)?.getBoundingClientRect();
     if (r && r.width) boxes.push([r.left - 4, r.top - 4, r.width + 8, r.height + 8]);
   }
+  // (and the opening title, while it shows)
+  if (S.title > 0.05) {
+    const fs = Math.min(52, W / 13);
+    boxes.push([W * 0.08, H * 0.2 - fs * 0.8, W * 0.84, fs * 2.4]);
+  }
   oc.setTransform(DPR, 0, 0, DPR, 0, 0);
   oc.clearRect(0, 0, W, H);
   const k = (isPhone ? 0.85 : 1.05);
   oc.globalAlpha = 1;
+  // the journeys first, under every name
+  if (S.jnyA > 0.01) journey(JOURNEYS.great, S.jny, S.jnyA, k);
+  if (S.fingA > 0.01) journey(JOURNEYS.fingolfin, S.fing, S.fingA, k);
+  if (S.westA > 0.01) journey(JOURNEYS.west, S.west, S.westA, k);
+  if (S.wrathA > 0.01) journey(JOURNEYS.wrath, S.wrath, S.wrathA, k);
+  if (S.fleeA > 0.01) journey(JOURNEYS.flee, S.flee, S.fleeA, k);
 
   // Middle-earth's names and today's countries (late in the film)
   if (S.gCtry > 0.01 && warp.w > 0.98) {
@@ -1002,6 +1013,27 @@ function drawNames(S) {
       }
     }
     oc.stroke();
+    oc.restore();
+  }
+  // (Oxford and Rome first: the two places this theory hangs on keep their names)
+  if (S.gCtry > 0.01) {
+    oc.save();
+    oc.globalAlpha = S.gCtry;
+    for (const an of ANCHORS) {
+      const q = onE(an.at);
+      if (!q) continue;
+      oc.fillStyle = "#cfe6f5"; oc.beginPath(); oc.arc(q.x, q.y, 3.2, 0, 2 * Math.PI); oc.fill();
+      oc.font = `italic ${Math.round(14 * k)}px "IM Fell English", Georgia, serif`;
+      // (beside its dot where there is room: under the Shire's name, Oxford was printed over it)
+      const w = oc.measureText(L(an.name)).width, fh = 14 * k;
+      const spot = [[6, 4], [6, -4 - fh], [-6 - w, 4], [-6 - w, -4 - fh], [-w / 2, 8], [-w / 2, -8 - fh]]
+        .find(([dx, dy]) => claim(q.x + dx, q.y + dy, w, fh));
+      if (!spot) continue;
+      oc.textAlign = "left"; oc.textBaseline = "top";
+      oc.lineWidth = 3; oc.strokeStyle = "rgba(5,12,20,.8)"; oc.strokeText(L(an.name), q.x + spot[0], q.y + spot[1]);
+      oc.fillStyle = "#cfe6f5"; oc.fillText(L(an.name), q.x + spot[0], q.y + spot[1]);
+      oc.textBaseline = "middle";
+    }
     oc.restore();
   }
   if (S.gTA > 0.01) {
@@ -1040,15 +1072,6 @@ function drawNames(S) {
         oc.fillStyle = "#bfe0f7"; oc.fillText(L(cn), q.x, q.y + dy);
       }
     }
-    oc.globalAlpha = S.gCtry;
-    for (const an of ANCHORS) {
-      const q = onE(an.at);
-      if (!q) continue;
-      oc.fillStyle = "#cfe6f5"; oc.beginPath(); oc.arc(q.x, q.y, 3.2, 0, 2 * Math.PI); oc.fill();
-      oc.textAlign = "left"; oc.font = `italic ${Math.round(14 * k)}px "IM Fell English", Georgia, serif`;
-      oc.lineWidth = 3; oc.strokeStyle = "rgba(5,12,20,.8)"; oc.strokeText(L(an.name), q.x + 6, q.y + 12 * k);
-      oc.fillStyle = "#cfe6f5"; oc.fillText(L(an.name), q.x + 6, q.y + 12 * k);
-    }
   }
 
   // the Elves at Cuiviénen, and the roads of the Elder Days (drawn under the names)
@@ -1084,11 +1107,6 @@ function drawNames(S) {
     }
     oc.restore();
   }
-  if (S.jnyA > 0.01) journey(JOURNEYS.great, S.jny, S.jnyA, k);
-  if (S.fingA > 0.01) journey(JOURNEYS.fingolfin, S.fing, S.fingA, k);
-  if (S.westA > 0.01) journey(JOURNEYS.west, S.west, S.westA, k);
-  if (S.wrathA > 0.01) journey(JOURNEYS.wrath, S.wrath, S.wrathA, k);
-  if (S.fleeA > 0.01) journey(JOURNEYS.flee, S.flee, S.fleeA, k);
 
   // Arda's names, each in its part of the story; at the reveal, the Earth's name under it (and never before)
   const ardaK = k * clamp01(1.25 - S.dist * 0.05, 0.85, 1.25);

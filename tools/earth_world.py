@@ -507,7 +507,13 @@ def arda(g, B, pal, bio_img):
     p_land = pb != 255
     over = p_land & (pb >= 128)
     pb = patches(g, np.where(p_land, pb % 128, 0), seed=13)
-    p_col = pal[pb] * (1 + 0.05 * nz[..., None])
+    p_col = pal[pb]
+    # (softened across its biomes' edges, as our Earth's: flat, they read as camouflage from afar)
+    sig = 0.3 / g.dlat
+    wl = ndimage.gaussian_filter(p_land.astype(np.float32), sig)
+    soft = np.stack([ndimage.gaussian_filter(p_col[..., k] * p_land, sig) for k in range(3)], -1) / np.maximum(wl, 1e-3)[..., None]
+    p_col = np.where(p_land[..., None], soft, p_col) * (1 + 0.05 * nz[..., None])
+    del soft, wl
     p_h = np.where(p_land, 120 + 90 * np.clip(nz + 0.8, 0, 3) + 160 * np.clip(fbm(g, 40.0, 3, seed=14) + 0.5, 0, 3), 0)
     rng = [([tuple(q) for q in disc_to_lls(*np.array(pts).T)], hm, hw) for pts, hm, hw in DISC_RANGES.values()]
     p_h = np.where(p_land, np.maximum(p_h, ridges(g, rng, fbm(g, 14.0, 4, seed=12))), 0)
