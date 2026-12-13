@@ -81,8 +81,8 @@ const CHAPTERS = [
     when: { en: "The Years of the Trees", fr: "Les Années des Arbres" },
     title: { en: "The Elves awake", fr: "Les Elfes s'éveillent" },
     arda: {
-      en: "Far in the east of Middle-earth, by the water of Cuiviénen, the Elves awoke under the stars. Oromë found them; to keep them safe, the Valar overthrew Melkor and broke Utumno, then called the Elves to Aman. Many set out on the Great Journey to the west, over the Misty Mountains and the Blue Mountains, to the shore of the Great Sea. There Ulmo carried them over the water on an island, to Aman.",
-      fr: "Tout à l'est de la Terre du Milieu, au bord de l'eau de Cuiviénen, les Elfes s'éveillèrent sous les étoiles. Oromë les trouva ; pour les protéger, les Valar vainquirent Melkor et détruisirent Utumno, puis appelèrent les Elfes en Aman. Beaucoup partirent pour le Grand Voyage vers l'ouest, par-delà les Monts Brumeux et les Montagnes Bleues, jusqu'au rivage de la Grande Mer. Là, Ulmo les emporta sur une île à travers les eaux, jusqu'en Aman.",
+      en: "Far in the east, by the water of Cuiviénen, the Elves awoke under the stars. To keep them safe, the Valar overthrew Melkor and broke Utumno, then called the Elves to Aman. Many set out on the Great Journey west, over the mountains to the Great Sea; there Ulmo carried them on an island to Aman.",
+      fr: "Tout à l'est, au bord de l'eau de Cuiviénen, les Elfes s'éveillèrent sous les étoiles. Pour les protéger, les Valar vainquirent Melkor et détruisirent Utumno, puis appelèrent les Elfes en Aman. Beaucoup partirent pour le Grand Voyage vers l'ouest, par-delà les montagnes jusqu'à la Grande Mer ; là, Ulmo les emporta sur une île jusqu'en Aman.",
     },
     source: { en: "The Silmarillion, ch. 3 and 5: Of the Coming of the Elves; Of Eldamar.", fr: "Le Silmarillion, ch. 3 et 5 : De la venue des Elfes ; D'Eldamar." },
   },
