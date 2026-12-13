@@ -1367,14 +1367,16 @@ function drawNames(S) {
     const facing = S.m > 0.6 ? clamp01((toCam.dot(s3.n) / toCam.length() - 0.15) / 0.25) : 1;
     const q = screen(s3);
     if (q && facing > 0.01) {
-      // (on the globe, in two lines: Aman is a thin land at its rim, and in one line the name ran on over the sea
-      // onto Middle-earth)
-      const lines = S.m > 0.6 ? L(NEW_LANDS).split(/ (?=\S+$)/) : [L(NEW_LANDS)];
+      // (in two lines: Aman is a thin land, at the globe's rim, and in one line the name ran on over the sea onto
+      // Middle-earth)
+      const lines = L(NEW_LANDS).split(/ (?=\S+$)/);
       // (kept whole on the screen: on a phone it ran off the left edge)
       oc.font = `700 ${Math.round(19 * k)}px Cinzel, serif`;
       const hw = Math.max(...lines.map((l) => oc.measureText(l.toUpperCase()).width)) * 0.6 + 6;
-      // (and moved in toward the globe's middle by half its width, so it lies on the land, not over the rim)
-      const c = S.m > 0.6 ? screen({ pos: new THREE.Vector3(0, -1, 0).addScaledVector(camera.position.clone().sub(new THREE.Vector3(0, -1, 0)).normalize(), 1), n: camera.position.clone().sub(new THREE.Vector3(0, -1, 0)).normalize() }) : null;
+      // (and moved in toward the world's middle by half its width, so it lies on the land, not over the rim)
+      // (flat or bent: the world's middle as seen is the point of the bending ball, flat or round, nearest the eye)
+      const R = 1 / Math.max(S.m, 0.05), o = new THREE.Vector3(0, -R, 0), up = camera.position.clone().sub(o).normalize();
+      const c = screen({ pos: o.clone().addScaledVector(up, R), n: up });
       if (c) {
         const half = hw - 6;
         const dx = c.x - q.x, dy = c.y - q.y, d = Math.hypot(dx, dy) || 1;
