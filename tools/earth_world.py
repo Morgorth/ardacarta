@@ -1113,6 +1113,34 @@ def main():
     print(f"({time.time() - t0:.0f}s in all)")
 
 
+# The places of the film's lesser pieces (the atlas's miniatures: client/src/earth/main.js PIECES, `at`), by the place
+# layer they are in: where they are on Arda's map as the film opens and, for Middle-earth's, on ours.
+PIECE_PLACES = {
+    "v0-sketch": ["grey-havens", "bree", "helms-deep", "osgiliath-ruins", "pelargir", "lake-town", "elvenking-halls",
+                  "dol-guldur", "west-gate", "minas-morgul", "morannon", "argonath", "weathertop", "fornost",
+                  "beorns-hall", "iron-hills", "dunharrow", "tharbad", "white-towers"],
+    "beleriand": ["himring", "barad-eithel", "eglarest", "brithombar", "nogrod", "belegost", "tol-sirion", "vinyamar",
+                  "eithel-ivrin"],
+    "numenor": ["romenna", "eldalonde", "emerie", "tower-of-meneldur", "nindamos", "hyarastorni"],
+    "aman": ["formenos", "halls-of-mandos", "mahanaxar"],
+}
+
+
+def piece_places():
+    out = {}
+    for layer, ids in PIECE_PLACES.items():
+        feats = {f["properties"]["id"].replace("place/", ""): f
+                 for f in json.loads((ROOT / f"data/sources/places/{layer}.geojson").read_text(encoding="utf8"))["features"]}
+        for pid in ids:
+            c = feats[pid]["geometry"]["coordinates"][:2]
+            x, y = ED.lonlat_to_xy(c[0], c[1])
+            lon, lat = arda_to_ll(np.asarray(x), np.asarray(y))
+            e = ED.display_to_earth([c])[0] if layer == "v0-sketch" else None
+            out[pid] = {"a": [round(float(lon), 3), round(float(lat), 3)],
+                        "e": None if e is None else [round(float(e[0]), 3), round(float(e[1]), 3)]}
+    return out
+
+
 def ta_arda():
     """Middle-earth's places of the page (earth-data.json) where our atlas lays them as the film opens."""
     out = {}
@@ -1292,7 +1320,7 @@ def write_json():
         "$comment": "Built by tools/earth_world.py: Arda (our atlas's maps at their true size, and the rest of Tolkien's world after the Ambarkanta, redrawn) and the Earth, and the pairs that carry one onto the other.",
         "pc": list(PC), "disc": {"knee": DISC_KNEE, "w": DISC_W, "slope": DISC_SLOPE, "max": DISC_MAX},
         "region": [lo0, lo1, la0, la1], "rsdf": R_SDF, "hmax": H_MAX,
-        "pairs": pairs(), "names": arda_names(), "lakes": lake_centres(), "ta": ta_arda(),
+        "pairs": pairs(), "names": arda_names(), "lakes": lake_centres(), "ta": ta_arda(), "places": piece_places(),
         "numenor": at_place("meneltarma") + [4.5], "beleriand": at_place("doriath") + [9.0],
         "trees": at_place("two-trees"), "eressea": at_place("tol-eressea"),
         "gone": gone_ranges(), "rivers": rivers(),

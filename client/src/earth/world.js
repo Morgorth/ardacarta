@@ -463,6 +463,23 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       const wD = select(ok, float(1), float(0)).mul(land);
       nD = normalize(mix(nF, nT, wD.mul(0.85)));
     }
+    // the ground's grain, as the atlas's photographed ground has it close up: fields and copses in a mottle of greens
+    // and straw, stuck to Arda's map (it rides the warp); faded where it would be finer than a pixel
+    {
+      const gq = vec2(llA.x.mul(cos(llA.y)), llA.y).div(D);
+      const fw = max(fwidth(gq.x), fwidth(gq.y));
+      const m1 = mx_noise_float(vec3(gq.mul(7.0), 1.7)), a1 = smoothstep(0.12, 0.04, fw);
+      let mot = m1.mul(a1);
+      if (!LIGHT_) {
+        const m2 = mx_noise_float(vec3(gq.mul(26.0), 4.1)), a2 = smoothstep(0.035, 0.012, fw);
+        mot = mot.add(m2.mul(a2).mul(0.6));
+      }
+      // (lighter and straw-coloured one way, a deeper green the other; none on the snows)
+      const lum = dot(ground, vec3(0.3, 0.55, 0.15));
+      const onGreen = smoothstep(0.75, 0.55, lum).mul(float(1).sub(bcL.mul(0.5)));
+      ground = ground.mul(float(1).add(mot.mul(0.09).mul(onGreen)));
+      ground = mix(ground, ground.mul(vec3(1.08, 1.04, 0.86)), max(mot, 0).mul(0.35).mul(onGreen));
+    }
     // the heights as the atlas paints them: bare rock on the steep, scree below, snow on the crests
     {
       const slope = float(1).sub(abs(dot(nD, nG)));

@@ -648,7 +648,7 @@ const PIECES = [
   { dir: "beleriand", file: "nargothrond.glb", name: "nargothrond", size: 0.025, from: 83, to: 103, sink: "bel" },
   // (Armenelos stands beside the Meneltarma, a little east of its true place: the pieces are drawn far larger than life,
   // and at its own place, 50 km from the mountain, the mountain's slopes buried it)
-  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.026, from: 107, to: 122, sink: "num", late: 0.5 },
+  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.026, from: 107, to: 122, sink: "num", late: 0.5, low: "peak" },
   { dir: "numenor", file: "armenelos.glb", name: "armenelos", off: [1.6, -0.15], size: 0.027, from: 108, to: 122, sink: "num" },
   { dir: "numenor", file: "andunie.glb", name: "andunie", size: 0.022, from: 108.5, to: 122, sink: "num" },
   // (the Third Age's pieces drawn larger than the older ones: Middle-earth is seen from farther, the globe whole, and
@@ -661,11 +661,36 @@ const PIECES = [
   { dir: "shadow", file: "orodruin.glb", ta: "mount-doom", size: 0.024, from: 139.9, to: 157 },
   { dir: "shadow", file: "barad-dur.glb", ta: "mount-doom", off: [1.3, 0.35], size: 0.032, from: 140.1, to: 157 },
   { dir: "shadow", file: "orthanc-isengard.glb", ta: "isengard", size: 0.026, from: 140.3, to: 157 },
+  // (`bury`: how far a piece goes into the ground, of its size: Dol Amroth's headland, made to sit in the atlas's
+  // carved coast, stood on the film's as a green block)
   { dir: "free", file: "edoras.glb", ta: "edoras", size: 0.026, from: 140.5, to: 157 },
   { dir: "shadow", file: "erebor-gate.glb", ta: "erebor", size: 0.032, from: 140.7, to: 157 },
   { dir: "free", file: "caras-galadhon.glb", ta: "lothlorien", size: 0.026, from: 140.9, to: 157 },
-  { dir: "free", file: "dol-amroth.glb", ta: "dol-amroth", size: 0.026, from: 141.1, to: 157 },
+  { dir: "free", file: "dol-amroth.glb", ta: "dol-amroth", size: 0.026, bury: 0.08, from: 141.1, to: 157 },
   { dir: "shadow", file: "umbar.glb", ta: "umbar", size: 0.026, from: 141.3, to: 157 },
+  // the lesser pieces, smaller, rising after the great ones (`at`: WORLD.places, from the atlas's own place layers)
+  // (not the Argonath, Helm's Deep, Moria's gate or Dunharrow: the atlas's models carry the cliffs and dales they stand
+  // in, which the atlas's own terrain hides and the film's does not: here they stood as black blocks and square tiles)
+  ...[["free", "grey-havens", "grey-havens", 0.022], ["free", "bree", "bree", 0.016],
+    ["shadow", "osgiliath", "osgiliath-ruins", 0.018], ["free", "pelargir", "pelargir", 0.019], ["free", "lake-town", "lake-town", 0.017],
+    ["free", "elvenking-halls", "elvenking-halls", 0.019], ["shadow", "dol-guldur", "dol-guldur", 0.021],
+    ["shadow", "minas-morgul", "minas-morgul", 0.018],
+    ["shadow", "morannon", "morannon", 0.02], ["shadow", "weathertop", "weathertop", 0.015],
+    ["shadow", "fornost", "fornost", 0.017], ["free", "beorns-hall", "beorns-hall", 0.015], ["shadow", "iron-hills-hall", "iron-hills", 0.018],
+    ["free", "white-towers", "white-towers", 0.014]]
+    .map(([dir, f, at, size], i) => ({ dir, file: `${f}.glb`, at, size, from: 141.6 + i * 0.15, to: 157,
+      // (the Elvenking's hill without its square of painted forest floor, which showed as a tile in Mirkwood)
+      dropMat: f === "elvenking-halls" ? ["free_paint"] : undefined })),
+  // (not Nogrod or Belegost: the atlas's are blocks of mountain with a door, which the atlas's own range hides; the
+  // havens without their square of grass, which showed as tiles)
+  ...[["himring", 0.019], ["barad-eithel", 0.018], ["eglarest", 0.018], ["brithombar", 0.017],
+    ["tol-sirion", 0.016], ["vinyamar", 0.017], ["eithel-ivrin", 0.014]]
+    .map(([f, size], i) => ({ dir: "beleriand", file: `${f}.glb`, at: f, size, from: 83.3 + i * 0.2, to: 103, sink: "bel",
+      dropMat: ["eglarest", "brithombar", "vinyamar"].includes(f) ? ["free_grass"] : undefined })),
+  ...[["romenna", 0.023], ["eldalonde", 0.021], ["emerie", 0.02], ["tower-of-meneldur", 0.018], ["nindamos", 0.019], ["hyarastorni", 0.019]]
+    .map(([f, size], i) => ({ dir: "numenor", file: `${f}.glb`, at: f, size, from: 109 + i * 0.2, to: 122, sink: "num" })),
+  ...[["formenos", 0.032, 50], ["halls-of-mandos", 0.03, 45.5], ["mahanaxar", 0.028, 45.8]]
+    .map(([f, size, from]) => ({ dir: "aman", file: `${f}.glb`, at: f, size, from, to: 121 })),
 ];
 const pieceUrl = (e) => new URL(`../assets/models/map/${e.dir}/${e.file}`, import.meta.url).href;
 const piecesRoot = new THREE.Group();
@@ -722,6 +747,12 @@ async function loadPieces() {
         obj.traverse((o) => { if (o.isMesh) ms.push(o); });
         for (const i of e.drop) ms[i]?.removeFromParent();
       }
+      // (or by their material: a diorama's own ground, its tile and backdrop)
+      if (e.dropMat) {
+        const ms = [];
+        obj.traverse((o) => { if (o.isMesh && e.dropMat.includes(o.material?.name)) ms.push(o); });
+        for (const o of ms) o.removeFromParent();
+      }
       const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
       stripBase(obj, box);
       const k = e.size / Math.max(size.x, size.y, size.z, 1e-6);
@@ -758,11 +789,28 @@ sharedLoader().loadAsync(new URL("../assets/models/creatures/ship-elven.glb", im
 // The land's height under a piece (the relief maps' red channel, read once on the CPU), so a piece on a mountain stands
 // on its top and not inside it.
 function heights(tex) {
-  const img = tex.image, w = img.width, h = img.height;
-  const c = new OffscreenCanvas(w, h), g = c.getContext("2d", { willReadFrequently: true });
-  g.drawImage(img, 0, 0);
-  const d = g.getImageData(0, 0, w, h).data, r = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++) r[i] = d[i * 4];
+  // (read through WebGL, as the atlas reads its coasts (coasts.js): a 2D canvas keeps its pixels premultiplied, and
+  // where the relief's alpha (the shore of the Lamps' days) is 0, deep inland, the heights came back 0: Rivendell,
+  // Isengard, Lórien stood at sea level, sunk under their ground)
+  const img = tex.image, w = img.width, h = img.height, r = new Uint8Array(w * h);
+  const gl = new OffscreenCanvas(w, h).getContext("webgl2");
+  if (gl) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    const px = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    for (let i = 0; i < w * h; i++) r[i] = px[i * 4];
+  } else {
+    const c = new OffscreenCanvas(w, h), g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, w, h).data;
+    for (let i = 0; i < w * h; i++) r[i] = d[i * 4];
+  }
   return { r, w, h };
 }
 let HTS = null;
@@ -775,8 +823,17 @@ function heightAt(ll, which, low = false) {
   const t = HTS[which + (inR ? "R" : "W")];
   const u = inR ? (ll[0] - lo0) / (lo1 - lo0) : (ll[0] + 180) / 360, v = inR ? (la1 - ll[1]) / (la1 - la0) : (90 - ll[1]) / 180;
   const x = Math.min(t.w - 1, Math.max(0, Math.round(u * t.w - 0.5))), y = Math.min(t.h - 1, Math.max(0, Math.round(v * t.h - 0.5)));
-  // (the highest within a few pixels: a peak's top, not its slope; or, `low`, the lowest within a wider ring: the
-  // land at a range's foot)
+  // (the height there, bilinear as the GPU reads it; `low === "peak"`: the highest within a few pixels, a peak's top
+  // and not its slope; `low`: the lowest within a wider ring, the land at a range's foot. The highest was everyone's:
+  // a city at a range's foot, Edoras, floated at the range's height)
+  if (!low) {
+    const fx = u * t.w - 0.5, fy = v * t.h - 0.5, x0 = Math.max(0, Math.min(t.w - 2, Math.floor(fx))), y0 = Math.max(0, Math.min(t.h - 2, Math.floor(fy)));
+    const ax = Math.min(1, Math.max(0, fx - x0)), ay = Math.min(1, Math.max(0, fy - y0)), at = (xx, yy) => t.r[yy * t.w + xx];
+    const b = (at(x0, y0) * (1 - ax) + at(x0 + 1, y0) * ax) * (1 - ay) + (at(x0, y0 + 1) * (1 - ax) + at(x0 + 1, y0 + 1) * ax) * ay;
+    return b / 255 * WORLD.hmax;
+  }
+  const peak = low === "peak";
+  low = !peak;
   const r = low ? 6 : 2;
   let m = low ? 255 : 0;
   for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
@@ -810,6 +867,10 @@ function detailAtJS(p) {
 }
 /** A piece's place in the plane now: Arda's map until the lands take our shapes, then the Earth's. */
 function piecePlane(e, S) {
+  if (e.at) {
+    const w = WORLD.places[e.at];
+    return S.b > 0.5 && w.e ? planeE(w.e) : planeA(w.a);
+  }
   if (e.ta) {
     const ta = DATA.arda.ta.places.find((p) => p.id === e.ta);
     let a = WORLD.ta[e.ta], el = ta?.at;
@@ -836,8 +897,9 @@ function placePieces(S, t) {
     h.quaternion.setFromRotationMatrix(_m);
     // (rises out of the ground: it is scaled from its foot)
     if (e.hA === undefined) {
-      const ta = e.ta && DATA.arda.ta.places.find((q) => q.id === e.ta);
-      const a = e.ta ? WORLD.ta[e.ta] : e.ll ? e.ll() : NAMES[e.name].a;
+      const w = e.at && WORLD.places[e.at];
+      const ta = e.ta ? DATA.arda.ta.places.find((q) => q.id === e.ta) : w?.e ? { at: w.e } : null;
+      const a = w ? w.a : e.ta ? WORLD.ta[e.ta] : e.ll ? e.ll() : NAMES[e.name].a;
       e.hA = heightAt(e.off ? [a[0] + e.off[0], a[1] + e.off[1]] : a, "a", e.low);
       e.hE = ta ? heightAt(e.off ? [ta.at[0] + e.off[0], ta.at[1] + e.off[1]] : ta.at, "e") : 0;
       e.hAb = broadAt(e.off ? [a[0] + e.off[0], a[1] + e.off[1]] : a, e.hA, "a");
@@ -851,7 +913,7 @@ function placePieces(S, t) {
     let down = 0;
     if (e.sink === "bel") down = smooth(clamp01((S.bel - 0.15) / 0.75));
     else if (e.sink === "num" && t > 113) down = smooth(clamp01((1 - S.num - (e.late || 0) * 0.5) / (1 - (e.late || 0) * 0.5)));
-    h.position.copy(s.pos).addScaledVector(s.n, hm / 6.371e6 * U.k.value - 0.0004 - down * e.size * 1.6);
+    h.position.copy(s.pos).addScaledVector(s.n, hm / 6.371e6 * U.k.value - 0.0004 - (e.bury || 0) * e.size * grow - down * e.size * 1.6);
     h.scale.set(grow, grow, grow);
   }
   // the light on the pieces: the same as on the land
@@ -1995,4 +2057,4 @@ function frame() {
   drawNames(S);
 }
 renderer.setAnimationLoop(frame);
-if (params.has("dev")) window.__earth = { PIECES, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, get ship() { return roadShip; }, get T() { return T; } };
+if (params.has("dev")) window.__earth = { PIECES, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, lookAt: (e, zoom = 0.15) => { const q = piecePlane(e, S), c = cam.p; user.pan = [user.pan[0] + q[0] - c[0], user.pan[1] + q[1] - c[1]]; user.zoom = zoom; }, get ship() { return roadShip; }, get T() { return T; } };
