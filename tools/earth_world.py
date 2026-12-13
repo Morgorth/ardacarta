@@ -1314,7 +1314,7 @@ def later_ranges():
 # offset slides it toward the middle land until a good stretch of its shore lies against that land's (inland seas stay
 # between, as Pangaea had). The page reads a mask of the pieces on the warp plane (arda-pieces.png: 0 the middle land,
 # PIECE_STEP x the piece's number; each piece keeps the sea along its shore, so its shelf goes with it).
-PIECES = [("aman", "tirion", 0.22), ("east", (92.4, 21.1), 0.15), ("dark", (55.9, -12.4), 0.12)]   # (a place in it; how much shore meets)
+PIECES = [("aman", "tirion", 0.75), ("east", (92.4, 21.1), 0.5), ("dark", (55.9, -12.4), 0.45)]   # (a place in it; how much shore meets)
 PIECE_N, PIECE_EXT, PIECE_STEP = 1024, 1.6, 60
 PIECE_HALO = math.radians(1.3)      # (the sea that goes with a piece: past the shelf, which ends ~0.9 degrees out)
 GONE_IN, GONE_OUT = math.radians(1.3), math.radians(2.3)   # (a broken range's ground: wholly gone within, untouched beyond)

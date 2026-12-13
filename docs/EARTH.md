@@ -119,7 +119,9 @@ have the Lamps, Helcar and Ringil, not this breaking; the chapter's source line 
 `land_pieces()` in `tools/earth_world.py` finds the three lands of the built map that drift (by a place in each),
 writes their mask on the warp plane (`build/earth/arda-pieces.png`, each keeping ~1.3° of sea along its shore so its
 shelf goes with it) and, for each, the shortest whole slide toward the middle land that brings a good stretch of its
-shore against that land's (inland seas stay between, as in Pangaea). The film's `join` track holds them slid in
+shore against that land's: half to three quarters of it (`PIECES`' `meet`), so they overlap the middle land's edge
+and close round it (with a fifth or less, wide inland seas stayed between and the opening showed a ring of lands
+round a sea, not the "one land" its card speaks of). The film's `join` track holds them slid in
 (1) until the fall, then lets them drift out (to 0 by 41 s). In the shader (`ardaPick`), while `join` is above 0
 each point looks at the middle land and at the three pieces slid in, takes the one with land (or the shallowest sea),
 and is open sea where a piece has gone from; trees, peaks and names on a piece slide with it (`piece` in
