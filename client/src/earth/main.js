@@ -46,7 +46,7 @@ const CHAPTERS = [
       en: "At first the world of Arda was flat, like a great dish ringed by the Outer Sea. There was only one land, in the middle: no Aman in the West yet, and no lands beyond the sea in the East.",
       fr: "Au tout début, le monde d'Arda était plat, comme un grand plat entouré par la Mer Extérieure. Il n'y avait qu'une seule terre, au milieu : pas encore d'Aman à l'ouest, ni de terres au-delà de la mer à l'est.",
     },
-    source: { en: "After Tolkien's maps of the world in the Ambarkanta (The Shaping of Middle-earth). Redrawn, not copied.", fr: "D'après les cartes du monde de Tolkien dans l'Ambarkanta (The Shaping of Middle-earth). Redessinées, pas copiées." },
+    source: { en: "The flat world ringed by the Outer Sea: Tolkien's maps of the world in the Ambarkanta (The Shaping of Middle-earth), redrawn, not copied. One land, with no Aman yet: this film's telling.", fr: "Le monde plat entouré par la Mer Extérieure : les cartes du monde de Tolkien dans l'Ambarkanta (The Shaping of Middle-earth), redessinées, pas copiées. Une seule terre, sans Aman : le récit de ce film." },
   },
   {
     t: 16, short: { en: "Lamps", fr: "Lampes" },
@@ -156,10 +156,10 @@ const CHAPTERS = [
     when: { en: "Our time", fr: "Notre époque" },
     title: { en: "And if it were our world?", fr: "Et si c'était notre monde ?" },
     arda: {
-      en: "Some readers think Arda is our own Earth, long ago. Aman would be the Americas, the Great Sea the Atlantic, the Grinding Ice Greenland, the Dark Land Australia, and the Sea of Helcar the Black Sea. Drowned Númenor would lie near the Azores: Tolkien called it Atalantë, to echo Atlantis. And Eärendil's star would be Venus, the morning and evening star: his name comes from an old English word for it.",
-      fr: "Certains lecteurs pensent qu'Arda est notre Terre, il y a très longtemps. Aman serait les Amériques, la Grande Mer l'Atlantique, la Glace Broyante le Groenland, la Terre Sombre l'Australie, et la mer d'Helcar la mer Noire. Númenor engloutie serait près des Açores : Tolkien l'appela Atalantë, pour rappeler l'Atlantide. Et l'étoile d'Eärendil serait Vénus, l'étoile du berger : son nom vient d'un vieux mot anglais qui la désignait.",
+      en: "Some readers think Arda is our own Earth, long ago. Aman would be the Americas, the Great Sea the Atlantic, the Grinding Ice Greenland, the Dark Land Australia, and the Sea of Helcar the Black Sea. Drowned Númenor would lie near the Azores: after its fall it was called Atalantë, the Downfallen, a name Tolkien himself noted sounds like Atlantis. And Eärendil's star would be Venus, the morning and evening star: his name comes from éarendel, an Old English word for a bright star of the dawn.",
+      fr: "Certains lecteurs pensent qu'Arda est notre Terre, il y a très longtemps. Aman serait les Amériques, la Grande Mer l'Atlantique, la Glace Broyante le Groenland, la Terre Sombre l'Australie, et la mer d'Helcar la mer Noire. Númenor engloutie serait près des Açores : après sa chute, on l'appela Atalantë, « la Déchue », un nom dont Tolkien lui-même remarqua qu'il ressemble à Atlantide. Et l'étoile d'Eärendil serait Vénus, l'étoile du berger : son nom vient d'éarendel, un mot du vieil anglais pour une étoile brillante de l'aube.",
     },
-    source: { en: "A fan theory, not Tolkien's map. Atalantë: Akallabêth. Earendel: Letters, no. 297.", fr: "Une théorie de fans, pas la carte de Tolkien. Atalantë : Akallabêth. Earendel : Lettres, n° 297." },
+    source: { en: "A fan theory, not Tolkien's map. Atalantë: Akallabêth; Letters, no. 257. Earendel: Letters, no. 297.", fr: "Une théorie de fans, pas la carte de Tolkien. Atalantë : Akallabêth ; Lettres, n° 257. Earendel : Lettres, n° 297." },
   },
   {
     t: 189, short: { en: "Today", fr: "Aujourd'hui" },
@@ -631,17 +631,22 @@ const UP = new THREE.Vector3(0, 1, 0);
 // when its age begins and sinks back when it ends. `at`: a place of Arda's map (id of WORLD.names, or of WORLD.ta for
 // Middle-earth, which also follows the Earth once the lands take our shapes); `size`: its longest side in world units
 // (the globe's radius is 1); `from`/`to`: the film's seconds.
-// (Númenor's ground as the film paints it: the dioramas' grass is laid in it)
+// (the ground as the film paints it, Númenor's and Middle-earth's: the dioramas' grass is laid in it)
 const NUM_GRASS = [0.62, 0.68, 0.36];
 const PIECES = [
+  // (Almaren, the Valar's first dwelling in the Great Lake under the Lamps, made for the film in Blender
+  // (tools/blender/almaren.py); destroyed when the Lamps fell)
+  { dir: "aman", file: "almaren.glb", name: "almaren", size: 0.085, water: 1.5, from: 17.5, to: 30.9 },
   { dir: "aman", file: "utumno.glb", name: "utumno", size: 0.09, from: 23, to: 61.5 },
   { dir: "aman", file: "two-trees.glb", ll: () => WORLD.trees, size: 0.05, from: 43, to: 71.2 },
   { dir: "aman", file: "two-trees-dead.glb", ll: () => WORLD.trees, size: 0.05, from: 70.6, to: 121 },
-  { dir: "aman", file: "tirion.glb", name: "tirion", size: 0.04, from: 43.5, to: 121 },
+  // (the Elves' cities rise only once the Great Journey has reached Aman, ~67 s: Tirion of the Vanyar and Noldor, then
+  // Alqualondë of the Teleri, who came last; before, they stood in Aman before the Elves had even awoken)
+  { dir: "aman", file: "tirion.glb", name: "tirion", size: 0.04, from: 66.6, to: 121 },
   { dir: "aman", file: "valmar.glb", ll: () => [WORLD.trees[0] - 0.9, WORLD.trees[1] - 0.5], size: 0.04, from: 44, to: 121 },
-  { dir: "aman", file: "alqualonde.glb", name: "alqualonde", size: 0.032, from: 44.5, to: 121 },
+  { dir: "aman", file: "alqualonde.glb", name: "alqualonde", size: 0.032, from: 67.4, to: 121 },
   { dir: "aman", file: "ilmarin.glb", name: "taniquetil", size: 0.036, from: 45, to: 121 },
-  { dir: "aman", file: "cuivienen.glb", name: "cuivienen", size: 0.054, from: 44, to: 82 },
+  { dir: "aman", file: "cuivienen.glb", name: "cuivienen", size: 0.054, from: 55.5, to: 82 },
   // (Angband stands on the land at the mountains' foot, not on their crests: set on the highest point near it, it floated
   // over the Iron Mountains)
   { dir: "first-age", file: "thangorodrim.glb", name: "angband", size: 0.063, from: 74, to: 103, sink: "bel", low: true },
@@ -660,8 +665,10 @@ const PIECES = [
   // (without its Mount Mindolluin: the ground has the White Mountains now, and at this scale the model's own mountain
   // was a great brown cake over Osgiliath and the Anduin)
   { dir: "free", file: "minas-tirith.glb", ta: "minas-tirith", size: 0.034, drop: [2, 3], from: 139.6, to: 157 },
-  { dir: "shadow", file: "orodruin.glb", ta: "mount-doom", size: 0.024, from: 139.9, to: 157 },
-  { dir: "shadow", file: "barad-dur.glb", ta: "mount-doom", off: [1.3, 0.35], size: 0.032, from: 140.1, to: 157 },
+  // (Orodruin without its plain of ash, `cut`, and a little taller: from the film's height it read as a dark disc.
+  // Barad-dûr without its round plate of ash)
+  { dir: "shadow", file: "orodruin.glb", ta: "mount-doom", size: 0.018, cut: 560, tall: 2.2, from: 139.9, to: 157 },
+  { dir: "shadow", file: "barad-dur.glb", ta: "mount-doom", off: [1.3, 0.35], size: 0.032, dropMat: ["ash_rock"], from: 140.1, to: 157 },
   { dir: "shadow", file: "orthanc-isengard.glb", ta: "isengard", size: 0.026, from: 140.3, to: 157 },
   // (`bury`: how far a piece goes into the ground, of its size: Dol Amroth's headland, made to sit in the atlas's
   // carved coast, stood on the film's as a green block)
@@ -691,7 +698,7 @@ const PIECES = [
     ["shadow", "morannon", "morannon", 0.02], ["shadow", "weathertop", "weathertop", 0.015],
     ["shadow", "fornost", "fornost", 0.017], ["free", "beorns-hall", "beorns-hall", 0.015], ["shadow", "iron-hills-hall", "iron-hills", 0.018],
     ["free", "white-towers", "white-towers", 0.014]]
-    .map(([dir, f, at, size], i) => ({ dir, file: `${f}.glb`, at, size, from: 141.6 + i * 0.15, to: 157,
+    .map(([dir, f, at, size], i) => ({ dir, file: `${f}.glb`, at, size, from: f === "grey-havens" ? 104.5 : 141.6 + i * 0.15, to: 157,
       // (the Elvenking's hill without its square of painted forest floor, which showed as a tile in Mirkwood)
       dropMat: f === "elvenking-halls" ? ["free_paint"] : undefined })),
   // (not Nogrod or Belegost: the atlas's are blocks of mountain with a door, which the atlas's own range hides; the
@@ -702,7 +709,12 @@ const PIECES = [
       dropMat: ["eglarest", "brithombar", "vinyamar"].includes(f) ? ["free_grass"] : undefined })),
   ...[["romenna", 0.023], ["eldalonde", 0.021], ["emerie", 0.02], ["tower-of-meneldur", 0.018], ["nindamos", 0.019], ["hyarastorni", 0.019]]
     .map(([f, size], i) => ({ dir: "numenor", file: `${f}.glb`, at: f, size, from: 109 + i * 0.2, to: 122, sink: "num", grass: NUM_GRASS })),
-  ...[["formenos", 0.032, 50], ["halls-of-mandos", 0.03, 45.5], ["mahanaxar", 0.028, 45.8]]
+  // the Second Age in Middle-earth, while the camera passes over Lindon to Númenor: Ost-in-Edhil, the Elven-smiths' city
+  // of Eregion (Second Age 750 to its sack by Sauron in 1697, the age laid evenly over its chapter); the Grey Havens
+  // stand from the start of the age (above)
+  { dir: "numenor", file: "ost-in-edhil.glb", at: "ost-in-edhil", size: 0.022, from: 105.3, to: 110.9 },
+  // (Formenos, Fëanor's fortress of his exile, only just before the Darkening)
+  ...[["formenos", 0.032, 68], ["halls-of-mandos", 0.03, 45.5], ["mahanaxar", 0.028, 45.8]]
     .map(([f, size, from]) => ({ dir: "aman", file: `${f}.glb`, at: f, size, from, to: 121 })),
 ];
 const PIECE_OFF = Object.fromEntries(PIECES.filter((e) => e.name && e.off).map((e) => [e.name, e.off]));
@@ -712,15 +724,27 @@ const piecesRoot = new THREE.Group();
 scene.add(piecesRoot);
 const sunLight = new THREE.DirectionalLight(0xfff2dc, 0);
 const skyLight = new THREE.HemisphereLight(0xc8d8ff, 0x3a3020, 1);
-const lampLights = [0, 1].map(() => new THREE.PointLight(0xffdca0, 0, 0.5, 1));
+const lampLights = [0, 1].map(() => new THREE.PointLight(0xffdca0, 0, 0.9, 1));     // (reaching Almaren, between them)
 const treesLight = new THREE.PointLight(0xfff0c0, 0, 0.3, 1);
 scene.add(sunLight, sunLight.target, skyLight, treesLight, ...lampLights);
 /** The atlas's pieces stand on tiles of ground made to sit in its painted land. Here they read as squares and discs
  * pasted on the map (Andúnië's a grey square, Angband's a floating slab, the Meneltarma's a green disc over Armenelos):
  * the low triangles of every piece are taken away, and what is built stands on the film's own ground. */
-function stripBase(obj, box) {
-  const big = Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z);
-  const top = box.min.y + 0.035 * big;
+/** The box of what a piece still draws (its triangles' corners: a cut leaves the unused points in the buffers). */
+function usedBox(obj) {
+  const box = new THREE.Box3(), v = new THREE.Vector3();
+  obj.updateMatrixWorld(true);
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    const pos = o.geometry.attributes.position, ix = o.geometry.index;
+    const n = ix ? ix.count : pos.count;
+    for (let i = 0; i < n; i++) box.expandByPoint(v.fromBufferAttribute(pos, ix ? ix.getX(i) : i).applyMatrix4(o.matrixWorld));
+  });
+  return box;
+}
+function stripBase(obj, box, cutAt) {
+  const big = box ? Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z) : 0;
+  const top = box ? box.min.y + 0.035 * big : cutAt;
   obj.updateMatrixWorld(true);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   obj.traverse((o) => {
@@ -738,8 +762,9 @@ function stripBase(obj, box) {
     g.setIndex(keep);
   });
 }
-/** Takes out of a painted mesh its green triangles lying below `yMax` (model units): a diorama's lawn. */
-function dropLawn(mesh, yMax) {
+/** Takes out of a painted mesh its green triangles lying below `yMax` (model units): a diorama's lawn; or, `water`,
+ * its flat blue ones: the lake a piece brings round it, where the film has its own. */
+function dropLawn(mesh, yMax, water = false) {
   const g0 = mesh.geometry, g = g0.index ? g0.toNonIndexed() : g0;
   const p = g.attributes.position, c = g.attributes.color;
   if (!c) return;
@@ -748,7 +773,8 @@ function dropLawn(mesh, yMax) {
     let lawn = true;
     for (let k = t; k < t + 3 && lawn; k++) {
       const r = c.getX(k), gr = c.getY(k), b = c.getZ(k);
-      lawn = p.getY(k) < yMax && gr > r * 1.15 && gr > b * 1.15;
+      // (water: flat blue, or the dark lake bed under it)
+      lawn = p.getY(k) < yMax && (water ? b > r * 1.6 || r + gr + b < 0.6 : gr > r * 1.15 && gr > b * 1.15);
     }
     if (!lawn) keep.push(t);
   }
@@ -791,19 +817,24 @@ async function loadPieces() {
         for (const o of ms) o.removeFromParent();
       }
       // (a diorama's grass, painted for the atlas's green: laid in the film's own ground colour instead)
-      if (e.grass) obj.traverse((o) => {
-        if (o.isMesh && o.material?.name === "free_grass") { o.material.map = null; o.material.color.setRGB(...e.grass); o.material.needsUpdate = true; }
+      // (every piece's, by default: its dark green disc showed as a flat lawn round Caras Galadhon, Hobbiton, Edoras)
+      if (e.grass !== false) obj.traverse((o) => {
+        if (o.isMesh && o.material?.name === "free_grass") { o.material.map = null; o.material.color.setRGB(...(e.grass || NUM_GRASS)); o.material.needsUpdate = true; }
       });
       // (a city's lawns and green ground in its painted mesh, below `lawn` model units: taken out, the buildings stand
       // on the film's own land)
       if (e.lawn) obj.traverse((o) => { if (o.isMesh && o.material?.name === "free_paint") dropLawn(o, e.lawn); });
-      const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
+      if (e.water) obj.traverse((o) => { if (o.isMesh && o.material?.name === "free_paint") dropLawn(o, e.water, true); });
+      // (`cut`: all lying wholly below this height, in the model's metres, taken away before the piece is measured:
+      // Orodruin's plain of ash, 8 km across round a cone 1.4 km high, read from the film's height as a dark disc)
+      if (e.cut) stripBase(obj, null, e.cut);
+      const box = e.cut ? usedBox(obj) : new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
       if (e.dir !== "creatures") stripBase(obj, box);
       const k = e.size / Math.max(size.x, size.y, size.z, 1e-6);
       const c = box.getCenter(new THREE.Vector3());
       obj.position.set(-c.x, -box.min.y, -c.z);     // (its foot on the ground, centred)
       const holder = new THREE.Group(), inner = new THREE.Group();
-      inner.scale.setScalar(k);
+      inner.scale.set(k, k * (e.tall || 1), k);
       inner.add(obj);
       holder.add(inner);
       holder.visible = false;
@@ -982,7 +1013,7 @@ function placePieces(S, t) {
   skyLight.intensity = U.ambient.value.r * 2.2 + 0.05 + 0.75 * S.night;
   skyLight.color.copy(U.ambient.value).multiplyScalar(1 / Math.max(0.05, U.ambient.value.r));
   lampLights[0].position.copy(U.lampA.value); lampLights[1].position.copy(U.lampB.value);
-  for (const l of lampLights) l.intensity = U.lampI.value * 3;
+  for (const l of lampLights) l.intensity = U.lampI.value * 2;
   treesLight.position.copy(U.trees.value);
   treesLight.color.copy(U.treesCol.value);
   treesLight.intensity = U.treesI.value * 0.5;
@@ -1428,6 +1459,8 @@ function journey(pts, prog, alpha, k, who) {
 }
 
 let placeHits = [];
+const NAME_FROM = { tirion: 66.6, alqualonde: 67.4, cuivienen: 54.5, "ost-in-edhil": 105.3 };
+const NAME_TO = { "ost-in-edhil": 110.9 };
 function drawNames(S) {
   boxes = []; placeHits = [];
   // (the story card and the title cartouche are claimed first: a name never goes half under them)
@@ -1633,6 +1666,10 @@ function drawNames(S) {
   const order = [...WORLD.names].sort((a, b) => rankOf(a) - rankOf(b));
   for (const n of order) {
     let a = (n.kind === "range" ? ERA.ranges : ERA[n.era] || ERA.arda)(S);
+    // (the Elves' places are named only once they are there: their cities after the Great Journey, Cuiviénen once they
+    // wake)
+    if (NAME_FROM[n.id]) a *= smooth(clamp01((S.t - NAME_FROM[n.id]) / 1.2));
+    if (NAME_TO[n.id]) a *= smooth(clamp01((NAME_TO[n.id] - S.t) / 1.2));
     if (n.id === "aman") a *= 1 - S.newlands;
     // (Utumno and the Iron Mountains were broken in the wars with Morgoth: gone with Beleriand)
     if (n.id === "ered-engrin") a *= 1 - S.bel;

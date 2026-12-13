@@ -144,6 +144,29 @@ over it, the Meneltarma last; the towns' names go with them, the land's own name
 basalt, near black in the atlas's close view, read from this far as holes in the map: their texture is brightened and
 given a faint brown glow.
 
+**The atlas's own assets** (the user, 2026-12-13: "why we do a model for Angband or the trees, whereas we already
+have 3D models for that"). The film reuses, rather than redraws:
+- *trees*: the atlas's far-tree kits (`buildFarTrees({ lite: true })` in `atlas/tree-kit.js`), their colours lifted to
+  the film's light;
+- *miniatures*: some forty of the atlas's glb pieces (`PIECES`), placed by the atlas's own layers (`WORLD.places` in
+  earth-world.json, from `PIECE_PLACES` in the tool), with options for what a diorama brings that the film must not
+  show: `drop`/`dropMat` (meshes and materials left out), `lawn` (a city's green ground taken out of its painted mesh,
+  `dropLawn`), `grass` (its grass laid in the film's ground colour; on by default: its dark green read as a flat lawn
+  round Caras Galadhon, the Meneltarma, Rómenna), `bury`, `low`;
+- *beasts and ships*: the atlas's creature models (`models/creatures/`) stand in the Third Age as pieces with `ta` and
+  `off`: horses in Rohan, mûmakil in Harad, Corsair ships off Umbar, eagles (`fly`) by the Misty Mountains;
+- *rivers*: the all-ages sheet's own winding rivers (`meta.rivers`), as ribbons on the ground;
+- *mountains*: under the camera a fine ground (`patch`) stands the ranges at their height with ridges, lit per pixel
+  from the relief and painted as the atlas paints them: rock on the steep, scree, snow above ~2700-3300 m (the atlas's
+  snow line is 3550-4100 m; at 1750-2300 the Misty Mountains were one white band).
+
+Pieces stand at their true ground height, read back from the relief texture through WebGL (a 2D canvas returned it
+premultiplied: inland pieces stood at sea level). The woods open round every standing piece (`U.clear`: the sixteen
+nearest the camera, set each frame), so no wood grows through a city. A piece moved off its place (`name` with `off`:
+Armenelos, set south-east of the Meneltarma, which first put it on Rómenna at the head of its firth) carries its name.
+Landlocked waters are raised to their shores' level in the build (`fill_lakes`, the lowest quarter of the shore): at
+sea level the Sea of Rhûn sank into a pit walled by its shores.
+
 **Light and heavens.** Before the Sun the world is lit by the Lamps (pillars of light at Illuin and Ormal; when they
 fall, glowing cracks break the land round each, then Helcar and Ringil fill the holes), then by the Two Trees in Aman
 (silver and gold in turn), then by the first Sunrise. Stars twinkle overhead. The flat world is a dish, seen low from
@@ -166,6 +189,22 @@ and is drawn only if its name finds room (Bree's dot sat inside "the Shire" whil
 name were noise on phones). A name drawn off the ground (the Straight Road's, out in space) must hand `screen()` a
 normal facing the camera: once the world is round `screen()` hides points facing away and reads `n`, and without one
 every frame threw.
+
+## Checked against Tolkien
+
+The user asked (2026-12-14) to "check the veracity of what we display". What was checked, and fixed:
+- *the cards*: each statement against The Silmarillion, the Akallabêth, the Ambarkanta and the Letters. Fixed: the
+  name Atalantë was said to be chosen "to echo Atlantis"; Tolkien called the likeness "a curious chance" (Letters,
+  no. 257), so the card now says he noted it. The opening's one land with no Aman is marked as this film's telling
+  (as the breaking at the fall already was). Earendel: Old English *éarendel*, a bright star of the dawn (no. 297).
+- *when the pieces stand*: Tirion and Alqualondë rose with the Trees, before the Elves had even awoken; now they rise
+  once the Great Journey reaches Aman (~67 s), the Teleri's haven last, and their names with them (`NAME_FROM`).
+  Formenos (Fëanor's exile, just before the Darkening) from 68 s, not 50; Cuiviénen's piece once the Elves wake.
+  The Third Age shows Fornost, Weathertop and Osgiliath as ruins (the atlas's ruined models), as they were by the
+  War of the Ring. The Second Age now shows Middle-earth too: the Grey Havens from its start, and Ost-in-Edhil from
+  Second Age 750 to its sack in 1697 (the age laid evenly over its chapter, `NAME_TO` ends its name).
+- *the reveal's places*: read from earth-data.json's `today` (computed from Natural Earth): Rivendell in Germany,
+  Isengard in the French Alps, Umbar about 65 km from Carthage, Mount Doom in central Turkey, as the card says.
 
 ## How Arda is laid on the Earth
 

@@ -494,6 +494,23 @@ def disc_to_lls(u, v):
     return list(zip(np.asarray(lon).tolist(), np.asarray(lat).tolist()))
 
 
+def fill_lakes(h, land):
+    """Each landlocked water (not joined to the grid's edge, the open sea) raised to its shores' level, their lowest
+    quarter: at sea level, the film's ground sank a pit for it walled by its shores, the Sea of Rhûn's deepest."""
+    lab, n = ndimage.label(~land)
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])).tolist())
+    out = h.copy()
+    for i, sl in enumerate(ndimage.find_objects(lab), 1):
+        if i in edge or sl is None:
+            continue
+        sl = tuple(slice(max(0, q.start - 2), q.stop + 2) for q in sl)
+        comp = lab[sl] == i
+        ring = ndimage.binary_dilation(comp, iterations=2) & ~comp & land[sl]
+        if ring.any():
+            out[sl][comp] = float(np.percentile(h[sl][ring], 25))
+    return out
+
+
 def arda(g, B, pal, bio_img):
     """Arda on grid g: colour (shaded, H x W x 3 float), height (m), and the land of each age."""
     t = time.time()
@@ -531,6 +548,7 @@ def arda(g, B, pal, bio_img):
     col = b_col * wc[..., None] + p_col * (1 - wc[..., None])
     biome = np.where(wc >= 0.5, np.where(wS > 0.5, bioS, bio), pb)
     h = np.where(land, b_h * wc + p_h * (1 - wc), 0)
+    h = fill_lakes(h, land)
     # snow on the heights, rock below it (the built maps paint their own)
     hi = np.clip((h - 3600) / 1600, 0, 1) * (1 - wc)
     col = col * (1 - hi[..., None]) + np.array([236, 236, 230]) * hi[..., None]
@@ -590,6 +608,8 @@ def arda(g, B, pal, bio_img):
         del thin
     del out
     land_lamps = ((land_fa | helcar_sea | (helcar_fill & lake) | ringil) & ~almaren) | disc_dist(g, *ALMAREN_ISLE)
+    # (and the lakes of the later shores: the Sea of Rhûn and Núrnen are land on the older maps, their beds at 0)
+    h = fill_lakes(fill_lakes(h, land_sa), land_fa)
     shade = hillshade(np.where(land, h, 0), g)
     col = np.clip(col * shade[..., None], 0, 255)
     print(f"  Arda on {g.w}x{g.h} ({time.time() - t:.0f}s)")
@@ -1008,6 +1028,7 @@ ARDA_NAMES = [
     ("numenor", "meneltarma", "Númenor", None, "big", "sa"),
     ("armenelos", "armenelos", "Armenelos", None, "place", "sa"),
     ("andunie", "andunie", "Andúnië", None, "place", "sa"),
+    ("ost-in-edhil", "ost-in-edhil", "Ost-in-Edhil", None, "place", "arda"),
 ]
 
 
@@ -1118,7 +1139,7 @@ def main():
 PIECE_PLACES = {
     "v0-sketch": ["grey-havens", "bree", "helms-deep", "osgiliath-ruins", "pelargir", "lake-town", "elvenking-halls",
                   "dol-guldur", "west-gate", "minas-morgul", "morannon", "argonath", "weathertop", "fornost",
-                  "beorns-hall", "iron-hills", "dunharrow", "tharbad", "white-towers"],
+                  "beorns-hall", "iron-hills", "dunharrow", "tharbad", "white-towers", "ost-in-edhil"],
     "beleriand": ["himring", "barad-eithel", "eglarest", "brithombar", "nogrod", "belegost", "tol-sirion", "vinyamar",
                   "eithel-ivrin"],
     "numenor": ["romenna", "eldalonde", "emerie", "tower-of-meneldur", "nindamos", "hyarastorni"],

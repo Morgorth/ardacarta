@@ -24,8 +24,9 @@ import make_map_free as F  # noqa: E402
 import aman_eldar as E  # noqa: E402
 import aman_valar as V  # noqa: E402
 import elder_days as D  # noqa: E402
+import almaren as AL  # noqa: E402  (the film's isle of the Lamps)
 
-CATALOG = [*V.CATALOG, *E.CATALOG, *D.CATALOG]
+CATALOG = [*V.CATALOG, *E.CATALOG, *D.CATALOG, *AL.CATALOG]
 
 if __name__ == "__main__":
     F.CATALOG = CATALOG

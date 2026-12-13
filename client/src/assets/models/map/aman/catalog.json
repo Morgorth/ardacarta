@@ -465,5 +465,19 @@
     ]
    ]
   }
+ },
+ {
+  "id": "almaren",
+  "file": "almaren.glb",
+  "culture": "valar",
+  "kind": "landmark",
+  "hero_for": null,
+  "size_m": [
+   454,
+   452
+  ],
+  "height_m": 94.8,
+  "tris": 7442,
+  "notes": "Silm 'Of the Beginning of Days': the isle of Almaren in the Great Lake in the midst of the Earth, where the lights of the Lamps met, first dwelling of the Valar in the Spring of Arda; Tulkas's wedding feast; destroyed when the Lamps fell. The halls, their number and their shapes are ours. Original design."
  }
 ]

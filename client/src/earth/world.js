@@ -388,7 +388,9 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     vH.assign(hM.mul(land));
     // (the fine ground: a hair above the world's mesh, which it covers)
     const hD = detail ? mix(squeeze(hM), mountain(hM, planeToLL(A.q)), detailAt(p)) : squeeze(hM);
-    const h = hD.mul(land).add(land.mul(detail ? 70 : 40));
+    // (an inland water lies at its own level, the relief's there: at sea level it sank into a pit walled by its shores,
+    // the Sea of Rhûn deepest; the sea itself has none)
+    const h = hD.mul(max(land, smoothstep(30, 120, hM))).add(land.mul(detail ? 70 : 40));
     const lift = h.div(6.371e6).mul(U.k);
     return vec3(dir.x.mul(sin(ks).div(k)), cos(ks).sub(1).div(k), dir.y.negate().mul(sin(ks).div(k))).add(n.mul(lift));
   })();
@@ -488,7 +490,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       const nz = mx_noise_float(vec3(p.mul(180), 0.5)).mul(260);
       const rockW = smoothstep(0.05, 0.2, slope).mul(smoothstep(700, 1300, vH.add(nz)));
       const screeW = smoothstep(1000, 1600, vH.add(nz)).mul(float(1).sub(rockW));
-      const snowW = smoothstep(1750, 2300, vH.add(nz.mul(1.6))).mul(float(1).sub(smoothstep(0.35, 0.6, slope).mul(0.5)));
+      const snowW = smoothstep(2700, 3300, vH.add(nz.mul(2.2))).mul(float(1).sub(smoothstep(0.35, 0.6, slope).mul(0.5)));
       ground = mix(ground, vec3(0.43, 0.40, 0.36), screeW.mul(0.55));
       ground = mix(ground, vec3(0.36, 0.33, 0.30), rockW.mul(0.8));
       ground = mix(ground, vec3(0.93, 0.94, 0.96), snowW.mul(float(1).sub(U.spring.mul(0.4))));
@@ -496,7 +498,8 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     // the Spring of Arda: under the Lamps the land was green and growing (not over the snows of the north)
     const lumG = dot(ground, vec3(0.3, 0.55, 0.15));
     const greenG = mix(vec3(0.24, 0.42, 0.16), vec3(0.50, 0.66, 0.30), smoothstep(0.15, 0.6, lumG));
-    ground = mix(ground, mix(ground, greenG, 0.6), U.spring.mul(smoothstep(0.82, 0.62, lumG)).mul(float(1).sub(bcL)));
+    // (the pale dry lands too, round the Great Lake where the Lamps' lights met: only the snows keep their white)
+    ground = mix(ground, mix(ground, greenG, 0.7), U.spring.mul(smoothstep(0.93, 0.84, lumG)).mul(float(1).sub(bcL)));
     ground = mix(ground, vec3(dot(ground, vec3(0.3, 0.55, 0.15))).mul(0.85), U.dim);
     // the sea: turquoise over the shelf, deep blue beyond; on the flat world the Outer Sea is darker and strange
     const off = clamp(s, 0, R);
