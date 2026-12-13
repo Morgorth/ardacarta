@@ -717,7 +717,14 @@ const PIECES = [
     ["shadow", "minas-morgul", "minas-morgul", 0.018],
     ["shadow", "morannon", "morannon", 0.02], ["shadow", "weathertop", "weathertop", 0.015],
     ["shadow", "fornost", "fornost", 0.017], ["free", "beorns-hall", "beorns-hall", 0.015], ["shadow", "iron-hills-hall", "iron-hills", 0.018],
-    ["free", "white-towers", "white-towers", 0.014]]
+    ["free", "white-towers", "white-towers", 0.014],
+    // (and more of the atlas's Third Age: Carn Dûm of Angmar, Dale under Erebor, Cirith Ungol's tower, Radagast's
+    // Rhosgobel, Cair Andros in the Anduin, the Carrock, Durthang and the Isenmouthe in Mordor, the Stone of Erech, the
+    // Last Bridge and the Ford of Bruinen on the road to Rivendell, Annúminas by Lake Evendim)
+    ["shadow", "carn-dum", "carn-dum", 0.017], ["shadow", "dale-town", "dale", 0.015], ["shadow", "cirith-ungol", "cirith-ungol", 0.013],
+    ["free", "rhosgobel", "rhosgobel", 0.012], ["free", "cair-andros", "cair-andros", 0.013], ["free", "carrock", "carrock", 0.011],
+    ["shadow", "durthang", "durthang", 0.014], ["free", "isenmouthe", "isenmouthe", 0.013], ["free", "erech", "erech", 0.011],
+    ["free", "last-bridge", "last-bridge", 0.011], ["free", "ford-of-bruinen", "ford-of-bruinen", 0.011], ["shadow", "annuminas", "annuminas", 0.017]]
     .map(([dir, f, at, size], i) => ({ dir, file: `${f}.glb`, at, size, from: f === "grey-havens" ? 104.5 : 141.6 + i * 0.15, to: 157,
       // (the Elvenking's hill without its square of painted forest floor, which showed as a tile in Mirkwood)
       dropMat: f === "elvenking-halls" ? ["free_paint"] : undefined })),
