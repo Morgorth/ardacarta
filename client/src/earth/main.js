@@ -504,6 +504,8 @@ function lamp(id) {
   const flame = new THREE.Mesh(new THREE.SphereGeometry(0.016, 24, 16).translate(0, 0.165, 0), glowMat([1, 0.9, 0.65], 4));
   const halo = new THREE.Mesh(new THREE.SphereGeometry(0.04, 24, 16).translate(0, 0.165, 0), glowMat([1, 0.75, 0.4], 0.35));
   g.add(pillar, flame, halo);
+  // (drawn a third taller: seen over the whole disc, the pillar under the glow was hardly a line)
+  g.scale.setScalar(1.35);
   g.userData = { id, flame, halo };
   scene.add(g);
   return g;
