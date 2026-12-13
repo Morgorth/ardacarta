@@ -902,6 +902,45 @@ async function loadPieces() {
 loadPieces();
 // the Elven ship that sails the Straight Road (the atlas's own, its bow along +z once turned)
 let roadShip = null, vingilot = null;
+// the ships at the head of the voyages by sea (the atlas's own: Elven for the Host of the Valar and the last Elves, the
+// atlas's great ship for Ar-Pharazôn's fleet and Elendil's), by journey; each sails only the sea part of its way
+const SAILERS = {};
+const SEA_PART = { wrath: 0.87, west: 1, fleet: 1, flee: 1 };   // (the Host lands on the Falas at 0.87 of its way)
+sharedLoader().loadAsync(new URL("../assets/models/creatures/ship-ship.glb", import.meta.url).href).then((g) => {
+  const obj = g.scene, box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
+  const c = box.getCenter(new THREE.Vector3());
+  obj.position.set(-c.x, -box.min.y, -c.z);
+  const inner = new THREE.Group();
+  inner.add(obj);
+  if (size.x > size.z) inner.rotation.y = Math.PI / 2;
+  inner.scale.setScalar(0.05 / Math.max(size.x, size.y, size.z));
+  for (const key of ["fleet", "flee"]) { const s = new THREE.Group(); s.add(key === "fleet" ? inner : inner.clone()); s.visible = false; scene.add(s); SAILERS[key] = s; }
+}).catch((err) => console.warn("ship", err));
+/** A ship at the head of a voyage by sea (prog: how far along, as journey() draws it). */
+function sail(key, pts, prog, alpha, m) {
+  const ship = SAILERS[key];
+  if (!ship) return;
+  const sea = SEA_PART[key] ?? 1;
+  ship.visible = alpha > 0.05 && prog > 0.01 && prog < Math.min(sea, 0.995);
+  if (!ship.visible) return;
+  // (by length along the way in lon/lat, as the line is drawn)
+  const len = [0];
+  for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const at = (f) => {
+    const L = clamp01(f) * len[len.length - 1];
+    let i = 1;
+    while (i < len.length - 1 && len[i] < L) i++;
+    const r = (L - len[i - 1]) / Math.max(len[i] - len[i - 1], 1e-9);
+    return [lerp(pts[i - 1][0], pts[i][0], r), lerp(pts[i - 1][1], pts[i][1], r)];
+  };
+  const a = at3(planeA(at(prog)), m, 0.002), b = at3(planeA(at(prog + 0.02)), m, 0.002);
+  const up = a.n.clone(), z = b.pos.clone().sub(a.pos);
+  z.addScaledVector(up, -z.dot(up)).normalize();
+  const x = up.clone().cross(z).normalize();
+  ship.position.copy(a.pos);
+  ship.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, z));
+  ship.scale.setScalar(0.62 * smooth(clamp01(alpha)));
+}
 sharedLoader().loadAsync(new URL("../assets/models/creatures/ship-elven.glb", import.meta.url).href).then((g) => {
   const obj = g.scene, box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
   const c = box.getCenter(new THREE.Vector3());
@@ -915,6 +954,8 @@ sharedLoader().loadAsync(new URL("../assets/models/creatures/ship-elven.glb", im
   roadShip.add(inner);
   roadShip.visible = false;
   scene.add(roadShip);
+  // (and the Elven ships at the head of the Host of the Valar and of the last Elves to sail west)
+  for (const key of ["wrath", "west"]) { const c = roadShip.clone(); c.visible = false; scene.add(c); SAILERS[key] = c; }
   // (and Vingilótë, Eärendil's ship, sailing the sky under his star in the War of Wrath: the same Elven ship)
   vingilot = roadShip.clone();
   vingilot.visible = false;
@@ -1294,6 +1335,10 @@ function placeObjects(S, t) {
       roadShip.scale.setScalar(S.road * (1 - smooth(clamp01((f - (pts.length - 6)) / 5))));
     }
   } else if (roadShip) roadShip.visible = false;
+  sail("wrath", JOURNEYS.wrath, S.wrath, S.wrathA, S.m);
+  sail("fleet", JOURNEYS.fleet, S.fleet, S.fleetA, S.m);
+  sail("flee", JOURNEYS.flee, S.flee, S.fleeA, S.m);
+  sail("west", JOURNEYS.west, S.west, S.westA, S.m);
 }
 /** North along the ground at plane point p: the disc's own up while it is flat, the Earth's north once round. */
 function northAt(p, m, s = at3(p, m)) {
