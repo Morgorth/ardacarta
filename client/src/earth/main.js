@@ -110,8 +110,8 @@ const CHAPTERS = [
     when: { en: "The end of the First Age", fr: "La fin du Premier Âge" },
     title: { en: "The War of Wrath", fr: "La Guerre de la Colère" },
     arda: {
-      en: "The host of the Valar came over the sea to overthrow Morgoth. The battle was so great that Beleriand was broken, and the sea flowed in over it. Only a little of Ossiriand was left: Lindon.",
-      fr: "L'armée des Valar traversa la mer pour abattre Morgoth. La bataille fut si terrible que le Beleriand fut brisé et la mer le recouvrit. Il ne resta qu'un peu de l'Ossiriand : le Lindon.",
+      en: "The host of the Valar came over the sea to overthrow Morgoth, and Eärendil sailed with them through the sky in his ship, a Silmaril shining on his brow like a star. The battle was so great that Beleriand was broken, and the sea flowed in over it. Only a little of Ossiriand was left: Lindon.",
+      fr: "L'armée des Valar traversa la mer pour abattre Morgoth, et Eärendil l'accompagnait dans le ciel sur son navire, un Silmaril brillant sur son front comme une étoile. La bataille fut si terrible que le Beleriand fut brisé et la mer le recouvrit. Il ne resta qu'un peu de l'Ossiriand : le Lindon.",
     },
   },
   {
@@ -156,10 +156,10 @@ const CHAPTERS = [
     when: { en: "Our time", fr: "Notre époque" },
     title: { en: "And if it were our world?", fr: "Et si c'était notre monde ?" },
     arda: {
-      en: "Some readers think Arda is our own Earth, long ago. Aman would be the Americas, the Great Sea the Atlantic, the Grinding Ice Greenland, the Dark Land Australia, and the Sea of Helcar the Black Sea. Drowned Númenor would lie near the Azores: Tolkien called it Atalantë, to echo Atlantis.",
-      fr: "Certains lecteurs pensent qu'Arda est notre Terre, il y a très longtemps. Aman serait les Amériques, la Grande Mer l'Atlantique, la Glace Broyante le Groenland, la Terre Sombre l'Australie, et la mer d'Helcar la mer Noire. Númenor engloutie serait près des Açores : Tolkien l'appela Atalantë, pour rappeler l'Atlantide.",
+      en: "Some readers think Arda is our own Earth, long ago. Aman would be the Americas, the Great Sea the Atlantic, the Grinding Ice Greenland, the Dark Land Australia, and the Sea of Helcar the Black Sea. Drowned Númenor would lie near the Azores: Tolkien called it Atalantë, to echo Atlantis. And Eärendil's star would be Venus, the morning and evening star: his name comes from an old English word for it.",
+      fr: "Certains lecteurs pensent qu'Arda est notre Terre, il y a très longtemps. Aman serait les Amériques, la Grande Mer l'Atlantique, la Glace Broyante le Groenland, la Terre Sombre l'Australie, et la mer d'Helcar la mer Noire. Númenor engloutie serait près des Açores : Tolkien l'appela Atalantë, pour rappeler l'Atlantide. Et l'étoile d'Eärendil serait Vénus, l'étoile du berger : son nom vient d'un vieux mot anglais qui la désignait.",
     },
-    source: { en: "A fan theory, not Tolkien's map. Atalantë: Akallabêth.", fr: "Une théorie de fans, pas la carte de Tolkien. Atalantë : Akallabêth." },
+    source: { en: "A fan theory, not Tolkien's map. Atalantë: Akallabêth. Earendel: Letters, no. 297.", fr: "Une théorie de fans, pas la carte de Tolkien. Atalantë : Akallabêth. Earendel : Lettres, n° 297." },
   },
   {
     t: 189, short: { en: "Today", fr: "Aujourd'hui" },
@@ -188,7 +188,7 @@ const START = {
   w: 0, wMe: 0, b: 0, bc: 0, bFar: 0, bcFar: 0, m: 0, k: 18, lamps: 1, join: 1, bel: 0, num: 0,
   amb: 1.0, sun: 0, lampI: 0, lampsUp: 1, treesI: 0, fire: 0, night: 0, stars: 0.35, ekkaia: 1, dim: 0, grid: 0,
   gArda: 0, gLamps: 0, gTrees: 0, gHelc: 0, gBel: 0, gNum: 0, gTA: 0, gCtry: 0, gReveal: 0, newlands: 0, road: 0, fade: 0,
-  title: 0, clouds: 0, elves: 0, jny: 0, jnyA: 0, fing: 0, fingA: 0, west: 0, westA: 0, wrath: 0, wrathA: 0, flee: 0, fleeA: 0, moonU: 0, moonA: 0, sunU: 0, sunA: 0,
+  title: 0, clouds: 0, elves: 0, jny: 0, jnyA: 0, fing: 0, fingA: 0, west: 0, westA: 0, wrath: 0, wrathA: 0, flee: 0, fleeA: 0, ear: 0, earA: 0, earR: 0, moonU: 0, moonA: 0, sunU: 0, sunA: 0,
 };
 
 // The keys of the film: at time t, these numbers have these values; between keys every number glides.
@@ -238,6 +238,7 @@ const KEYS = [
   [93, { amb: 0.34, night: 0, sun: 0.72 }], [95.5, { amb: 0.17, night: 0.5, sun: 0.25 }], [100.5, { amb: 0.17, night: 0.5, sun: 0.25 }],
   [104, { amb: 0.34, night: 0, sun: 0.72 }],
   // (the Host of the Valar sails from Aman to Beleriand and marches on Angband; the camera rises to see it come)
+  [92.6, { ear: 0, earA: 0 }], [93.4, { earA: 1 }], [96.4, { ear: 1 }], [100.5, { earA: 1 }], [102.5, { earA: 0 }],
   [92.3, { wrath: 0, wrathA: 0 }], [92.9, { wrathA: 1 }], [96.2, { wrath: 1 }], [99, { wrathA: 1 }], [100.5, { wrathA: 0 }],
   [93.8, { lon: -27, lat: 50, dist: 1.45, pitch: 52, yaw: 0 }], [96.6, { lon: -15, lat: 55, dist: 0.8, pitch: 54, yaw: 12 }],
   [94, { bel: 0, fire: 0 }], [95.5, { fire: 0.8 }], [98, { fire: 0.6 }], [101.5, { bel: 1, fire: 0 }], [98, { dist: 0.75, yaw: 18 }],
@@ -269,6 +270,7 @@ const KEYS = [
   [155, { clouds: 0 }], [160, { clouds: 0.6 }], [170, { clouds: 0.6 }], [174.5, { clouds: 0 }],
   // the reveal: only now our world is named, Arda's names over it and ours under them
   [174, { gReveal: 0, grid: 0 }], [177.5, { gReveal: 1, grid: 1 }],
+  [176.5, { earR: 0 }], [179, { earR: 1 }], [188, { earR: 1 }], [190.5, { earR: 0 }],
   [180, { lon: -30, lat: 32, dist: 2.9 }], [187.5, { lon: 0, lat: 36, dist: 2.7, pitch: 6 }],
   [188.5, { gReveal: 1 }], [191, { gReveal: 0 }],
   // Middle-earth today: today's countries under its places
@@ -503,6 +505,8 @@ const vessel = (c, r, k) => {
   return g;
 };
 const MOON = vessel([0.8, 0.88, 1.0], 0.035, 2.2), SUN = vessel([1.0, 0.82, 0.45], 0.05, 3.2);
+// Eärendil's star: the Silmaril on his brow, sailing over the sea with the Host of the Valar to the battle at Angband
+const STAR = vessel([0.85, 0.95, 1.0], 0.009, 3.4);
 const SUN_DIR0 = new THREE.Vector3(-0.4, 0.8, 0.45).normalize();
 /** Up from beyond the western rim on an arc over the world (u 0 below the rim, 1 high over it). */
 function arcAt(u, side) {
@@ -758,6 +762,17 @@ function placeObjects(S, t) {
     if (!g.visible) continue;
     g.position.copy(arcAt(u, side));
     g.material.userData.u.value = a;
+  }
+  STAR.visible = S.earA > 0.01 || S.earR > 0.01;
+  if (S.earR > 0.01 && S.earA <= 0.01) {
+    // (at the reveal: in the sky beside the globe, high on the left, as the evening star)
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    STAR.position.set(0, -1, 0).addScaledVector(up, 0.95).addScaledVector(right, -1.25);
+    STAR.material.userData.u.value = S.earR * (0.85 + 0.15 * Math.sin(t * 3));
+  } else if (STAR.visible) {
+    const a = at3(planeA([-50.6, 37.0]), S.m, 0.09), b = at3(planeA(NAMES.angband.a), S.m, 0.07);
+    STAR.position.lerpVectors(a.pos, b.pos, smooth(S.ear)).addScaledVector(a.n.clone().lerp(b.n, S.ear).normalize(), 0.06 * Math.sin(S.ear * Math.PI));
+    STAR.material.userData.u.value = S.earA * (0.85 + 0.15 * Math.sin(t * 5));
   }
   if (S.sunA > 0.01) U.sunDir.value.copy(arcAt(S.sunU, 0.35).normalize()).lerp(SUN_DIR0, smooth(clamp01((S.sunU - 0.6) / 0.4))).normalize();
   else U.sunDir.value.copy(SUN_DIR0);
@@ -1162,7 +1177,12 @@ function drawNames(S) {
     }
     else {
       oc.font = `700 ${Math.round(19 * ardaK)}px Cinzel, serif`;
-      const w = oc.measureText(name).width * (n.kind === "big" ? 1.2 : 0.9);
+      let w = oc.measureText(name).width * (n.kind === "big" ? 1.2 : 0.9);
+      // (at the reveal, room for the Earth's name under it too: on a phone they ran into each other)
+      if (earth && ea > 0.01) {
+        oc.font = `italic ${Math.round(14 * ardaK)}px "IM Fell English", Georgia, serif`;
+        w = Math.max(w, oc.measureText(L(earth)).width + 6);
+      }
       if (!claim(q.x - w / 2, q.y - 12 * ardaK, w, 34 * ardaK)) continue;
       label(q.x, q.y, name, earth ? L(earth) : null, { big: n.kind === "big", size: ardaK * (n.kind === "big" ? 1 : 1.05), earthAlpha: ea, color: n.kind === "sea" ? "#a9d7ee" : undefined });
     }
@@ -1185,9 +1205,33 @@ function drawNames(S) {
     oc.fillText(FR ? "L'histoire du monde, depuis les Deux Lampes" : "The story of the world, from the Two Lamps", W / 2, y + fs * 0.95);
     oc.restore();
   }
+  // Eärendil's star at the reveal: Venus
+  if (S.earR > 0.01 && STAR.visible) {
+    v3.copy(STAR.position).project(camera);
+    const x = (v3.x + 1) / 2 * W, y = (1 - v3.y) / 2 * H;
+    if (v3.z < 1) { oc.globalAlpha = S.earR; label(x, y + 22 * k, "Eärendil", FR ? "Vénus" : "Venus", { size: k * 0.85 }); }
+  }
   if (S.newlands > 0.01) {
-    const q = onA(NAMES.aman.a);
-    if (q) { oc.globalAlpha = S.newlands; label(q.x, q.y, L(NEW_LANDS), null, { big: true, size: k }); }
+    // (faded as Aman turns to the globe's rim: a long name anchored there hung out in space)
+    const s3 = at3(planeA(NAMES.aman.a), S.m, 0.003);
+    const toCam = camera.position.clone().sub(s3.pos);
+    const facing = S.m > 0.6 ? clamp01((toCam.dot(s3.n) / toCam.length() - 0.15) / 0.25) : 1;
+    const q = screen(s3);
+    if (q && facing > 0.01) {
+      // (kept whole on the screen: on a phone it ran off the left edge)
+      oc.font = `700 ${Math.round(19 * k)}px Cinzel, serif`;
+      const hw = oc.measureText(L(NEW_LANDS).toUpperCase()).width * 0.6 + 6;
+      // (and moved in toward the globe's middle by half its width, so it lies on the land, not over the rim)
+      const c = S.m > 0.6 ? screen({ pos: new THREE.Vector3(0, -1, 0).addScaledVector(camera.position.clone().sub(new THREE.Vector3(0, -1, 0)).normalize(), 1), n: camera.position.clone().sub(new THREE.Vector3(0, -1, 0)).normalize() }) : null;
+      if (c) {
+        oc.font = `700 ${Math.round(18 * k)}px Cinzel, serif`;
+        const half = oc.measureText(L(NEW_LANDS).toUpperCase()).width * 0.6;
+        const dx = c.x - q.x, dy = c.y - q.y, d = Math.hypot(dx, dy) || 1;
+        q.x += dx / d * Math.min(half, d * 0.5); q.y += dy / d * Math.min(half, d * 0.5);
+      }
+      q.x = Math.min(Math.max(q.x, hw), W - hw);
+      oc.globalAlpha = S.newlands * facing; label(q.x, q.y, L(NEW_LANDS), null, { big: true, size: k });
+    }
   }
   oc.globalAlpha = 1;
 }

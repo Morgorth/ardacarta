@@ -44,12 +44,12 @@ two places the theory hangs on keep their names among Middle-earth's.
 | The Elves awake | Elves at Cuiviénen, the Great Journey drawn west over the Misty and Blue Mountains to the Falas, then over the sea to Eldamar |
 | The Grinding Ice | the Darkening (Ungoliant kills the Trees: their light goes out, the dead Trees' piece stands), then the Helcaraxë and Fingolfin's march over it from Araman to Lammoth and Mithrim |
 | Beleriand | the first Moonrise and Sunrise out of the West (made from the Trees' last flower and fruit), then Beleriand, Angband, Menegroth, Gondolin, Nargothrond |
-| The War of Wrath | the Host of the Valar sails from Alqualondë and marches on Angband; Beleriand broken and drowned, its pieces going down with it, Lindon left; the Iron Mountains and Utumno gone |
+| The War of Wrath | the Host of the Valar sails from Alqualondë and marches on Angband, Eärendil's star (a soft sprite) over it; Beleriand broken and drowned, its pieces going down with it, Lindon left; the Iron Mountains and Utumno gone |
 | Númenor | the star-shaped isle, rising from the Meneltarma outward |
 | The world made round | the Downfall; Elendil's ships flee to Lindon; Aman taken away, the flat world bends into a globe; the Straight Road |
 | The Third Age | Middle-earth close, still Tolkien's; round it the far lands already take our shapes |
 | The world we know | the last ship sails from the Grey Havens into the West; the Fourth Age and after, ~6,000 years (Letters 211); Middle-earth too becomes ours |
-| And if it were our world? | the reveal: Arda's names with ours under them; Beleriand named under the sea west of Ireland, Númenor's shore dashed by the Azores |
+| And if it were our world? | the reveal: Arda's names with ours under them (each claims room for both lines); Eärendil's star beside the globe as Venus (Letters 297: Earendel); Beleriand named under the sea west of Ireland, Númenor's shore dashed by the Azores |
 | Middle-earth today | today's countries under Middle-earth's places |
 
 `?scene=N` opens at chapter N; `?t=S` holds the film at S seconds (for checking by eye).
