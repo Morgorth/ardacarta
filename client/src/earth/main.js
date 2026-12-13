@@ -1244,7 +1244,10 @@ function drawNames(S) {
   // Arda's names, each in its part of the story; at the reveal, the Earth's name under it (and never before)
   const ardaK = k * clamp01(1.25 - S.dist * 0.05, 0.85, 1.25);
   const RANK = { lamp: 0, big: 1, sea: 2, range: 3, place: 4 };
-  const order = [...WORLD.names].sort((a, b) => RANK[a.kind] - RANK[b.kind]);
+  // (a place its chapter is about comes first: Cuiviénen lost its room to Helcar's name beside it when the Elves woke)
+  const STAR_OF = S.t > 54 && S.t < 70 ? "cuivienen" : null;
+  const rankOf = (n) => (n.id === STAR_OF ? -1 : RANK[n.kind]);
+  const order = [...WORLD.names].sort((a, b) => rankOf(a) - rankOf(b));
   for (const n of order) {
     let a = (n.kind === "range" ? ERA.ranges : ERA[n.era] || ERA.arda)(S);
     if (n.id === "aman") a *= 1 - S.newlands;
