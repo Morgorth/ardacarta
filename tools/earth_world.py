@@ -55,6 +55,7 @@ YT = ROOT / "build" / "yt-1490"
 TA = ROOT / "build" / "ta-2941"
 
 REGION = (-72.0, 56.0, 12.0, 78.0)     # lon0, lon1, lat0, lat1: where the story comes close (Aman to the Black Sea)
+TA_NORTH_KM = 220.0                    # how far past the Third Age map's northern edge its shore is carried on
 R_SDF = 3.0                            # degrees of signed distance kept either side of the shore
 H_MAX = 8000.0                         # metres at 255
 
@@ -548,15 +549,46 @@ def arda(g, B, pal, bio_img):
     # read as sea, and Arda's northern land ended in a ruler-straight coast once the world was round)
     # (and north of the Firth of Drengist, where Beleriand's region meets the old Northern Waste, the two coasts are
     # blended over a few degrees in from its edge: switched, they met in another straight line)
-    rep = bel & ta_in
+    # (all of Middle-earth takes the Third Age map's shore, not Beleriand's region alone: measured in from that region's
+    # edge, which runs down Lindon, the blend kept a hook of old land west of the Blue Mountains and a strip north of
+    # Lindon. Now the blend runs in from the Third Age map's own edge, and from the open sea where it ends)
+    # (and past that map's northern edge its shore is carried on north, its last row repeated, a few hundred km: the
+    # blend then ends out in the northern ice, not in a strip of old land along the edge)
+    x0, _, x1, y1 = B.ta_box
+    # (its far edge ragged: a smooth one showed as a ruler-drawn coast in the ice. Not farther: on Tolkien's map of the
+    # world after Morgoth's fall, the northern lands still join Middle-earth to the west)
+    rag = fbm(g, 5.0, 3, seed=24)
+    rag = 0.55 + 0.45 * np.clip(rag / max(float(rag.std()), 1e-6) / 2, -1, 1)
+    north = (X > x0) & (X < x1) & (Y >= y1) & (Y < y1 + TA_NORTH_KM * 1000 * rag)
+    del rag
+    ta_n, _ = B.ta_land(X, np.minimum(Y, y1 - 2000.0))
+    ta_ok = ta_in | north
+    ta_me = np.where(ta_in, ta, ta_n) & ta_ok & ~lake
+    del ta_n
+    near = ndimage.distance_transform_edt(~ta_me, sampling=(1, g.dlon / g.dlat)) * g.dlat < 8.0
+    rep = (bel | near) & ta_ok & ~num
+    del near
     w_in = ndimage.distance_transform_edt(rep, sampling=(1, g.dlon / g.dlat)) * g.dlat
     # (the distance in is wobbled by noise: blending two solid coasts alone only moves the straight line inward)
     wob = fbm(g, 1.2, 3, seed=21) + 0.35 * fbm(g, 6.0, 3, seed=22)
     w_in = np.where(rep, w_in + 1.5 + 4.5 * wob / max(float(wob.std()), 1e-6), 0)
     del wob
     w_ta = np.clip(w_in / 7.0, 0, 1)
-    land_sa = np.where(w_ta >= 1, ta, np.where(w_ta <= 0, land, (w_ta * sdf(ta, g) + (1 - w_ta) * sdf(land, g)) < 0)) & ~ringil
+    # (and the old land kept whole toward the carried-on shore's far edge: cut off there, the ice showed its smooth line)
+    w_ta = w_ta * np.clip(ndimage.distance_transform_edt(ta_ok, sampling=(1, g.dlon / g.dlat)) * g.dlat / 2.5, 0, 1)
+    land_sa = np.where(w_ta >= 1, ta_me, np.where(w_ta <= 0, land, (w_ta * sdf(ta_me, g) + (1 - w_ta) * sdf(land, g)) < 0)) & ~ringil
     del w_in, w_ta
+    # (past the map's edge, slivers of sea thinner than ~0.7 degrees closed: where the carried-on shore met the old
+    # ice it cut thin, smooth cracks)
+    r = max(1, int(round(0.35 / g.dlat)))
+    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+    disk = (xx * g.dlon) ** 2 + (yy * g.dlat) ** 2 <= (r * g.dlat) ** 2
+    out = north & ~ta_in
+    if out.any():
+        thin = ~land_sa & ~ndimage.binary_opening(~land_sa, structure=disk)
+        land_sa = land_sa | (thin & out & land)
+        del thin
+    del out
     land_lamps = ((land_fa | helcar_sea | (helcar_fill & lake) | ringil) & ~almaren) | disc_dist(g, *ALMAREN_ISLE)
     shade = hillshade(np.where(land, h, 0), g)
     col = np.clip(col * shade[..., None], 0, 255)
@@ -956,7 +988,9 @@ ARDA_NAMES = [
     ("orocarni", "relief:orocarni", "Orocarni, the Red Mountains", "Orocarni, les Montagnes Rouges", "range", "arda"),
     ("pelori", "relief:pelori", "the Pelóri", "les Pelóri", "range", "arda"),
     ("ered-engrin", "relief:ered-engrin", "Ered Engrin, the Iron Mountains", "Ered Engrin, les Montagnes de Fer", "range", "arda"),
-    ("ered-luin", "relief:ered-luin-unbroken", "Ered Luin, the Blue Mountains", "Ered Luin, les Montagnes Bleues", "range", "arda"),
+    # (named on its northern half: on "unbroken", the stretch that crossed the Gulf of Lune, the name hid the gulf once
+    # Beleriand was drowned)
+    ("ered-luin", "relief:ered-luin-north", "Ered Luin, the Blue Mountains", "Ered Luin, les Montagnes Bleues", "range", "arda"),
     ("misty-mountains", "relief:misty-mountains", "the Misty Mountains", "les Monts Brumeux", "range", "arda"),
     ("east-sea", ("disc", 0.33, -0.17), "the East Sea", "la Mer de l'Est", "sea", "arda"),
     ("dark-land", ("disc", 0.46, -0.50), "the Dark Land", "la Terre Sombre", "big", "arda"),

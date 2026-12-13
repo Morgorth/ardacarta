@@ -22,8 +22,14 @@ The controls are the atlas's own (the user, 2026-12-13: "the controls are horrib
 map"): the title cartouche with its language switch and menu (the chapters as the atlas's seals, and the way back to
 the atlas), and the story card of the journeys and realms (`.journey-bar.realms-bar.parchment` in `atlas/atlas.css`):
 the chapter's words and source, a timeline dot for each chapter, a thin line that scrubs the film like a video, and
-◂ ▶ ▸ and the voice. Read aloud, the film waits at a chapter's end for the voice to finish. Drag turns the view,
-the wheel or a pinch comes closer. On a phone the card lies across the bottom, so the picture's middle is moved up
+◂ ▶ ▸ and the voice. Read aloud, the film waits at a chapter's end for the voice to finish. The hand on the view is
+the atlas's too (the user, 2026-12-13: "quite hard to control the camera as soon as the map is round"; a drag used to
+swing the camera round a fixed point, which on the globe spun in place): one finger or the left button drags the map,
+on the globe turning it under the finger (`panBy()`: the screen drag solved onto the plane's two directions where the
+camera looks, so it works flat or bent), and glides on when flung; two fingers pinch about their middle, twist to turn
+and slide together to tilt; the wheel zooms toward the cursor; the right button or shift turns and tilts; a double tap
+comes closer. When a new chapter starts while the film plays, the viewer's view eases back to the film's, unless a
+hand is still on it. On a phone the card lies across the bottom, so the picture's middle is moved up
 into the room above it (`frameView()`: a camera view offset, and as much farther back).
 
 **The story first, the reveal at the end** (the user, 2026-12-13: "remove the part of the earth story in the text
@@ -59,7 +65,14 @@ tools/earth_world.py: Beleriand's region was swapped for the Third Age map's lan
 reads as sea, and swapped edge to edge, so the far north ended in ruler-straight lines. Now the swap is only where the
 Third Age map has data, and blended over ~7° in from the region's edge, the distance wobbled by slow noise of a few
 degrees (blending alone only moves a straight line inward; a wobble of a degree or two still read as a ruler line, and
-one of five with no bias let the old land fill half the drowned sea).
+one of five with no bias let the old land fill half the drowned sea). Then (the user, 2026-12-13: "after the drowning
+of beleriand, coast of ME isn't right: it still has land and the blue mountains") the swap took in only Beleriand's
+region, and the blend ran in from its edge, which lies along Lindon: a hook of old land stayed west of the Blue
+Mountains and a strip north of Lindon, and the Gulf of Lune was hardly open. Now all of Middle-earth takes the Third
+Age map's shore (within 8° of its land; the Atlas's lakes kept), the blend runs in from that map's own edge, and past
+its northern edge its last row is carried on ~220 km (a ragged limit, faded out before it): the old land gives way out
+in the northern ice, which still joins Middle-earth to the west as on Tolkien's map of the world after Morgoth's fall.
+Thin cracks of sea left in the ice there are closed.
 
 ## The world, in 3D
 
