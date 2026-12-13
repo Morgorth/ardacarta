@@ -895,15 +895,16 @@ function label(x, y, arda, earth, opts = {}) {
   }
 }
 function dot2(q, name, k, opts = {}) {
-  // (a dot that would sit on a name already drawn is left out with its own name: Bree's dot inside "the Shire")
+  // (a dot that would sit on a name already drawn is left out with its own name: Bree's dot inside "the Shire";
+  // and a dot whose name finds no room is not drawn either: no nameless dots)
   if (!claim(q.x - 4.5, q.y - 4.5, 9, 9)) return false;
-  oc.fillStyle = "#3b2a1a"; oc.beginPath(); oc.arc(q.x, q.y, 4.2, 0, 2 * Math.PI); oc.fill();
-  oc.fillStyle = opts.color || "#f2cf74"; oc.beginPath(); oc.arc(q.x, q.y, 2.8, 0, 2 * Math.PI); oc.fill();
   oc.font = `600 ${Math.round(13 * k)}px Cinzel, serif`;
   const w = oc.measureText(name).width, h = 14 * k;
   const spots = [[q.x + 7, q.y, "left", q.x + 6], [q.x - 7, q.y, "right", q.x - 8 - w], [q.x, q.y - h, "center", q.x - w / 2], [q.x, q.y + h, "center", q.x - w / 2]];
   const sp = spots.find(([, y, , bx]) => claim(bx, y - h / 2, w + 2, h));
-  if (!sp) return false;
+  if (!sp) { boxes.pop(); return false; }
+  oc.fillStyle = "#3b2a1a"; oc.beginPath(); oc.arc(q.x, q.y, 4.2, 0, 2 * Math.PI); oc.fill();
+  oc.fillStyle = opts.color || "#f2cf74"; oc.beginPath(); oc.arc(q.x, q.y, 2.8, 0, 2 * Math.PI); oc.fill();
   oc.textAlign = sp[2]; oc.textBaseline = "middle"; oc.lineWidth = 3.5; oc.strokeStyle = "rgba(15,10,5,.8)"; oc.lineJoin = "round";
   oc.strokeText(name, sp[0], sp[1] - 1);
   oc.fillStyle = "#f6dc94"; oc.fillText(name, sp[0], sp[1] - 1);
@@ -930,7 +931,7 @@ const ERA = {
   ranges: (S) => S.gArda * (1 - S.gLamps) * (1 - S.m) * clamp01((1.6 - S.dist) / 0.4), lamps: (S) => S.gLamps, helcar: (S) => S.gArda * (1 - S.lamps) * clamp01((S.t - 33) / 3), fa: (S) => S.gBel, sa: (S) => S.gNum,
 };
 const NEW_LANDS = { en: "The New Lands", fr: "Les Terres Nouvelles" };
-const FIRST = ["the-shire", "rivendell", "mount-doom", "mordor", "minas-tirith", "rohan", "gondor", "moria", "lothlorien",
+const FIRST = ["the-shire", "minas-tirith", "rivendell", "mount-doom", "mordor", "rohan", "gondor", "moria", "lothlorien",
   "isengard", "edoras", "erebor", "grey-havens", "eriador", "mirkwood", "bree", "pelargir", "umbar", "harad", "rhovanion"];
 const rankOf = (p) => { const i = FIRST.indexOf(p.id); return i < 0 ? 99 : i; };
 const TA_ORDER = [...DATA.arda.ta.places].sort((a, b) => rankOf(a) - rankOf(b));
