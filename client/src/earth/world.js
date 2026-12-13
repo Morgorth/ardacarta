@@ -398,14 +398,18 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     col = col.add(vec3(1.0, 0.42, 0.1).mul(glowF).mul(mx_noise_float(vec3(p.mul(90), time.mul(1.2))).mul(0.35).add(0.9)));
     // the rift: while Aman and the East tear away, the new sea where they lay glows along both torn shores
     if (PC_) {
-      // (the sea a piece lay on while the land was one: where the piece's own shape sits, slid in by its whole offset)
-      let gap = float(0);
-      offU.forEach((o, k) => {
-        gap = max(gap, float(1).sub(smoothstep(0.3, 0.5, abs(pieceAt(p.add(f.xy).sub(o)).sub(k + 1)))));
+      // (only while they part: the three extra reads are skipped for the rest of the film)
+      const riftG = float(0).toVar();
+      If(U.join.greaterThan(1e-3).and(U.join.lessThan(0.999)), () => {
+        // (the sea a piece lay on while the land was one: where the piece's own shape sits, slid in by its whole offset)
+        let gap = float(0);
+        offU.forEach((o, k) => {
+          gap = max(gap, float(1).sub(smoothstep(0.3, 0.5, abs(pieceAt(p.add(f.xy).sub(o)).sub(k + 1)))));
+        });
+        const tear = smoothstep(0.0, 0.12, float(1).sub(U.join)).mul(smoothstep(0.0, 0.35, U.join));
+        const edge = smoothstep(1.1, 0.0, off).mul(float(1).sub(land));
+        riftG.assign(gap.mul(tear).mul(edge).mul(mx_noise_float(vec3(p.mul(70), time.mul(0.8))).mul(0.4).add(0.8)));
       });
-      const tear = smoothstep(0.0, 0.12, float(1).sub(U.join)).mul(smoothstep(0.0, 0.35, U.join));
-      const edge = smoothstep(1.1, 0.0, off).mul(float(1).sub(land));
-      const riftG = gap.mul(tear).mul(edge).mul(mx_noise_float(vec3(p.mul(70), time.mul(0.8))).mul(0.4).add(0.8));
       col = col.add(vec3(0.9, 0.22, 0.03).mul(riftG.mul(riftG).mul(1.3)));
     }
     // lines of latitude and longitude, once the world is ours

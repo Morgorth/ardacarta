@@ -895,6 +895,8 @@ function label(x, y, arda, earth, opts = {}) {
   }
 }
 function dot2(q, name, k, opts = {}) {
+  // (a dot that would sit on a name already drawn is left out with its own name: Bree's dot inside "the Shire")
+  if (!claim(q.x - 4.5, q.y - 4.5, 9, 9)) return false;
   oc.fillStyle = "#3b2a1a"; oc.beginPath(); oc.arc(q.x, q.y, 4.2, 0, 2 * Math.PI); oc.fill();
   oc.fillStyle = opts.color || "#f2cf74"; oc.beginPath(); oc.arc(q.x, q.y, 2.8, 0, 2 * Math.PI); oc.fill();
   oc.font = `600 ${Math.round(13 * k)}px Cinzel, serif`;
