@@ -1296,7 +1296,7 @@ def gone_ranges():
 
 def later_ranges():
     """The ranges raised after the Lamps fell: the Pelóri, which the Valar piled up on Aman's eastern shore when they
-    went into the West (Silmarillion 1). While the land is one they lie flat."""
+    went into the West (Silmarillion 1), and the Misty Mountains. While the land is one they lie flat."""
     out = []
     for ft in json.loads((ROOT / "data/sources/relief/aman.geojson").read_text(encoding="utf8"))["features"]:
         if ft["properties"]["id"].startswith("relief/pelori") and ft["geometry"]["type"] == "LineString":
@@ -1305,6 +1305,13 @@ def later_ranges():
             out.append([[round(float(a), 3), round(float(b), 3)] for a, b in zip(lon, lat)])
     pts, _, _ = DISC_RANGES["pelori-south"]
     out.append([[round(float(a), 3), round(float(b), 3)] for a, b in disc_to_lls(*np.array(catmull(pts, closed=False, n=6)).T)])
+    # (and the Misty Mountains, which Melkor raised after the Lamps fell, to hinder the riding of Oromë (Silmarillion,
+    # index: Hithaeglir); under the Lamps the film showed them)
+    for ft in json.loads((ROOT / "data/sources/relief/v0-sketch.geojson").read_text(encoding="utf8"))["features"]:
+        if ft["properties"]["id"] == "relief/misty-mountains" and ft["geometry"]["type"] == "LineString":
+            c = np.array(ft["geometry"]["coordinates"])[:, :2]
+            lon, lat = display_ll_to_ll(c[:, 0], c[:, 1])
+            out.append([[round(float(a), 3), round(float(b), 3)] for a, b in zip(lon, lat)])
     return out
 
 

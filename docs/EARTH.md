@@ -235,6 +235,9 @@ The user asked (2026-12-14) to "check the veracity of what we display". What was
   it (bel from 99.4 s), as the Silmarillion tells it (the dragon falls on Thangorodrim, then the land breaks). The
   battle's fire is at Angband and on Anfauglith below it, where the hosts met, not at Menegroth: Doriath was empty by
   then; and only near them (`fireCut`): over all Beleriand it read as a maze of glowing lines.
+- *the Misty Mountains*: Melkor raised them after the Lamps fell, to hinder the riding of Oromë (Silmarillion, index:
+  Hithaeglir); under the Lamps the film showed them. Now `later_ranges()` lays them flat with the Pelóri while the land
+  is one, and they rise as the pieces drift apart (`pelGone`, 37-43 s).
 - *the Helcaraxë*: the ice lies in a band along Fingolfin's own way (up Araman's coast, then east over the strait);
   an ellipse farther west stopped short of Aman, and his path set out over open sea.
 - *the Third Age, more of it*: Carn Dûm at the north end of the Misty Mountains, Dale under Erebor, Cirith Ungol,
