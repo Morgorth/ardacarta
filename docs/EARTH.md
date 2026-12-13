@@ -156,7 +156,10 @@ have 3D models for that"). The film reuses, rather than redraws:
 - *beasts and ships*: the atlas's creature models (`models/creatures/`) stand in the Third Age as pieces with `ta` and
   `off`: horses in Rohan, mûmakil in Harad, Corsair ships off Umbar, eagles (`fly`) by the Misty Mountains;
 - *rivers*: the all-ages sheet's own winding rivers (`meta.rivers`), as ribbons on the ground;
-- *mountains*: under the camera a fine ground (`patch`) stands the ranges at their height with ridges, lit per pixel
+- *mountains*: the build gives every range foothills (`FOOT_DEG`, `FOOT_K` in the tool: the heights blurred over
+  ~20 km and kept where above the land; at the film's few km a pixel the atlas's ranges were crests straight off the
+  plain and read as walls), and close up the relief is drawn less tall (the exaggeration falls to 0.45 of its 18 as
+  the camera nears: a range seen from near stood up as a wall). Under the camera a fine ground (`patch`) stands the ranges at their height with ridges, lit per pixel
   from the relief and painted as the atlas paints them: rock on the steep, scree, snow above ~2700-3300 m (the atlas's
   snow line is 3550-4100 m; at 1750-2300 the Misty Mountains were one white band).
 
@@ -221,6 +224,21 @@ The user asked (2026-12-14) to "check the veracity of what we display". What was
 - *the Ring's road*: in the Third Age, Frodo's way from Bag End to Mount Doom (`WORLD.ring`, `RING_ROAD` in the tool:
   the stops of the atlas's "The Ring Goes South" and "The Road to Mount Doom", at their places on its map), and the card
   says so.
+- *the First Age, more of it*: Hírilorn (Lúthien's beech in Neldoreth), Hador's house in Dor-lómin, the Haladin's
+  stockade in Brethil, Bëor's Ladros, Finrod's Barad Nimras; the ships burning at Losgar (a flickering glow, "the ships
+  burn", while Fingolfin is left behind: Silmarillion ch. 9); Ancalagon the Black over Thangorodrim in the War of
+  Wrath (the atlas's dragon, darkened with `tint`), with Vingilótë, Eärendil's ship (the atlas's Elven ship), sailing
+  the sky under his star; the camera comes down over Thangorodrim for the battle, and Beleriand goes down only after
+  it (bel from 99.4 s), as the Silmarillion tells it (the dragon falls on Thangorodrim, then the land breaks). The
+  battle's fire is at Angband and on Anfauglith below it, where the hosts met, not at Menegroth: Doriath was empty by
+  then; and only near them (`fireCut`): over all Beleriand it read as a maze of glowing lines.
+- *the Helcaraxë*: the ice lies in a band along Fingolfin's own way (up Araman's coast, then east over the strait);
+  an ellipse farther west stopped short of Aman, and his path set out over open sea.
+- *the Third Age, more of it*: Carn Dûm at the north end of the Misty Mountains, Dale under Erebor, Cirith Ungol,
+  Rhosgobel, Cair Andros, the Carrock, Durthang and the Isenmouthe, the Stone of Erech, the Last Bridge, the Ford of
+  Bruinen, Annúminas on Lake Evendim (the atlas's ruin: deserted by the War of the Ring); an Ent in Fangorn, fell beasts
+  over Mordor; Mount Doom a cone larger than Barad-dûr. The Downfall sends a great wave out over the sea from the
+  sinking isle (`wave`, a ring of foam).
 - *the reveal's places*: read from earth-data.json's `today` (computed from Natural Earth): Rivendell in Germany,
   Isengard in the French Alps, Umbar about 65 km from Carthage, Mount Doom in central Turkey, as the card says.
 

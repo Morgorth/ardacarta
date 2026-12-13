@@ -541,7 +541,16 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     sea = mix(sea, ekCol, ek.mul(0.85));
     // the Grinding Ice: broken floes in the strait between Araman and the north of Middle-earth (on Arda's map, so
     // they ride the warp; thinning out toward the edges of the strait, gone as our Earth's shapes take over)
-    const dI = vec2(llA.x.div(D).add(45).div(14), llA.y.div(D).sub(57).div(6.5));
+    // (a band along the strait itself, from Araman's shore to the Firth of Drengist, Fingolfin's way: an ellipse
+    // stopped short of Aman, and his path set out over open sea)
+    // (two legs, as his path runs: up Araman's coast to the north, then east over the strait)
+    const qI = llA.div(D);
+    const legI = (a, b) => {
+      const t = clamp(dot(qI.sub(a), b.sub(a)).div(dot(b.sub(a), b.sub(a))), 0, 1);
+      return qI.sub(mix(a, b, t)).div(5.2);
+    };
+    const d1 = legI(vec2(-55, 51), vec2(-45, 60)), d2 = legI(vec2(-45, 60), vec2(-22, 56.6));
+    const dI = select(dot(d1, d1).lessThan(dot(d2, d2)), d1, d2);
     const inI = float(1).sub(smoothstep(0.55, 1.15, dot(dI, dI)));
     // (the noise only where there can be ice: elsewhere, and outside its years, nothing is computed)
     const ice = float(0).toVar(), iceCol = vec3(0).toVar();

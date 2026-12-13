@@ -514,6 +514,9 @@ def fill_lakes(h, land, edge_ok=None):
     return out
 
 
+FOOT_DEG, FOOT_K = 0.2, 0.8   # the foothills' blur (degrees) and how much of it stands
+
+
 def arda(g, B, pal, bio_img):
     """Arda on grid g: colour (shaded, H x W x 3 float), height (m), and the land of each age."""
     t = time.time()
@@ -551,6 +554,12 @@ def arda(g, B, pal, bio_img):
     col = b_col * wc[..., None] + p_col * (1 - wc[..., None])
     biome = np.where(wc >= 0.5, np.where(wS > 0.5, bioS, bio), pb)
     h = np.where(land, b_h * wc + p_h * (1 - wc), 0)
+    # (foothills: each range given a broad skirt of high ground, the heights blurred over ~20 km and kept where above
+    # the land. At the film's few km a pixel the atlas's ranges were a crest a few pixels wide straight off the plain,
+    # and read as walls of stone; a mountain rises from its foothills, as the atlas's own relief does)
+    hb = ndimage.gaussian_filter(h.astype(np.float32), (FOOT_DEG / g.dlat, FOOT_DEG / g.dlon))
+    h = np.where(land, np.maximum(h, FOOT_K * hb), 0)
+    del hb
     h = fill_lakes(h, land)
     # snow on the heights, rock below it (the built maps paint their own)
     hi = np.clip((h - 3600) / 1600, 0, 1) * (1 - wc)

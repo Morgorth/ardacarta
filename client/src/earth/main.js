@@ -899,7 +899,7 @@ async function loadPieces() {
 }
 loadPieces();
 // the Elven ship that sails the Straight Road (the atlas's own, its bow along +z once turned)
-let roadShip = null;
+let roadShip = null, vingilot = null;
 sharedLoader().loadAsync(new URL("../assets/models/creatures/ship-elven.glb", import.meta.url).href).then((g) => {
   const obj = g.scene, box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
   const c = box.getCenter(new THREE.Vector3());
@@ -913,6 +913,10 @@ sharedLoader().loadAsync(new URL("../assets/models/creatures/ship-elven.glb", im
   roadShip.add(inner);
   roadShip.visible = false;
   scene.add(roadShip);
+  // (and Vingilótë, Eärendil's ship, sailing the sky under his star in the War of Wrath: the same Elven ship)
+  vingilot = roadShip.clone();
+  vingilot.visible = false;
+  scene.add(vingilot);
 }).catch((err) => console.warn("ship", err));
 
 // The land's height under a piece (the relief maps' red channel, read once on the CPU), so a piece on a mountain stands
@@ -1204,7 +1208,7 @@ function placeObjects(S, t) {
   }
   U.fireR.value = S.t >= 72 ? 0.042 : 0.28;
   // (the War of Wrath and the Downfall break the land only near the blow, not in a net over all Beleriand)
-  U.fireCut.value = S.t >= 72 ? 0.3 : 0.08;
+  U.fireCut.value = S.t >= 72 ? 0.3 : 0.17;
   if (!(S.t >= 72)) { U.fireA.value.copy(LAMPS[0].position); U.fireB.value.copy(LAMPS[1].position); }
   else {   // (the War of Wrath: fire about Angband and on Anfauglith below it, where the hosts met; at the Downfall, about Númenor)
     const late = S.t > 112, ang = NAMES.angband.a;
@@ -1245,9 +1249,18 @@ function placeObjects(S, t) {
     STAR.material.userData.u.value = S.earR * (0.85 + 0.15 * Math.sin(t * 3));
   } else if (STAR.visible) {
     const a = at3(planeA([-50.6, 37.0]), S.m, 0.09), b = at3(planeA(NAMES.angband.a), S.m, 0.07);
-    STAR.position.lerpVectors(a.pos, b.pos, smooth(S.ear)).addScaledVector(a.n.clone().lerp(b.n, S.ear).normalize(), 0.06 * Math.sin(S.ear * Math.PI));
+    const nS = a.n.clone().lerp(b.n, S.ear).normalize();
+    STAR.position.lerpVectors(a.pos, b.pos, smooth(S.ear)).addScaledVector(nS, 0.06 * Math.sin(S.ear * Math.PI));
     STAR.material.userData.u.value = S.earA * (0.85 + 0.15 * Math.sin(t * 5));
+    if (vingilot) {
+      // (the ship just under the star, the Silmaril at its prow's height, bow toward Thangorodrim)
+      const z = b.pos.clone().sub(a.pos), x = nS.clone().cross(z.addScaledVector(nS, -z.dot(nS)).normalize()).normalize();
+      vingilot.position.copy(STAR.position).addScaledVector(nS, -0.014);
+      vingilot.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, nS.clone(), z));
+      vingilot.scale.setScalar(0.55 * smooth(S.earA));
+    }
   }
+  if (vingilot) vingilot.visible = STAR.visible && S.earR <= 0.01 && S.earA > 0.01;
   if (S.sunA > 0.01) U.sunDir.value.copy(arcAt(S.sunU, 0.35).normalize()).lerp(SUN_DIR0, smooth(clamp01((S.sunU - 0.6) / 0.4))).normalize();
   else U.sunDir.value.copy(SUN_DIR0);
   // the Straight Road: from the Grey Havens over the sea, straight on into the West as the world bends away under it
@@ -2208,10 +2221,12 @@ function frame() {
   // (our Earth's own ranges less so: the Himalaya stood out of the globe's rim like a fin)
   // (and lower close up: at 18 times, a range seen from near stood up as a wall; the atlas draws its own nearer life-size)
   const far = clamp01(S.dist * user.zoom / 0.42, 0.45, 6);
-  U.k.value = S.k * (1 - 0.4 * S.m) * (1 - 0.3 * S.b * S.m) * far;
+  // (from afar as the distance to the power 0.65: in step with it, at the Third Age's view the ranges stood 40 times
+  // their height, walls of stone with flat tops)
+  U.k.value = S.k * (1 - 0.4 * S.m) * (1 - 0.3 * S.b * S.m) * (far > 1 ? Math.pow(far, 0.65) : far);
   // (the peaks grow less with the distance than the ground: drawn as tall as it, from afar the ranges stood like
   // palisades of stakes)
-  U.kPeak.value = U.k.value / Math.pow(far, 0.4);
+  U.kPeak.value = U.k.value / Math.pow(Math.max(far, 1), 0.2);
   U.ambient.value.setScalar(S.amb).multiply(new THREE.Color(lerp(1, 0.55, S.night), lerp(1, 0.62, S.night), lerp(1, 0.95, S.night)));
   U.sun.value = S.sun + 0.9 * S.m * (S.sun > 0.01 ? 0 : 1);
   starU.value = S.stars;
