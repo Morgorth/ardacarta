@@ -53,9 +53,13 @@ two places the theory hangs on keep their names among Middle-earth's.
 | Middle-earth today | today's countries under Middle-earth's places |
 
 `?scene=N` opens at chapter N; `?t=S` holds the film at S seconds (for checking by eye). With `&dev`: `&speed=N` plays N times
-faster, `&set=bFar:0,b:1` holds world uniforms after the timeline sets them (to find which layer draws what; with it a
-straight "coast" north of Middle-earth at 135-142 s was found to be the rim of Arda's disc showing through while the far
-lands are half-way to our shapes, not a seam in the maps: still there, briefly, near the top of the screen).
+faster, `&set=bFar:0,b:1` holds world uniforms after the timeline sets them (to find which layer draws what). With it
+a straight "coast" north of Middle-earth at 124-142 s was traced to the Second Age land of `arda()` in
+tools/earth_world.py: Beleriand's region was swapped for the Third Age map's land even past that map's box, where it
+reads as sea, and swapped edge to edge, so the far north ended in ruler-straight lines. Now the swap is only where the
+Third Age map has data, and blended over ~7° in from the region's edge, the distance wobbled by slow noise of a few
+degrees (blending alone only moves a straight line inward; a wobble of a degree or two still read as a ruler line, and
+one of five with no bias let the old land fill half the drowned sea).
 
 ## The world, in 3D
 

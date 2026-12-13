@@ -288,10 +288,12 @@ class Built:
         return inside, np.clip(edge, 0, 1), elev, bio
 
     def ta_land(self, X, Y):
+        """The Third Age map's land, and where that map has anything to say (inside its box)."""
         x0, y0, x1, y1 = self.ta_box
         H, W = self.ta_elev.shape
         cx, cy = (X - x0) / (x1 - x0) * W - 0.5, (y1 - Y) / (y1 - y0) * H - 0.5
-        return sample(self.ta_elev, cx, cy, 1, -1000.0) > 0
+        inside = (cx >= 0) & (cx <= W - 1) & (cy >= 0) & (cy <= H - 1)
+        return sample(self.ta_elev, cx, cy, 1, -1000.0) > 0, inside
 
     def sheet_at(self, X, Y):
         m = self.sheet
@@ -531,14 +533,26 @@ def arda(g, B, pal, bio_img):
     # the ages
     num = region_mask("numenor", g)
     bel = region_mask("beleriand", g)
-    ta = B.ta_land(X, Y)
+    ta, ta_in = B.ta_land(X, Y)
     u, v = to_disc(g.LON, g.LAT)
     ringil = disc_dist(g, *RINGIL)
     almaren = disc_dist(g, *LAMPS_LAKE)
     hel_c = to_disc(*display_ll_to_ll(14.74, 3.89))
     helcar_fill = np.hypot(u - hel_c[0], v - hel_c[1]) < HELCAR_FILL
     land_fa = land & ~num & ~ringil
-    land_sa = np.where(bel, ta, land) & ~ringil
+    # (only where the Third Age map has data: past its box, which Beleriand's region overruns in the far north, it
+    # read as sea, and Arda's northern land ended in a ruler-straight coast once the world was round)
+    # (and north of the Firth of Drengist, where Beleriand's region meets the old Northern Waste, the two coasts are
+    # blended over a few degrees in from its edge: switched, they met in another straight line)
+    rep = bel & ta_in
+    w_in = ndimage.distance_transform_edt(rep, sampling=(1, g.dlon / g.dlat)) * g.dlat
+    # (the distance in is wobbled by noise: blending two solid coasts alone only moves the straight line inward)
+    wob = fbm(g, 1.2, 3, seed=21) + 0.35 * fbm(g, 6.0, 3, seed=22)
+    w_in = np.where(rep, w_in + 1.5 + 4.5 * wob / max(float(wob.std()), 1e-6), 0)
+    del wob
+    w_ta = np.clip(w_in / 7.0, 0, 1)
+    land_sa = np.where(w_ta >= 1, ta, np.where(w_ta <= 0, land, (w_ta * sdf(ta, g) + (1 - w_ta) * sdf(land, g)) < 0)) & ~ringil
+    del w_in, w_ta
     land_lamps = ((land_fa | (helcar_fill & lake) | ringil) & ~almaren) | disc_dist(g, *ALMAREN_ISLE)
     shade = hillshade(np.where(land, h, 0), g)
     col = np.clip(col * shade[..., None], 0, 255)
