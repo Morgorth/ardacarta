@@ -4,39 +4,45 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ardacarta · Arda and our Earth</title>
-  <meta name="description" content="A short film of a fan theory: Tolkien's map of Arda slowly becomes our own Earth. The Two Lamps, the Sundering Seas and the Atlantic, Beleriand drowned, Númenor and Atlantis, the world made round, and Middle-earth laid on Europe.">
+  <meta name="description" content="A short film of a fan theory: Tolkien's flat world of Arda, from the Two Lamps to the Downfall of Númenor, slowly becomes our own round Earth.">
   <link rel="canonical" href="https://ardacarta.com/earth">
   <link rel="icon" href="/pages/favicon.svg" type="image/svg+xml">
 </head>
-<body class="earth">
+<body class="atlas earth">
   <canvas id="globe"></canvas>
   <canvas id="overlay"></canvas>
 
-  <header class="earth-head">
-    <a class="back" href="/atlas.html" id="back">‹ <span class="back-word">Ardacarta</span></a>
-    <h1 id="title">Arda and our Earth</h1>
-    <div class="lang-switch" role="group" aria-label="Language"><button type="button" data-lang="fr" lang="fr" title="Français">FR</button><span aria-hidden="true">|</span><button type="button" data-lang="en" lang="en" title="English">EN</button></div>
+  <!-- The atlas's own title cartouche and story card (src/atlas/atlas.css): the film's chapters in the menu, and the
+       card with the chapter's words, a timeline of the chapters and the buttons. -->
+  <header class="cartouche" id="cartouche">
+    <div class="cartouche-inner">
+      <div class="cartouche-head">
+        <h1 id="title">Arda and our Earth</h1>
+        <div class="lang-switch" role="group" aria-label="Language"><button type="button" data-lang="fr" lang="fr" title="Français" aria-pressed="false">FR</button><span aria-hidden="true">|</span><button type="button" data-lang="en" lang="en" title="English" aria-pressed="false">EN</button></div>
+        <button id="menu-toggle" class="menu-toggle" aria-expanded="false" aria-label="Open the menu"><span></span><span></span><span></span></button>
+      </div>
+      <p id="atlas-sub">A fan theory, not Tolkien's map</p>
+      <span class="jl" id="chapters-head">Chapters</span>
+      <nav id="chapters" class="seals film-chapters" aria-label="Chapters"></nav>
+      <a class="film-back" href="/atlas.html" id="back">‹ <span id="back-word">Back to the atlas</span></a>
+    </div>
   </header>
 
-  <section class="card" id="card" aria-live="polite">
-    <div class="card-top">
-      <span class="when" id="when"></span>
-      <h2 id="scene-title"></h2>
-    </div>
-    <p class="arda"><span class="tag" id="tag-arda">Arda</span> <span id="text-arda"></span></p>
-    <p class="earth-text"><span class="tag" id="tag-earth">Earth</span> <span id="text-earth"></span></p>
-    <p class="source" id="source"></p>
-    <nav class="controls">
-      <button type="button" id="prev" aria-label="Previous chapter">⏮</button>
+  <section class="journey-bar realms-bar parchment film-card" id="card" aria-live="polite">
+    <div class="jt"><b id="scene-title"></b><span id="when"></span></div>
+    <p id="text"></p>
+    <div class="jsrc" id="source"></div>
+    <div class="rtl" id="timeline" role="tablist"></div>
+    <div class="film-line" id="bar" role="slider" aria-label="Move through the film"><i id="fill"></i></div>
+    <div class="jbtn">
+      <button type="button" id="prev" aria-label="Previous chapter">◂</button>
       <button type="button" id="play" aria-label="Pause">❚❚</button>
-      <button type="button" id="next" aria-label="Next chapter">⏭</button>
-      <div class="bar" id="bar" role="slider" aria-label="Move through the film"><div class="fill" id="fill"></div></div>
-      <button type="button" id="voice" aria-pressed="false" title="Read aloud">🔊</button>
-    </nav>
+      <button type="button" id="next" aria-label="Next chapter">▸</button>
+      <button type="button" id="voice" aria-pressed="false" title="Read aloud">🔈</button>
+    </div>
   </section>
 
-  <div class="pop" id="pop" hidden></div>
-  <p class="theory" id="theory">A fan theory, not Tolkien's map</p>
+  <div class="pop parchment" id="pop" hidden></div>
 
   <script type="module" src="/src/earth/main.js"></script>
 </body>

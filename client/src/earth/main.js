@@ -14,6 +14,7 @@ import "@fontsource/cinzel/600.css";
 import "@fontsource/cinzel/700.css";
 import "@fontsource/im-fell-english/400.css";
 import "@fontsource/im-fell-english/400-italic.css";
+import "../atlas/atlas.css";
 import "./earth.css";
 import * as THREE from "three/webgpu";
 import { Fn, uniform, vec3, vec4, float, mix, smoothstep, pow, normalize, dot, positionWorld, cameraPosition, normalWorld,
@@ -38,187 +39,161 @@ const LIGHT = quality.tier === "low";
 
 const CHAPTERS = [
   {
-    t: 0,
+    t: 0, short: { en: "Flat world", fr: "Monde plat" },
     when: { en: "Before the Sun and the Moon", fr: "Avant le Soleil et la Lune" },
     title: { en: "The flat world", fr: "Le monde plat" },
     arda: {
       en: "At first the world of Arda was flat, like a great dish ringed by the Outer Sea. There was only one land, in the middle: no Aman in the West yet, and no lands beyond the sea in the East.",
       fr: "Au tout début, le monde d'Arda était plat, comme un grand plat entouré par la Mer Extérieure. Il n'y avait qu'une seule terre, au milieu : pas encore d'Aman à l'ouest, ni de terres au-delà de la mer à l'est.",
     },
-    earth: {
-      en: "The north-west of that land is the map of our atlas, at its true size. Watch Tolkien's world slowly turn into ours, the way the fan theory tells it.",
-      fr: "Le nord-ouest de cette terre, c'est la carte de notre atlas, à sa vraie taille. Regarde le monde de Tolkien se changer peu à peu en le nôtre, comme le raconte la théorie des fans.",
-    },
     source: { en: "After Tolkien's maps of the world in the Ambarkanta (The Shaping of Middle-earth). Redrawn, not copied.", fr: "D'après les cartes du monde de Tolkien dans l'Ambarkanta (The Shaping of Middle-earth). Redessinées, pas copiées." },
   },
   {
-    t: 16,
+    t: 16, short: { en: "Lamps", fr: "Lampes" },
     when: { en: "The Spring of Arda", fr: "Le Printemps d'Arda" },
     title: { en: "The Two Lamps", fr: "Les Deux Lampes" },
     arda: {
       en: "In the beginning there was no Sun. The Valar set two great Lamps upon the world: Illuin in the north, Ormal in the south. Between them, on the isle of Almaren in a great lake, they lived in peace.",
       fr: "Au commencement, il n'y avait pas de Soleil. Les Valar dressèrent deux immenses Lampes : Illuin au nord, Ormal au sud. Entre elles, sur l'île d'Almaren au milieu d'un grand lac, ils vivaient en paix.",
     },
-    earth: {
-      en: "On our Earth too, about 250 million years ago, all the lands were joined in one: Pangaea, ringed by a single ocean.",
-      fr: "Sur notre Terre aussi, il y a environ 250 millions d'années, toutes les terres n'en formaient qu'une : la Pangée, entourée d'un seul océan.",
-    },
   },
   {
-    t: 29,
+    t: 29, short: { en: "The fall", fr: "La chute" },
     when: { en: "The fall of the Lamps", fr: "La chute des Lampes" },
     title: { en: "The Lamps fall", fr: "La chute des Lampes" },
     arda: {
       en: "Melkor came out of the dark and threw down the Lamps. Their fire burst over the land and the earth broke. Where Illuin fell, the Inland Sea of Helcar filled the hole; where Ormal fell, the Sea of Ringil. In the West a great piece of the land tore away and drifted off: it would be Aman. In the East, the Dark Land and the East Land drifted away too.",
       fr: "Melkor surgit des ténèbres et renversa les Lampes. Leur feu se répandit et la terre se brisa. Là où Illuin tomba, la mer intérieure d'Helcar remplit le trou ; là où tomba Ormal, la mer de Ringil. À l'ouest, un grand morceau de la terre s'arracha et partit à la dérive : ce serait Aman. À l'est, la Terre Sombre et la Terre de l'Est s'éloignèrent aussi.",
     },
-    earth: {
-      en: "Pangaea began to tear apart. Long cracks opened and the sea filled them: the beginning of the Atlantic. The Americas drifted off to the west, Australia to the east.",
-      fr: "La Pangée commença à se déchirer. De longues failles s'ouvrirent et la mer les remplit : le début de l'Atlantique. Les Amériques partirent vers l'ouest, l'Australie vers l'est.",
-    },
     source: { en: "The Lamps, Helcar and Ringil: The Silmarillion and the Ambarkanta. Aman and the East breaking away from one land: this film's telling.", fr: "Les Lampes, Helcar et Ringil : Le Silmarillion et l'Ambarkanta. Aman et l'Est arrachés à une seule terre : le récit de ce film." },
   },
   {
-    t: 42,
+    t: 42, short: { en: "Trees", fr: "Arbres" },
     when: { en: "The Years of the Trees", fr: "Les Années des Arbres" },
     title: { en: "The Sundering Seas", fr: "Les Mers qui séparent" },
     arda: {
       en: "The Valar went into the far West, walled Aman with the high Pelóri and lit it with the Two Trees, silver Telperion and golden Laurelin. Middle-earth lay in the dark under Varda's stars, across the wide Great Sea.",
       fr: "Les Valar partirent tout à l'ouest, entourèrent Aman des hautes Pelóri et l'éclairèrent avec les Deux Arbres, Telperion d'argent et Laurelin d'or. La Terre du Milieu restait dans le noir sous les étoiles de Varda, de l'autre côté de la Grande Mer.",
     },
-    earth: {
-      en: "The Americas drifted west, away from Europe and Africa. The ocean between them, the Atlantic, grew wider and wider. It still does: a few centimetres every year.",
-      fr: "Les Amériques dérivèrent vers l'ouest, loin de l'Europe et de l'Afrique. L'océan entre elles, l'Atlantique, devint de plus en plus large. Il s'élargit encore : de quelques centimètres chaque année.",
-    },
   },
   {
-    t: 56,
+    t: 55, short: { en: "Elves", fr: "Elfes" },
+    when: { en: "The Years of the Trees", fr: "Les Années des Arbres" },
+    title: { en: "The Elves awake", fr: "Les Elfes s'éveillent" },
+    arda: {
+      en: "Far in the east of Middle-earth, by the water of Cuiviénen, the Elves awoke under the stars. Oromë found them and called them to Aman. Many set out on the Great Journey to the west, over the Misty Mountains and the Blue Mountains, to the shore of the Great Sea. There Ulmo carried them over the water on an island, to Aman.",
+      fr: "Tout à l'est de la Terre du Milieu, au bord de l'eau de Cuiviénen, les Elfes s'éveillèrent sous les étoiles. Oromë les trouva et les appela en Aman. Beaucoup partirent pour le Grand Voyage vers l'ouest, par-delà les Monts Brumeux et les Montagnes Bleues, jusqu'au rivage de la Grande Mer. Là, Ulmo les emporta sur une île à travers les eaux, jusqu'en Aman.",
+    },
+    source: { en: "The Silmarillion, ch. 3 and 5: Of the Coming of the Elves; Of Eldamar.", fr: "Le Silmarillion, ch. 3 et 5 : De la venue des Elfes ; D'Eldamar." },
+  },
+  {
+    t: 68, short: { en: "Ice", fr: "Glace" },
     when: { en: "The Years of the Trees", fr: "Les Années des Arbres" },
     title: { en: "The Grinding Ice", fr: "La Glace Broyante" },
     arda: {
       en: "Only in the far north did the two shores nearly meet, across the Helcaraxë, the Grinding Ice. Fingolfin led his people over it on foot to reach Middle-earth.",
       fr: "Tout au nord seulement, les deux rivages se touchaient presque, par l'Helcaraxë, la Glace Broyante. Fingolfin et son peuple la traversèrent à pied pour gagner la Terre du Milieu.",
     },
-    earth: {
-      en: "In the north the Atlantic is narrow and icy: Greenland and Iceland lie between America and Europe.",
-      fr: "Au nord, l'Atlantique est étroit et glacé : le Groenland et l'Islande se trouvent entre l'Amérique et l'Europe.",
-    },
   },
   {
-    t: 68,
+    t: 80, short: { en: "Beleriand", fr: "Beleriand" },
     when: { en: "The First Age", fr: "Le Premier Âge" },
     title: { en: "Beleriand", fr: "Le Beleriand" },
     arda: {
-      en: "The Sun rose for the first time. West of the Blue Mountains lay Beleriand: Doriath of Thingol and Melian, Nargothrond, hidden Gondolin, and in the north Angband, the fortress of Morgoth.",
-      fr: "Le Soleil se leva pour la première fois. À l'ouest des Montagnes Bleues s'étendait le Beleriand : Doriath de Thingol et Melian, Nargothrond, Gondolin la cachée, et au nord Angband, la forteresse de Morgoth.",
-    },
-    earth: {
-      en: "Laid on our map at its true size, Beleriand lies in the Atlantic west of Ireland.",
-      fr: "Posé sur notre carte à sa vraie taille, le Beleriand se trouve dans l'Atlantique, à l'ouest de l'Irlande.",
+      en: "First the Moon rose, then the Sun, for the first time. West of the Blue Mountains lay Beleriand: Doriath of Thingol and Melian, Nargothrond, hidden Gondolin, and in the north Angband, the fortress of Morgoth.",
+      fr: "D'abord la Lune se leva, puis le Soleil, pour la première fois. À l'ouest des Montagnes Bleues s'étendait le Beleriand : Doriath de Thingol et Melian, Nargothrond, Gondolin la cachée, et au nord Angband, la forteresse de Morgoth.",
     },
   },
   {
-    t: 81,
+    t: 93, short: { en: "Wrath", fr: "Colère" },
     when: { en: "The end of the First Age", fr: "La fin du Premier Âge" },
     title: { en: "The War of Wrath", fr: "La Guerre de la Colère" },
     arda: {
       en: "The host of the Valar came over the sea to overthrow Morgoth. The battle was so great that Beleriand was broken, and the sea flowed in over it. Only a little of Ossiriand was left: Lindon.",
       fr: "L'armée des Valar traversa la mer pour abattre Morgoth. La bataille fut si terrible que le Beleriand fut brisé et la mer le recouvrit. Il ne resta qu'un peu de l'Ossiriand : le Lindon.",
     },
-    earth: {
-      en: "At the end of the last Ice Age the sea rose by more than 100 metres and drowned wide lands around Europe, like Doggerland, which joined Britain to the mainland. Fishermen still bring up mammoth bones from it.",
-      fr: "À la fin de la dernière glaciation, la mer monta de plus de 100 mètres et noya de vastes terres autour de l'Europe, comme le Doggerland qui reliait la Grande-Bretagne au continent. Les pêcheurs y remontent encore des os de mammouths.",
-    },
   },
   {
-    t: 93,
+    t: 105, short: { en: "Númenor", fr: "Númenor" },
     when: { en: "The Second Age", fr: "Le Deuxième Âge" },
     title: { en: "Númenor", fr: "Númenor" },
     arda: {
       en: "For the Men who had fought Morgoth, the Valar raised an island out of the sea, shaped like a star: Númenor. In its middle stood the holy mountain, the Meneltarma.",
       fr: "Pour les Hommes qui avaient combattu Morgoth, les Valar firent surgir de la mer une île en forme d'étoile : Númenor. En son centre se dressait la montagne sacrée, le Meneltarma.",
     },
-    earth: {
-      en: "Laid on our map, it rises near the Azores, in the middle of the Atlantic. After it fell it was called Atalantë, \"the Downfallen\": Tolkien chose the name to echo Atlantis.",
-      fr: "Posée sur notre carte, elle surgit près des Açores, au milieu de l'Atlantique. Après sa chute, on l'appela Atalantë, « la Déchue » : Tolkien choisit ce nom pour rappeler l'Atlantide.",
-    },
   },
   {
-    t: 105,
+    t: 117, short: { en: "Round", fr: "Rond" },
     when: { en: "The Downfall · Second Age 3319", fr: "La Chute · Deuxième Âge 3319" },
     title: { en: "The world made round", fr: "Le monde devient rond" },
     arda: {
       en: "The Númenóreans sailed to make war on the Valar. Then Ilúvatar changed the world: Númenor sank beneath the waves, Aman was taken out of the world, and the flat world was bent round. Only the Elves' ships could still find the Straight Road into the West.",
       fr: "Les Númenóréens prirent la mer pour faire la guerre aux Valar. Alors Ilúvatar changea le monde : Númenor sombra sous les flots, Aman fut retirée du monde, et le monde plat fut courbé en une boule. Seuls les navires des Elfes trouvaient encore le Droit Chemin vers l'Ouest.",
     },
-    earth: {
-      en: "Sailors who went on into the west found only new lands, like the old ones and subject to death. In this theory, those new lands are the Americas, standing where Aman once was.",
-      fr: "Les marins qui allaient toujours plus à l'ouest ne trouvèrent que des terres nouvelles, semblables aux anciennes et soumises à la mort. Dans cette théorie, ces terres nouvelles sont les Amériques, là où se trouvait Aman.",
-    },
   },
   {
-    t: 124,
+    t: 136, short: { en: "3rd Age", fr: "3e Âge" },
     when: { en: "The Third Age", fr: "Le Troisième Âge" },
-    title: { en: "Middle-earth on Europe", fr: "La Terre du Milieu sur l'Europe" },
+    title: { en: "The Third Age", fr: "Le Troisième Âge" },
     arda: {
-      en: "The Third Age: the Shire, Rivendell, Rohan, Gondor and Mordor, on a world that is round now but still mostly Tolkien's.",
-      fr: "Le Troisième Âge : la Comté, Fondcombe, le Rohan, le Gondor et le Mordor, sur un monde rond désormais, mais encore presque celui de Tolkien.",
+      en: "The Third Age: the Shire of the Hobbits, Rivendell, Rohan of the horse-lords, Gondor and its white city, and Mordor in the east. The world is round now, and far away, beyond the seas, the old lands are slowly changing.",
+      fr: "Le Troisième Âge : la Comté des Hobbits, Fondcombe, le Rohan des seigneurs des chevaux, le Gondor et sa cité blanche, et le Mordor à l'est. Le monde est rond désormais, et au loin, au-delà des mers, les vieilles terres changent peu à peu.",
     },
-    earth: {
-      en: "Tolkien wrote in a letter that Hobbiton is at about the latitude of Oxford: the Shire is England. In this theory Minas Tirith is Rome, and Mordor will drift to Turkey, by the Black Sea that the Sea of Helcar becomes.",
-      fr: "Tolkien a écrit dans une lettre que Hobbitebourg est à peu près à la latitude d'Oxford : la Comté, c'est l'Angleterre. Dans cette théorie, Minas Tirith est Rome, et le Mordor glissera jusqu'en Turquie, au bord de la mer Noire que devient la mer d'Helcar.",
-    },
-    source: { en: "Oxford: The Letters of J.R.R. Tolkien, no. 294. Rome and Turkey: this theory's choice, not Tolkien's.", fr: "Oxford : Lettres de J.R.R. Tolkien, n° 294. Rome et la Turquie : le choix de cette théorie, pas de Tolkien." },
   },
   {
-    t: 141,
+    t: 153, short: { en: "4th Age", fr: "4e Âge" },
     when: { en: "The Fourth Age, and the long years after", fr: "Le Quatrième Âge, et les longues années d'après" },
     title: { en: "The world we know", fr: "Le monde que nous connaissons" },
     arda: {
       en: "After the Third Age came the Fourth, the Age of Men. The Elves sailed away into the West and the old names were forgotten. Tolkien imagined about 6,000 years between the end of the Third Age and our own time.",
       fr: "Après le Troisième Âge vint le Quatrième, l'Âge des Hommes. Les Elfes partirent vers l'Ouest et les vieux noms furent oubliés. Tolkien imaginait environ 6 000 ans entre la fin du Troisième Âge et notre époque.",
     },
-    earth: {
-      en: "In those long years the ice came and went and the seas rose and fell. Little by little the lands took the shapes we know today.",
-      fr: "Pendant ces longues années, les glaces vinrent et repartirent, les mers montèrent et baissèrent. Peu à peu, les terres prirent les formes que nous connaissons aujourd'hui.",
-    },
     source: { en: "Letters, no. 211: \"I imagine the gap to be about 6000 years\"", fr: "Lettres, n° 211 : Tolkien imagine « environ 6 000 ans » d'écart" },
   },
   {
-    t: 162,
+    t: 174, short: { en: "Our world", fr: "Notre monde" },
     when: { en: "Our time", fr: "Notre époque" },
-    title: { en: "Today", fr: "Aujourd'hui" },
+    title: { en: "And if it were our world?", fr: "Et si c'était notre monde ?" },
     arda: {
-      en: "Of Middle-earth only the stories are left…",
-      fr: "De la Terre du Milieu, il ne reste que les histoires…",
+      en: "Some readers think Arda is our own Earth, long ago. Aman would be the Americas, the Great Sea the Atlantic, the Grinding Ice Greenland, the Dark Land Australia, and the Sea of Helcar the Black Sea. Drowned Númenor would lie near the Azores: Tolkien called it Atalantë, to echo Atlantis.",
+      fr: "Certains lecteurs pensent qu'Arda est notre Terre, il y a très longtemps. Aman serait les Amériques, la Grande Mer l'Atlantique, la Glace Broyante le Groenland, la Terre Sombre l'Australie, et la mer d'Helcar la mer Noire. Númenor engloutie serait près des Açores : Tolkien l'appela Atalantë, pour rappeler l'Atlantide.",
     },
-    earth: {
-      en: "…but if the theory is right, the Shire is in England, Rivendell in Germany, Isengard in the French Alps, Minas Tirith is Rome, Umbar lies by old Carthage, and Mount Doom smokes in the middle of Turkey. Tap a place to see where it is today.",
-      fr: "…mais si la théorie dit vrai, la Comté est en Angleterre, Fondcombe en Allemagne, l'Isengard dans les Alpes françaises, Minas Tirith est Rome, Umbar est près de l'ancienne Carthage, et la Montagne du Destin fume au milieu de la Turquie. Touche un lieu pour voir où il est aujourd'hui.",
+    source: { en: "A fan theory, not Tolkien's map. Atalantë: Akallabêth.", fr: "Une théorie de fans, pas la carte de Tolkien. Atalantë : Akallabêth." },
+  },
+  {
+    t: 189, short: { en: "Today", fr: "Aujourd'hui" },
+    when: { en: "Our time", fr: "Notre époque" },
+    title: { en: "Middle-earth today", fr: "La Terre du Milieu aujourd'hui" },
+    arda: {
+      en: "Tolkien wrote that Hobbiton is at about the latitude of Oxford: the Shire would be England. Then Rivendell is in Germany, Isengard in the French Alps, Minas Tirith is Rome, Umbar lies by old Carthage, and Mount Doom smokes in the middle of Turkey. Tap a place to see where it is today.",
+      fr: "Tolkien a écrit que Hobbitebourg est à peu près à la latitude d'Oxford : la Comté serait l'Angleterre. Alors Fondcombe est en Allemagne, l'Isengard dans les Alpes françaises, Minas Tirith est Rome, Umbar est près de l'ancienne Carthage, et la Montagne du Destin fume au milieu de la Turquie. Touche un lieu pour voir où il est aujourd'hui.",
     },
+    source: { en: "Oxford: The Letters of J.R.R. Tolkien, no. 294. Rome and Turkey: this theory's choice, not Tolkien's.", fr: "Oxford : Lettres de J.R.R. Tolkien, n° 294. Rome et la Turquie : le choix de cette théorie, pas de Tolkien." },
   },
 ];
-const END = 184;
+const END = 209;
 
 // Every number the picture depends on, at the start of the film.
 //  Camera: target lon, lat (Arda's map when cf = 0, the Earth's when 1), dist (world units: the globe's radius is 1),
 //  pitch (degrees from straight down), yaw (degrees from north).
-//  World: w the lands' drift (0 Arda's places, 1 ours), b their shapes, bc their colours, m flat (0) to round (1),
+//  World: w the lands' drift (0 Arda's places, 1 ours), b their shapes, bc their colours (Middle-earth's; bFar, bcFar
+//  the rest of the world's), m flat (0) to round (1),
 //  k the relief's exaggeration, lamps the land of the Lamps' days, bel Beleriand drowned, num Númenor up.
 //  join: the one land of the Lamps (1: Aman and the lands of the East slid in against the middle; 0: drifted away).
 //  Light: amb, sun, lampI (the Lamps), lampsUp (standing), treesI, fire, night (the film's night grade), stars.
 //  Names: g* how much of each set of names shows.
 const START = {
   cf: 0, lon: 22, lat: 18, dist: 5.0, pitch: 60, yaw: -14,
-  w: 0, b: 0, bc: 0, m: 0, k: 18, lamps: 1, join: 1, bel: 0, num: 0,
+  w: 0, b: 0, bc: 0, bFar: 0, bcFar: 0, m: 0, k: 18, lamps: 1, join: 1, bel: 0, num: 0,
   amb: 1.0, sun: 0, lampI: 0, lampsUp: 1, treesI: 0, fire: 0, night: 0, stars: 0.35, ekkaia: 1, dim: 0, grid: 0,
-  gArda: 0, gLamps: 0, gTrees: 0, gHelc: 0, gBel: 0, gNum: 0, gTA: 0, gCtry: 0, newlands: 0, gEarth: 0, road: 0, fade: 0,
+  gArda: 0, gLamps: 0, gTrees: 0, gHelc: 0, gBel: 0, gNum: 0, gTA: 0, gCtry: 0, gReveal: 0, newlands: 0, road: 0, fade: 0,
+  title: 0, elves: 0, jny: 0, jnyA: 0, fing: 0, fingA: 0, moonU: 0, moonA: 0, sunU: 0, sunA: 0,
 };
 
 // The keys of the film: at time t, these numbers have these values; between keys every number glides.
 const KEYS = [
   // the flat world comes up out of the dark, one land in the middle of the Outer Sea, turning slowly
-  [0, { fade: 0 }], [2.5, { fade: 1 }], [1.5, { gArda: 0 }], [4.5, { gArda: 1 }],
+  [0, { fade: 0 }], [2.5, { fade: 1 }], [0.6, { title: 0 }], [2.2, { title: 1 }], [5, { title: 1 }], [7, { title: 0 }], [1.5, { gArda: 0 }], [4.5, { gArda: 1 }],
   [8, { yaw: -4, dist: 4.7, pitch: 58, lat: 20 }], [15, { yaw: 8, dist: 4.3, lat: 26, pitch: 50 }],
   // the Lamps: before them the world was dark; Helcar and Ringil not yet made, the lake of Almaren
   [16, { amb: 1.0, lampI: 0, night: 0, lamps: 1, gLamps: 0, stars: 0.35 }], [19.5, { amb: 0.16, lampI: 1, night: 0.55, lamps: 1, gLamps: 1, stars: 0.15 }],
@@ -229,40 +204,62 @@ const KEYS = [
   // ...and the land breaks: Aman drifts away into the West, the East Land and the Dark Land into the East
   [30.8, { join: 1 }], [41, { join: 0 }],
   // (the lands start to drift; their shapes stay Tolkien's until the Fourth Age)
-  [30, { w: 0 }], [42, { w: 0.05 }], [56, { w: 0.1 }], [68, { w: 0.15 }], [81, { w: 0.2 }], [93, { w: 0.28 }], [105, { w: 0.36 }],
-  [118, { w: 0.44 }], [124, { w: 0.48 }], [141, { w: 0.5 }], [158, { w: 1 }],
-  [124, { b: 0.06, bc: 0.04 }], [141, { b: 0.12, bc: 0.08 }], [156, { b: 1, bc: 1 }],
+  [30, { w: 0 }], [42, { w: 0.05 }], [68, { w: 0.1 }], [80, { w: 0.15 }], [93, { w: 0.2 }], [105, { w: 0.28 }], [117, { w: 0.36 }],
+  [130, { w: 0.44 }], [136, { w: 0.48 }], [153, { w: 0.5 }], [170, { w: 1 }],
+  [136, { b: 0.06, bc: 0.04 }], [153, { b: 0.12, bc: 0.08 }], [168, { b: 1, bc: 1 }],
+  // (Aman and the far lands: nobody knows what they were by the Third Age, so they take our shapes first, Middle-earth last)
+  [124, { bFar: 0, bcFar: 0 }], [151, { bFar: 1, bcFar: 1 }],
   // the Trees: Aman alight, the rest under the stars
   [42, { treesI: 0, stars: 0.15, night: 0.55, amb: 0.16 }], [46, { treesI: 1, stars: 1, amb: 0.2, night: 0.7, gTrees: 0 }], [48, { gTrees: 1 }],
   [38, { lon: 22, lat: 34, dist: 3.6, pitch: 46, yaw: 18 }], [47.5, { lon: -51.5, lat: 33.5, dist: 0.5, pitch: 56, yaw: -24 }], [54.5, { lon: -51, lat: 35, dist: 0.42, yaw: -6 }],
+  // the Elves awake at Cuiviénen, far in the East, and set out on the Great Journey to the West
+  [56.6, { lon: -12, lat: 42, dist: 2.1, pitch: 44, yaw: 0 }], [59.5, { lon: 25.5, lat: 43.5, dist: 0.6, pitch: 50, yaw: 4 }],
+  [63.5, { lon: 6, lat: 48, dist: 1.8, pitch: 38, yaw: 0 }], [67, { lon: -24, lat: 45, dist: 2.2, yaw: -4 }],
+  [56, { elves: 0 }], [58.5, { elves: 1 }], [66, { elves: 1 }], [68, { elves: 0 }],
+  [60, { jny: 0, jnyA: 0 }], [61, { jnyA: 1 }], [67, { jny: 1 }], [70, { jnyA: 1 }], [72, { jnyA: 0 }],
+  // (and Fingolfin's host over the Grinding Ice)
+  [73, { fing: 0, fingA: 0 }], [74, { fingA: 1 }], [78.5, { fing: 1 }], [79.5, { fingA: 1 }], [81, { fingA: 0 }],
+  // the first Moonrise, then the first Sunrise, seen from over the sea before the camera goes down to Beleriand
+  [79.5, { moonU: 0, moonA: 0 }], [80.2, { moonA: 1 }], [84.5, { moonU: 0.75 }], [86.5, { moonA: 0.6 }], [88, { moonA: 0 }],
+  [81, { sunU: 0, sunA: 0 }], [81.6, { sunA: 1 }], [86, { sunU: 0.8 }], [88.5, { sunU: 1 }], [90, { sunA: 1 }], [92, { sunA: 0 }],
   // the Grinding Ice
-  [56, { gHelc: 0 }], [59, { gHelc: 1, gTrees: 0 }], [61, { lon: -40, lat: 58, dist: 1.25, pitch: 48, yaw: 10 }], [66, { lon: -36, lat: 57, dist: 1.2 }],
+  [68, { gHelc: 0 }], [71, { gHelc: 1, gTrees: 0 }], [73, { lon: -40, lat: 58, dist: 1.25, pitch: 48, yaw: 10 }], [78, { lon: -36, lat: 57, dist: 1.2 }],
   // the first Sunrise, and Beleriand
-  [68, { sun: 0, amb: 0.2, night: 0.7, treesI: 1, stars: 1 }], [72, { sun: 0.72, amb: 0.34, night: 0, treesI: 0.35, stars: 0.15 }], [70, { gHelc: 0 }],
-  [69, { gBel: 0 }], [73, { gBel: 1 }], [74, { lon: -14, lat: 54.5, dist: 0.42, pitch: 54, yaw: 6 }], [80, { lon: -13, lat: 54, dist: 0.38, yaw: 14 }],
+  [80, { sun: 0, amb: 0.2, night: 0.7, treesI: 1, stars: 1 }], [84, { sun: 0.72, amb: 0.34, night: 0, treesI: 0.35, stars: 0.15 }], [82, { gHelc: 0 }],
+  [81, { gBel: 0 }], [85, { gBel: 1 }], [82.5, { lon: -26, lat: 52, dist: 1.7, pitch: 66, yaw: -60 }], [85.5, { lon: -24, lat: 52.5, dist: 1.6, yaw: -50 }],
+  [89, { lon: -14, lat: 54.5, dist: 0.42, pitch: 54, yaw: 6 }], [92, { lon: -13, lat: 54, dist: 0.38, yaw: 14 }],
   // the War of Wrath
-  [82, { bel: 0, fire: 0 }], [83.5, { fire: 0.8 }], [86, { fire: 0.6 }], [89.5, { bel: 1, fire: 0 }], [86, { dist: 0.75, yaw: 18 }],
-  [91, { gBel: 1 }], [93, { gBel: 0 }],
+  // (a dark sky over the battle, so its fires show)
+  [93, { amb: 0.34, night: 0, sun: 0.72 }], [95.5, { amb: 0.17, night: 0.5, sun: 0.25 }], [100.5, { amb: 0.17, night: 0.5, sun: 0.25 }],
+  [104, { amb: 0.34, night: 0, sun: 0.72 }],
+  [94, { bel: 0, fire: 0 }], [95.5, { fire: 0.8 }], [98, { fire: 0.6 }], [101.5, { bel: 1, fire: 0 }], [98, { dist: 0.75, yaw: 18 }],
+  [103, { gBel: 1 }], [105, { gBel: 0 }],
   // Númenor rises
-  [94, { num: 0, gNum: 0 }], [98, { num: 1 }], [96.5, { gNum: 1 }],
-  [93, { lon: -14, lat: 53, dist: 0.75, pitch: 50, yaw: 18 }], [97, { lon: -32, lat: 42.5, dist: 0.34, pitch: 56, yaw: 0 }], [103.5, { lon: -32.5, lat: 42.8, dist: 0.3, yaw: 12 }],
+  [106, { num: 0, gNum: 0 }], [110, { num: 1 }], [108.5, { gNum: 1 }],
+  [105, { lon: -14, lat: 53, dist: 0.75, pitch: 50, yaw: 18 }], [109, { lon: -32, lat: 42.5, dist: 0.34, pitch: 56, yaw: 0 }], [115.5, { lon: -32.5, lat: 42.8, dist: 0.3, yaw: 12 }],
   // the Downfall: Númenor goes down, Aman is taken from the world, the world is bent round; the Straight Road stays
-  [105.5, { num: 1, gNum: 1 }], [108.5, { num: 0, gNum: 0 }], [107, { fire: 0, amb: 0.34 }], [108, { amb: 0.3, fire: 0.1 }],
-  [109, { road: 0, gArda: 1, treesI: 0.35 }], [111, { road: 1, gArda: 0, treesI: 0 }], [120, { road: 1 }], [123, { road: 0 }],
-  [106, { lon: -32.5, lat: 42.8, dist: 0.3, pitch: 56, yaw: 12 }], [111.5, { lon: 10, lat: 30, dist: 4.4, pitch: 30, yaw: 0 }],
-  [119, { lon: 20, lat: 30, dist: 3.4, pitch: 8, yaw: 0 }],
-  [111, { m: 0, ekkaia: 1, stars: 0.15, amb: 0.3 }], [118.5, { m: 1, ekkaia: 0, stars: 0.6, amb: 0.22 }],
-  [110, { newlands: 0 }], [116, { newlands: 1 }], [121, { newlands: 1 }], [124, { newlands: 0 }],
-  // Middle-earth on Europe (on a world still mostly Tolkien's); from here the camera follows places of our Earth
-  [121, { cf: 0 }], [125, { cf: 1 }],
-  [129, { lon: 14, lat: 45, dist: 0.95, pitch: 26, yaw: 0 }], [139, { lon: 16, lat: 44, dist: 0.9, yaw: 4 }],
-  [126, { gTA: 0, dim: 0 }], [129.5, { gTA: 1, dim: 0.35 }],
-  // the Fourth Age and after: the names fade, the globe turns while the lands become ours
-  [142, { gTA: 1, dim: 0.35 }], [146, { gTA: 0, dim: 0 }],
-  [147, { lon: 25, lat: 28, dist: 3.1, pitch: 0, yaw: 0 }], [153, { lon: -40, lat: 22, dist: 3.2 }], [159.5, { lon: -10, lat: 30, dist: 3.0, grid: 0 }],
-  [157, { grid: 0, gEarth: 0 }], [160, { grid: 1, gEarth: 1 }],
-  // today
-  [166, { lon: 16, lat: 45, dist: 0.95, pitch: 22, yaw: 0 }], [164, { gCtry: 0, gTA: 0, dim: 0, gEarth: 1 }], [168, { gCtry: 1, gTA: 0.85, dim: 0.15, gEarth: 0 }],
+  [117.5, { num: 1, gNum: 1 }], [120.5, { num: 0, gNum: 0 }], 
+  // (a dark sky and fire over the isle as it goes down)
+  [116.5, { fire: 0, amb: 0.34, night: 0, sun: 0.72 }], [118, { fire: 0.75, amb: 0.16, night: 0.5, sun: 0.2 }], [120.5, { fire: 0.3 }],
+  [122.5, { fire: 0, amb: 0.3, night: 0, sun: 0.72 }],
+  [121, { road: 0, gArda: 1, treesI: 0.35 }], [123, { road: 1, gArda: 0, treesI: 0 }], [132, { road: 1 }], [135, { road: 0 }],
+  [118, { lon: -32.5, lat: 42.8, dist: 0.3, pitch: 56, yaw: 12 }], [123.5, { lon: 10, lat: 30, dist: 4.4, pitch: 30, yaw: 0 }],
+  [131, { lon: 20, lat: 30, dist: 3.4, pitch: 8, yaw: 0 }],
+  [123, { m: 0, ekkaia: 1, stars: 0.15, amb: 0.3 }], [130.5, { m: 1, ekkaia: 0, stars: 0.6, amb: 0.22 }],
+  [122, { newlands: 0 }], [128, { newlands: 1 }], [133, { newlands: 1 }], [136, { newlands: 0 }],
+  // the Third Age: Middle-earth close, still Tolkien's; from here the camera follows places of our Earth
+  [133, { cf: 0 }], [137, { cf: 1 }],
+  [141, { lon: 14, lat: 45, dist: 0.95, pitch: 26, yaw: 0 }], [151, { lon: 16, lat: 44, dist: 0.9, yaw: 4 }],
+  [138, { gTA: 0, dim: 0 }], [141.5, { gTA: 1, dim: 0.15 }],
+  // the Fourth Age and after: the names fade, the globe turns while Middle-earth too takes new shapes
+  [154, { gTA: 1, dim: 0.15 }], [158, { gTA: 0, dim: 0 }],
+  [159, { lon: 25, lat: 28, dist: 3.1, pitch: 0, yaw: 0 }], [166, { lon: -10, lat: 30, dist: 3.1 }], [172.5, { lon: -38, lat: 30, dist: 3.0 }],
+  // the reveal: only now our world is named, Arda's names over it and ours under them
+  [174, { gReveal: 0, grid: 0 }], [177.5, { gReveal: 1, grid: 1 }],
+  [180, { lon: -30, lat: 32, dist: 2.9 }], [187.5, { lon: 0, lat: 36, dist: 2.7, pitch: 6 }],
+  [188.5, { gReveal: 1 }], [191, { gReveal: 0 }],
+  // Middle-earth today: today's countries under its places
+  [194, { lon: 16, lat: 45, dist: 0.95, pitch: 22, yaw: 0 }], [190, { gCtry: 0, gTA: 0, dim: 0 }], [194, { gCtry: 1, gTA: 0.85, dim: 0.15 }],
   [END, { lon: 18, lat: 44, dist: 0.88, yaw: 5 }],
 ];
 
@@ -345,7 +342,7 @@ const pieces = WORLD.pieces && await new Promise((res) => loader.load("/earth/ar
   t.needsUpdate = true; res(t);
 }, undefined, () => res(null)));
 const world = buildWorld(WORLD, F, warp, { ardaColW, ardaRelW, ardaColR, ardaRelR, earthColW, earthRelW, earthColR, earthRelR, pieces },
-  LIGHT ? { rings: 180, sectors: 360, fieldSize: 192 } : { rings: 320, sectors: 640, fieldSize: 256 });
+  LIGHT ? { rings: 180, sectors: 360, fieldSize: 192, light: true } : { rings: 320, sectors: 640, fieldSize: 256 });
 scene.add(world.mesh);
 const U = world.U;
 // the woods (tools/earth_world.py's arda-trees.bin), once the land is up
@@ -411,6 +408,28 @@ const rim = (() => {
   return mesh;
 })();
 scene.add(rim);
+// the air round the round world: a blue glow at its rim, and a haze over its edge (only once it is round)
+const airU = uniform(0);
+const air = (() => {
+  const R = 1.075, g = new THREE.Group();
+  const view = normalize(cameraPosition.sub(positionWorld));
+  const lit = (nrm) => clamp(dot(nrm, normalize(vec3(-0.4, 0.8, 0.45))).mul(0.6).add(0.55), 0.25, 1);
+  // (the halo: the far side of a shell a little larger than the globe, seen past its rim, strongest at the rim)
+  const halo = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide });
+  const c = abs(dot(normalWorld, view));
+  const edge = smoothstep(0.0, Math.sqrt(1 - 1 / (R * R)), c);
+  halo.colorNode = vec4(vec3(0.32, 0.6, 1.0).mul(pow(edge, 2.2)).mul(lit(normalWorld)).mul(airU).mul(1.15), 1);
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(R, 96, 48), halo));
+  // (the haze: over the globe's own edge, as the air thickens toward the horizon)
+  const haze = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const f = pow(float(1).sub(clamp(dot(normalWorld, view), 0, 1)), 3.5);
+  haze.colorNode = vec4(vec3(0.35, 0.62, 1.0).mul(f).mul(lit(normalWorld)).mul(airU).mul(0.85), 1);
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(1.012, 96, 48), haze));
+  g.position.set(0, -1, 0);
+  g.renderOrder = 2;
+  return g;
+})();
+scene.add(air);
 
 // --- the Lamps, the Trees, the Straight Road ------------------------------------------------------------------------
 
@@ -436,6 +455,27 @@ function lamp(id) {
 const LAMPS = [lamp("illuin"), lamp("ormal")];
 const treesGlow = new THREE.Mesh(new THREE.SphereGeometry(0.006, 24, 16), glowMat([1, 0.85, 0.55], 1.6));
 scene.add(treesGlow);
+// the Moon and the Sun: Tilion's island of silver, then Arien's fruit of gold, rise out of the West over the flat world
+const vessel = (c, r, k) => {
+  // (a soft light: a sprite that falls off from a bright core to nothing)
+  const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const u = uniform(1);
+  const d = uv().sub(0.5).length().mul(2);
+  const core = smoothstep(0.16, 0.12, d), glow = pow(clamp(float(1).sub(d), 0, 1), 3);
+  m.colorNode = vec4(vec3(...c).mul(core.mul(k).add(glow.mul(0.9))).mul(u), 1);
+  m.userData.u = u;
+  const g = new THREE.Sprite(m);
+  g.scale.setScalar(r * 12);
+  g.visible = false;
+  scene.add(g);
+  return g;
+};
+const MOON = vessel([0.8, 0.88, 1.0], 0.035, 2.2), SUN = vessel([1.0, 0.82, 0.45], 0.05, 3.2);
+const SUN_DIR0 = new THREE.Vector3(-0.4, 0.8, 0.45).normalize();
+/** Up from beyond the western rim on an arc over the world (u 0 below the rim, 1 high over it). */
+function arcAt(u, side) {
+  return new THREE.Vector3(-2.3 + 0.55 * u, -0.25 + 0.8 * Math.sin(u * Math.PI / 2), side);
+}
 // the Straight Road: a ribbon of light, brightest at Tol Eressëa, fading as it runs on into the west
 const road = (() => {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
@@ -457,30 +497,30 @@ const UP = new THREE.Vector3(0, 1, 0);
 // (the globe's radius is 1); `from`/`to`: the film's seconds.
 const PIECES = [
   { dir: "aman", file: "utumno.glb", name: "utumno", size: 0.09, from: 1, to: 44 },
-  { dir: "aman", file: "two-trees.glb", ll: () => WORLD.trees, size: 0.05, from: 43, to: 109 },
-  { dir: "aman", file: "tirion.glb", name: "tirion", size: 0.04, from: 43.5, to: 109 },
-  { dir: "aman", file: "valmar.glb", ll: () => [WORLD.trees[0] - 0.9, WORLD.trees[1] - 0.5], size: 0.04, from: 44, to: 109 },
-  { dir: "aman", file: "alqualonde.glb", name: "alqualonde", size: 0.032, from: 44.5, to: 109 },
-  { dir: "aman", file: "ilmarin.glb", name: "taniquetil", size: 0.036, from: 45, to: 109 },
-  { dir: "aman", file: "cuivienen.glb", name: "cuivienen", size: 0.054, from: 44, to: 70 },
-  { dir: "first-age", file: "thangorodrim.glb", name: "angband", size: 0.063, from: 62, to: 88 },
-  { dir: "beleriand", file: "menegroth.glb", name: "menegroth", size: 0.029, from: 70, to: 87 },
-  { dir: "beleriand", file: "gondolin.glb", name: "gondolin", size: 0.029, from: 70.5, to: 87 },
-  { dir: "beleriand", file: "nargothrond.glb", name: "nargothrond", size: 0.025, from: 71, to: 87 },
-  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.032, from: 95, to: 107.5 },
-  { dir: "numenor", file: "armenelos.glb", name: "armenelos", size: 0.029, from: 96, to: 107.5 },
-  { dir: "numenor", file: "andunie.glb", name: "andunie", size: 0.022, from: 96.5, to: 107.5 },
-  { dir: "free", file: "hobbiton.glb", ta: "the-shire", size: 0.018, from: 127, to: 145 },
-  { dir: "free", file: "rivendell.glb", ta: "rivendell", size: 0.018, from: 127.3, to: 145 },
-  { dir: "free", file: "minas-tirith.glb", ta: "minas-tirith", size: 0.026, from: 127.6, to: 145 },
-  { dir: "shadow", file: "orodruin.glb", ta: "mount-doom", size: 0.024, from: 127.9, to: 145 },
-  { dir: "shadow", file: "barad-dur.glb", ta: "mount-doom", off: [1.3, 0.35], size: 0.026, from: 128.1, to: 145 },
-  { dir: "shadow", file: "orthanc-isengard.glb", ta: "isengard", size: 0.016, from: 128.3, to: 145 },
-  { dir: "free", file: "edoras.glb", ta: "edoras", size: 0.016, from: 128.5, to: 145 },
-  { dir: "shadow", file: "erebor-gate.glb", ta: "erebor", size: 0.02, from: 128.7, to: 145 },
-  { dir: "free", file: "caras-galadhon.glb", ta: "lothlorien", size: 0.016, from: 128.9, to: 145 },
-  { dir: "free", file: "dol-amroth.glb", ta: "dol-amroth", size: 0.016, from: 129.1, to: 145 },
-  { dir: "shadow", file: "umbar.glb", ta: "umbar", size: 0.016, from: 129.3, to: 145 },
+  { dir: "aman", file: "two-trees.glb", ll: () => WORLD.trees, size: 0.05, from: 43, to: 121 },
+  { dir: "aman", file: "tirion.glb", name: "tirion", size: 0.04, from: 43.5, to: 121 },
+  { dir: "aman", file: "valmar.glb", ll: () => [WORLD.trees[0] - 0.9, WORLD.trees[1] - 0.5], size: 0.04, from: 44, to: 121 },
+  { dir: "aman", file: "alqualonde.glb", name: "alqualonde", size: 0.032, from: 44.5, to: 121 },
+  { dir: "aman", file: "ilmarin.glb", name: "taniquetil", size: 0.036, from: 45, to: 121 },
+  { dir: "aman", file: "cuivienen.glb", name: "cuivienen", size: 0.054, from: 44, to: 82 },
+  { dir: "first-age", file: "thangorodrim.glb", name: "angband", size: 0.063, from: 74, to: 100 },
+  { dir: "beleriand", file: "menegroth.glb", name: "menegroth", size: 0.029, from: 82, to: 99 },
+  { dir: "beleriand", file: "gondolin.glb", name: "gondolin", size: 0.029, from: 82.5, to: 99 },
+  { dir: "beleriand", file: "nargothrond.glb", name: "nargothrond", size: 0.025, from: 83, to: 99 },
+  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.032, from: 107, to: 119.5 },
+  { dir: "numenor", file: "armenelos.glb", name: "armenelos", size: 0.029, from: 108, to: 119.5 },
+  { dir: "numenor", file: "andunie.glb", name: "andunie", size: 0.022, from: 108.5, to: 119.5 },
+  { dir: "free", file: "hobbiton.glb", ta: "the-shire", size: 0.018, from: 139, to: 157 },
+  { dir: "free", file: "rivendell.glb", ta: "rivendell", size: 0.018, from: 139.3, to: 157 },
+  { dir: "free", file: "minas-tirith.glb", ta: "minas-tirith", size: 0.026, from: 139.6, to: 157 },
+  { dir: "shadow", file: "orodruin.glb", ta: "mount-doom", size: 0.024, from: 139.9, to: 157 },
+  { dir: "shadow", file: "barad-dur.glb", ta: "mount-doom", off: [1.3, 0.35], size: 0.026, from: 140.1, to: 157 },
+  { dir: "shadow", file: "orthanc-isengard.glb", ta: "isengard", size: 0.016, from: 140.3, to: 157 },
+  { dir: "free", file: "edoras.glb", ta: "edoras", size: 0.016, from: 140.5, to: 157 },
+  { dir: "shadow", file: "erebor-gate.glb", ta: "erebor", size: 0.02, from: 140.7, to: 157 },
+  { dir: "free", file: "caras-galadhon.glb", ta: "lothlorien", size: 0.016, from: 140.9, to: 157 },
+  { dir: "free", file: "dol-amroth.glb", ta: "dol-amroth", size: 0.016, from: 141.1, to: 157 },
+  { dir: "shadow", file: "umbar.glb", ta: "umbar", size: 0.016, from: 141.3, to: 157 },
 ];
 const pieceUrl = (e) => new URL(`../assets/models/map/${e.dir}/${e.file}`, import.meta.url).href;
 const piecesRoot = new THREE.Group();
@@ -565,6 +605,7 @@ function heightAt(ll, which) {
   return m / 255 * WORLD.hmax;
 }
 
+const squeezeH = (h) => Math.min(h, 1200) + Math.max(h - 1200, 0) * 0.3;
 /** A piece's place in the plane now: Arda's map until the lands take our shapes, then the Earth's. */
 function piecePlane(e, S) {
   if (e.ta) {
@@ -597,7 +638,8 @@ function placePieces(S, t) {
       e.hA = heightAt(e.off ? [a[0] + e.off[0], a[1] + e.off[1]] : a, "a");
       e.hE = ta ? heightAt(e.off ? [ta.at[0] + e.off[0], ta.at[1] + e.off[1]] : ta.at, "e") : 0;
     }
-    const hm = lerp(e.hA, e.hE, S.b) + 40;
+    // (the ground as the world's mesh has it: above ~1200 m its heights are squeezed, world.js)
+    const hm = squeezeH(lerp(e.hA, e.hE, S.b)) + 40;
     h.position.copy(s.pos).addScaledVector(s.n, hm / 6.371e6 * U.k.value - 0.0004);
     h.scale.set(grow, grow, grow);
   }
@@ -645,10 +687,10 @@ function placeObjects(S, t) {
     g.userData.halo.material.userData.u.value = S.lampI * (0.85 + 0.15 * Math.sin(t * 7.1 + g.id));
     g.updateMatrixWorld();
   }
-  U.fireR.value = S.t >= 60 ? 0.06 : 0.28;
-  if (!(S.t >= 60)) { U.fireA.value.copy(LAMPS[0].position); U.fireB.value.copy(LAMPS[1].position); }
+  U.fireR.value = S.t >= 72 ? 0.06 : 0.28;
+  if (!(S.t >= 72)) { U.fireA.value.copy(LAMPS[0].position); U.fireB.value.copy(LAMPS[1].position); }
   else {   // (the War of Wrath: fire about Angband and over Beleriand; at the Downfall, about Númenor)
-    const late = S.t > 100;
+    const late = S.t > 112;
     U.fireA.value.copy(at3(planeA(late ? WORLD.numenor : NAMES.angband.a), S.m).pos);
     U.fireB.value.copy(at3(planeA(late ? NAMES.armenelos.a : NAMES.menegroth.a), S.m).pos);
   }
@@ -665,6 +707,15 @@ function placeObjects(S, t) {
   U.trees.value.copy(tr.pos).addScaledVector(tr.n, 0.03);
   U.treesI.value = S.treesI * 1.5;
   U.treesR.value = 0.12;
+  // the first Moonrise and Sunrise; the sunlight comes from where the Sun is while it is rising
+  for (const [g, u, a, side] of [[MOON, S.moonU, S.moonA, -0.5], [SUN, S.sunU, S.sunA, 0.35]]) {
+    g.visible = a > 0.01 && S.m < 0.01;
+    if (!g.visible) continue;
+    g.position.copy(arcAt(u, side));
+    g.material.userData.u.value = a;
+  }
+  if (S.sunA > 0.01) U.sunDir.value.copy(arcAt(S.sunU, 0.35).normalize()).lerp(SUN_DIR0, smooth(clamp01((S.sunU - 0.6) / 0.4))).normalize();
+  else U.sunDir.value.copy(SUN_DIR0);
   // the Straight Road: from Tol Eressëa, straight on into the west, as the world bends away under it
   road.visible = S.road > 0.01;
   if (road.visible) {
@@ -700,7 +751,10 @@ function cameraAt(S) {
   const s = at3(p, S.m);
   const north = northAt(p, S.m, s);
   const n = s.n;
-  const yaw = (S.yaw + user.yaw) * D, pitch = clamp01(S.pitch + user.pitch, 0, 80) * D, dist = S.dist * user.zoom;
+  // (a tall, narrow screen sees less across: step back a little so the wide views still hold the lands)
+  // (and the view moved up above the card is a window on a taller one, (1 + viewF) times: as much farther back)
+  const fit = Math.min(1.9, Math.max(1, Math.sqrt(1.7 / Math.max(0.3, W / H)))) * (1 + viewF);
+  const yaw = (S.yaw + user.yaw) * D, pitch = clamp01(S.pitch + user.pitch, 0, 80) * D, dist = S.dist * user.zoom * fit;
   const fwd = north.clone().applyAxisAngle(n, -yaw);
   const pos = s.pos.clone().addScaledVector(n, Math.cos(pitch) * dist).addScaledVector(fwd, -Math.sin(pitch) * dist);
   camera.up.copy(fwd.clone().multiplyScalar(Math.cos(pitch)).addScaledVector(n, Math.sin(pitch)).normalize());
@@ -713,12 +767,25 @@ function cameraAt(S) {
 
 // --- names ------------------------------------------------------------------------------------------------------------
 
-let W = 1, H = 1;
+let W = 1, H = 1, viewF = 0;
 function resize() {
   W = innerWidth; H = innerHeight;
   renderer.setSize(W, H, false);
   camera.aspect = W / H;
   overlay.width = Math.round(W * DPR); overlay.height = Math.round(H * DPR);
+  frameView();
+}
+/** On a phone the card lies across the bottom of the screen: the picture's middle goes up into the room above it. */
+function frameView() {
+  const card = document.getElementById("card"), head = document.getElementById("cartouche");
+  const r = card?.getBoundingClientRect();
+  const wide = r && r.width > W * 0.6;
+  const top = head ? head.getBoundingClientRect().bottom : 0;
+  const free = wide ? Math.max(H * 0.3, r.top - top) : H;
+  // (the window of a taller view, H(1 + f) high, cut from its bottom: its middle shows H(1 - f)/2 from the top)
+  const f = wide ? clamp01(1 - (2 * top + free) / H, 0, 0.6) : 0;
+  if (f > 0.01) camera.setViewOffset(W, H * (1 + f), 0, H * f, W, H); else camera.clearViewOffset();
+  viewF = f > 0.01 ? f : 0;
 }
 addEventListener("resize", resize);
 resize();
@@ -790,7 +857,8 @@ const EARTH_OF = {
 };
 const ERA = {
   arda: (S) => S.gArda, flat: (S) => S.gArda * (1 - S.m), trees: (S) => S.gTrees, ice: (S) => S.gHelc,
-  ranges: (S) => S.gArda * (1 - S.gLamps) * (1 - S.m), lamps: (S) => S.gLamps, helcar: (S) => S.gArda * (1 - S.lamps) * clamp01((S.t - 33) / 3), fa: (S) => S.gBel, sa: (S) => S.gNum,
+  // (ranges: not from far off, where they crowd)
+  ranges: (S) => S.gArda * (1 - S.gLamps) * (1 - S.m) * clamp01((4.4 - S.dist) / 0.6), lamps: (S) => S.gLamps, helcar: (S) => S.gArda * (1 - S.lamps) * clamp01((S.t - 33) / 3), fa: (S) => S.gBel, sa: (S) => S.gNum,
 };
 const NEW_LANDS = { en: "The New Lands", fr: "Les Terres Nouvelles" };
 const FIRST = ["the-shire", "rivendell", "mount-doom", "mordor", "minas-tirith", "rohan", "gondor", "moria", "lothlorien",
@@ -806,13 +874,48 @@ const BORDERS = [];
 for (const c of DATA.countries) for (const r of c.rings) {
   if (r.c.some(([x, y]) => x > EU_BOX[0] - 10 && x < EU_BOX[2] + 15 && y > EU_BOX[1] - 8 && y < EU_BOX[3] + 5)) BORDERS.push(r.c);
 }
-const EARTH_NAMES = [
-  { e: [22, 3], earth: { en: "Africa", fr: "Afrique" } }, { e: [-100, 42], earth: { en: "North America", fr: "Amérique du Nord" } },
-  { e: [-60, -12], earth: { en: "South America", fr: "Amérique du Sud" } }, { e: [90, 50], earth: { en: "Asia", fr: "Asie" } },
-  { e: [134, -25], earth: { en: "Australia", fr: "Australie" } }, { e: [-35, 30], earth: { en: "the Atlantic", fr: "l'Atlantique" } },
-  { e: [-150, 10], earth: { en: "the Pacific", fr: "le Pacifique" } }, { e: [75, -15], earth: { en: "the Indian Ocean", fr: "l'océan Indien" } },
-  { e: [15, 50], earth: { en: "Europe", fr: "Europe" } },
-];
+
+// The roads of the Elder Days, on Arda's map (lon, lat as our atlas lays it): drawn as they are travelled.
+const JOURNEYS = {
+  // the Great Journey: from Cuiviénen round the north of Helcar, over the Misty Mountains and the Blue Mountains to the
+  // shore of Beleriand at the Falas; then over the sea on Tol Eressëa, to the Bay of Eldamar
+  great: [[26.5, 42.6], [25.5, 45.8], [20.5, 47.6], [14.5, 48.6], [9, 49.6], [3, 50.6], [-3, 51.2], [-7, 51.8], [-12, 52.6],
+    [-16.5, 52.2], [-19.2, 51.4], [-26, 48.5], [-34, 44], [-42, 39.5], [-48.7, 36.3], [-50.6, 37.0]],
+  // Fingolfin: from Araman in the north of Aman over the Helcaraxë to Lammoth, and on to Mithrim
+  fingolfin: [[-55.5, 44], [-55.5, 49], [-53.5, 54], [-49, 58.5], [-42, 60.5], [-34, 59.8], [-28.5, 58], [-25.3, 56.6], [-20.7, 56.1]],
+};
+function journey(pts, prog, alpha, k) {
+  // (densified in lon/lat, so the line bends with the world under it)
+  const dense = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [a, b] = [pts[i], pts[i + 1]], n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.6));
+    for (let j = 0; j < n; j++) dense.push([lerp(a[0], b[0], j / n), lerp(a[1], b[1], j / n)]);
+  }
+  dense.push(pts[pts.length - 1]);
+  const upto = Math.max(1, Math.round(prog * (dense.length - 1)));
+  const q = [];
+  for (let i = 0; i <= upto; i++) q.push(onA(dense[i], 0.006));
+  oc.save();
+  oc.globalAlpha = alpha;
+  oc.lineCap = "round"; oc.lineJoin = "round";
+  for (const [w, c, dash] of [[6 * k, "rgba(20,12,4,.55)", []], [2.4 * k, "#ffe9a8", [7 * k, 6 * k]]]) {
+    oc.lineWidth = w; oc.strokeStyle = c; oc.setLineDash(dash);
+    oc.lineDashOffset = -performance.now() / 60;
+    oc.beginPath();
+    let on = false;
+    for (const p of q) { if (p && on) oc.lineTo(p.x, p.y); else if (p) { oc.moveTo(p.x, p.y); on = true; } else on = false; }
+    oc.stroke();
+  }
+  oc.setLineDash([]);
+  // (the head of the host: a bright light where they have got to)
+  const h = q[q.length - 1];
+  if (h && prog < 0.999) {
+    const gr = oc.createRadialGradient(h.x, h.y, 0, h.x, h.y, 14 * k);
+    gr.addColorStop(0, "rgba(255,250,225,1)"); gr.addColorStop(0.35, "rgba(255,225,150,.6)"); gr.addColorStop(1, "rgba(255,200,120,0)");
+    oc.fillStyle = gr; oc.beginPath(); oc.arc(h.x, h.y, 14 * k, 0, 2 * Math.PI); oc.fill();
+  }
+  oc.restore();
+}
 
 let placeHits = [];
 function drawNames(S) {
@@ -874,7 +977,7 @@ function drawNames(S) {
         oc.fillStyle = "#bfe0f7"; oc.fillText(L(cn), q.x, q.y + dy);
       }
     }
-    oc.globalAlpha = S.gTA * (1 - S.gCtry * 0.6);
+    oc.globalAlpha = S.gCtry;
     for (const an of ANCHORS) {
       const q = onE(an.at);
       if (!q) continue;
@@ -885,23 +988,46 @@ function drawNames(S) {
     }
   }
 
-  // Arda's names, each in its part of the story; the Earth's name under it once the theory is told
+  // the Elves at Cuiviénen, and the roads of the Elder Days (drawn under the names)
+  if (S.elves > 0.01) {
+    const q = onA(NAMES.cuivienen.a, 0.004);
+    if (q) {
+      const tt = performance.now() / 1000;
+      for (let i = 0; i < 22; i++) {
+        const a = i * 2.39996, r = (6 + 26 * Math.sqrt((i + 0.5) / 22)) * k;
+        const tw = 0.55 + 0.45 * Math.sin(tt * (1.3 + (i % 5) * 0.37) + i * 1.7);
+        oc.globalAlpha = S.elves * tw;
+        const x = q.x + Math.cos(a) * r, y = q.y + Math.sin(a) * r * 0.6 - 4;
+        const gr = oc.createRadialGradient(x, y, 0, x, y, 5 * k);
+        gr.addColorStop(0, "rgba(235,245,255,1)"); gr.addColorStop(1, "rgba(160,200,255,0)");
+        oc.fillStyle = gr; oc.beginPath(); oc.arc(x, y, 5 * k, 0, 2 * Math.PI); oc.fill();
+      }
+      oc.globalAlpha = 1;
+    }
+  }
+  if (S.jnyA > 0.01) journey(JOURNEYS.great, S.jny, S.jnyA, k);
+  if (S.fingA > 0.01) journey(JOURNEYS.fingolfin, S.fing, S.fingA, k);
+
+  // Arda's names, each in its part of the story; at the reveal, the Earth's name under it (and never before)
   const ardaK = k * clamp01(1.25 - S.dist * 0.05, 0.85, 1.25);
   const RANK = { lamp: 0, big: 1, sea: 2, range: 3, place: 4 };
   const order = [...WORLD.names].sort((a, b) => RANK[a.kind] - RANK[b.kind]);
   for (const n of order) {
     let a = (n.kind === "range" ? ERA.ranges : ERA[n.era] || ERA.arda)(S);
     if (n.id === "aman") a *= 1 - S.newlands;
+    // (Utumno and the Iron Mountains were broken in the wars with Morgoth: gone with Beleriand)
+    if (n.id === "utumno" || n.id === "ered-engrin") a *= 1 - S.bel;
     // (while the land is one there is no Aman, no East Land nor Dark Land, and no sea between)
     if (n.piece || n.id === "belegaer" || n.id === "east-sea") a *= 1 - smooth(clamp01(S.join * 1.6));
     if (n.kind === "sea" && n.id !== "helcar" && n.id !== "ringil") a *= S.gArda;
+    const earth = EARTH_OF[n.id];
+    if (earth) a = Math.max(a, S.gReveal);
     if (a < 0.01) continue;
     const q = onA(n.a, n.kind === "lamp" ? 0.16 : 0.004, n.piece);
     if (!q) continue;
     oc.globalAlpha = a;
     const name = FR ? n.fr : n.en;
-    const earth = EARTH_OF[n.id];
-    const ea = clamp01((S.t - 47) / 3) * (1 - S.gEarth * 0);
+    const ea = S.gReveal;
     if (n.kind === "range") {
       // a range: spaced small capitals, the colour of the map's mountains
       const fs = Math.round(12.5 * ardaK);
@@ -914,7 +1040,15 @@ function drawNames(S) {
         oc.fillStyle = "#e6c9a0"; oc.fillText(name, q.x, q.y);
       }
       if (oc.letterSpacing !== undefined) oc.letterSpacing = "0px";
-    } else if (n.kind === "place") { if (dot2(q, name, ardaK * 0.95)) { /* placed */ } }
+    } else if (n.kind === "place") {
+      // (at the reveal a place says what it is today under its name)
+      if (earth && S.gReveal > 0.01) {
+        oc.fillStyle = "#f2cf74"; oc.beginPath(); oc.arc(q.x, q.y, 3, 0, 2 * Math.PI); oc.fill();
+        oc.font = `600 ${Math.round(14 * ardaK)}px Cinzel, serif`;
+        const w = oc.measureText(name).width;
+        if (claim(q.x + 4, q.y - 10, w + 8, 34 * ardaK)) label(q.x + 6 + w / 2, q.y - 2, name, L(earth), { size: ardaK * 0.8, earthAlpha: ea });
+      } else dot2(q, name, ardaK * 0.95);
+    }
     else if (n.kind === "lamp") {
       oc.font = `600 ${Math.round(14 * ardaK)}px Cinzel, serif`;
       const w = oc.measureText(name).width;
@@ -927,46 +1061,80 @@ function drawNames(S) {
       label(q.x, q.y, name, earth ? L(earth) : null, { big: n.kind === "big", size: ardaK * (n.kind === "big" ? 1 : 1.05), earthAlpha: ea, color: n.kind === "sea" ? "#a9d7ee" : undefined });
     }
   }
+  // the film's title, over the opening
+  if (S.title > 0.01) {
+    oc.save();
+    oc.globalAlpha = S.title;
+    oc.textAlign = "center"; oc.textBaseline = "middle";
+    const fs = Math.round(Math.min(52, W / 13));
+    oc.font = `700 ${fs}px Cinzel, serif`;
+    if (oc.letterSpacing !== undefined) oc.letterSpacing = `${Math.round(fs * 0.12)}px`;
+    oc.shadowColor = "rgba(0,0,0,.85)"; oc.shadowBlur = 18;
+    oc.fillStyle = "#f2d89a";
+    const y = H * 0.2;
+    oc.fillText((FR ? "Arda et notre Terre" : "Arda and our Earth").toUpperCase(), W / 2, y);
+    if (oc.letterSpacing !== undefined) oc.letterSpacing = "0px";
+    oc.font = `italic ${Math.round(fs * 0.42)}px "IM Fell English", Georgia, serif`;
+    oc.fillStyle = "#d9c9a2";
+    oc.fillText(FR ? "L'histoire du monde, depuis les Deux Lampes" : "The story of the world, from the Two Lamps", W / 2, y + fs * 0.95);
+    oc.restore();
+  }
   if (S.newlands > 0.01) {
     const q = onA(NAMES.aman.a);
-    if (q) { oc.globalAlpha = S.newlands; label(q.x, q.y, L(NEW_LANDS), FR ? "les Amériques" : "the Americas", { big: true, size: k }); }
-  }
-  if (S.gEarth > 0.01) {
-    oc.globalAlpha = S.gEarth;
-    for (const en of EARTH_NAMES) {
-      const q = onE(en.e);
-      if (!q) continue;
-      oc.font = `italic ${Math.round(17 * k)}px "IM Fell English", Georgia, serif`;
-      const w = oc.measureText(L(en.earth)).width;
-      if (!claim(q.x - w / 2, q.y - 9, w, 18)) continue;
-      label(q.x, q.y, null, L(en.earth), { size: k * 1.2 });
-    }
+    if (q) { oc.globalAlpha = S.newlands; label(q.x, q.y, L(NEW_LANDS), null, { big: true, size: k }); }
   }
   oc.globalAlpha = 1;
 }
 
-// --- the timeline and the controls -----------------------------------------------------------------------------------
+// --- the timeline and the controls: the atlas's own story card and title cartouche ------------------------------------
 
-let T = 0, cur = -1, playing = true, voice = false, waitingVoice = false;
+let T = 0, cur = -1, playing = true, voice = canSpeak && localStorage.getItem("ardacarta.voice") === "1", waitingVoice = false;
 const $ = (id) => document.getElementById(id);
 const bar = $("bar"), fill = $("fill");
-for (const ch of CHAPTERS) {
-  if (!ch.t) continue;
-  const tick = document.createElement("span");
-  tick.className = "tick";
-  tick.style.left = `${ch.t / END * 100}%`;
-  bar.appendChild(tick);
+// the card's timeline (the realms' one): a dot for each chapter
+const dots = CHAPTERS.map((ch, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.title = L(ch.title);
+  b.innerHTML = "<i></i><span></span>";
+  b.querySelector("span").textContent = L(ch.short || ch.title);
+  b.addEventListener("click", () => seek(ch.t));
+  $("timeline").appendChild(b);
+  return b;
+});
+// the menu: the chapters, as the atlas's seals
+const seals = CHAPTERS.map((ch) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "seal";
+  b.innerHTML = "<b></b><small></small>";
+  b.querySelector("b").textContent = L(ch.title);
+  b.querySelector("small").textContent = L(ch.when);
+  b.addEventListener("click", () => { seek(ch.t); setPlaying(true); openMenu(false); });
+  $("chapters").appendChild(b);
+  return b;
+});
+function openMenu(o) {
+  $("cartouche").classList.toggle("open", o);
+  $("menu-toggle").setAttribute("aria-expanded", String(o));
 }
+$("menu-toggle").addEventListener("click", () => openMenu(!$("cartouche").classList.contains("open")));
 function showCard() {
   const sc = CHAPTERS[cur];
-  $("when").textContent = L(sc.when);
   $("scene-title").textContent = L(sc.title);
-  $("text-arda").textContent = L(sc.arda);
-  $("text-earth").textContent = L(sc.earth);
+  $("when").textContent = `${cur + 1} / ${CHAPTERS.length} · ${L(sc.when)}`;
+  $("text").textContent = L(sc.arda);
   $("source").textContent = L(sc.source);
+  $("source").hidden = !sc.source;
+  dots.forEach((d, i) => d.setAttribute("aria-pressed", String(i === cur)));
+  seals.forEach((d, i) => d.setAttribute("aria-pressed", String(i === cur)));
+  dots[cur].scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  frameView();
+  $("prev").disabled = T < 0.5;
+  $("next").disabled = cur === CHAPTERS.length - 1;
   if (voice) {
     waitingVoice = true;
-    speak(`${L(sc.title)}. ${L(sc.arda)} ${L(sc.earth)}`, () => { waitingVoice = false; });
+    speak(`${L(sc.title)}. ${L(sc.arda)}`, () => { waitingVoice = false; });
   }
 }
 function seek(t) {
@@ -979,7 +1147,7 @@ function seek(t) {
 function setPlaying(p) {
   playing = p;
   $("play").textContent = p ? "❚❚" : "▶";
-  $("play").setAttribute("aria-label", p ? "Pause" : (FR ? "Lecture" : "Play"));
+  $("play").setAttribute("aria-label", p ? (FR ? "Pause" : "Pause") : (FR ? "Lecture" : "Play"));
 }
 $("prev").addEventListener("click", () => { const i = chapterAt(T); seek(CHAPTERS[T - CHAPTERS[i].t > 2 || !i ? i : i - 1].t); });
 $("next").addEventListener("click", () => seek(CHAPTERS[Math.min(CHAPTERS.length - 1, chapterAt(T) + 1)].t));
@@ -992,16 +1160,24 @@ $("play").addEventListener("click", () => { if (!playing && T >= END) seek(0); s
   bar.addEventListener("pointerup", () => { down = false; });
   bar.addEventListener("pointercancel", () => { down = false; });
 }
+function showVoice() {
+  $("voice").setAttribute("aria-pressed", String(voice));
+  $("voice").textContent = voice ? "🔊" : "🔈";
+  $("voice").title = voice ? (FR ? "Arrêter la lecture" : "Stop reading aloud") : (FR ? "Lire à voix haute" : "Read aloud");
+}
 if (!canSpeak) $("voice").hidden = true;
+showVoice();
 $("voice").addEventListener("click", () => {
   voice = !voice;
-  $("voice").setAttribute("aria-pressed", String(voice));
+  localStorage.setItem("ardacarta.voice", voice ? "1" : "0");
+  showVoice();
   if (voice) showCard(); else { stopSpeaking(); waitingVoice = false; }
 });
 addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight") $("next").click();
   else if (e.key === "ArrowLeft") $("prev").click();
   else if (e.key === " ") { e.preventDefault(); $("play").click(); }
+  else if (e.key === "Escape") openMenu(false);
 });
 for (const b of document.querySelectorAll(".lang-switch button")) {
   b.setAttribute("aria-pressed", String((b.dataset.lang === "fr") === FR));
@@ -1011,12 +1187,13 @@ if (FR) {
   document.documentElement.lang = "fr";
   document.title = "Ardacarta · Arda et notre Terre";
   $("title").textContent = "Arda et notre Terre";
-  $("tag-earth").textContent = "Terre";
-  $("theory").textContent = "Une théorie de fans, pas la carte de Tolkien";
+  $("atlas-sub").textContent = "Une théorie de fans, pas la carte de Tolkien";
+  $("chapters-head").textContent = "Chapitres";
+  $("back-word").textContent = "Retour à l'atlas";
+  $("menu-toggle").setAttribute("aria-label", "Ouvrir le menu");
   $("prev").setAttribute("aria-label", "Chapitre précédent");
   $("next").setAttribute("aria-label", "Chapitre suivant");
   $("bar").setAttribute("aria-label", "Avancer dans le film");
-  $("voice").title = "Lire à voix haute";
 }
 // Drag to look round, wheel or pinch to come closer; a tap on a place says where it is today.
 {
@@ -1053,14 +1230,16 @@ function tap(x, y) {
   for (const h of placeHits) { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h; } }
   if (!best) { pop.hidden = true; return; }
   const p = best.p, name = FR ? p.fr : p.name;
-  const today = p.today ? (p.today.sea
+  // (where it is today: only once the film has told it, at the very end)
+  const told = S.gCtry > 0.5;
+  const today = told && p.today ? (p.today.sea
     ? (FR ? `Aujourd'hui : en mer, au large de ${p.today.fr}` : `Today: at sea, off ${p.today.en}`)
     : (FR ? `Aujourd'hui : ${p.today.fr}` : `Today: ${p.today.en}`)) : "";
   pop.innerHTML = "";
   const b = document.createElement("b"); b.textContent = name; pop.appendChild(b);
   if (today) pop.appendChild(document.createTextNode(today));
-  if (p.tolkien) { const i = document.createElement("i"); i.textContent = (FR ? "Tolkien : " : "Tolkien: ") + L(p.tolkien); pop.appendChild(i); }
-  if (p.theory) { const i = document.createElement("i"); i.textContent = L(p.theory); pop.appendChild(i); }
+  if (told && p.tolkien) { const i = document.createElement("i"); i.textContent = (FR ? "Tolkien : " : "Tolkien: ") + L(p.tolkien); pop.appendChild(i); }
+  if (told && p.theory) { const i = document.createElement("i"); i.textContent = L(p.theory); pop.appendChild(i); }
   pop.hidden = false;
   pop.style.left = `${Math.min(x + 12, innerWidth - 290)}px`;
   pop.style.top = `${Math.max(8, y - 70)}px`;
@@ -1073,11 +1252,13 @@ function tap(x, y) {
   if (params.has("scene")) T = CHAPTERS[clamp01(+params.get("scene") || 0, 0, CHAPTERS.length - 1)].t;
   if (params.has("t")) { T = clamp01(+params.get("t") || 0, 0, END); setPlaying(false); }
 }
+// (?speed=N with &dev: the film N times faster, for running through it while checking)
+const SPEED = params.has("dev") ? Math.max(0.1, +params.get("speed") || 1) : 1;
 let lastT = performance.now();
 const clock0 = lastT;
 function frame() {
   const now = performance.now();
-  const dt = Math.min(0.1, (now - lastT) / 1000);
+  const dt = Math.min(0.1, (now - lastT) / 1000) * SPEED;
   lastT = now;
   if (playing) {
     const next = T + dt;
@@ -1092,7 +1273,7 @@ function frame() {
   S = stateAt(T);
   S.t = T;
   warp.setW(S.w);
-  for (const k of ["w", "b", "bc", "m", "lamps", "bel", "num", "fire", "ekkaia", "dim", "grid", "fade", "join"]) U[k].value = S[k];
+  for (const k of ["w", "b", "bc", "bFar", "bcFar", "m", "lamps", "bel", "num", "fire", "ekkaia", "dim", "grid", "fade", "join"]) U[k].value = S[k];
   // (the relief drawn higher the farther the eye: seen whole, the ranges must still stand out)
   U.k.value = S.k * (1 - 0.4 * S.m) * clamp01(S.dist * user.zoom / 0.42, 1, 6);
   U.ambient.value.setScalar(S.amb).multiply(new THREE.Color(lerp(1, 0.55, S.night), lerp(1, 0.62, S.night), lerp(1, 0.95, S.night)));
@@ -1100,6 +1281,8 @@ function frame() {
   starU.value = S.stars;
   rimU.value = S.ekkaia * S.fade * (1 - clamp01(S.m * 20));
   rim.visible = rimU.value > 0.01;
+  airU.value = smooth(clamp01((S.m - 0.93) / 0.07)) * S.fade;
+  air.visible = airU.value > 0.01;
   postUniforms.night.value = S.night;
   postUniforms.glow.value = 0.22 + 0.4 * Math.max(S.lampI, S.treesI * 0.25, S.fire);
   world.updateField(renderer);
@@ -1115,4 +1298,4 @@ function frame() {
   drawNames(S);
 }
 renderer.setAnimationLoop(frame);
-if (params.has("dev")) window.__earth = { PIECES, U, camera, scene, stateAt, get T() { return T; } };
+if (params.has("dev")) window.__earth = { PIECES, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, get T() { return T; } };

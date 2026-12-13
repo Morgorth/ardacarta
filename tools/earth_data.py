@@ -315,6 +315,19 @@ THEORY_SAID = {
 }
 
 
+def to_shore(at, shapes, inland=0.12):
+    """The nearest point of today's land to `at`, `inland` degrees in from the shore."""
+    from shapely.ops import nearest_points
+    pt = Point(at)
+    g = min((g for _, _, _, g in shapes), key=lambda g: g.distance(pt))
+    c = nearest_points(g, pt)[0]
+    d = np.array([c.x - at[0], c.y - at[1]])
+    d = d / max(np.linalg.norm(d), 1e-9)
+    q = Point(c.x + d[0] * inland, c.y + d[1] * inland)
+    if not g.contains(q): q = c
+    return [round(q.x, 3), round(q.y, 3)]
+
+
 def where_today(at, shapes):
     """The country a point falls in today, or the nearest one (off its coast) within ~300 km."""
     pt = Point(at)
@@ -341,6 +354,11 @@ def main():
     ta_places = places_from("data/sources/places/v0-sketch.geojson", TA_PLACES)
     for p in ta_places:
         p["today"] = where_today(p["at"], shapes)
+        # (a town laid at sea, off the coast: Pelargir in the Aegean, Dol Amroth off Sardinia, Umbar off Tunisia; on
+        # the map of today it stands on the nearest shore, a little inland, as a haven would)
+        if p["today"] and p["today"]["sea"] and p["kind"] == "place":
+            p["at"] = to_shore(p["at"], shapes)
+            p["today"] = where_today(p["at"], shapes)
         if p["id"] in TOLKIEN_SAID: p["tolkien"] = TOLKIEN_SAID[p["id"]]
         if p["id"] in THEORY_SAID: p["theory"] = THEORY_SAID[p["id"]]
 

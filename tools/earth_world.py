@@ -764,6 +764,11 @@ def earth(g, pal):
     b = patches(g, b, seed=24)
     b = np.where(ice_sheet & (inland > 40), bid("ice"), b)
     col = pal[b] * (1 + 0.05 * nz[..., None])
+    # (the biomes' edges softened a little, over the land only: painted, not cut out)
+    sig = 0.22 / g.dlat
+    wl = ndimage.gaussian_filter(land.astype(np.float32), sig)
+    soft = np.stack([ndimage.gaussian_filter(col[..., k] * land, sig) for k in range(3)], -1) / np.maximum(wl, 1e-3)[..., None]
+    col = np.where(land[..., None], soft, col)
     # heights: bare rock and snow
     snow_line = 4300 - 60 * np.maximum(np.abs(g.LAT) - 30, 0)
     rock = np.clip((h - snow_line + 1500) / 900, 0, 1) * (b != bid("ice"))
@@ -983,8 +988,10 @@ def enc_h(h):
 
 def write(name, g, col, h, lands, sizes):
     """col, h, and the land masks; written at the grid's size and halved (for phones)."""
-    base = fill_under_sea(col, lands[0] | (lands[-1] if len(lands) > 1 else lands[0]))
-    chans = [enc_h(np.where(lands[0] | lands[-1], h, 0))] + [enc_sdf(sdf(L, g)) for L in lands]
+    # (the land of any age keeps its own colour and height: Númenor is land only in the Second Age)
+    every = np.logical_or.reduce(lands)
+    base = fill_under_sea(col, every)
+    chans = [enc_h(np.where(every, h, 0))] + [enc_sdf(sdf(L, g)) for L in lands]
     for tag, f in sizes:
         if f == 1:
             c, ch = base, chans
@@ -1085,6 +1092,7 @@ def gone_ranges():
 PIECES = [("aman", "tirion", 0.22), ("east", (92.4, 21.1), 0.15), ("dark", (55.9, -12.4), 0.12)]   # (a place in it; how much shore meets)
 PIECE_N, PIECE_EXT, PIECE_STEP = 1024, 1.6, 60
 PIECE_HALO = math.radians(1.3)      # (the sea that goes with a piece: past the shelf, which ends ~0.9 degrees out)
+GONE_IN, GONE_OUT = math.radians(1.3), math.radians(2.3)   # (a broken range's ground: wholly gone within, untouched beyond)
 
 
 def land_pieces():
@@ -1119,7 +1127,16 @@ def land_pieces():
     mask = np.zeros((n, n), np.uint8)
     for k, L in enumerate(ids, 1):
         mask[near == L] = k * PIECE_STEP
-    Image.fromarray(mask).save(PUBLIC / "arda-pieces.png", optimize=True)
+    # (green: the ranges broken at the end of the First Age, gone_ranges(); the page lays their ground down and paints
+    # it as the land beyond them once Beleriand is drowned)
+    lines = Image.new("L", (n, n), 0)
+    dl = ImageDraw.Draw(lines)
+    for line in gone_ranges():
+        X, Y = to_plane(*np.array(line).T)
+        dl.line(list(zip((np.asarray(X) + ext) / px_r, (ext - np.asarray(Y)) / px_r)), fill=255, width=2)
+    dg = ndimage.distance_transform_edt(np.array(lines) == 0) * px_r
+    gone = np.clip((GONE_OUT - dg) / (GONE_OUT - GONE_IN), 0, 1)
+    Image.fromarray(np.stack([mask, (gone * 255).astype(np.uint8), np.zeros_like(mask)], -1)).save(PUBLIC / "arda-pieces.png", optimize=True)
     # the offsets: toward the middle land's centre (or up to 40 degrees off it), the shortest slide that brings `meet`
     # of the piece's land within ~50 km of the middle land's shore (on a coarser grid: quick)
     f = 4

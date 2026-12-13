@@ -10,7 +10,9 @@
 //    says which point of Arda's map and which of the Earth's are there now. That field is rendered into a small
 //    texture whenever w moves (the mesh and its pixels read it), not worked out for each vertex each frame.
 //  * The land: each map's signed distance to the shore, blended by b (Arda's shapes to ours), so coasts flow instead of
-//    cross-fading. b runs behind w: the lands drift toward their places long before they take our shapes.
+//    cross-fading. b runs behind w: the lands drift toward their places long before they take our shapes. Middle-earth
+//    (meAt: our atlas's Third Age map) follows b; the rest of the world follows bFar, which runs from the Third Age:
+//    what Aman and the far lands were by then nobody knows, so they may take our shapes first.
 //  * The one land of the Lamps (WORLD.pieces, tools/earth_world.py land_pieces): while `join` is above 0, Aman, the East
 //    Land and the Dark Land are drawn slid in against the land in the middle (join x their offsets), and the sea where
 //    they lay is open sea; as join goes to 0 they drift out to their places on Tolkien's map.
@@ -112,7 +114,8 @@ export function surface(F, p, m, h = 0) {
  * The world: the field pass and the mesh. `tex`: the eight textures (arda/earth x world/region x color/relief).
  * Returns { mesh, U (uniforms), updateField(renderer) }.
  */
-export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fieldSize = 256 } = {}) {
+export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fieldSize = 256, light = false } = {}) {
+  const LIGHT_ = light;
   const NP = warp.NP;
   const lon0 = WORLD.pc[0] * D, lat0 = WORLD.pc[1] * D;
   const sinL0 = Math.sin(lat0), cosL0 = Math.cos(lat0);
@@ -127,7 +130,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     trees: uniform(new THREE.Vector3()), treesI: uniform(0), treesCol: uniform(new THREE.Color(1, 0.85, 0.5)), treesR: uniform(0.05),
     fire: uniform(0), fireA: uniform(new THREE.Vector3(0, 0, 0)), fireB: uniform(new THREE.Vector3(0, 0, 0)), fireR: uniform(0.28), ekkaia: uniform(1), dim: uniform(0), grid: uniform(0), fade: uniform(1),
     numC: uniform(new THREE.Vector2(WORLD.numenor[0] * D, WORLD.numenor[1] * D)), numR: uniform(WORLD.numenor[2] * D),
-    join: uniform(0),
+    join: uniform(0), bFar: uniform(0), bcFar: uniform(0),
   };
   const pairsU = uniformArray(warp.A.map((a, i) => new THREE.Vector4(a[0], a[1], warp.E[i][0], warp.E[i][1])), "vec4");
 
@@ -136,7 +139,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
   field.texture.minFilter = field.texture.magFilter = THREE.LinearFilter;
   field.texture.wrapS = field.texture.wrapT = THREE.ClampToEdgeWrapping;
   const fieldMat = new THREE.MeshBasicNodeMaterial({ toneMapped: false, fog: false, transparent: true, blending: THREE.NoBlending, depthTest: false, depthWrite: false });
-  fieldMat.colorNode = Fn(() => {
+  fieldMat.fragmentNode = Fn(() => {
     const p = uv().sub(0.5).mul(2 * Math.PI);
     const sw = float(0).toVar(), ps = vec2(0).toVar(), qa = vec2(0).toVar(), qe = vec2(0).toVar();
     Loop(NP, ({ i }) => {
@@ -224,6 +227,17 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const e = PC_.ext;
     return texture(tex.pieces, vec2(q.x.add(e).div(2 * e), float(e).sub(q.y).div(2 * e))).level(0).r.mul(255 / PC_.step).round();
   };
+  /** How much a point of Arda's map (lon, lat radians) is Middle-earth: 1 on our atlas's Third Age map, 0 far off. */
+  const meAt = (ll) => {
+    const dx = ll.x.div(D).sub(6).div(22), dy = ll.y.div(D).sub(47).div(16);
+    return float(1).sub(smoothstep(0.75, 1.25, dx.mul(dx).add(dy.mul(dy))));
+  };
+  /** The ranges broken at the end of the First Age (the green of the pieces mask): 1 on them. */
+  const goneAt = (q) => {
+    if (!PC_) return float(0);
+    const e = PC_.ext;
+    return texture(tex.pieces, vec2(q.x.add(e).div(2 * e), float(e).sub(q.y).div(2 * e))).level(0).g;
+  };
   /** The point of Arda's map seen where the plain warp says qA, at this moment: qA itself, or (while the land is one)
    * a piece slid in over it, or open sea where a piece has gone from. Its relief and its shore value. */
   function ardaPick(qA, lod) {
@@ -280,11 +294,14 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const f = fieldAt(p, true);
     const llE = planeToLL(p.add(f.zw));
     const A = ardaPick(p.add(f.xy), true), rA = A.r;
+    const bL = mix(U.bFar, U.b, meAt(planeToLL(p.add(f.xy))));
     const rE = read(tex.earthRelW, tex.earthRelR, llE, true);
-    const s = mix(A.s, dec(rE.g), U.b);
+    const s = mix(A.s, dec(rE.g), bL);
     const land = smoothstep(0.05, -0.12, s);
-    // (the heights above ~1200 m squeezed: the ranges are drawn by their faceted peaks, the ground only lifts under them)
-    const h = squeeze(mix(rA.r, rE.r, U.b).mul(HMAX)).mul(land).add(land.mul(40));
+    // (the heights above ~1200 m squeezed: the ranges are drawn by their faceted peaks, the ground only lifts under them;
+    // a broken range's ground laid down once Beleriand is drowned)
+    const hA = rA.r.mul(float(1).sub(goneAt(A.q).mul(U.bel)));
+    const h = squeeze(mix(hA, rE.r, bL).mul(HMAX)).mul(land).add(land.mul(40));
     const lift = h.div(6.371e6).mul(U.k);
     return vec3(dir.x.mul(sin(ks).div(k)), cos(ks).sub(1).div(k), dir.y.negate().mul(sin(ks).div(k))).add(n.mul(lift));
   })();
@@ -295,12 +312,20 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const llE = planeToLL(p.add(f.zw));
     const A = ardaPick(p.add(f.xy), false);
     const rE = read(tex.earthRelW, tex.earthRelR, llE);
-    const cA = read(tex.ardaColW, tex.ardaColR, planeToLL(A.q)).rgb, cE = read(tex.earthColW, tex.earthColR, llE).rgb;
-    const s = mix(A.s, dec(rE.g), U.b);
+    const llA = planeToLL(A.q);
+    const cA = read(tex.ardaColW, tex.ardaColR, llA).rgb.toVar(), cE = read(tex.earthColW, tex.earthColR, llE).rgb;
+    // (a broken range, once Beleriand is drowned: painted as the land just north of it)
+    if (PC_) If(U.bel.greaterThan(1e-3), () => {
+      const g = goneAt(A.q).mul(U.bel);
+      cA.assign(mix(cA, read(tex.ardaColW, tex.ardaColR, llA.add(vec2(0, 3.2 * D))).rgb, g));
+    });
+    const meL = meAt(planeToLL(p.add(f.xy)));
+    const bL = mix(U.bFar, U.b, meL), bcL = mix(U.bcFar, U.bc, meL);
+    const s = mix(A.s, dec(rE.g), bL);
     const aa = max(fwidth(s).mul(0.9), 0.0015);
     const land = float(1).sub(smoothstep(aa.negate(), aa, s));
     // the land: the atlas's paint, its relief shaded in
-    let ground = mix(cA, cE, U.bc);
+    let ground = mix(cA, cE, bcL);
     ground = mix(ground, vec3(dot(ground, vec3(0.3, 0.55, 0.15))).mul(0.85), U.dim);
     // the sea: turquoise over the shelf, deep blue beyond; on the flat world the Outer Sea is darker and strange
     const off = clamp(s, 0, R);
@@ -326,10 +351,22 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     light.addAssign(lampAt(U.lampA, U.lampI, U.lampR, vec3(1.0, 0.86, 0.62)));
     light.addAssign(lampAt(U.lampB, U.lampI, U.lampR, vec3(1.0, 0.92, 0.75)));
     light.addAssign(lampAt(U.trees, U.treesI, U.treesR, vec3(U.treesCol)));
-    // the glint of the light on the sea
+    // the glint of the light on the sea, broken by small waves (faded out where they would be finer than a pixel)
     const vdir = normalize(cameraPosition.sub(pw));
-    const glint = pow(max(dot(reflect(U.sunDir.negate(), nG), vdir), 0), 90).mul(U.sun).mul(0.25);
-    let col = mix(sea.mul(light).add(glint), ground.mul(light), land);
+    let nS = nG;
+    if (!LIGHT_) {
+      const wf = float(260), e = float(0.35);
+      const wp = pw.mul(wf).add(vec3(time.mul(0.12), 0, time.mul(0.07)));
+      const n0 = mx_noise_float(wp);
+      const grad = vec3(mx_noise_float(wp.add(vec3(e, 0, 0))).sub(n0), mx_noise_float(wp.add(vec3(0, e, 0))).sub(n0),
+        mx_noise_float(wp.add(vec3(0, 0, e))).sub(n0)).div(e);
+      const fine = smoothstep(0.012, 0.002, length(fwidth(pw)));
+      nS = normalize(nG.sub(grad.sub(nG.mul(dot(grad, nG))).mul(fine.mul(0.22))));
+    }
+    const glint = pow(max(dot(reflect(U.sunDir.negate(), nS), vdir), 0), 70).mul(U.sun).mul(0.5)
+      .add(pow(max(dot(reflect(U.sunDir.negate(), nG), vdir), 0), 12).mul(U.sun).mul(0.06));
+    const seaLit = sea.mul(light).mul(dot(nS, nG).mul(-4).add(5).clamp(0.9, 1.1));
+    let col = mix(seaLit.add(glint), ground.mul(light), land);
     // fire where the Lamps fell
     // (the land breaks round where each fell: glowing cracks, thick near the Lamp, a few far off; the rest scorched)
     const nearL = max(float(1).div(float(1).add(pow(length(pw.sub(U.fireA)).div(U.fireR), 2))),
@@ -415,7 +452,8 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
         const peak = it.w.greaterThan(2.5);
         // a tree: not on the heights, only seen close, gone once the lands are ours; a peak: Arda's until the shapes
         // become ours, then ours
-        const ardaOn = float(1).sub(smoothstep(0.25, 0.55, U.b)), earthOn = smoothstep(0.45, 0.75, U.b);
+        const bL = mix(U.bFar, U.b, meAt(llA));
+        const ardaOn = float(1).sub(smoothstep(0.25, 0.55, bL)).mul(float(1).sub(goneAt(qa).mul(U.bel))), earthOn = smoothstep(0.45, 0.75, bL);
         const grow = land.mul(select(peak, select(onE, earthOn, ardaOn.mul(select(broken, float(1).sub(U.bel), float(1)))),
           smoothstep(3600, 2600, h).mul(ardaOn).mul(U.treesOn)));
         vLand.assign(grow);

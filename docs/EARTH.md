@@ -1,6 +1,6 @@
 # Arda and our Earth
 
-`client/earth.html` tells a fan theory as one short film (about 3 minutes): Arda is our own world in a forgotten
+`client/earth.html` tells a fan theory as one short film (about 3½ minutes): Arda is our own world in a forgotten
 past. It opens on Tolkien's whole world of Arda and, as Arda's story runs, that map flows without a stop into our
 own Earth. It is linked from the atlas menu ("Arda and our Earth" / "Arda et notre Terre"). The page says on screen
 that it is a theory, not Tolkien's map.
@@ -16,24 +16,38 @@ other, with today's continents drifting from Pangaea) are commits ee7c2ed and f3
 
 One timeline in `client/src/earth/main.js`: `CHAPTERS` (when each begins, and the card's words in English and
 French, read aloud with the atlas's voice) and `KEYS` (at time t, these numbers have these values). Every number has
-an eased curve through all its keys (monotone cubic, `curve()`), so the picture never halts between chapters; the
-bar under the story scrubs it like a video, ⏮ ⏭ jump to chapters. Read aloud, the film waits at a chapter's end for
-the voice to finish.
+an eased curve through all its keys (monotone cubic, `curve()`), so the picture never halts between chapters.
 
-| Chapter | Arda | Earth |
-|---|---|---|
-| The flat world | a dish in the Outer Sea, one land in the middle: no Aman, no lands of the East | "watch his map turn into ours" |
-| The Two Lamps | Illuin, Ormal, Almaren in its lake | Pangaea, ~250 Ma |
-| The Lamps fall | the seas of Helcar and Ringil fill the holes; the land breaks: Aman drifts west, the East Land and the Dark Land east | Pangaea splits, the Americas go west, Australia east |
-| The Sundering Seas | Aman lit by the Trees, Belegaer | the Americas drift away, the Atlantic opens |
-| The Grinding Ice | the Helcaraxë | Greenland, Iceland |
-| Beleriand | First Age, west of the Blue Mountains | in the Atlantic west of Ireland |
-| The War of Wrath | Beleriand drowned, Lindon left | the sea rising after the Ice Age, Doggerland |
-| Númenor | the star-shaped isle | near the Azores; Atalantë and Atlantis |
-| The world made round | the Downfall; the map becomes ours, then bends into a globe | sailors find "new lands": the Americas |
-| Middle-earth on Europe | Third Age, on a world still half Tolkien's | Oxford (Letters 294); Rome and Turkey (this theory) |
-| The world we know | the Fourth Age, ~6,000 years (Letters 211); the globe turns while the coasts become ours | ice ages, seas rising and falling |
-| Today | only the stories are left | today's countries; tap a place for its country |
+The controls are the atlas's own (the user, 2026-12-13: "the controls are horrible, re-use what we have on the normal
+map"): the title cartouche with its language switch and menu (the chapters as the atlas's seals, and the way back to
+the atlas), and the story card of the journeys and realms (`.journey-bar.realms-bar.parchment` in `atlas/atlas.css`):
+the chapter's words and source, a timeline dot for each chapter, a thin line that scrubs the film like a video, and
+◂ ▶ ▸ and the voice. Read aloud, the film waits at a chapter's end for the voice to finish. Drag turns the view,
+the wheel or a pinch comes closer. On a phone the card lies across the bottom, so the picture's middle is moved up
+into the room above it (`frameView()`: a camera view offset, and as much farther back).
+
+**The story first, the reveal at the end** (the user, 2026-12-13: "remove the part of the earth story in the text
+boxes, and stop comparing against the real world until the very end, like a reveal"). The cards tell only Arda's
+story; no Earth name shows until the chapter "And if it were our world?", where Arda's names get ours under them
+(`EARTH_OF`), and "Middle-earth today", where today's countries come under Middle-earth's places (a tap says which
+country a place is in, only then).
+
+| Chapter | What is seen |
+|---|---|
+| The flat world | a dish in the Outer Sea, one land in the middle: no Aman, no lands of the East |
+| The Two Lamps | Illuin, Ormal, Almaren in its lake |
+| The Lamps fall | the seas of Helcar and Ringil fill the holes; the land breaks: Aman drifts west, the East Land and the Dark Land east |
+| The Sundering Seas | Aman walled by the Pelóri and lit by the Trees, across Belegaer |
+| The Elves awake | Elves at Cuiviénen, the Great Journey drawn west over the Misty and Blue Mountains to the Falas, then over the sea to Eldamar |
+| The Grinding Ice | the Helcaraxë, Fingolfin's march over it from Araman to Lammoth and Mithrim |
+| Beleriand | the first Moonrise and Sunrise out of the West, then Beleriand, Angband, Menegroth, Gondolin, Nargothrond |
+| The War of Wrath | Beleriand broken and drowned, Lindon left; the Iron Mountains and Utumno gone |
+| Númenor | the star-shaped isle |
+| The world made round | the Downfall; Aman taken away, the flat world bends into a globe; the Straight Road |
+| The Third Age | Middle-earth close, still Tolkien's; round it the far lands already take our shapes |
+| The world we know | the Fourth Age and after, ~6,000 years (Letters 211); Middle-earth too becomes ours |
+| And if it were our world? | the reveal: Arda's names with ours under them |
+| Middle-earth today | today's countries under Middle-earth's places |
 
 `?scene=N` opens at chapter N; `?t=S` holds the film at S seconds (for checking by eye).
 
@@ -50,9 +64,15 @@ Tolkien's disc. At the Downfall the plane curls, a little more each moment, unti
 points (a place of Arda as the film opens, the place of our Earth it becomes: Aman and the Americas, the Helcaraxë and
 Greenland, the Dark Land and Australia...) move from one to the other as the drift `w` runs; rigid moving least squares
 through them says, for each point of the plane, where it is on Arda's map and on ours. That field is rendered into a
-small texture whenever `w` moves; the mesh, its pixels, the trees and the peaks all read it. Arda's and the Earth's
+small texture whenever `w` moves; the mesh, its pixels, the trees and the peaks all read it. It is written by the
+material's `fragmentNode`, not its `colorNode`: through `colorNode` three's output stage clamped it to 0..1, so every
+negative offset read as 0 and the ground slid away from its names and miniatures wherever the land moved west or
+south (found 2026-12-13: Andúnië in the sea, Mordor's names beside its ash; the JS warp and the field now agree to
+1e-4 rad, checked by reading the field back). Arda's and the Earth's
 signed distance to the shore are blended by `b`, so coasts flow instead of cross-fading; `b` stays low (the shapes
-Tolkien's) until the Fourth Age, as the user asked.
+Tolkien's) until the Fourth Age, as the user asked. The rest of the world follows its own `bFar` (`meAt()`: an
+ellipse round Middle-earth keeps `b`): what Aman and the far lands were by the Third Age nobody knows, so they take
+our shapes from then (the user, 2026-12-13: "start shaping Aman into Americas earlier, during the 3rd age").
 
 **Arda** (`tools/earth_world.py`) is our atlas's own map at its true size (Hobbiton at Oxford): the all-ages sheet
 where it reaches, the built map of the Years of the Trees round it, and beyond them the rest of Tolkien's world after
@@ -80,7 +100,7 @@ the film does the same. `arda-trees.bin` holds a tree at most every ~10 km where
 broadleaf, fir, the dark old woods) and a faceted, snow-capped peak on high ground, for Arda and for our Earth. The
 page stands them by instancing; each finds where its point of the map is now by a few rounds of the warp's field in
 its vertex stage, grows only on the land of the moment (Beleriand's woods go down with it; the Iron Mountains' peaks,
-`gone` in earth-world.json, with them) and Arda's give way to ours as the shapes change. The ground's heights above
+`gone` in earth-world.json, with them, and their ridge and paint by the G channel of arda-pieces.png) and Arda's give way to ours as the shapes change. The ground's heights above
 1200 m are squeezed so that the peaks, not a wall, make the ranges. Trees show only close up; the relief is drawn
 higher the farther the eye.
 
@@ -96,6 +116,9 @@ fall, glowing cracks break the land round each, then Helcar and Ringil fill the 
 the side in the opening: the Outer Sea pours over its rim and under it is the rock of the world, in layers; it fades
 as the world is made round. (A glass sphere for the Walls of the World, Ilurambar, made the flat world look like a
 globe, which the user saw as "the world round" too early: it was taken out on 2026-12-13.) The Straight Road leaves Tol Eressëa into the west as the world bends away under it.
+
+Once round, the world has air: a blue halo past its rim and a haze over its edge. The sea has small waves that catch
+the Sun (not in the light tier).
 
 Names are drawn on a canvas over the scene: Arda's in Cinzel, the Earth's in italic under them, ranges in spaced
 capitals, each in its part of the story; names claim their place so none covers another.
@@ -119,6 +142,9 @@ Two rigid pieces, each keeping its true shape and size, and a smooth bend betwee
 This drops Tolkien's other two latitudes in Letter 294 (Minas Tirith at Florence's, Pelargir at Troy's); the page
 says that Rome and Turkey are the theory's, not Tolkien's. The first version (true distances from Oxford
 only, Mordor in the Adriatic) is commit ee7c2ed.
+
+A place of the Third Age that would fall at sea on today's map is moved to the nearest shore (`to_shore()`):
+Pelargir on Lesbos, Dol Amroth on the coast of Italy.
 
 The coasts are traced from our own built terrain (`build/<age>/elevation.npy`, sea level), so the page shows the
 atlas's lands.
