@@ -655,7 +655,9 @@ const PIECES = [
   // at the old sizes Minas Tirith hid under its own dot)
   { dir: "free", file: "hobbiton.glb", ta: "the-shire", size: 0.029, from: 139, to: 157 },
   { dir: "free", file: "rivendell.glb", ta: "rivendell", size: 0.029, from: 139.3, to: 157 },
-  { dir: "free", file: "minas-tirith.glb", ta: "minas-tirith", size: 0.042, from: 139.6, to: 157 },
+  // (without its Mount Mindolluin: the ground has the White Mountains now, and at this scale the model's own mountain
+  // was a great brown cake over Osgiliath and the Anduin)
+  { dir: "free", file: "minas-tirith.glb", ta: "minas-tirith", size: 0.034, drop: [2, 3], from: 139.6, to: 157 },
   { dir: "shadow", file: "orodruin.glb", ta: "mount-doom", size: 0.024, from: 139.9, to: 157 },
   { dir: "shadow", file: "barad-dur.glb", ta: "mount-doom", off: [1.3, 0.35], size: 0.032, from: 140.1, to: 157 },
   { dir: "shadow", file: "orthanc-isengard.glb", ta: "isengard", size: 0.026, from: 140.3, to: 157 },
@@ -714,6 +716,12 @@ async function loadPieces() {
           o.material.emissive?.setHex(0x1c140e);
         }
       });
+      // (parts of a model the film leaves out, by their order in it)
+      if (e.drop) {
+        const ms = [];
+        obj.traverse((o) => { if (o.isMesh) ms.push(o); });
+        for (const i of e.drop) ms[i]?.removeFromParent();
+      }
       const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
       stripBase(obj, box);
       const k = e.size / Math.max(size.x, size.y, size.z, 1e-6);
@@ -882,7 +890,7 @@ let S = stateAt(0);
 // (they were drawn on the screen, over everything: across the pieces, over the ranges in front of them. Now they lie
 // on the land at its height as the mesh has it, in its valleys, and what stands before them hides them)
 const RIVERS = WORLD.rivers ? (() => {
-  const SUB = 4;
+  const SUB = 1;                 // (the atlas's rivers come a point every ~5 km: no need to add more)
   const dens = (pts) => {
     const out = [];
     for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < SUB; j++) {
@@ -937,8 +945,11 @@ function placeRivers(S, rTA, rFA) {
       const hA = heightAt(ll, "a", true);
       return { hA, hAb: broadAt(ll, hA, "a"), hE: heightAt(x.e[i], "e", true) };
     });
+    // (where its points are on the plane: found again only while the lands move, the warp's inverse being costly)
+    const key = `${useE ? 1 : 0}:${S.w.toFixed(5)}:${S.wMe.toFixed(5)}`;
+    if (x.key !== key) { x.key = key; x.p = x.a.map((ll, i) => (useE ? planeE(x.e[i]) : planeA(ll))); }
     const pts = x.a.map((ll, i) => {
-      const p = useE ? planeE(x.e[i]) : planeA(ll);
+      const p = x.p[i];
       const dt = detailAtJS(p), hh = x.h[i];
       const hb = lerp(lerp(hh.hA, hh.hAb, dt), hh.hE, S.b);
       const hm = lerp(squeezeH(hb), mountainH(hb), dt) + 40 + 30 * dt;
@@ -1081,6 +1092,7 @@ const user = { yaw: 0, pitch: 0, zoom: 1, pan: [0, 0], vx: 0, vy: 0, touched: 0,
 let cam = null, homing = 0;              // (the last frame's camera: what a drag on the screen moves)
 // (the camera's distance below which the fine ground is drawn; ?nopatch: never, to compare)
 const PATCH_MAX = params.has("nopatch") ? 0 : 1.1;
+const NOPEAKS = params.has("nopeaks");
 function cameraAt(S) {
   const pa = planeA([S.lon, S.lat]);
   const p0 = S.cf > 0.001 ? (() => { const pe = planeE([S.lon, S.lat]); return [lerp(pa[0], pe[0], S.cf), lerp(pa[1], pe[1], S.cf)]; })() : pa;
@@ -1322,7 +1334,8 @@ function drawNames(S) {
       const rA = r.era === "fa" ? rFA : rTA;
       if (rA < 0.01) continue;
       if (!r.big) continue;
-      const pts = S.b > 0.5 ? r.e.map((ll) => screen(at3(planeE(ll), S.m, 0.002))) : r.a.map((ll) => screen(at3(planeA(ll), S.m, 0.002)));
+      const i42 = Math.floor(r.a.length * 0.42);
+      const pts = { length: r.a.length, [i42]: S.b > 0.5 ? screen(at3(planeE(r.e[i42]), S.m, 0.002)) : screen(at3(planeA(r.a[i42]), S.m, 0.002)) };
       // (the river itself lies on the land: placeRivers)
       // the Great River's name, along its middle course, close up
       if (r.big && S.dist < 1.4) {
@@ -1972,7 +1985,7 @@ function frame() {
   if (woods) {
     // (seen close: far off they would be specks, and cost as much)
     U.treesOn.value = smooth(clamp01((1.35 - S.dist * user.zoom) / 0.45));
-    for (const c of woods.children) c.visible = c.userData.kind >= 3 || U.treesOn.value > 0.01;
+    for (const c of woods.children) c.visible = (c.userData.kind >= 3 && !(NOPEAKS && c.userData.kind !== 4)) || U.treesOn.value > 0.01;
   }
   placeObjects(S, (now - clock0) / 1000);
   placePieces(S, T);

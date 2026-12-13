@@ -1134,19 +1134,31 @@ FA_RIVERS = ["sirion", "gelion", "narog", "aros", "celon", "esgalduin", "teiglin
 RIVERS = ["anduin", "baranduin", "isen", "entwash", "mitheithel-gwathlo", "celduin", "carnen", "lhun", "bruinen",
           "glanduin", "gladden", "celebrant", "limlight", "forest-river", "snowbourn", "erui", "sirith", "gilrain",
           "ringlo", "morthond", "poros"]
+# (and the smaller ones the atlas draws, now that the rivers wind as the atlas's do: the Ethir's mouths, the Shire's)
+RIVERS_MORE = ["ethir-anduin-east", "ethir-anduin-inner", "ethir-anduin-middle", "ethir-anduin-west", "the-water",
+               "shirebourn", "celos", "serni", "ciril", "mering", "entwash-mouths-middle", "entwash-mouths-south"]
 
 
 def rivers():
+    """The rivers as our atlas's all-ages sheet draws them (its meta: winding courses, every km or two), kept every
+    ~5 km; on Arda's map and, bent with the land, on ours. (They were the hydro layer's few control points before:
+    straight runs from bend to bend.)"""
+    from pipeline.arda.grid import xy_to_lonlat
+    m = json.loads((SHEET / "meta.json").read_text(encoding="utf8"))
+    cxk, cyk = m["origin_km"]
     out = []
-    feats = [(f, "ta") for f in json.loads((ROOT / "data/sources/hydro/v0-sketch.geojson").read_text(encoding="utf8"))["features"]]
-    feats += [(f, "fa") for f in json.loads((ROOT / "data/sources/hydro/beleriand.geojson").read_text(encoding="utf8"))["features"]]
-    for f, era in feats:
-        rid = f["properties"]["id"].replace("hydro/", "")
-        if rid not in (RIVERS if era == "ta" else FA_RIVERS) or f["geometry"]["type"] != "LineString": continue
-        pts = np.asarray(f["geometry"]["coordinates"], float)
-        x, y = ED.lonlat_to_xy(pts[:, 0], pts[:, 1])
-        lon, lat = arda_to_ll(np.asarray(x), np.asarray(y))
-        e = ED.display_to_earth(pts)
+    for r in m["rivers"]:
+        rid = r["id"].replace("hydro/", "")
+        era = "fa" if rid in FA_RIVERS else "ta" if rid in RIVERS + RIVERS_MORE else None
+        if era is None or len(r["points"]) < 2: continue
+        pts = np.asarray(r["points"], float)
+        step = np.r_[0, np.cumsum(np.hypot(*np.diff(pts, axis=0).T))]
+        keep = np.unique(np.r_[np.searchsorted(step, np.arange(0, step[-1], 5.0)), len(pts) - 1])
+        pts = pts[keep]
+        X, Y = (pts[:, 0] + cxk) * 1000, (cyk - pts[:, 1]) * 1000
+        lon, lat = arda_to_ll(X, Y)
+        dlon, dlat = xy_to_lonlat(X, Y)
+        e = ED.display_to_earth(np.stack([dlon, dlat], -1))
         out.append({"id": rid, "era": era, "big": rid in ("anduin", "sirion"),
                     "a": [[round(float(a), 3), round(float(b), 3)] for a, b in zip(lon, lat)],
                     "e": [[round(float(a), 3), round(float(b), 3)] for a, b in e]})

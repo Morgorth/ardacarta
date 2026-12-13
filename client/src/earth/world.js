@@ -425,7 +425,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const fx = normalize(cross(dFdx(pw), dFdy(pw)));
     const nF = select(dot(fx, nG).lessThan(0), fx.negate(), fx);
     let nD = nF;
-    if (detail) {
+    {
       const dpx = dFdx(p), dpy = dFdy(p), dwx = dFdx(pw), dwy = dFdy(pw);
       const det = dpx.x.mul(dpy.y).sub(dpx.y.mul(dpy.x));
       const ok = abs(det).greaterThan(1e-14);
@@ -436,12 +436,31 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       const kEff = U.k.div(6.371e6);
       // (a range broken, or not yet raised, is not lit as one: see the mesh's keepA)
       const keepF = float(1).sub(goneAt(A.q).mul(U.bel)).mul(float(1).sub(laterAt(A.q).mul(U.pelGone)));
-      const hAt = (q) => mountain(read(tex.ardaRelW, tex.ardaRelR, planeToLL(q), true).r.mul(HMAX).mul(keepF), planeToLL(q));
-      const h0 = hAt(A.q), hx = hAt(A.q.add(vec2(EPS, 0))), hy = hAt(A.q.add(vec2(0, EPS)));
-      const gx = hx.sub(h0).div(EPS).mul(kEff), gy = hy.sub(h0).div(EPS).mul(kEff);
+      // (on the phones' tier the world's mesh skips the crests' noise: the plain relief, half the work)
+      const hAt = !detail && LIGHT_ ? (q) => read(tex.ardaRelW, tex.ardaRelR, planeToLL(q), true).r.mul(HMAX).mul(keepF)
+        : (q) => mountain(read(tex.ardaRelW, tex.ardaRelR, planeToLL(q), true).r.mul(HMAX).mul(keepF), planeToLL(q));
+      // (a step of EPS east and north on the plane, carried to each map by how its point runs across the screen: the
+      // warp turns and stretches the maps under the plane)
+      const toQ = (dqx, dqy) => [dqx.mul(dpy.y).sub(dqy.mul(dpx.y)).div(sd).mul(EPS), dqy.mul(dpx.x).sub(dqx.mul(dpy.x)).div(sd).mul(EPS)];
+      // (each map's relief read only where it shows: the derivatives taken before the branches, as they must be)
+      const [qAx, qAy] = toQ(dFdx(A.q), dFdy(A.q));
+      const qE = p.add(f.zw);
+      const [qEx, qEy] = toQ(dFdx(qE), dFdy(qE));
+      const dA = vec2(0).toVar(), dE = vec2(0).toVar();
+      If(bL.lessThan(0.999).and(land.greaterThan(0.001)), () => {
+        const h0 = hAt(A.q);
+        dA.assign(vec2(hAt(A.q.add(qAx)).sub(h0), hAt(A.q.add(qAy)).sub(h0)));
+      });
+      // (and our Earth's relief, lit the same way as its shapes take over)
+      const hEAt = (q) => { const h = read(tex.earthRelW, tex.earthRelR, planeToLL(q), true).r.mul(HMAX); return min(h, 1200).add(max(h.sub(1200), 0).mul(0.55)); };
+      If(bL.greaterThan(0.001).and(land.greaterThan(0.001)), () => {
+        const e0 = hEAt(qE);
+        dE.assign(vec2(hEAt(qE.add(qEx)).sub(e0), hEAt(qE.add(qEy)).sub(e0)));
+      });
+      const g2 = mix(dA, dE, bL).div(EPS).mul(kEff);
+      const gx = g2.x, gy = g2.y;
       const nT = normalize(nG.sub(normalize(tX).mul(gx)).sub(normalize(tY).mul(gy)));
-      // (on our Earth's shapes, and at the rim where the world's mesh takes over, its facets as before)
-      const wD = detailAt(p).mul(float(1).sub(bcL)).mul(select(ok, float(1), float(0)));
+      const wD = select(ok, float(1), float(0)).mul(land);
       nD = normalize(mix(nF, nT, wD.mul(0.85)));
     }
     // the heights as the atlas paints them: bare rock on the steep, scree below, snow on the crests
@@ -590,6 +609,9 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     for (let i = 0; i < all; i++) if (rows[i * 4 + 2] < 2.5) nTrees++;
     const every = Math.max(1, Math.ceil(nTrees / limit)), keep = new Uint8Array(all);
     for (let i = 0, t = 0; i < all; i++) keep[i] = rows[i * 4 + 2] > 2.5 || t++ % every === 0 ? 1 : 0;
+    // (our Earth's peaks only on its great ranges: on the lower highlands, Ethiopia's or the Zagros, they gathered in
+    // round scabs on the globe)
+    for (let i = 0; i < all; i++) if (rows[i * 4 + 2] === 4 && rows[i * 4 + 3] * HMAX < 2900) keep[i] = 0;
     const kits = treeKits();
     const group = new THREE.Group();
     U.treesOn = uniform(0);
