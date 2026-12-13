@@ -185,7 +185,7 @@ const END = 209;
 //  Names: g* how much of each set of names shows.
 const START = {
   cf: 0, lon: 22, lat: 18, dist: 5.0, pitch: 60, yaw: -14,
-  w: 0, wMe: 0, b: 0, bc: 0, bFar: 0, bcFar: 0, m: 0, k: 18, lamps: 1, join: 1, bel: 0, num: 0, ice: 0,
+  w: 0, wMe: 0, b: 0, bc: 0, bFar: 0, bcFar: 0, m: 0, k: 18, lamps: 1, join: 1, bel: 0, num: 0, ice: 0, spring: 1,
   amb: 1.0, sun: 0, lampI: 0, lampsUp: 1, treesI: 0, fire: 0, night: 0, stars: 0.35, ekkaia: 1, dim: 0, grid: 0,
   gArda: 0, gLamps: 0, gTrees: 0, gHelc: 0, gBel: 0, gNum: 0, gTA: 0, gCtry: 0, gReveal: 0, newlands: 0, road: 0, fade: 0,
   title: 0, clouds: 0, elves: 0, jny: 0, jnyA: 0, fing: 0, fingA: 0, west: 0, westA: 0, wrath: 0, wrathA: 0, flee: 0, fleeA: 0, ear: 0, earA: 0, earR: 0, moonU: 0, moonA: 0, sunU: 0, sunA: 0,
@@ -206,6 +206,8 @@ const KEYS = [
   [30.8, { join: 1 }], [41, { join: 0 }],
   // (the Grinding Ice fills the strait once Aman lies apart in the north-west)
   [40, { ice: 0 }], [45, { ice: 1 }],
+  // (the Spring of Arda ends with the Lamps: the green goes as their fire spreads)
+  [30, { spring: 1 }], [34, { spring: 0 }],
   // (the lands start to drift; their shapes stay Tolkien's until the Fourth Age)
   [30, { w: 0 }], [42, { w: 0.05 }], [68, { w: 0.1 }], [80, { w: 0.15 }], [93, { w: 0.2 }], [105, { w: 0.28 }], [117, { w: 0.36 }],
   [130, { w: 0.44 }], [136, { w: 0.48 }], [153, { w: 0.5 }], [170, { w: 1 }],
@@ -1490,7 +1492,7 @@ function frame() {
   S = stateAt(T);
   S.t = T;
   warp.setW(S.w, S.wMe);
-  for (const k of ["w", "wMe", "b", "bc", "bFar", "bcFar", "m", "lamps", "bel", "num", "fire", "ekkaia", "dim", "grid", "fade", "join", "ice"]) U[k].value = S[k];
+  for (const k of ["w", "wMe", "b", "bc", "bFar", "bcFar", "m", "lamps", "bel", "num", "fire", "ekkaia", "dim", "grid", "fade", "join", "ice", "spring"]) U[k].value = S[k];
   // (the relief drawn higher the farther the eye: seen whole, the ranges must still stand out)
   // (our Earth's own ranges less so: the Himalaya stood out of the globe's rim like a fin)
   const far = clamp01(S.dist * user.zoom / 0.42, 1, 6);

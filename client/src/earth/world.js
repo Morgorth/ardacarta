@@ -143,7 +143,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     trees: uniform(new THREE.Vector3()), treesI: uniform(0), treesCol: uniform(new THREE.Color(1, 0.85, 0.5)), treesR: uniform(0.05),
     fire: uniform(0), fireA: uniform(new THREE.Vector3(0, 0, 0)), fireB: uniform(new THREE.Vector3(0, 0, 0)), fireR: uniform(0.28), ekkaia: uniform(1), dim: uniform(0), grid: uniform(0), fade: uniform(1),
     numC: uniform(new THREE.Vector2(WORLD.numenor[0] * D, WORLD.numenor[1] * D)), numR: uniform(WORLD.numenor[2] * D),
-    join: uniform(0), bFar: uniform(0), bcFar: uniform(0), ice: uniform(0),
+    join: uniform(0), bFar: uniform(0), bcFar: uniform(0), ice: uniform(0), spring: uniform(0),
   };
   const pairsU = uniformArray(warp.A.map((a, i) => new THREE.Vector4(a[0], a[1], warp.E[i][0], warp.E[i][1])), "vec4");
   const meU = uniformArray(warp.ME.map((f) => f), "float");
@@ -345,6 +345,10 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const land = float(1).sub(smoothstep(aa.negate(), aa, s));
     // the land: the atlas's paint, its relief shaded in
     let ground = mix(cA, cE, bcL);
+    // the Spring of Arda: under the Lamps the land was green and growing (not over the snows of the north)
+    const lumG = dot(ground, vec3(0.3, 0.55, 0.15));
+    const greenG = mix(vec3(0.24, 0.42, 0.16), vec3(0.50, 0.66, 0.30), smoothstep(0.15, 0.6, lumG));
+    ground = mix(ground, mix(ground, greenG, 0.6), U.spring.mul(smoothstep(0.82, 0.62, lumG)).mul(float(1).sub(bcL)));
     ground = mix(ground, vec3(dot(ground, vec3(0.3, 0.55, 0.15))).mul(0.85), U.dim);
     // the sea: turquoise over the shelf, deep blue beyond; on the flat world the Outer Sea is darker and strange
     const off = clamp(s, 0, R);
