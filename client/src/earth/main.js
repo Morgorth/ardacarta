@@ -53,8 +53,8 @@ const CHAPTERS = [
     when: { en: "The Spring of Arda", fr: "Le Printemps d'Arda" },
     title: { en: "The Two Lamps", fr: "Les Deux Lampes" },
     arda: {
-      en: "In the beginning there was no Sun. The Valar set two great Lamps upon the world: Illuin in the north, Ormal in the south. Between them, on the isle of Almaren in a great lake, they lived in peace.",
-      fr: "Au commencement, il n'y avait pas de Soleil. Les Valar dressèrent deux immenses Lampes : Illuin au nord, Ormal au sud. Entre elles, sur l'île d'Almaren au milieu d'un grand lac, ils vivaient en paix.",
+      en: "In the beginning there was no Sun. The Valar set two great Lamps upon the world: Illuin in the north, Ormal in the south. Between them, on the isle of Almaren in a great lake, they lived in peace. But far in the north, in secret, Melkor dug his fortress of Utumno.",
+      fr: "Au commencement, il n'y avait pas de Soleil. Les Valar dressèrent deux immenses Lampes : Illuin au nord, Ormal au sud. Entre elles, sur l'île d'Almaren au milieu d'un grand lac, ils vivaient en paix. Mais tout au nord, en secret, Melkor creusait sa forteresse d'Utumno.",
     },
   },
   {
@@ -558,7 +558,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 // Middle-earth, which also follows the Earth once the lands take our shapes); `size`: its longest side in world units
 // (the globe's radius is 1); `from`/`to`: the film's seconds.
 const PIECES = [
-  { dir: "aman", file: "utumno.glb", name: "utumno", size: 0.09, from: 1, to: 61.5 },
+  { dir: "aman", file: "utumno.glb", name: "utumno", size: 0.09, from: 23, to: 61.5 },
   { dir: "aman", file: "two-trees.glb", ll: () => WORLD.trees, size: 0.05, from: 43, to: 71.2 },
   { dir: "aman", file: "two-trees-dead.glb", ll: () => WORLD.trees, size: 0.05, from: 70.6, to: 121 },
   { dir: "aman", file: "tirion.glb", name: "tirion", size: 0.04, from: 43.5, to: 121 },
@@ -1251,7 +1251,7 @@ function drawNames(S) {
     // (Utumno and the Iron Mountains were broken in the wars with Morgoth: gone with Beleriand)
     if (n.id === "ered-engrin") a *= 1 - S.bel;
     // (Utumno was broken by the Valar in the war for the Elves, soon after they awoke)
-    if (n.id === "utumno") a *= 1 - smooth(clamp01((S.t - 60) / 2.5));
+    if (n.id === "utumno") a *= smooth(clamp01((S.t - 23) / 2)) * (1 - smooth(clamp01((S.t - 60) / 2.5)));
     // (the towns of Beleriand and of Númenor go under with their land; only the land's own name stays a while, to say
     // what lay there)
     if (n.era === "fa" && n.kind !== "big") a *= 1 - smooth(clamp01((S.bel - 0.45) / 0.4));
