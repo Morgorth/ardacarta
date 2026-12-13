@@ -394,6 +394,9 @@ LAMPS_LAKE = ((0.0, -0.165), 0.062, 21)      # the Great Lake, with the isle of 
 ALMAREN_ISLE = ((0.0, -0.165), 0.017, 23)
 RINGIL = ((0.04, -0.47), 0.045, 22)
 HELCAR_FILL = 0.06                           # (radius round the built Sea of Helcar filled as land before the fall)
+# The Sea of Helcar after the fall, wider than the built map's lake: on Tolkien's map it is a great inland sea where
+# Illuin stood. Here it can only grow between Mordor (west, at u -0.064) and Cuiviénen on its eastern shore (u 0.043).
+HELCAR_SEA = ((-0.003, 0.175), 0.029, 24)
 
 
 def disc_poly(pts, amp, seed, smooth=True):
@@ -539,7 +542,8 @@ def arda(g, B, pal, bio_img):
     almaren = disc_dist(g, *LAMPS_LAKE)
     hel_c = to_disc(*display_ll_to_ll(14.74, 3.89))
     helcar_fill = np.hypot(u - hel_c[0], v - hel_c[1]) < HELCAR_FILL
-    land_fa = land & ~num & ~ringil
+    helcar_sea = disc_dist(g, *HELCAR_SEA)
+    land_fa = land & ~num & ~ringil & ~helcar_sea
     # (only where the Third Age map has data: past its box, which Beleriand's region overruns in the far north, it
     # read as sea, and Arda's northern land ended in a ruler-straight coast once the world was round)
     # (and north of the Firth of Drengist, where Beleriand's region meets the old Northern Waste, the two coasts are
@@ -553,7 +557,7 @@ def arda(g, B, pal, bio_img):
     w_ta = np.clip(w_in / 7.0, 0, 1)
     land_sa = np.where(w_ta >= 1, ta, np.where(w_ta <= 0, land, (w_ta * sdf(ta, g) + (1 - w_ta) * sdf(land, g)) < 0)) & ~ringil
     del w_in, w_ta
-    land_lamps = ((land_fa | (helcar_fill & lake) | ringil) & ~almaren) | disc_dist(g, *ALMAREN_ISLE)
+    land_lamps = ((land_fa | helcar_sea | (helcar_fill & lake) | ringil) & ~almaren) | disc_dist(g, *ALMAREN_ISLE)
     shade = hillshade(np.where(land, h, 0), g)
     col = np.clip(col * shade[..., None], 0, 255)
     print(f"  Arda on {g.w}x{g.h} ({time.time() - t:.0f}s)")
