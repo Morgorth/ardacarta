@@ -188,7 +188,7 @@ const START = {
   w: 0, wMe: 0, b: 0, bc: 0, bFar: 0, bcFar: 0, m: 0, k: 18, lamps: 1, join: 1, bel: 0, num: 0, ice: 0, spring: 1,
   amb: 1.0, sun: 0, lampI: 0, lampsUp: 1, treesI: 0, fire: 0, night: 0, stars: 0.35, ekkaia: 1, dim: 0, grid: 0,
   gArda: 0, gLamps: 0, gTrees: 0, gHelc: 0, gBel: 0, gNum: 0, gTA: 0, gCtry: 0, gReveal: 0, newlands: 0, road: 0, fade: 0,
-  title: 0, clouds: 0, elves: 0, jny: 0, jnyA: 0, fing: 0, fingA: 0, west: 0, westA: 0, wrath: 0, wrathA: 0, flee: 0, fleeA: 0, ear: 0, earA: 0, earR: 0, moonU: 0, moonA: 0, sunU: 0, sunA: 0,
+  title: 0, unl: 0, clouds: 0, elves: 0, jny: 0, jnyA: 0, fing: 0, fingA: 0, west: 0, westA: 0, wrath: 0, wrathA: 0, flee: 0, fleeA: 0, ear: 0, earA: 0, earR: 0, moonU: 0, moonA: 0, sunU: 0, sunA: 0,
 };
 
 // The keys of the film: at time t, these numbers have these values; between keys every number glides.
@@ -232,6 +232,7 @@ const KEYS = [
   // the Grinding Ice
   [68, { gHelc: 0 }], [71, { gHelc: 1, gTrees: 0 }],
   // (the Darkening: Ungoliant kills the Trees, and their light goes out over Aman)
+  [68.4, { unl: 0 }], [70.4, { unl: 1 }], [71.8, { unl: 0.75 }], [73.6, { unl: 0 }],
   [69, { treesI: 1 }], [71.5, { treesI: 0 }], [73, { lon: -40, lat: 58, dist: 1.25, pitch: 48, yaw: 10 }], [78, { lon: -36, lat: 57, dist: 1.2 }],
   // the first Sunrise, and Beleriand
   [80, { sun: 0, amb: 0.2, night: 0.7, stars: 1 }], [84, { sun: 0.72, amb: 0.34, night: 0, stars: 0.15 }], [82, { gHelc: 0 }],
@@ -513,6 +514,23 @@ const vessel = (c, r, k) => {
 const MOON = vessel([0.8, 0.88, 1.0], 0.035, 2.2), SUN = vessel([1.0, 0.82, 0.45], 0.05, 3.2);
 // Eärendil's star: the Silmaril on his brow, sailing over the sea with the Host of the Valar to the battle at Angband
 const STAR = vessel([0.85, 0.95, 1.0], 0.009, 3.4);
+// Ungoliant's Unlight: a darkness that swells over Valinor as the Trees die, ragged at its edge, then thins away
+const UNLIGHT = (() => {
+  // (not depth-tested: as a flat card facing the camera it was cut straight across by the ground; Aman faces us then)
+  const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, depthTest: false });
+  const u = uniform(0);
+  const c = uv().sub(0.5);
+  const d = c.length().mul(2);
+  const rag = mx_fractal_noise_float(vec3(c.mul(5), time.mul(0.25)), 3, 2, 0.5).mul(0.35);
+  m.colorNode = vec3(0.015, 0.005, 0.03);
+  m.opacityNode = smoothstep(1.0, 0.45, d.add(rag)).mul(u).mul(0.92);
+  m.userData.u = u;
+  const g = new THREE.Sprite(m);
+  g.visible = false;
+  g.renderOrder = 5;
+  scene.add(g);
+  return g;
+})();
 const SUN_DIR0 = new THREE.Vector3(-0.4, 0.8, 0.45).normalize();
 /** Up from beyond the western rim on an arc over the world (u 0 below the rim, 1 high over it). */
 function arcAt(u, side) {
@@ -755,6 +773,12 @@ function placeObjects(S, t) {
   U.lampR.value = 0.42;
   const tr = at3(planeA(WORLD.trees), S.m, 0.01);
   treesGlow.position.copy(tr.pos);
+  UNLIGHT.visible = S.unl > 0.01;
+  if (UNLIGHT.visible) {
+    UNLIGHT.position.copy(tr.pos).addScaledVector(tr.n, 0.02);
+    UNLIGHT.scale.setScalar(0.1 + 0.3 * S.unl);
+    UNLIGHT.material.userData.u.value = S.unl;
+  }
   treesGlow.visible = false;      // (the Trees' own piece glows; the light is the field's and the lamp's)
   const ph = 0.5 + 0.5 * Math.sin(t * 0.9);         // (Telperion's silver and Laurelin's gold wax and wane in turn)
   U.treesCol.value.setRGB(lerp(0.75, 1.0, ph), lerp(0.85, 0.82, ph), lerp(1.0, 0.45, ph));
