@@ -1075,6 +1075,8 @@ def ta_arda():
 
 # The Third Age's great rivers, from our atlas's own hydro layer: where they run on Arda's map and, bent with the
 # land, on ours (the film draws them over Middle-earth while its names show).
+FA_RIVERS = ["sirion", "gelion", "narog", "aros", "celon", "esgalduin", "teiglin", "mindeb", "brithon", "nenning",
+             "ascar", "thalos", "legolin", "brilthor", "duilwen", "adurant", "little-gelion", "malduin"]
 RIVERS = ["anduin", "baranduin", "isen", "entwash", "mitheithel-gwathlo", "celduin", "carnen", "lhun", "bruinen",
           "glanduin", "gladden", "celebrant", "limlight", "forest-river", "snowbourn", "erui", "sirith", "gilrain",
           "ringlo", "morthond", "poros"]
@@ -1082,14 +1084,16 @@ RIVERS = ["anduin", "baranduin", "isen", "entwash", "mitheithel-gwathlo", "celdu
 
 def rivers():
     out = []
-    for f in json.loads((ROOT / "data/sources/hydro/v0-sketch.geojson").read_text(encoding="utf8"))["features"]:
+    feats = [(f, "ta") for f in json.loads((ROOT / "data/sources/hydro/v0-sketch.geojson").read_text(encoding="utf8"))["features"]]
+    feats += [(f, "fa") for f in json.loads((ROOT / "data/sources/hydro/beleriand.geojson").read_text(encoding="utf8"))["features"]]
+    for f, era in feats:
         rid = f["properties"]["id"].replace("hydro/", "")
-        if rid not in RIVERS or f["geometry"]["type"] != "LineString": continue
+        if rid not in (RIVERS if era == "ta" else FA_RIVERS) or f["geometry"]["type"] != "LineString": continue
         pts = np.asarray(f["geometry"]["coordinates"], float)
         x, y = ED.lonlat_to_xy(pts[:, 0], pts[:, 1])
         lon, lat = arda_to_ll(np.asarray(x), np.asarray(y))
         e = ED.display_to_earth(pts)
-        out.append({"id": rid, "big": rid == "anduin",
+        out.append({"id": rid, "era": era, "big": rid in ("anduin", "sirion"),
                     "a": [[round(float(a), 3), round(float(b), 3)] for a, b in zip(lon, lat)],
                     "e": [[round(float(a), 3), round(float(b), 3)] for a, b in e]})
     return out

@@ -1008,11 +1008,14 @@ function drawNames(S) {
   const k = (isPhone ? 0.85 : 1.05);
   oc.globalAlpha = 1;
   // the great rivers of the Third Age, while Middle-earth's names show (not over today's countries)
-  const rA = S.gTA * (1 - S.gCtry);
-  if (rA > 0.01 && WORLD.rivers) {
+  // (and Beleriand's, close up, until the sea takes it)
+  const rTA = S.gTA * (1 - S.gCtry), rFA = S.gBel * (1 - smooth(clamp01((S.bel - 0.1) / 0.45))) * clamp01((1.3 - S.dist) / 0.4);
+  if ((rTA > 0.01 || rFA > 0.01) && WORLD.rivers) {
     oc.save();
     oc.lineCap = "round"; oc.lineJoin = "round";
     for (const r of WORLD.rivers) {
+      const rA = r.era === "fa" ? rFA : rTA;
+      if (rA < 0.01) continue;
       const pts = S.b > 0.5 ? r.e.map((ll) => screen(at3(planeE(ll), S.m, 0.002))) : r.a.map((ll) => screen(at3(planeA(ll), S.m, 0.002)));
       for (const [w, c] of [[(r.big ? 4.2 : 2.6) * k, "rgba(20,40,60,.35)"], [(r.big ? 2.4 : 1.3) * k, "#6fb3e0"]]) {
         oc.globalAlpha = rA * (r.big ? 0.95 : 0.8);
@@ -1026,7 +1029,7 @@ function drawNames(S) {
       if (r.big && S.dist < 1.4) {
         const i = Math.floor(pts.length * 0.42), q = pts[i];
         if (q) {
-          const nm = FR ? "l'Anduin, le Grand Fleuve" : "Anduin, the Great River";
+          const nm = r.id === "sirion" ? (FR ? "le Sirion" : "Sirion") : FR ? "l'Anduin, le Grand Fleuve" : "Anduin, the Great River";
           oc.font = `italic ${Math.round(14 * k)}px "IM Fell English", Georgia, serif`;
           const w = oc.measureText(nm).width;
           if (claim(q.x + 8, q.y - 8 * k, w, 16 * k)) {
