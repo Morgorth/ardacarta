@@ -593,17 +593,19 @@ const PIECES = [
   { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.032, from: 107, to: 122, sink: "num", late: 0.5 },
   { dir: "numenor", file: "armenelos.glb", name: "armenelos", size: 0.029, from: 108, to: 122, sink: "num" },
   { dir: "numenor", file: "andunie.glb", name: "andunie", size: 0.022, from: 108.5, to: 122, sink: "num" },
-  { dir: "free", file: "hobbiton.glb", ta: "the-shire", size: 0.018, from: 139, to: 157 },
-  { dir: "free", file: "rivendell.glb", ta: "rivendell", size: 0.018, from: 139.3, to: 157 },
-  { dir: "free", file: "minas-tirith.glb", ta: "minas-tirith", size: 0.026, from: 139.6, to: 157 },
-  { dir: "shadow", file: "orodruin.glb", ta: "mount-doom", size: 0.015, from: 139.9, to: 157 },
-  { dir: "shadow", file: "barad-dur.glb", ta: "mount-doom", off: [1.3, 0.35], size: 0.02, from: 140.1, to: 157 },
-  { dir: "shadow", file: "orthanc-isengard.glb", ta: "isengard", size: 0.016, from: 140.3, to: 157 },
-  { dir: "free", file: "edoras.glb", ta: "edoras", size: 0.016, from: 140.5, to: 157 },
-  { dir: "shadow", file: "erebor-gate.glb", ta: "erebor", size: 0.02, from: 140.7, to: 157 },
-  { dir: "free", file: "caras-galadhon.glb", ta: "lothlorien", size: 0.016, from: 140.9, to: 157 },
-  { dir: "free", file: "dol-amroth.glb", ta: "dol-amroth", size: 0.016, from: 141.1, to: 157 },
-  { dir: "shadow", file: "umbar.glb", ta: "umbar", size: 0.016, from: 141.3, to: 157 },
+  // (the Third Age's pieces drawn larger than the older ones: Middle-earth is seen from farther, the globe whole, and
+  // at the old sizes Minas Tirith hid under its own dot)
+  { dir: "free", file: "hobbiton.glb", ta: "the-shire", size: 0.029, from: 139, to: 157 },
+  { dir: "free", file: "rivendell.glb", ta: "rivendell", size: 0.029, from: 139.3, to: 157 },
+  { dir: "free", file: "minas-tirith.glb", ta: "minas-tirith", size: 0.042, from: 139.6, to: 157 },
+  { dir: "shadow", file: "orodruin.glb", ta: "mount-doom", size: 0.024, from: 139.9, to: 157 },
+  { dir: "shadow", file: "barad-dur.glb", ta: "mount-doom", off: [1.3, 0.35], size: 0.032, from: 140.1, to: 157 },
+  { dir: "shadow", file: "orthanc-isengard.glb", ta: "isengard", size: 0.026, from: 140.3, to: 157 },
+  { dir: "free", file: "edoras.glb", ta: "edoras", size: 0.026, from: 140.5, to: 157 },
+  { dir: "shadow", file: "erebor-gate.glb", ta: "erebor", size: 0.032, from: 140.7, to: 157 },
+  { dir: "free", file: "caras-galadhon.glb", ta: "lothlorien", size: 0.026, from: 140.9, to: 157 },
+  { dir: "free", file: "dol-amroth.glb", ta: "dol-amroth", size: 0.026, from: 141.1, to: 157 },
+  { dir: "shadow", file: "umbar.glb", ta: "umbar", size: 0.026, from: 141.3, to: 157 },
 ];
 const pieceUrl = (e) => new URL(`../assets/models/map/${e.dir}/${e.file}`, import.meta.url).href;
 const piecesRoot = new THREE.Group();
