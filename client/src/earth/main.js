@@ -1059,10 +1059,12 @@ sharedLoader().loadAsync(new URL("../assets/models/creatures/ship-ship.glb", imp
   const inner = new THREE.Group();
   inner.add(obj);
   if (size.x > size.z) inner.rotation.y = Math.PI / 2;
-  inner.scale.setScalar(0.05 / Math.max(size.x, size.y, size.z));
+  // (0.038: at 0.05 Elendil's nine round the sinking island were each a third of its size, and read as a scatter)
+  const SHIP = 0.038;
+  inner.scale.setScalar(SHIP / Math.max(size.x, size.y, size.z));
   // (not one ship but the fleets of the text: Ar-Pharazôn's "like an archipelago of a thousand isles", drawn as a wedge of
   // fifteen; Elendil's nine, four for Elendil, three for Isildur, two for Anárion (Akallabêth). Rows behind the head,
-  // in ship lengths of 0.05)
+  // in ship lengths of SHIP)
   const FORM = {
     fleet: [[0, 0], [-1, -1.5], [1, -1.4], [-2, -3], [0, -2.9], [2, -3.1], [-3, -4.4], [-1, -4.5], [1, -4.3], [3, -4.6],
       [-2.5, -6], [-0.5, -5.9], [1.5, -6.1], [-1.5, -7.4], [0.6, -7.5]],
@@ -1072,7 +1074,7 @@ sharedLoader().loadAsync(new URL("../assets/models/creatures/ship-ship.glb", imp
     const s = new THREE.Group();
     FORM[key].forEach(([x, z], i) => {
       const one = inner.clone();
-      one.position.set(x * 0.05 * 0.9, 0, z * 0.05 * 0.8);
+      one.position.set(x * SHIP * 0.9, 0, z * SHIP * 0.8);
       one.rotation.y += (((i * 37) % 11) - 5) * 0.012;
       s.add(one);
     });
@@ -1230,7 +1232,9 @@ sharedLoader().loadAsync(new URL("../assets/models/creatures/ship-elven.glb", im
   inner.add(obj);
   // (its longest side is its length: laid along +z)
   if (size.x > size.z) inner.rotation.y = Math.PI / 2;
-  inner.scale.setScalar(0.05 / Math.max(size.x, size.y, size.z));      // (board-game large: smaller, it was a speck on the globe)
+  // (0.038: at 0.05 Elendil's nine round the sinking island were each a third of its size, and read as a scatter)
+  const SHIP = 0.038;
+  inner.scale.setScalar(SHIP / Math.max(size.x, size.y, size.z));      // (board-game large: smaller, it was a speck on the globe)
   roadShip = new THREE.Group();
   roadShip.add(inner);
   roadShip.visible = false;
