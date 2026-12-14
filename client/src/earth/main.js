@@ -55,9 +55,10 @@ const CHAPTERS = [
     when: { en: "The Spring of Arda", fr: "Le Printemps d'Arda" },
     title: { en: "The Two Lamps", fr: "Les Deux Lampes" },
     arda: {
-      en: "In the beginning there was no Sun. The Valar set two great Lamps upon the world: Illuin in the north, Ormal in the south. Between them, on the isle of Almaren in a great lake, they lived in peace. But far in the north, in secret, Melkor dug his fortress of Utumno.",
-      fr: "Au commencement, il n'y avait pas de Soleil. Les Valar dressèrent deux immenses Lampes : Illuin au nord, Ormal au sud. Entre elles, sur l'île d'Almaren au milieu d'un grand lac, ils vivaient en paix. Mais tout au nord, en secret, Melkor creusait sa forteresse d'Utumno.",
+      en: "In the beginning there was no Sun. The Valar set two great Lamps upon the world: Illuin in the north, Ormal in the south. In their light the seeds of Yavanna grew into green woods: it was the Spring of Arda. Between them, on the isle of Almaren in a great lake, the Valar lived in peace. But far in the north, in secret, Melkor dug his fortress of Utumno.",
+      fr: "Au commencement, il n'y avait pas de Soleil. Les Valar dressèrent deux immenses Lampes : Illuin au nord, Ormal au sud. À leur lumière, les graines de Yavanna devinrent de vertes forêts : c'était le Printemps d'Arda. Entre elles, sur l'île d'Almaren au milieu d'un grand lac, les Valar vivaient en paix. Mais tout au nord, en secret, Melkor creusait sa forteresse d'Utumno.",
     },
+    source: { en: "The Silmarillion, ch. 1: Of the Beginning of Days.", fr: "Le Silmarillion, ch. 1 : Du commencement des jours." },
   },
   {
     t: 29, short: { en: "The fall", fr: "La chute" },
@@ -131,7 +132,7 @@ const CHAPTERS = [
     title: { en: "The world made round", fr: "Le monde devient rond" },
     arda: {
       en: "The Númenóreans sailed to make war on the Valar. Then Ilúvatar changed the world: Númenor sank beneath the waves, Aman was taken out of the world, and the flat world was bent round. Elendil and the Faithful fled on their ships to Middle-earth, where they founded Arnor and Gondor. Only the Elves' ships could still find the Straight Road into the West.",
-      fr: "Les Númenóréens prirent la mer pour faire la guerre aux Valar. Alors Ilúvatar changea le monde : Númenor sombra sous les flots, Aman fut retirée du monde, et le monde plat fut courbé en une boule. Elendil et les Fidèles s'enfuirent sur leurs navires vers la Terre du Milieu, où ils fondèrent l'Arnor et le Gondor. Seuls les navires des Elfes trouvaient encore le Droit Chemin vers l'Ouest.",
+      fr: "Les Númenóréens prirent la mer pour faire la guerre aux Valar. Alors Ilúvatar changea le monde : Númenor sombra sous les flots, Aman fut retiré du monde, et le monde plat fut courbé en une boule. Elendil et les Fidèles s'enfuirent sur leurs navires vers la Terre du Milieu, où ils fondèrent l'Arnor et le Gondor. Seuls les navires des Elfes trouvaient encore le Droit Chemin vers l'Ouest.",
     },
   },
   {
