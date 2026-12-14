@@ -287,6 +287,12 @@ seen to jump by (`w` by 0.01, `wMe` by 0.005): found again at every change, with
 Third Age, they cost 18 ms a frame, and the Light tier's dive to Gondor ran at 41 fps (57 after). `?dev&prof` times the
 frame's parts into `window.__prof` (ms summed, and `frames`).
 
+**Tol Eressëa** is under the sea (`eressea` 0, `ardaShore`, inside a circle of ~1.3° round it only) till Ulmo's island
+comes into the Bay of Eldamar with the Elves (66.4-67.2 s): before, as the Silmarillion tells, it stood alone in the
+midst of the sea. **Tracks at rest**: a track keyed first late in the film eases to that key from its START value, from
+the first frame: `spring` and `barren` rest at 0 and 1 (the opening was green with the Spring of Arda before the Lamps),
+and `b`, `bc` are keyed to 0 at 130 s (our Earth crept in from the first frame).
+
 **The sea's sparkle** is kept faint (0.12): bright, its specks read from afar as flotsam strewn over the Gulf of Sidra at
 the reveal.
 

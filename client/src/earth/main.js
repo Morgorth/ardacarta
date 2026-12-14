@@ -230,7 +230,9 @@ const KEYS = [
   // (the lands start to drift; their shapes stay Tolkien's until the Fourth Age)
   [30, { w: 0 }], [42, { w: 0.05 }], [68, { w: 0.1 }], [80, { w: 0.15 }], [93, { w: 0.2 }], [105, { w: 0.28 }], [117, { w: 0.36 }],
   [130, { w: 0.44 }], [136, { w: 0.48 }], [153, { w: 0.5 }], [170, { w: 1 }],
-  [136, { b: 0.06, bc: 0.04 }], [153, { b: 0.12, bc: 0.08 }], [168, { b: 1, bc: 1 }],
+  // (our Earth's colour and height not before the world is round: keyed only from 136 s, they crept in from the first
+  // frame, 3% of the Earth under the Darkening)
+  [130, { b: 0, bc: 0 }], [136, { b: 0.06, bc: 0.04 }], [153, { b: 0.12, bc: 0.08 }], [168, { b: 1, bc: 1 }],
   // (Aman and the far lands: nobody knows what they were by the Third Age, so they take our shapes first, Middle-earth last)
   // (Middle-earth itself holds Tolkien's map whole, its West on Europe already, until the Fourth Age)
   [153, { wMe: 0 }], [169, { wMe: 1 }],

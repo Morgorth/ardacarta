@@ -261,7 +261,8 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     // (Tol Eressëa is not in the Bay of Eldamar till Ulmo brings it there with the Elves on it, Silmarillion 5: before,
     // it stood alone in the midst of the sea. The map's own isle is under water till then)
     const de = length(vec2(llA.x.sub(U.eresC.x).mul(cos(U.eresC.y)), llA.y.sub(U.eresC.y)));
-    s = max(s, float(1).sub(smoothstep(1.1 * D, 1.5 * D, de)).mul(float(1).sub(U.eressea)).mul(R));
+    // (mixed toward deep sea inside its circle only: a max with 0 outside it put all Arda's land on its shore line)
+    s = mix(s, max(s, R), float(1).sub(smoothstep(1.1 * D, 1.5 * D, de)).mul(float(1).sub(U.eressea)));
     return mix(s, dec(rel.a), U.lamps);
   }
 
