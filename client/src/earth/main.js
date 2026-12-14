@@ -1846,8 +1846,10 @@ const EARTH_OF = {
 };
 // (where each of those stands at the reveal, on our Earth: carried there by the warp from Arda's map, "the Dark Land"
 // lay out in the Indian Ocean and "Ekkaia, the Pacific" over the South Atlantic)
+// (Aman's in the north of South America, facing the Atlantic: in the middle of the USA it lay at the globe's rim in every
+// view of "And if it were our world?", and the Americas went unnamed though the card names them)
 const EARTH_AT = {
-  aman: [-98, 40], belegaer: [-38, 32], hither: [22, 30], "east-sea": [76, -14], "dark-land": [134, -25],
+  aman: [-63, 5], belegaer: [-38, 32], hither: [22, 30], "east-sea": [76, -14], "dark-land": [134, -25],
   "east-land": [108, 36], ekkaia: [-155, 5], helcar: [34.5, 43.3], helcaraxe: [-41, 73], angband: [-18.6, 64.9],
   ringil: [33, -1], almaren: [14.5, 13.2],
 };
