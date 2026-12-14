@@ -641,7 +641,17 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       float(1).div(float(1).add(pow(length(pw.sub(U.fireB)).div(U.fireR.mul(0.85)), 2))));
     // (the cracks thin out with distance and stop well short of the far coasts: a few bold ones, not a net)
     const cw = smoothstep(0.1, 0.75, nearL).mul(0.11);
-    const crack = smoothstep(cw.add(1e-3), cw.mul(0.25), abs(mx_noise_float(vec3(p.mul(float(4.2).div(U.fireR)), time.mul(0.12))))).mul(smoothstep(U.fireCut, U.fireCut.add(0.12), nearL));
+    // (they run out from where each blow fell, as a pane breaks: jagged rays, with a few rings close in. Read on a
+    // cylinder round the blow, angle by radius, so the rays wander a little and close up seamlessly all the way round)
+    const rays = (c, R) => {
+      const d = pw.sub(c), d2 = vec2(d.x, d.z), r = length(d2).add(1e-5), a = atan(d2.y, d2.x);
+      const jag = mx_noise_float(vec3(d2.mul(float(5).div(R)), 3.1)).mul(0.16).add(mx_noise_float(vec3(d2.mul(float(16).div(R)), 7.3)).mul(0.04));
+      const ray = abs(mx_noise_float(vec3(cos(a.add(jag)).mul(2.3), sin(a.add(jag)).mul(2.3), r.div(R).mul(1.3))));
+      const ring = abs(mx_noise_float(vec3(cos(a).mul(0.8), sin(a).mul(0.8), r.div(R).mul(9))));
+      const near = smoothstep(0.9, 0.25, r.div(R));
+      return max(smoothstep(cw.add(1e-3), cw.mul(0.25), ray), smoothstep(cw.mul(0.8).add(1e-3), cw.mul(0.2), ring).mul(near));
+    };
+    const crack = max(rays(U.fireA, U.fireR), rays(U.fireB, U.fireR.mul(0.85))).mul(smoothstep(U.fireCut, U.fireCut.add(0.12), nearL));
     const glowF = crack.mul(2.4).add(nearL.mul(nearL).mul(0.9)).mul(U.fire).mul(land);
     col = mix(col, col.mul(0.55), smoothstep(0.1, 0.5, nearL).mul(U.fire).mul(land));
     col = col.add(vec3(1.0, 0.42, 0.1).mul(glowF).mul(mx_noise_float(vec3(p.mul(90), time.mul(1.2))).mul(0.35).add(0.9)));
