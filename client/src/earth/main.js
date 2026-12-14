@@ -1276,7 +1276,8 @@ function placePieces(S, t) {
   skyLight.intensity = U.ambient.value.r * 2.2 + 0.05 + 0.75 * S.night;
   skyLight.color.copy(U.ambient.value).multiplyScalar(1 / Math.max(0.05, U.ambient.value.r));
   lampLights[0].position.copy(U.lampA.value); lampLights[1].position.copy(U.lampB.value);
-  for (const l of lampLights) l.intensity = U.lampI.value * 2;
+  // (both reach Almaren, between them: at twice this its green isle and the woods round the lake burned white)
+  for (const l of lampLights) l.intensity = U.lampI.value * 0.9;
   treesLight.position.copy(U.trees.value);
   treesLight.color.copy(U.treesCol.value);
   treesLight.intensity = U.treesI.value * 0.5;
