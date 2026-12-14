@@ -749,8 +749,10 @@ const PIECES = [
   { dir: "free", file: "edoras.glb", ta: "edoras", off: [0.1, 0.3], size: 0.026, from: 140.5, to: 157 },
   { dir: "shadow", file: "erebor-gate.glb", ta: "erebor", size: 0.032, from: 140.7, to: 157 },
   { dir: "free", file: "caras-galadhon.glb", ta: "lothlorien", size: 0.026, from: 140.9, to: 157 },
-  { dir: "free", file: "dol-amroth.glb", ta: "dol-amroth", size: 0.026, bury: 0.08, from: 141.1, to: 157 },
-  { dir: "shadow", file: "umbar.glb", ta: "umbar", size: 0.026, from: 141.3, to: 157 },
+  // (its diorama reaches far out over its own sea: centred on that, the castle stood off the shore in the film's water)
+  { dir: "free", file: "dol-amroth.glb", ta: "dol-amroth", off: [0, 0.3], size: 0.026, bury: 0.08, from: 141.1, to: 157 },
+  // (without its heath: a dark box of hills behind the town, read from afar as a slab under the piece)
+  { dir: "shadow", file: "umbar.glb", ta: "umbar", size: 0.026, from: 141.3, to: 157, dropMat: ["grass_heath"] },
   // the atlas's beasts and ships (models/creatures, as its herds draw them), larger than life like its pieces: the
   // horses of the Mark at grass in Rohan, mûmakil in the far South, the Corsairs' ships off Umbar, eagles over the Misty
   // Mountains. (Standing, not walking: the atlas walks them in its own shader)
