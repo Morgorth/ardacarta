@@ -357,8 +357,8 @@ const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.001, 
 // The maps: Arda and the Earth, each a world texture and a sharper one where the story comes close.
 const half = LIGHT || isPhone ? "-half" : "";
 const loader = new THREE.TextureLoader();
-function load(name, srgb, wrap) {
-  return new Promise((res, rej) => loader.load(`/earth/${name}${half}.${srgb ? "webp" : "png"}`, (t) => {
+function load(name, srgb, wrap, sfx = half) {
+  return new Promise((res, rej) => loader.load(`/earth/${name}${sfx}.${srgb ? "webp" : "png"}`, (t) => {
     t.flipY = false;
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.wrapS = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
@@ -372,13 +372,18 @@ const [ardaColW, ardaRelW, ardaColR, ardaRelR, earthColW, earthRelW, earthColR, 
   load("arda-world-color", true, true), load("arda-world-relief", false, true), load("arda-region-color", true, false), load("arda-region-relief", false, false),
   load("earth-world-color", true, true), load("earth-world-relief", false, true), load("earth-region-color", true, false), load("earth-region-relief", false, false),
 ]);
+// (and Beleriand and Middle-earth sharper, at the atlas's own resolution: not on phones nor the Light tier, ~130 MB of
+// the GPU's memory; a film without them if they are not there)
+const detail = LIGHT || isPhone || !WORLD.detail || params.has("nodetail") ? null
+  : await Promise.all([load("arda-detail-color", true, false, ""), load("arda-detail-relief", false, false, "")]).catch(() => null);
 // the one land of the Lamps: which piece of Arda's map drifts away when it breaks (tools/earth_world.py land_pieces)
 const pieces = WORLD.pieces && await new Promise((res) => loader.load("/earth/arda-pieces.png", (t) => {
   t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false;
   t.minFilter = t.magFilter = THREE.NearestFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   t.needsUpdate = true; res(t);
 }, undefined, () => res(null)));
-const world = buildWorld(WORLD, F, warp, { ardaColW, ardaRelW, ardaColR, ardaRelR, earthColW, earthRelW, earthColR, earthRelR, pieces },
+const world = buildWorld(WORLD, F, warp, { ardaColW, ardaRelW, ardaColR, ardaRelR, earthColW, earthRelW, earthColR, earthRelR, pieces,
+  ardaColD: detail?.[0], ardaRelD: detail?.[1] },
   LIGHT ? { rings: 180, sectors: 360, fieldSize: 192, light: true } : { rings: 320, sectors: 640, fieldSize: 256 });
 scene.add(world.mesh);
 scene.add(world.patch);
@@ -708,10 +713,10 @@ const PIECES = [
       size: f === "mumak" ? 0.009 : f.startsWith("ship") ? 0.01 : f === "eagle" ? 0.011 : 0.0042,
       rot: f === "eagle" ? 0 : i * 2.39, circle: f === "eagle" ? [0.7, 16, i * 3] : undefined, from: 143 + i * 0.12, to: 157 })),
   // the Eagles of Manwë, who kept watch from the Meneltarma (Akallabêth), and Thorondor's from the Crissaegrim above
-  // Gondolin (Silmarillion 13, 23), wheeling
+  // Gondolin, the peaks south of the city (Silmarillion 13, 23), wheeling
   ...[0, 1, 2].map((i) => ({ dir: "creatures", file: "eagle.glb", ll: () => WORLD.numenor, fly: 0.02 + i * 0.004, size: 0.011,
     circle: [0.55 + i * 0.25, 14 + i * 3, i * 2.1], from: 108.6 + i * 0.3, to: 116.6 })),
-  ...[0, 1].map((i) => ({ dir: "creatures", file: "eagle.glb", name: "gondolin", off: [-0.2, 0.5], fly: 0.016 + i * 0.004,
+  ...[0, 1].map((i) => ({ dir: "creatures", file: "eagle.glb", name: "gondolin", off: [0.1, -0.55], fly: 0.016 + i * 0.004,
     size: 0.011, circle: [0.45 + i * 0.3, 13 + i * 4, i * 2.6], from: 84.5 + i * 0.3, to: 99 })),
   // (an Ent in Fangorn, and the Nazgûl's fell beasts wheeling over Mordor in the War of the Ring)
   { dir: "creatures", file: "ent.glb", at: "fangorn", size: 0.0075, rot: 0.6, from: 144.2, to: 157 },
@@ -1010,11 +1015,20 @@ let HTS = null;
 function heightAt(ll, which, low = false) {
   HTS ??= {
     aW: heights(ardaRelW), aR: heights(ardaRelR), eW: heights(earthRelW), eR: heights(earthRelR),
+    aD: detail ? heights(detail[1]) : null,
   };
+  // (the detail map where the ground is drawn from it alone, world.js read(): 2.5 degrees in from its edge)
+  if (which === "a" && HTS.aD) {
+    const [d0, d1, e0, e1] = WORLD.detail;
+    if (ll[0] > d0 + 2.5 && ll[0] < d1 - 2.5 && ll[1] > e0 + 2.5 && ll[1] < e1 - 2.5) return readHeight(HTS.aD, (ll[0] - d0) / (d1 - d0), (e1 - ll[1]) / (e1 - e0), low);
+  }
   const [lo0, lo1, la0, la1] = WORLD.region;
   const inR = ll[0] > lo0 + 0.5 && ll[0] < lo1 - 0.5 && ll[1] > la0 + 0.5 && ll[1] < la1 - 0.5;
   const t = HTS[which + (inR ? "R" : "W")];
   const u = inR ? (ll[0] - lo0) / (lo1 - lo0) : (ll[0] + 180) / 360, v = inR ? (la1 - ll[1]) / (la1 - la0) : (90 - ll[1]) / 180;
+  return readHeight(t, u, v, low);
+}
+function readHeight(t, u, v, low) {
   const x = Math.min(t.w - 1, Math.max(0, Math.round(u * t.w - 0.5))), y = Math.min(t.h - 1, Math.max(0, Math.round(v * t.h - 0.5)));
   // (the height there, bilinear as the GPU reads it; `low === "peak"`: the highest within a few pixels, a peak's top
   // and not its slope; `low`: the lowest within a wider ring, the land at a range's foot. The highest was everyone's:
@@ -1085,6 +1099,9 @@ function piecePlane(e, S) {
 const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _z = new THREE.Vector3();
 const _clear = [];
 function placePieces(S, t) {
+  // (close up the pieces shrink, to half at most: larger than life as on the atlas, they are drawn for the film's own
+  // views; zoomed in on Gondor, Minas Tirith's ring and the cone of Orodruin met over the 200 km between them)
+  const zs = clamp01(Math.pow(S.dist * user.zoom / 0.22, 0.7), 0.5, 1);
   _clear.length = 0;
   for (const e of PIECES) {
     const h = e.holder;
@@ -1120,8 +1137,8 @@ function placePieces(S, t) {
     if (e.sink === "bel") down = smooth(clamp01((S.bel - 0.15) / 0.75));
     else if (e.sink === "num" && t > 113) down = smooth(clamp01((1 - S.num - (e.late || 0) * 0.5) / (1 - (e.late || 0) * 0.5)));
     h.position.copy(s.pos).addScaledVector(s.n, hm / 6.371e6 * U.k.value - 0.0004 + (e.fly || 0) - (e.bury || 0) * e.size * grow - down * e.size * 1.6);
-    h.scale.set(grow, grow, grow);
-    if (e.dir !== "creatures" && down < 0.5) _clear.push([p[0], p[1], e.size * 0.62 * grow]);
+    h.scale.setScalar(grow * zs);
+    if (e.dir !== "creatures" && down < 0.5) _clear.push([p[0], p[1], e.size * 0.62 * grow * zs]);
   }
   // (the woods open about the pieces nearest the camera)
   if (U.clear) {

@@ -244,6 +244,9 @@ The user asked (2026-12-14) to "check the veracity of what we display". What was
   promontories (`NUMENOR_RIM`) move with its middle, held with Middle-earth's (`numenor-*`, wMe) until it is gone.
   The Meneltarma is drawn larger, without its skirt of grass (`cut`), so it stands as the mountain of the card; the
   other pieces without their floors (Eldalondë's stood on two raised squares).
+- *the pieces close up*: drawn larger than life for the film's views, they met when the camera came closer: zoomed
+  in on Gondor, Minas Tirith's ring and the cone of Orodruin touched over the 200 km between them. Now they shrink
+  as the camera comes in, to half at most (`zs` in `placePieces`).
 - *the eagles*: the Eagles of Manwë wheel over the Meneltarma, where they kept watch (Akallabêth), and Thorondor's
   over the Crissaegrim above Gondolin (Silmarillion 13, 23); the Third Age's eagles and the fell beasts over Mordor
   wheel too (`circle`: radius, seconds a round, phase; on the clock, so they keep flying while the film is paused).
@@ -291,7 +294,11 @@ atlas's lands.
                                    # and client/src/earth/earth-world.json; about 25 minutes
     python -m tools.earth_world --preview   # small and fast, for designing; --json: only earth-world.json
                                             # (and the pieces of the one land, arda-pieces.png, from the built relief)
+    python -m tools.earth_world --detail    # only arda-detail-* (Beleriand and Middle-earth, sharper), ~5 minutes
 
 It needs the built ages `yt-1490`, `ta-2941`, `fa-450` and `sa-3300` and the all-ages sheet, and downloads Natural
 Earth once into `build/downloads/natural-earth/`. The maps are about 5 MB (a half-size set for phones and the light
-tier, which also draws fewer trees).
+tier, which also draws fewer trees), and the detail maps a few more: Beleriand and Middle-earth (`DETAIL`, lon -24 to
+44, lat 26 to 66 on Arda's map) at 0.015 degrees, about the atlas's own 1.2 km a pixel where the region's maps are at a
+third of it. Only the full tiers load them (`?nodetail` leaves them out); `world.js` `read()` lays them over the
+region's, faded in over 2 degrees from their edge, and the pieces take their heights from them there.

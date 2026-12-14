@@ -55,6 +55,10 @@ YT = ROOT / "build" / "yt-1490"
 TA = ROOT / "build" / "ta-2941"
 
 REGION = (-72.0, 56.0, 12.0, 78.0)     # lon0, lon1, lat0, lat1: where the story comes close (Aman to the Black Sea)
+# (and, sharper, Beleriand and Middle-earth at about the atlas's own 1.2 km a pixel: the paint and heights of its
+# sheets, not a third of them. Only for the full tiers: on phones the region's is enough, and memory is short)
+DETAIL = (-24.0, 44.0, 26.0, 66.0)
+DETAIL_STEP = 0.015
 TA_NORTH_KM = 220.0                    # how far past the Third Age map's northern edge its shore is carried on
 R_SDF = 3.0                            # degrees of signed distance kept either side of the shore
 H_MAX = 8000.0                         # metres at 255
@@ -101,6 +105,11 @@ class Grid:
 
 def world_grid(w):
     return Grid(-180, 180, -90, 90, w, w // 2)
+
+
+def detail_grid(step):
+    lo0, lo1, la0, la1 = DETAIL
+    return Grid(lo0, lo1, la0, la1, int(round((lo1 - lo0) / step)), int(round((la1 - la0) / step)))
 
 
 def region_grid(step):
@@ -1140,6 +1149,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--json", action="store_true", help="only the pairs and names (earth-world.json)")
+    ap.add_argument("--detail", action="store_true", help="only Arda's sharper detail maps (arda-detail-*)")
     args = ap.parse_args()
     if args.json:
         return write_json()
@@ -1149,6 +1159,8 @@ def main():
     pal = palette()
     B = Built()
     bio_img, _ = disc_raster(4096)
+    if args.detail:
+        return write_detail(B, pal, bio_img, t0)
     wg = world_grid(1024 if args.preview else 4096)
     rg = region_grid(0.12 if args.preview else 0.03)
     sizes = [("", 1)] if args.preview else [("", 1), ("-half", 2)]
@@ -1180,8 +1192,19 @@ def main():
     tr = np.concatenate(trees)
     tr.tofile(PUBLIC / "arda-trees.bin")
     print(f"  {len(tr)} trees and peaks: {(PUBLIC / 'arda-trees.bin').stat().st_size / 1024:.0f} KB")
+    if not args.preview:
+        write_detail(B, pal, bio_img, t0)
     write_json()
     print(f"({time.time() - t0:.0f}s in all)")
+
+
+def write_detail(B, pal, bio_img, t0):
+    """Arda's detail maps: Beleriand and Middle-earth at about the atlas's resolution (no halved copy: phones skip them)."""
+    dg = detail_grid(DETAIL_STEP)
+    col, h, fa, sa, lamps, biome = arda(dg, B, pal, bio_img)
+    del biome
+    write("arda-detail", dg, col, h, [fa, sa, lamps], [("", 1)])
+    print(f"  detail: {dg.w} x {dg.h} ({time.time() - t0:.0f}s)")
 
 
 # The places of the film's lesser pieces (the atlas's miniatures: client/src/earth/main.js PIECES, `at`), by the place
@@ -1422,7 +1445,7 @@ def write_json():
     world = {
         "$comment": "Built by tools/earth_world.py: Arda (our atlas's maps at their true size, and the rest of Tolkien's world after the Ambarkanta, redrawn) and the Earth, and the pairs that carry one onto the other.",
         "pc": list(PC), "disc": {"knee": DISC_KNEE, "w": DISC_W, "slope": DISC_SLOPE, "max": DISC_MAX},
-        "region": [lo0, lo1, la0, la1], "rsdf": R_SDF, "hmax": H_MAX,
+        "region": [lo0, lo1, la0, la1], "detail": list(DETAIL), "rsdf": R_SDF, "hmax": H_MAX,
         "pairs": pairs(), "names": arda_names(), "lakes": lake_centres(), "ta": ta_arda(), "places": piece_places(), "ring": ring_road(),
         "numenor": at_place("meneltarma") + [4.5], "beleriand": at_place("doriath") + [9.0],
         "trees": at_place("two-trees"), "eressea": at_place("tol-eressea"),

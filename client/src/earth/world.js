@@ -136,6 +136,9 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
   const lon0 = WORLD.pc[0] * D, lat0 = WORLD.pc[1] * D;
   const sinL0 = Math.sin(lat0), cosL0 = Math.cos(lat0);
   const [rLo0, rLo1, rLa0, rLa1] = WORLD.region;
+  // (Beleriand and Middle-earth sharper, at about the atlas's own resolution, where the detail maps were loaded)
+  const [dLo0, dLo1, dLa0, dLa1] = WORLD.detail || [0, 0, 0, 0];
+  const DET = !!(tex.ardaColD && tex.ardaRelD && WORLD.detail);
   const R = WORLD.rsdf, HMAX = WORLD.hmax;
 
   const U = {
@@ -222,7 +225,13 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const wR = smoothstep(0.5, 3.5, edge);
     const a = lod ? texture(tw, vec2(uW, vW)).level(0) : texture(tw, vec2(uW, vW));
     const b = lod ? texture(tr, vec2(uR, vR).clamp(0, 1)).level(0) : texture(tr, vec2(uR, vR).clamp(0, 1));
-    return mix(a, b, wR);
+    const td = !DET ? null : tr === tex.ardaColR ? tex.ardaColD : tr === tex.ardaRelR ? tex.ardaRelD : null;
+    if (!td) return mix(a, b, wR);
+    const uD = lonD.sub(dLo0).div(dLo1 - dLo0), vD = float(dLa1).sub(latD).div(dLa1 - dLa0);
+    const edgeD = min(min(lonD.sub(dLo0), float(dLo1).sub(lonD)), min(latD.sub(dLa0), float(dLa1).sub(latD)));
+    const wD = smoothstep(0.4, 2.5, edgeD);
+    const d = lod ? texture(td, vec2(uD, vD).clamp(0, 1)).level(0) : texture(td, vec2(uD, vD).clamp(0, 1));
+    return mix(mix(a, b, wR), d, wD);
   }
   const dec = (c) => c.mul(255).sub(128).div(127).mul(R);
   const fieldAt = (p, lod) => { const u = p.div(TAU).add(0.5); return lod ? texture(field.texture, u).level(0) : texture(field.texture, u); };
