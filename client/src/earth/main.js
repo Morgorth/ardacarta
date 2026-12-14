@@ -202,7 +202,9 @@ const KEYS = [
   [2.5, { pitch: 81 }], [8, { yaw: -4, dist: 4.7, pitch: 58, lat: 20 }], [15, { yaw: 8, dist: 4.3, lat: 26, pitch: 50 }],
   // the Lamps: before them the world was dark; Helcar and Ringil not yet made, the lake of Almaren
   [16, { amb: 1.0, lampI: 0, night: 0, lamps: 1, gLamps: 0, stars: 0.35 }], [19.5, { amb: 0.16, lampI: 1, night: 0.55, lamps: 1, gLamps: 1, stars: 0.15 }],
-  [20, { dist: 3.9, pitch: 46, lat: 34, yaw: 14 }], [27.5, { dist: 3.6, yaw: 18 }],
+  [20, { dist: 3.9, pitch: 46, lat: 34, yaw: 14 }],
+  // (down to Almaren between the two lights, to see the Spring of Arda growing, then up again to see them fall)
+  [24, { lat: 11, dist: 0.8, pitch: 54, yaw: 8 }], [27, { lat: 12.5, dist: 0.74, pitch: 56, yaw: 14 }], [29.8, { lat: 34, dist: 3.6, pitch: 46, yaw: 18 }],
   // the fall: the Lamps go down, fire runs over the land, the seas fill the holes
   [29.4, { lampsUp: 1, lampI: 1, fire: 0 }], [30.6, { lampsUp: 0, lampI: 0.15, fire: 1 }], [31.5, { lamps: 1, gLamps: 1 }],
   [35, { lamps: 0, fire: 0.25, gLamps: 0 }], [40, { fire: 0, lampI: 0 }],
@@ -396,9 +398,16 @@ scene.add(world.patch);
 const U = world.U;
 // the woods (tools/earth_world.py's arda-trees.bin), once the land is up
 let woods = null;
-fetch("/earth/arda-trees.bin").then((r) => (r.ok ? r.arrayBuffer() : null)).then((buf) => {
+// (and the Spring of Arda's, under the Lamps only: arda-spring.bin, their seeds raised by 2)
+const getBin = (u) => fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+Promise.all([getBin("/earth/arda-trees.bin"), getBin("/earth/arda-spring.bin")]).then(([buf, sp]) => {
   if (!buf || buf.byteLength < 16) return;
-  const rows = new Float32Array(buf);
+  let rows = new Float32Array(buf);
+  if (sp && sp.byteLength >= 16) {
+    const both = new Float32Array(rows.length + sp.byteLength / 4);
+    both.set(rows); both.set(new Float32Array(sp), rows.length);
+    rows = both;
+  }
   // the peaks of the Iron Mountains (WORLD.gone), broken at the end of the First Age, go down with Beleriand
   const near = (lon, lat) => WORLD.gone.some((line) => line.some(([a, b], i) => {
     if (!i) return false;
@@ -541,10 +550,13 @@ const clouds = (() => {
 WORLD.names.push({ id: "lindon", a: [-8.0, 50.0], en: "Lindon", fr: "le Lindon", kind: "big", era: "lindon" });
 WORLD.names.push({ id: "meneltarma", a: [WORLD.numenor[0], WORLD.numenor[1]], en: "the Meneltarma", fr: "le Meneltarma", kind: "place", era: "sa" });
 const NAMES = Object.fromEntries(WORLD.names.map((n) => [n.id, n]));
-const glowMat = (c, k) => {
+const glowMat = (c, k, soft = 0) => {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const u = uniform(1);
-  m.colorNode = vec4(vec3(...c).mul(u).mul(k), 1);
+  // (soft: the light thins out to nothing at the sphere's rim, as a glow does; drawn even, a Lamp's halo seen close was
+  // a flat pale disc over the land)
+  const face = soft ? pow(clamp(dot(normalWorld, normalize(cameraPosition.sub(positionWorld))), 0, 1), soft) : float(1);
+  m.colorNode = vec4(vec3(...c).mul(u).mul(k).mul(face), 1);
   m.userData.u = u;
   return m;
 };
@@ -565,8 +577,8 @@ function lamp(id) {
     part(new THREE.CylinderGeometry(0.009, 0.007, 0.008, 6), 0.148),
     part(new THREE.CylinderGeometry(0.018, 0.008, 0.012, 8, 1, true), 0.157, gold),
   );
-  const flame = new THREE.Mesh(new THREE.SphereGeometry(0.016, 24, 16).translate(0, 0.165, 0), glowMat([1, 0.9, 0.65], 4));
-  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.04, 24, 16).translate(0, 0.165, 0), glowMat([1, 0.75, 0.4], 0.35));
+  const flame = new THREE.Mesh(new THREE.SphereGeometry(0.016, 24, 16).translate(0, 0.165, 0), glowMat([1, 0.9, 0.65], 4, 0.5));
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.04, 24, 16).translate(0, 0.165, 0), glowMat([1, 0.75, 0.4], 0.8, 2.6));
   g.add(pillar, flame, halo);
   // (drawn a third taller: seen over the whole disc, the pillar under the glow was hardly a line)
   g.scale.setScalar(1.35);
@@ -2518,7 +2530,9 @@ function frame() {
   air.visible = airU.value > 0.01;
   if (clouds) { cloudU.value = S.clouds * airU.value; clouds.visible = cloudU.value > 0.01; }
   postUniforms.night.value = S.night;
-  postUniforms.glow.value = 0.22 + 0.4 * Math.max(S.lampI, S.treesI * 0.25, S.fire);
+  // (the Lamps' glow is for the far view; close over the land between them it bleached the Spring of Arda to cream)
+  const lampGlow = S.lampI * (0.3 + 0.7 * smooth(clamp01((S.dist * user.zoom - 0.8) / 1.6)));
+  postUniforms.glow.value = 0.22 + 0.4 * Math.max(lampGlow, S.treesI * 0.25, S.fire);
   world.updateField(renderer);
   if (woods) {
     // (seen close: far off they would be specks, and cost as much)
@@ -2536,4 +2550,4 @@ function frame() {
   drawNames(S);
 }
 renderer.setAnimationLoop(frame);
-if (params.has("dev")) window.__earth = { PIECES, MARCHERS, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, lookAt: (e, zoom = 0.15) => { const q = piecePlane(e, S), c = cam.p; user.pan = [user.pan[0] + q[0] - c[0], user.pan[1] + q[1] - c[1]]; user.zoom = zoom; }, get ship() { return roadShip; }, get T() { return T; }, seek, get music() { return music; }, get boxes() { return boxes; } };
+if (params.has("dev")) window.__earth = { PIECES, MARCHERS, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, lookAt: (e, zoom = 0.15) => { const q = piecePlane(e, S), c = cam.p; user.pan = [user.pan[0] + q[0] - c[0], user.pan[1] + q[1] - c[1]]; user.zoom = zoom; }, get ship() { return roadShip; }, get T() { return T; }, seek, get music() { return music; }, get boxes() { return boxes; }, postUniforms, };

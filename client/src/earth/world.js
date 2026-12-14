@@ -561,9 +561,13 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     }
     // the Spring of Arda: under the Lamps the land was green and growing (not over the snows of the north)
     const lumG = dot(ground, vec3(0.3, 0.55, 0.15));
-    const greenG = mix(vec3(0.24, 0.42, 0.16), vec3(0.50, 0.66, 0.30), smoothstep(0.15, 0.6, lumG));
+    // (a deep, young green, in meadows and darker swathes: pale, under the Lamps' bright light the land read as cream)
+    const mead = mx_fractal_noise_float(vec3(p.mul(9), 0.7), 3, 2, 0.5);
+    const greenG = mix(vec3(0.17, 0.34, 0.11), vec3(0.36, 0.53, 0.19), smoothstep(-0.35, 0.45, mead).mul(0.7).add(smoothstep(0.2, 0.7, lumG).mul(0.3)));
     // (the pale dry lands too, round the Great Lake where the Lamps' lights met: only the snows keep their white)
-    ground = mix(ground, mix(ground, greenG, 0.7), U.spring.mul(smoothstep(0.93, 0.84, lumG)).mul(float(1).sub(bcL)));
+    // (the pale ring round the Great Lake too, its old shore's paint: only the far north's snows keep their white)
+    const springOn = max(smoothstep(0.93, 0.84, lumG), smoothstep(50 * D, 44 * D, llA.y));
+    ground = mix(ground, mix(ground, greenG, 0.85), U.spring.mul(springOn).mul(float(1).sub(bcL)));
     ground = mix(ground, vec3(dot(ground, vec3(0.3, 0.55, 0.15))).mul(0.85), U.dim);
     // the sea: turquoise over the shelf, deep blue beyond; on the flat world the Outer Sea is darker and strange
     const off = clamp(s, 0, R);
@@ -716,11 +720,15 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
   function buildTrees(rows, { size = 0.0016, limit = Infinity } = {}) {
     // (`limit`: the most trees; thinned evenly over all the woods, every peak kept. Cut at the first `limit` rows, as
     // before, the Light tier lost whole woods and every peak of the close-up region)
+    // (the Spring of Arda's trees, seeds over 2, are thinned on their own: they stand only while the Lamps do, when
+    // the other woods are not drawn, so they never add to the others' load)
     const all = rows.length / 4;
-    let nTrees = 0;
-    for (let i = 0; i < all; i++) if (rows[i * 4 + 2] < 2.5) nTrees++;
-    const every = Math.max(1, Math.ceil(nTrees / limit)), keep = new Uint8Array(all);
-    for (let i = 0, t = 0; i < all; i++) keep[i] = rows[i * 4 + 2] > 2.5 || t++ % every === 0 ? 1 : 0;
+    let nTrees = 0, nSpring = 0;
+    for (let i = 0; i < all; i++) if (rows[i * 4 + 2] < 2.5) { if (rows[i * 4 + 3] > 1.5) nSpring++; else nTrees++; }
+    const every = Math.max(1, Math.ceil(nTrees / limit)), everyS = Math.max(1, Math.ceil(nSpring / limit)), keep = new Uint8Array(all);
+    for (let i = 0, t = 0, ts = 0; i < all; i++) {
+      keep[i] = rows[i * 4 + 2] > 2.5 || (rows[i * 4 + 3] > 1.5 ? ts++ % everyS === 0 : t++ % every === 0) ? 1 : 0;
+    }
     // (our Earth's peaks only on its great ranges: on the lower highlands, Ethiopia's or the Zagros, they gathered in
     // round scabs on the globe)
     for (let i = 0; i < all; i++) if (rows[i * 4 + 2] === 4 && rows[i * 4 + 3] * HMAX < 2900) keep[i] = 0;
@@ -784,6 +792,8 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
         const base = vec3(dir.x.mul(sin(ks).div(k)), cos(ks).sub(1).div(k), dir.y.negate().mul(sin(ks).div(k)))
           .add(n.mul(mix(squeeze(h), mountain(h, llA), detailAt(p)).add(mix(float(40), float(70), detailAt(p))).div(6.371e6).mul(U.k)));
         const peak = it.w.greaterThan(2.5);
+        // (a tree of the Spring of Arda: its seed raised by 2; it grows only while the Lamps stand)
+        const spring = it.z.greaterThan(1.5), sd = fract(it.z);
         let open = float(1);
         for (let k = 0; k < CLEARINGS; k++) {
           const c = U.clear.element(k);
@@ -799,7 +809,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
         // ranges as smooth tubes)
         const grow = land.mul(select(peak, select(onE, earthOn, ardaOn.mul(select(broken, float(1).sub(U.bel), float(1)))
           .mul(smoothstep(0.55, 0.15, detailAt(p)))),
-          smoothstep(3600, 2600, h).mul(ardaOn).mul(U.treesOn).mul(open)));
+          smoothstep(3600, 2600, h).mul(ardaOn).mul(U.treesOn).mul(open).mul(select(spring, U.spring, float(1)))));
         vLand.assign(grow);
         // (a peak stands as high as the land over the squeezed ground, and about as wide; a tree is a token)
         // (on the globe, a range seen edge-on at its rim is laid down: drawn high to be seen from afar, it stood out of
@@ -810,15 +820,15 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
         // (each peak its own height, width and turn, by its seed: all alike and all facing one way, a range read as a
         // fence of the same peak)
         const pv = fract(it.z.mul(7.31)), pa = it.z.mul(6.2832);
-        const sx = select(peak, ph.mul(pv.mul(0.35).add(0.7)).max(U.treeSize.mul(1.6)), U.treeSize.mul(it.z.mul(0.5).add(0.75))).mul(grow);
-        const sy = select(peak, ph.mul(it.z.mul(0.45).add(0.75)), U.treeSize.mul(it.z.mul(0.5).add(0.75))).mul(grow);
+        const sx = select(peak, ph.mul(pv.mul(0.35).add(0.7)).max(U.treeSize.mul(1.6)), U.treeSize.mul(sd.mul(0.5).add(0.75)).mul(select(spring, float(2.4), float(1)))).mul(grow);
+        const sy = select(peak, ph.mul(it.z.mul(0.45).add(0.75)), U.treeSize.mul(sd.mul(0.5).add(0.75)).mul(select(spring, float(2.4), float(1)))).mul(grow);
         const t1 = normalize(cross(n, select(peak, vec3(cos(pa), 0.0, sin(pa)), vec3(0.31, 0.0, 0.95)))), t2 = cross(t1, n);
         const q = positionGeometry;
         // (and set a little off the crest line, either side: on it, every peak in one row, a range was a comb)
         const sideK = select(peak, pv.sub(0.5).mul(ph).mul(2.2), float(0));
         return base.sub(n.mul(select(peak, ph.mul(0.12), float(0)))).add(t1.mul(q.x.mul(sx).add(sideK))).add(n.mul(q.y.mul(sy))).add(t2.mul(q.z.mul(sx)));
       })();
-      const tint = kind >= 3 ? float(1) : attribute("iTree", "vec4").z.mul(0.25).add(0.88);
+      const tint = kind >= 3 ? float(1) : fract(attribute("iTree", "vec4").z).mul(0.25).add(0.88);
       m.colorNode = attribute("color", "vec3").mul(tint);
       const im = new THREE.Mesh(g, m);
       im.frustumCulled = false;

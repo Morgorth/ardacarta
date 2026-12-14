@@ -685,6 +685,41 @@ def woods(g, biome, land, step, keep=None, seed=0):
     return out
 
 
+def spring_woods(step=0.3, seed=11):
+    """The Spring of Arda (Silmarillion 1: under the Lamps "a multitude of growing things", forests among them): woods
+    in patches over the one land about Almaren, read from the built world maps (its Lamps-era land, its paint for the
+    snows of the north). Rows as woods(), each seed raised by 2: the page shows these only while the Lamps stand."""
+    rel = np.array(Image.open(PUBLIC / "arda-world-relief.png"))
+    col = np.array(Image.open(PUBLIC / "arda-world-color.webp").convert("RGB")).astype(np.float32)
+    H, W = rel.shape[:2]
+    rng = np.random.default_rng(seed)
+    lon0, lat0 = at_disc(0.0, -0.165)[:2]         # (Almaren, as the names have it)
+    out = []
+    lons = np.arange(-180, 180, step) + step / 2
+    lats = np.arange(-90, 90, step) + step / 2
+    LON, LAT = np.meshgrid(lons, lats)
+    # (great-circle distance from Almaren: the land the dive shows, and a little round it)
+    c = np.sin(np.radians(LAT)) * np.sin(np.radians(lat0)) + np.cos(np.radians(LAT)) * np.cos(np.radians(lat0)) * np.cos(np.radians(LON - lon0))
+    near = np.degrees(np.arccos(np.clip(c, -1, 1))) < 40
+    px = np.clip(((LON + 180) / 360 * W).astype(int), 0, W - 1)
+    py = np.clip(((90 - LAT) / 180 * H).astype(int), 0, H - 1)
+    land = rel[py, px, 3] < 118                       # (well inside the Lamps' one land, not on its shore)
+    hm = rel[py, px, 0] / 255 * H_MAX
+    lum = col[py, px].mean(-1)
+    ok = near & land & (hm < 2200) & (lum < 200)
+    # (woods in patches: a smoothed noise, thick in its highs, open country between)
+    patch = ndimage.gaussian_filter(rng.random(LON.shape), 4 / step * 0.3, mode="wrap")
+    patch = (patch - patch[ok].mean()) / (patch[ok].std() + 1e-9)
+    chance = np.clip(0.15 + 0.45 * patch, 0, 0.9)
+    pick = ok & (rng.random(LON.shape) < chance)
+    n = int(pick.sum())
+    kind = np.where(LAT[pick] > 36, 1.0, np.where(patch[pick] > 1.3, 2.0, 0.0))
+    out = np.stack([LON[pick] + (rng.random(n) - 0.5) * step * 0.9, LAT[pick] + (rng.random(n) - 0.5) * step * 0.9,
+                    kind, rng.random(n) + 2], 1).astype(np.float32)
+    out.tofile(PUBLIC / "arda-spring.bin")
+    print(f"  arda-spring.bin: {n} trees")
+
+
 def peaks(g, h, land, step, keep=None, seed=0, kind=3, low=1500.0, rise=None):
     """The mountains' faceted peaks (the atlas draws its ranges as pieces, its heightmap only a band under them): one
     in a cell where the land is high, the highest point of the cell, its height in the 4th column (0..1 of H_MAX).
@@ -1172,6 +1207,7 @@ def main():
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--json", action="store_true", help="only the pairs and names (earth-world.json)")
     ap.add_argument("--detail", action="store_true", help="only Arda's sharper detail maps (arda-detail-*)")
+    ap.add_argument("--spring", action="store_true", help="only the Spring of Arda's woods (arda-spring.bin), from the built maps")
     args = ap.parse_args()
     if args.json:
         return write_json()
@@ -1181,6 +1217,8 @@ def main():
     pal = palette()
     B = Built()
     bio_img, _ = disc_raster(4096)
+    if args.spring:
+        return spring_woods()
     if args.detail:
         return write_detail(B, pal, bio_img, t0)
     wg = world_grid(1024 if args.preview else 4096)
