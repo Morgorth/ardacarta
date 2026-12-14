@@ -813,7 +813,9 @@ const PIECES = [
     .map(([f, size, from, to]) => ({ dir: "aman", file: `${f}.glb`, at: f, size, from, to: to || 121,
       water: f === "lorellin" ? 9999 : undefined })),
 ];
-const PIECE_OFF = Object.fromEntries(PIECES.filter((e) => e.name && e.off).map((e) => [e.name, e.off]));
+// (a building set off its point moves its name with it; a beast does not: Gondolin's name went south to where its
+// eagles wheel, onto Beleriand's own name, and was left out, and Angband's followed its dragon)
+const PIECE_OFF = Object.fromEntries(PIECES.filter((e) => e.name && e.off && e.dir !== "creatures").map((e) => [e.name, e.off]));
 const pieceUrl = (e) => (e.dir === "creatures" ? new URL(`../assets/models/creatures/${e.file}`, import.meta.url)
   : new URL(`../assets/models/map/${e.dir}/${e.file}`, import.meta.url)).href;
 const piecesRoot = new THREE.Group();
@@ -1765,6 +1767,7 @@ const NAME_FROM = { tirion: 66.6, alqualonde: 67.4, "tol-eressea": 66.6, cuivien
 const NAME_TO = { "ost-in-edhil": 110.9 };
 function drawNames(S) {
   boxes = []; placeHits = [];
+  const late = [];
   // (the story card and the title cartouche are claimed first: a name never goes half under them)
   for (const id of ["card", "cartouche"]) {
     const r = document.getElementById(id)?.getBoundingClientRect();
@@ -1793,7 +1796,8 @@ function drawNames(S) {
       const pts = { length: r.a.length, [i42]: S.b > 0.5 ? screen(at3(planeE(r.e[i42]), S.m, 0.002)) : screen(at3(planeA(r.a[i42]), S.m, 0.002)) };
       // (the river itself lies on the land: placeRivers)
       // the Great River's name, along its middle course, close up
-      if (r.big && S.dist < 1.4) {
+      // (after the places: drawn first, the Sirion's name took Gondolin's room)
+      if (r.big && S.dist < 1.4) late.push(() => {
         const i = Math.floor(pts.length * 0.42), q = pts[i];
         if (q) {
           const nm = r.id === "sirion" ? (FR ? "le Sirion" : "Sirion") : FR ? "l'Anduin, le Grand Fleuve" : "Anduin, the Great River";
@@ -1806,7 +1810,8 @@ function drawNames(S) {
             oc.fillStyle = "#9fd0f0"; oc.fillText(nm, q.x + 8, q.y);
           }
         }
-      }
+        oc.globalAlpha = 1;
+      });
     }
     oc.restore();
   }
@@ -2017,8 +2022,10 @@ function drawNames(S) {
   const RANK = { lamp: 0, big: 1, sea: 2, place: 3, range: 4 };
   // (a place its chapter is about comes first: Cuiviénen lost its room to Helcar's name beside it when the Elves woke)
   // (and Almaren under the Lamps: "the Middle-earth" over its lake took its room)
-  const STAR_OF = S.t > 54 && S.t < 70 ? "cuivienen" : S.t > 15 && S.t < 31 ? "almaren" : null;
-  const rankOf = (n) => (n.id === STAR_OF ? -1 : RANK[n.kind]);
+  // (and Beleriand's four places its card names: under the land's own name Menegroth had no room)
+  const STAR_OF = S.t > 54 && S.t < 70 ? ["cuivienen"] : S.t > 15 && S.t < 31 ? ["almaren"]
+    : S.t > 79 && S.t < 104 ? ["menegroth", "gondolin", "nargothrond", "angband"] : [];
+  const rankOf = (n) => (STAR_OF.includes(n.id) ? -1 : RANK[n.kind]);
   const order = [...WORLD.names].sort((a, b) => rankOf(a) - rankOf(b));
   for (const n of order) {
     let a = (n.kind === "range" ? ERA.ranges : ERA[n.era] || ERA.arda)(S);
@@ -2098,6 +2105,7 @@ function drawNames(S) {
       label(q.x, q.y, name, earth ? L(earth) : null, { big: n.kind === "big", size: ardaK * (n.kind === "big" ? 1 : 1.05), earthAlpha: ea, color: n.kind === "sea" ? "#a9d7ee" : undefined });
     }
   }
+  for (const f of late) { oc.save(); f(); oc.restore(); }
   // the film's title, over the opening
   if (S.title > 0.01) {
     oc.save();
@@ -2516,4 +2524,4 @@ function frame() {
   drawNames(S);
 }
 renderer.setAnimationLoop(frame);
-if (params.has("dev")) window.__earth = { PIECES, MARCHERS, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, lookAt: (e, zoom = 0.15) => { const q = piecePlane(e, S), c = cam.p; user.pan = [user.pan[0] + q[0] - c[0], user.pan[1] + q[1] - c[1]]; user.zoom = zoom; }, get ship() { return roadShip; }, get T() { return T; }, seek, get music() { return music; } };
+if (params.has("dev")) window.__earth = { PIECES, MARCHERS, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, lookAt: (e, zoom = 0.15) => { const q = piecePlane(e, S), c = cam.p; user.pan = [user.pan[0] + q[0] - c[0], user.pan[1] + q[1] - c[1]]; user.zoom = zoom; }, get ship() { return roadShip; }, get T() { return T; }, seek, get music() { return music; }, get boxes() { return boxes; } };
