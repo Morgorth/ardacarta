@@ -241,6 +241,9 @@ const KEYS = [
   [68, { gHelc: 0 }], [71, { gHelc: 1, gTrees: 0 }],
   // (the Darkening: Ungoliant kills the Trees, and their light goes out over Aman)
   [68.4, { unl: 0 }], [70.4, { unl: 1 }], [71.8, { unl: 0.75 }], [73.6, { unl: 0 }],
+  // (the camera goes to Valinor to see it: from the Great Journey's end, wide over the sea, Aman was a sliver at the
+  // world's edge while its card told of it)
+  [69.8, { lon: -50.5, lat: 34.5, dist: 0.55, pitch: 54, yaw: -16 }], [71.4, { lon: -50, lat: 35.5, dist: 0.6, pitch: 52, yaw: -10 }],
   [69, { treesI: 1 }], [71.5, { treesI: 0 }], [73, { lon: -40, lat: 58, dist: 1.25, pitch: 48, yaw: 10 }], [78, { lon: -36, lat: 57, dist: 1.2 }],
   // the first Sunrise, and Beleriand
   [80, { sun: 0, amb: 0.2, night: 0.7, stars: 1 }], [84, { sun: 0.72, amb: 0.34, night: 0, stars: 0.15 }], [82, { gHelc: 0 }],
