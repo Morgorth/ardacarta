@@ -1871,11 +1871,13 @@ function drawNames(S) {
   }
   if (S.newlands > 0.01) {
     // (faded as Aman turns to the globe's rim: a long name anchored there hung out in space)
-    const s3 = at3(planeA(NAMES.aman.a), S.m, 0.003);
+    // (at the middle of the strip, where the Americas meet: at Aman's own name, its north end, the name was pushed in onto
+    // the ice by Middle-earth)
+    const s3 = at3(planeE([-78, 10]), S.m, 0.003);
     const toCam = camera.position.clone().sub(s3.pos);
-    const facing = S.m > 0.6 ? clamp01((toCam.dot(s3.n) / toCam.length() - 0.15) / 0.25) : 1;
+    const facing = S.m > 0.35 ? clamp01((toCam.dot(s3.n) / toCam.length() - 0.15) / 0.25) : 1;
     const q = screen(s3);
-    if (q && facing > 0.01) {
+    if (q) {
       // (in two lines: Aman is a thin land, at the globe's rim, and in one line the name ran on over the sea onto
       // Middle-earth)
       const lines = L(NEW_LANDS).split(/ (?=\S+$)/);
@@ -1886,13 +1888,30 @@ function drawNames(S) {
       // (flat or bent: the world's middle as seen is the point of the bending ball, flat or round, nearest the eye)
       const R = 1 / Math.max(S.m, 0.05), o = new THREE.Vector3(0, -R, 0), up = camera.position.clone().sub(o).normalize();
       const c = screen({ pos: o.clone().addScaledVector(up, R), n: up });
-      if (c) {
+      // (round, with Aman a thin strip at the rim, moved in it lay on Middle-earth's coast, naming the wrong land: it
+      // stands out in the dark beside the rim instead, a line to the strip)
+      const lead = S.m > 0.35 && facing < 0.75 && c;
+      const a0 = { x: q.x, y: q.y };
+      if (lead) {
+        const dx = q.x - c.x, dy = q.y - c.y, d = Math.hypot(dx, dy) || 1;
+        q.x += dx / d * (hw + 26); q.y += dy / d * (22 * k + 26);
+      } else if (c) {
         const half = hw - 6;
         const dx = c.x - q.x, dy = c.y - q.y, d = Math.hypot(dx, dy) || 1;
         q.x += dx / d * Math.min(half, d * 0.5); q.y += dy / d * Math.min(half, d * 0.5);
       }
       q.x = Math.min(Math.max(q.x, hw), W - hw);
-      oc.globalAlpha = S.newlands * facing;
+      q.y = Math.min(Math.max(q.y, 22 * k * lines.length), H - 22 * k * lines.length);
+      oc.globalAlpha = S.newlands * (lead ? 1 : facing);
+      if (lead) {
+        // (the line from the strip to the name's nearest edge)
+        const ex = Math.min(Math.max(a0.x, q.x - hw + 6), q.x + hw - 6), ey = Math.min(Math.max(a0.y, q.y - 11 * k * lines.length), q.y + 11 * k * lines.length);
+        oc.save();
+        oc.strokeStyle = "rgba(242,207,116,.8)"; oc.lineWidth = 1.4;
+        oc.beginPath(); oc.moveTo(a0.x, a0.y); oc.lineTo(ex, ey); oc.stroke();
+        oc.fillStyle = "#f2cf74"; oc.beginPath(); oc.arc(a0.x, a0.y, 3, 0, 2 * Math.PI); oc.fill();
+        oc.restore();
+      }
       lines.forEach((l, i) => label(q.x, q.y + (i - (lines.length - 1) / 2) * 22 * k, l, null, { big: true, size: k }));
       // (its room kept: drawn after it, the Straight Road's name was written over it as the world bent)
       boxes.push([q.x - hw, q.y - 22 * k * lines.length / 2 - 4, hw * 2, 22 * k * lines.length + 8]);
