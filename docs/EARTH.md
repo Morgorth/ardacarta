@@ -260,6 +260,27 @@ frames until it is ready. A piece first shown mid-film froze it while it compile
 Darkening). The film's clock waits until a frame is drawn with none of the opening's shaders pending (20 s at most).
 `?syncpipes` keeps three.js's way. Measure such freezes cold: Chrome keeps compiled shaders, and a second run hides them.
 
+**Warm-up.** Once the film has opened, the shaders not yet built are compiled in the background for the scene pass's
+target (`warmUp`, as the atlas's): the fine ground, the woods, the effects, everything made visible for one compile and
+put back; not the pieces, whose geometry a phone cannot upload at once. Without it the first close view (Angband)
+showed the pieces floating in black for ~10 s while the fine ground's shader compiled (the world's mesh gives way
+under it). `?nowarm` leaves it out.
+
+**The pale wastes** (the Northern Waste, Forodwaith) are textured in the shader: picked by low saturation for their
+lightness, drifts whiter and hollows a cold grey, with wind streaks; a flat smear of white and beige covered a third of
+the view. **The Grinding Ice** is broken into floes by a Worley noise (`mx_worley_noise_vec2`): angular plates parted
+by leads of dark water, each plate its own white; it fades with Earth's shapes (`bL`).
+
+**The sea's sparkle** is kept faint (0.12): bright, its specks read from afar as flotsam strewn over the Gulf of Sidra at
+the reveal.
+
+**The woods' crowns** are wider than tall (1.4 times, the old dark woods' 1.75): one round crown a cell on its trunk left
+the ground between them, and Mirkwood close up read as an orchard. No more trees are drawn (the Light tier's 9000).
+
+**Names stay on the globe.** Once the world is round (`m` > 0.9) `findGlobe` projects its outline each frame and
+`claim` refuses a name not wholly inside it (`claim(..., space = true)` for the Moon, the Sun, Eärendil and the Straight
+Road, which are out in space): anchored just inside the rim, "Middle-earth" hung off Europe's edge over the black.
+
 **A range's foothills** in the fine ground are sampled round a point moved by a noise (~30 km, up to 9 km, wider as the
 fine ground stretches with the view: `warpQ`): taken round the point itself they followed the crest exactly, and a
 range close up was a tube of one width.
@@ -343,6 +364,13 @@ The user asked (2026-12-14) to "check the veracity of what we display". What was
   atlas's turf read as two dark helmets from the film's height.
 - *names*: a land's name tries a few spots round its point (Mordor's and Mirkwood's lost to their neighbours at the
   point alone, and the Third Age named neither).
+- *Aman*: Valmar east of the Two Trees (Ezellohar is "before the western gate of Valmar", Silm ch. 1; the film had it
+  west, and the atlas's own points agree); Taniquetil's rock laid white (Oiolossë, "Everwhite"; the atlas's rock
+  texture read as a black cone under the Trees); Avathar named on its own land between the Pelóri and the sea
+  (`cover:avathar`, the seaward half of its cover: its point lies half a degree off the crest and its name sat on the
+  Valinor side).
+- *the Corsairs' ships* keep their black sails (RotK) and leave a pale wake (`wake`): alone on the sea, seen from
+  above, they read as crows.
 - *the reveal's places*: read from earth-data.json's `today` (computed from Natural Earth): Rivendell in Germany,
   Isengard in the French Alps, Umbar about 65 km from Carthage, Mount Doom in central Turkey, as the card says.
 
@@ -380,6 +408,7 @@ atlas's lands.
     python -m tools.earth_world --preview   # small and fast, for designing; --json: only earth-world.json
                                             # (and the pieces of the one land, arda-pieces.png, from the built relief)
     python -m tools.earth_world --detail    # only arda-detail-* (Beleriand and Middle-earth, sharper), ~5 minutes
+    python -m tools.earth_world --earth     # only our Earth's maps (earth-world-*, earth-region-*)
 
 It needs the built ages `yt-1490`, `ta-2941`, `fa-450` and `sa-3300` and the all-ages sheet, and downloads Natural
 Earth once into `build/downloads/natural-earth/`. The maps are about 5 MB (a half-size set for phones and the light
