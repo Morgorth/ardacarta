@@ -544,6 +544,7 @@ def fill_lakes(h, land, edge_ok=None):
 
 
 FOOT_DEG, FOOT_K = 0.2, 0.8   # the foothills' blur (degrees) and how much of it stands
+MASSIF_DEG = 0.5              # the blur (degrees) a range is seen through from afar: its massif's tint and light
 
 
 def arda(g, B, pal, bio_img):
@@ -672,6 +673,16 @@ def arda(g, B, pal, bio_img):
     shade = hillshade(np.where(land | (h != h0), h, 0), g)
     del h0
     col = np.clip(col * shade[..., None], 0, 255)
+    # (a range seen from afar as a massif, not a wall: the atlas paints a range as a strip of grey rock a few km wide
+    # straight off the green plain, and from the globe the Misty Mountains and the Iron Hills stood as dry-stone walls.
+    # The heights blurred over ~50 km tint the land toward a dry upland olive as it rises to a range, and light it from
+    # the north-west, a shadowed flank and a lit one, as a relief map draws its massifs. Not over the snows and ice)
+    hm = ndimage.gaussian_filter(np.where(land, h, 0).astype(np.float32), (MASSIF_DEG / g.dlat, MASSIF_DEG / g.dlon))
+    pale = np.clip((235 - col.mean(-1)) / 40, 0, 1)
+    up = np.clip((hm - 250) / 700, 0, 1) * 0.55 * pale * land
+    col = col * (1 - up[..., None]) + np.array([150, 138, 104]) * up[..., None]
+    col = np.where(land[..., None], np.clip(col * (0.3 + 0.7 * hillshade(hm, g, exag=30.0))[..., None], 0, 255), col)
+    del hm, pale, up
     print(f"  Arda on {g.w}x{g.h} ({time.time() - t:.0f}s)")
     return col, h, land_fa, land_sa, land_lamps, np.where(land, biome, 0)
 

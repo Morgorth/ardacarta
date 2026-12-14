@@ -511,7 +511,11 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       const tX = dwx.mul(dpy.y).sub(dwy.mul(dpx.y)).div(sd), tY = dwy.mul(dpx.x).sub(dwx.mul(dpy.x)).div(sd);
       // (the light's step: the detail maps' own ~1.6 km where they are drawn, so the crests and dales of a range are
       // lit as the atlas lights them; 3.2 km elsewhere)
-      const EPS = (detail ? 1.6 : 3.2) / 6371;
+      // (and never finer than ~2 pixels on the screen: from the globe of the Third Age, lit at 3.2 km, a range's crests
+      // and gullies crumpled into cobbles a pixel apart, all steep, all bare rock, and the Misty Mountains and the
+      // ranges of the East stood as dry-stone walls round the lands; lit at the pixels' scale it is a massif, one
+      // flank lit and one in shadow)
+      const EPS = max(float((detail ? 1.6 : 3.2) / 6371), max(fwidth(p.x), fwidth(p.y)).mul(2.2));
       const kEff = U.k.div(6.371e6);
       // (a range broken, or not yet raised, is not lit as one: see the mesh's keepA)
       const keepF = float(1).sub(goneAt(A.q).mul(U.bel)).mul(float(1).sub(laterAt(A.q).mul(U.pelGone)));

@@ -280,7 +280,11 @@ each a third of its size.
 reveal Europe was a patchwork of flat greens cut along straight edges. **Our Earth's ranges** are drawn by
 `earth_ridges` as massifs, not tubes: their edges wander (noise on the width), two ridged noises (~1° and ~0.5°) cut
 ridges and valleys over the body, and the ends are rounded and narrowed. Drawn as Arda's (`ridges`), the Alborz stood as
-a grey worm by the Caspian and the Zagros as a smooth dark band.
+a grey worm by the Caspian and the Zagros as a smooth dark band. **Arda's ranges from afar** are seen through their
+heights blurred over ~50 km (`MASSIF_DEG`, in `arda()`): the land is tinted toward a dry upland olive as it rises to a
+range and lit from the north-west, one flank shadowed, the other lit. The atlas paints a range as a strip of grey rock a
+few km wide straight off the green plain, and on the globe of the Third Age the Misty Mountains, the Grey Mountains and
+the ranges of the East stood as dry-stone walls round the lands. Not over the snows and ice (`pale`).
 
 **The rivers' points** are carried onto the plane again only when the warp's weights move by a step a river cannot be
 seen to jump by (`w` by 0.01, `wMe` by 0.005): found again at every change, with the far lands creeping through the
