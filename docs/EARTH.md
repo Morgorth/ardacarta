@@ -244,6 +244,9 @@ The user asked (2026-12-14) to "check the veracity of what we display". What was
   promontories (`NUMENOR_RIM`) move with its middle, held with Middle-earth's (`numenor-*`, wMe) until it is gone.
   The Meneltarma is drawn larger, without its skirt of grass (`cut`), so it stands as the mountain of the card; the
   other pieces without their floors (Eldalondë's stood on two raised squares).
+- *the eagles*: the Eagles of Manwë wheel over the Meneltarma, where they kept watch (Akallabêth), and Thorondor's
+  over the Crissaegrim above Gondolin (Silmarillion 13, 23); the Third Age's eagles and the fell beasts over Mordor
+  wheel too (`circle`: radius, seconds a round, phase; on the clock, so they keep flying while the film is paused).
 - *the Helcaraxë*: the ice lies in a band along Fingolfin's own way (up Araman's coast, then east over the strait);
   an ellipse farther west stopped short of Aman, and his path set out over open sea.
 - *the Third Age, more of it*: Carn Dûm at the north end of the Misty Mountains, Dale under Erebor, Cirith Ungol,

@@ -706,11 +706,17 @@ const PIECES = [
     ["eagle", "rivendell", [0.6, 1.8], 0.014], ["eagle", "rivendell", [1.3, 0.4], 0.016]]
     .map(([f, ta, off, fly], i) => ({ dir: "creatures", file: `${f}.glb`, ta, off, fly,
       size: f === "mumak" ? 0.009 : f.startsWith("ship") ? 0.01 : f === "eagle" ? 0.011 : 0.0042,
-      rot: i * 2.39, from: 143 + i * 0.12, to: 157 })),
+      rot: f === "eagle" ? 0 : i * 2.39, circle: f === "eagle" ? [0.7, 16, i * 3] : undefined, from: 143 + i * 0.12, to: 157 })),
+  // the Eagles of Manwë, who kept watch from the Meneltarma (Akallabêth), and Thorondor's from the Crissaegrim above
+  // Gondolin (Silmarillion 13, 23), wheeling
+  ...[0, 1, 2].map((i) => ({ dir: "creatures", file: "eagle.glb", ll: () => WORLD.numenor, fly: 0.02 + i * 0.004, size: 0.011,
+    circle: [0.55 + i * 0.25, 14 + i * 3, i * 2.1], from: 108.6 + i * 0.3, to: 116.6 })),
+  ...[0, 1].map((i) => ({ dir: "creatures", file: "eagle.glb", name: "gondolin", off: [-0.2, 0.5], fly: 0.016 + i * 0.004,
+    size: 0.011, circle: [0.45 + i * 0.3, 13 + i * 4, i * 2.6], from: 84.5 + i * 0.3, to: 99 })),
   // (an Ent in Fangorn, and the Nazgûl's fell beasts wheeling over Mordor in the War of the Ring)
   { dir: "creatures", file: "ent.glb", at: "fangorn", size: 0.0075, rot: 0.6, from: 144.2, to: 157 },
   ...[[[0.6, 0.9], 0.02], [[1.9, -0.4], 0.026]].map(([off, fly], i) => ({ dir: "creatures", file: "fellbeast.glb", ta: "mount-doom",
-    off, fly, size: 0.012, rot: 1.1 + i * 2.6, from: 144.4 + i * 0.2, to: 157 })),
+    off, fly, size: 0.012, circle: [0.6 + i * 0.3, 18 + i * 5, i * 2.8], from: 144.4 + i * 0.2, to: 157 })),
   // the lesser pieces, smaller, rising after the great ones (`at`: WORLD.places, from the atlas's own place layers)
   // (not the Argonath, Helm's Deep, Moria's gate or Dunharrow: the atlas's models carry the cliffs and dales they stand
   // in, which the atlas's own terrain hides and the film's does not: here they stood as black blocks and square tiles)
@@ -1053,6 +1059,14 @@ function detailAtJS(p) {
   return t * t * (3 - 2 * t);
 }
 /** A piece's place in the plane now: Arda's map until the lands take our shapes, then the Earth's. */
+// (`circle`: [radius in degrees, seconds a round, phase]: a flyer wheeling about its place, on the clock, so it keeps
+// wheeling while the film is paused)
+const circAt = (e, lat) => {
+  if (!e.circle) return [0, 0];
+  const [r, per, ph = 0] = e.circle, th = (performance.now() / 1000 / per) * Math.PI * 2 + ph;
+  e.circAng = th;
+  return [r * Math.cos(th) / Math.max(Math.cos(lat * D), 0.2), r * Math.sin(th)];
+};
 function piecePlane(e, S) {
   if (e.at) {
     const w = WORLD.places[e.at];
@@ -1062,10 +1076,11 @@ function piecePlane(e, S) {
     const ta = DATA.arda.ta.places.find((p) => p.id === e.ta);
     let a = WORLD.ta[e.ta], el = ta?.at;
     if (e.off) { a = [a[0] + e.off[0], a[1] + e.off[1]]; el = el && [el[0] + e.off[0], el[1] + e.off[1]]; }
-    return S.b > 0.5 && el ? planeE(el) : planeA(a);
+    const c = circAt(e, a[1]);
+    return S.b > 0.5 && el ? planeE([el[0] + c[0], el[1] + c[1]]) : planeA([a[0] + c[0], a[1] + c[1]]);
   }
-  const a = e.ll ? e.ll() : NAMES[e.name].a;
-  return planeA(e.off ? [a[0] + e.off[0], a[1] + e.off[1]] : a);
+  const a = e.ll ? e.ll() : NAMES[e.name].a, c = circAt(e, a[1]);
+  return planeA(e.off ? [a[0] + e.off[0] + c[0], a[1] + e.off[1] + c[1]] : [a[0] + c[0], a[1] + c[1]]);
 }
 const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _z = new THREE.Vector3();
 const _clear = [];
@@ -1085,6 +1100,7 @@ function placePieces(S, t) {
     _m.makeBasis(_x, s.n, _z);
     h.quaternion.setFromRotationMatrix(_m);
     if (e.rot) h.rotateY(e.rot);
+    if (e.circle) h.rotateY(-e.circAng);      // (its bow along the way it wheels)
     // (rises out of the ground: it is scaled from its foot)
     if (e.hA === undefined) {
       const w = e.at && WORLD.places[e.at];
