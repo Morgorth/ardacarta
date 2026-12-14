@@ -282,6 +282,11 @@ reveal Europe was a patchwork of flat greens cut along straight edges. **Our Ear
 ridges and valleys over the body, and the ends are rounded and narrowed. Drawn as Arda's (`ridges`), the Alborz stood as
 a grey worm by the Caspian and the Zagros as a smooth dark band.
 
+**The rivers' points** are carried onto the plane again only when the warp's weights move by a step a river cannot be
+seen to jump by (`w` by 0.01, `wMe` by 0.005): found again at every change, with the far lands creeping through the
+Third Age, they cost 18 ms a frame, and the Light tier's dive to Gondor ran at 41 fps (57 after). `?dev&prof` times the
+frame's parts into `window.__prof` (ms summed, and `frames`).
+
 **The sea's sparkle** is kept faint (0.12): bright, its specks read from afar as flotsam strewn over the Gulf of Sidra at
 the reveal.
 

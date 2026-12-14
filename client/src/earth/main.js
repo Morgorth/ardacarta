@@ -1509,7 +1509,9 @@ function placeRivers(S, rTA, rFA) {
       return { hA, hAb: broadAt(ll, hA, "a"), hE: heightAt(x.e[i], "e", true) };
     });
     // (where its points are on the plane: found again only while the lands move, the warp's inverse being costly)
-    const key = `${useE ? 1 : 0}:${S.w.toFixed(5)}:${S.wMe.toFixed(5)}`;
+    // (and only by steps of the warp's weights a river cannot be seen to jump by: at every change, with the far lands
+    // creeping through the Third Age, it was 18 ms a frame, the Light tier's dive to Gondor at 41 fps)
+    const key = `${useE ? 1 : 0}:${Math.round(S.w / 0.01)}:${Math.round(S.wMe / 0.005)}`;
     if (x.key !== key) { x.key = key; x.p = x.a.map((ll, i) => (useE ? planeE(x.e[i]) : planeA(ll))); }
     const pts = x.a.map((ll, i) => {
       const p = x.p[i];
@@ -2710,7 +2712,9 @@ function frame() {
   // (the Lamps' glow is for the far view; close over the land between them it bleached the Spring of Arda to cream)
   const lampGlow = S.lampI * (0.3 + 0.7 * smooth(clamp01((S.dist * user.zoom - 0.8) / 1.6)));
   postUniforms.glow.value = 0.22 + 0.4 * Math.max(lampGlow, S.treesI * 0.25, S.fire);
+  const pf = PROF ? performance.now() : 0;
   world.updateField(renderer);
+  if (PROF) prof("field", pf);
   if (woods) {
     // (seen close: far off they would be specks, and cost as much)
     U.treesOn.value = smooth(clamp01((1.35 - S.dist * user.zoom) / 0.45));
@@ -2719,14 +2723,24 @@ function frame() {
     U.treeSize.value = woods.userData.size * clamp01(Math.pow(S.dist * user.zoom / 0.22, 0.7), 0.6, 1);
     for (const c of woods.children) c.visible = ((c.userData.kind >= 3 && !(NOPEAKS && c.userData.kind !== 4)) || U.treesOn.value > 0.01) && !(NOPEAKS_ALL && c.userData.kind >= 3);
   }
+  let p0 = PROF ? performance.now() : 0;
   placeObjects(S, (now - clock0) / 1000);
+  if (PROF) p0 = prof("objects", p0);
   placePieces(S, T);
+  if (PROF) p0 = prof("pieces", p0);
   cameraAt(S);
+  if (PROF) p0 = prof("camera", p0);
   placeRivers(S, S.gTA * (1 - S.gCtry), S.gBel * (1 - smooth(clamp01((S.bel - 0.1) / 0.45))) * clamp01((1.3 - S.dist) / 0.4));
+  if (PROF) p0 = prof("rivers", p0);
   post.render();
+  if (PROF) p0 = prof("render", p0);
   drawnFrames++;
   drawNames(S);
+  if (PROF) { prof("names", p0); PROF.frames++; }
 }
+// (dev: &prof times the frame's parts, window.__prof: ms per part, summed, and frames)
+const PROF = params.has("dev") && params.has("prof") ? (window.__prof = { frames: 0 }) : null;
+function prof(k, t0) { const t = performance.now(); PROF[k] = (PROF[k] || 0) + t - t0; return t; }
 let drawnFrames = 0;
 // Once the film has opened, the shaders not yet built are compiled in the background (as the atlas's warmUp): the fine
 // ground under a close view, the woods, the effects. Cold, the fine ground's took ~10 s: where it lies the world's mesh
