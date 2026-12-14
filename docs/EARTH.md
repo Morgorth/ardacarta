@@ -351,7 +351,8 @@ The user asked (2026-12-14) to "check the veracity of what we display". What was
   (`barren`, keyed to 1 till 16.5 s, gone by 20 s as the Lamps light), greening into the Spring of Arda; the
   Spring's woods also wait for the Lamps (`spring` 0 till then).
 - *the Darkening*: Ungoliant, as the Ice card names her (Silm ch. 8): a faceted black spider made from the text in
-  Blender (`make_creatures.py --only ungoliant`), up from Avathar to the Trees (68.2-69.6 s), there while they die,
+  Blender (`make_creatures.py --only ungoliant`), down to the Trees from the western foot of Hyarmentir, where she and
+  Melkor climbed the Pelóri out of Avathar (69-70.4 s, as the camera arrives over Valinor), there while they die,
   then away north toward Araman (71-73.4 s; `ungoliantAt`). Her height is taken once, at the Trees.
 - *Losgar*: three of the atlas's Elven ships, charred (`tint`), at the shore under the fire (Silm ch. 9). A place
   piece's `off` is honoured now (it was dropped: every such piece stood on its place's point).
