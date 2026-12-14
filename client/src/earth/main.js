@@ -1872,7 +1872,7 @@ const JOURNEYS = {
   great: [[26.5, 42.6], [25.5, 45.8], [20.5, 47.6], [14.5, 48.6], [9, 49.6], [3, 50.6], [-3, 51.2], [-7, 51.8], [-12, 52.6],
     [-16.5, 52.2], [-19.2, 51.4], [-26, 48.5], [-34, 44], [-42, 39.5], [-48.7, 36.3], [-50.6, 37.0]],
   // Fingolfin: from Araman in the north of Aman over the Helcaraxë to Lammoth, and on to Mithrim
-  fingolfin: [[-55.5, 44], [-55.5, 49], [-53.5, 54], [-49, 58.5], [-42, 60.5], [-34, 59.8], [-28.5, 58], [-25.3, 56.6], [-20.7, 56.1]],
+  fingolfin: [[-55.5, 44], [-55.5, 49], [-53.5, 54], [-50, 56.6], [-42, 57.6], [-34, 57.3], [-28.5, 56.8], [-25.3, 56.6], [-20.7, 56.1]],
   // the Host of the Valar in the War of Wrath: from Alqualondë over the sea to Beleriand, and north to Angband
   wrath: [[-50.6, 37.0], [-46, 40.5], [-38, 45.5], [-29, 49.8], [-22, 52.6], [-18.2, 53.6], [-17.4, 55.6], [-17, 57.4], [-16.8, 58.6]],
   // Ar-Pharazôn's fleet: from Andúnië in the west of Númenor over the sea to Aman, to make war on the Valar
