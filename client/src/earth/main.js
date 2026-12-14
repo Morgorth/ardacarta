@@ -425,7 +425,7 @@ const U = world.U;
 let woods = null;
 // (and the Spring of Arda's, under the Lamps only: arda-spring.bin, their seeds raised by 2)
 const getBin = (u) => fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
-Promise.all([getBin("/earth/arda-trees.bin"), getBin("/earth/arda-spring.bin")]).then(([buf, sp]) => {
+const woodsLoaded = Promise.all([getBin("/earth/arda-trees.bin"), getBin("/earth/arda-spring.bin")]).then(([buf, sp]) => {
   if (!buf || buf.byteLength < 16) return;
   let rows = new Float32Array(buf);
   if (sp && sp.byteLength >= 16) {
@@ -1024,7 +1024,7 @@ async function loadPieces() {
     } catch (err) { console.warn("piece", e.file, err); }
   }
 }
-loadPieces();
+const piecesLoaded = loadPieces();
 // the Elven ship that sails the Straight Road (the atlas's own, its bow along +z once turned)
 let roadShip = null, vingilot = null;
 // the ships at the head of the voyages by sea (the atlas's own: Elven for the Host of the Valar and the last Elves, the
@@ -2601,6 +2601,8 @@ const SET = params.has("dev") && params.get("set") ? params.get("set").split(","
 let lastT = performance.now();
 const clock0 = lastT;
 function frame() {
+  // (the frame is drawn to the screen: the warm-up's compile sets its own render target and may leave it set)
+  if (renderer.getRenderTarget() !== null) renderer.setRenderTarget(null);
   const now = performance.now();
   const rdt = Math.min(0.1, (now - lastT) / 1000), dt = rdt * SPEED;
   lastT = now;
@@ -2618,7 +2620,7 @@ function frame() {
     }
   }
   // (the film starts once a frame has been drawn with none of the opening's shaders pending; 20 s at most)
-  if (!opened && ((pendingPipes === 0 && drawnFrames >= 2) || now > openBy)) opened = true;
+  if (!opened && ((pendingPipes === 0 && drawnFrames >= 2) || now > openBy)) { opened = true; warmUp(); }
   if (playing && opened) {
     const next = T + dt;
     const i = chapterAt(T);
@@ -2680,5 +2682,44 @@ function frame() {
   drawNames(S);
 }
 let drawnFrames = 0;
+// Once the film has opened, the shaders not yet built are compiled in the background (as the atlas's warmUp): the fine
+// ground under a close view, the woods, the effects. Cold, the fine ground's took ~10 s: where it lies the world's mesh
+// gives way, and the first close view (Angband) showed the pieces floating in black till it was ready. Hidden and
+// culled objects are shown for the synchronous gather only, and compiled for the scene pass's render target (a shader
+// is built for its target: three.js's own frame buffer would build copies never used; docs/PERFORMANCE.md rule 15).
+let warmTarget = null;
+function compileForPost(object) {
+  const sp = post.scenePass;
+  if (!sp) return renderer.compileAsync(object, camera, scene);
+  const rt = renderer.getRenderTarget(), mrt = renderer.getMRT(), ctx = renderer.contextNode;
+  if (!warmTarget) { warmTarget = sp.renderTarget.clone(); warmTarget.setSize(4, 4); }
+  renderer.setRenderTarget(warmTarget);
+  renderer.setMRT(sp.getMRT());
+  if (sp.contextNode !== null && typeof sp._getContextNode === "function") renderer.contextNode = sp._getContextNode(renderer);
+  try { return renderer.compileAsync(object, camera, scene); }
+  finally { renderer.setRenderTarget(rt); renderer.setMRT(mrt); renderer.contextNode = ctx; }
+}
+async function warmUp() {
+  if (params.has("nowarm")) return;
+  await Promise.all([piecesLoaded, woodsLoaded]).catch(() => {});
+  const t0 = performance.now(), undo = [];
+  scene.traverse((o) => {
+    if (o.isMesh && o.geometry && !o.geometry.attributes.position && !o.geometry.isInstancedBufferGeometry) return;
+    if (!o.visible) { undo.push([o, "visible", false]); o.visible = true; }
+    if ((o.isMesh || o.isSprite || o.isLine) && o.frustumCulled) { undo.push([o, "frustumCulled", true]); o.frustumCulled = false; }
+    if (o.isInstancedMesh && o.count === 0) { undo.push([o, "count", 0]); o.count = 1; }
+    if (o.geometry?.isInstancedBufferGeometry && o.geometry.instanceCount === 0) { undo.push([o.geometry, "instanceCount", 0]); o.geometry.instanceCount = 1; }
+  });
+  // (not the pieces: compiling uploads every one's geometry at once, which a phone cannot spare; a piece whose shader is
+  // not ready only comes a moment late)
+  undo.push([piecesRoot, "visible", piecesRoot.visible]);
+  piecesRoot.visible = false;
+  let compiling;
+  try { compiling = compileForPost(scene); } catch (e) { console.warn("[earth] warm-up", e); }
+  for (const [o, k, v] of undo.reverse()) o[k] = v;
+  try { await compiling; } catch (e) { console.warn("[earth] warm-up", e); }
+  renderer.setRenderTarget(null);
+  console.info(`[earth] the rest compiled in the background in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
+}
 renderer.setAnimationLoop(frame);
 if (params.has("dev")) window.__earth = { PIECES, MARCHERS, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, lookAt: (e, zoom = 0.15) => { const q = piecePlane(e, S), c = cam.p; user.pan = [user.pan[0] + q[0] - c[0], user.pan[1] + q[1] - c[1]]; user.zoom = zoom; }, get ship() { return roadShip; }, get T() { return T; }, seek, get music() { return music; }, get boxes() { return boxes; }, postUniforms, };
