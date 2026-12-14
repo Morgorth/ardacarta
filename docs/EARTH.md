@@ -254,6 +254,16 @@ derivatives (the shore's width, the grid's longitude) blows up: a grey blot and 
 (the grid's width took longitude's jump there, fixed by also reading a longitude that wraps elsewhere). The ground is
 kept sea and flat within ~0.02 rad of it (`anti` in both stages).
 
+**Shaders are built asynchronously** (as the atlas does, docs/PERFORMANCE.md rule 14): `be.createRenderPipeline` is
+wrapped so a pipeline three.js has not seen is created with `createRenderPipelineAsync`; the object is left out of
+frames until it is ready. A piece first shown mid-film froze it while it compiled (Ungoliant, cold: 6 s at the
+Darkening). The film's clock waits until a frame is drawn with none of the opening's shaders pending (20 s at most).
+`?syncpipes` keeps three.js's way. Measure such freezes cold: Chrome keeps compiled shaders, and a second run hides them.
+
+**A range's foothills** in the fine ground are sampled round a point moved by a noise (~30 km, up to 9 km, wider as the
+fine ground stretches with the view: `warpQ`): taken round the point itself they followed the crest exactly, and a
+range close up was a tube of one width.
+
 **Our Earth's peaks** are set only where a cell's top stands ~900 m over the land smoothed over 1.2° (`peaks(rise=)`):
 otherwise every cell of Tibet had one, a field of grey gravel; and they are not laid down under the fine ground, which
 carves only Arda's ranges (close up, Earth's ranges were smooth tubes). High plains (slope under ~0.1) take no scree,
@@ -316,6 +326,23 @@ The user asked (2026-12-14) to "check the veracity of what we display". What was
   their own banks and river (squares on the film's ground); an Ent in Fangorn, fell beasts
   over Mordor; Mount Doom a cone larger than Barad-dûr. The Downfall sends a great wave out over the sea from the
   sinking isle (`wave`, a ring of foam).
+- *before the Lamps*: nothing grew till they were lit (Silm ch. 1), so the one land is bare earth and grey stone
+  (`barren`, keyed to 1 till 16.5 s, gone by 20 s as the Lamps light), greening into the Spring of Arda; the
+  Spring's woods also wait for the Lamps (`spring` 0 till then).
+- *the Darkening*: Ungoliant, as the Ice card names her (Silm ch. 8): a faceted black spider made from the text in
+  Blender (`make_creatures.py --only ungoliant`), up from Avathar to the Trees (68.2-69.6 s), there while they die,
+  then away north toward Araman (71-73.4 s; `ungoliantAt`). Her height is taken once, at the Trees.
+- *Losgar*: three of the atlas's Elven ships, charred (`tint`), at the shore under the fire (Silm ch. 9). A place
+  piece's `off` is honoured now (it was dropped: every such piece stood on its place's point).
+- *the fleets*: Ar-Pharazôn's is a wedge of fifteen of the atlas's great ships ("like an archipelago of a thousand
+  isles"), Elendil's nine ships (four, three for Isildur, two for Anárion; Akallabêth); `FORM` in main.js.
+- *Númenor's pieces*: the Meneltarma's foot is sunk into the island (`bury`) instead of cut in steps (`cut` left a
+  ragged pale skirt), its rock texture laid in plain grey (`recolor`: in the film's light it read as brown blocks);
+  Rómenna and Nindamos without their raised diorama ground; Andúnië's hillside in the island's grass.
+- *Beleriand's hills*: Menegroth's and Nargothrond's wooded hills in plain green (`recolor` of `free_turf`): the
+  atlas's turf read as two dark helmets from the film's height.
+- *names*: a land's name tries a few spots round its point (Mordor's and Mirkwood's lost to their neighbours at the
+  point alone, and the Third Age named neither).
 - *the reveal's places*: read from earth-data.json's `today` (computed from Natural Earth): Rivendell in Germany,
   Isengard in the French Alps, Umbar about 65 km from Carthage, Mount Doom in central Turkey, as the card says.
 
