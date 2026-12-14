@@ -2066,7 +2066,7 @@ function drawNames(S) {
     if (n.id === "utumno") a *= smooth(clamp01((S.t - 23) / 2)) * (1 - smooth(clamp01((S.t - 61.5) / 2.5)));
     // (the towns of Beleriand and of Númenor go under with their land; only the land's own name stays a while, to say
     // what lay there)
-    if (n.era === "fa" && n.kind !== "big") a *= 1 - smooth(clamp01((S.bel - 0.45) / 0.4));
+    if (n.era === "fa" && n.kind !== "big") a *= 1 - smooth(clamp01((S.bel - 0.28) / 0.4));
     // (and come up with it: Andúnië's name hung over the empty sea while the island was still rising)
     if (n.era === "sa" && n.kind !== "big") a *= S.t > 113 ? smooth(clamp01((S.num - 0.2) / 0.5)) : smooth(clamp01((S.num - 0.7) / 0.3));
     // (while the land is one there is no Aman, no East Land nor Dark Land, and no sea between)

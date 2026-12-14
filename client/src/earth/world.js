@@ -583,7 +583,9 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const ekCol = vec3(0).toVar();
     If(ek.greaterThan(1e-3), () => {
       const nE = mx_fractal_noise_float(vec3(p.mul(7), time.mul(0.03)), 3, 2, 0.5);
-      const ring = pow(sin(vRho.mul(150).add(nE.mul(7)).sub(time.mul(0.5))).mul(0.5).add(0.5), 4);
+      // (the rings for the far view: close, each was a broad stripe, and the sea read as brushed metal)
+      const ringK = smoothstep(0.35, 1.4, fwidth(vRho.mul(150)));
+      const ring = pow(sin(vRho.mul(150).add(nE.mul(7)).sub(time.mul(0.5))).mul(0.5).add(0.5), 4).mul(ringK);
       ekCol.assign(mix(vec3(0.03, 0.06, 0.16), vec3(0.10, 0.17, 0.33), nE.mul(0.6).add(0.5)).add(vec3(0.05, 0.08, 0.13).mul(ring)));
     });
     sea = mix(sea, ekCol, ek.mul(0.85));
