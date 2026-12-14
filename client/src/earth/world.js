@@ -548,9 +548,13 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       // (snow on the summits only, the steepest faces bare: with the line at ~3000 m the Misty Mountains, crests of
       // ~4000 m in a band ~80 km wide, were one white plateau from foot to foot. The atlas snows its crests, grey rock
       // on the flanks and green in the dales between)
+      // (a high plain is not a mountain: Tibet, the Altiplano, Anatolia keep their own colour, with no scree, and snow
+      // only far higher; all grey scree and speckled snow, Tibet was a slab of gravel)
+      const flat = float(1).sub(smoothstep(0.03, 0.12, slope));
       const rockW = smoothstep(0.04, 0.16, slope).mul(smoothstep(600, 1100, vH.add(nz)));
-      const screeW = smoothstep(1000, 1600, vH.add(nz)).mul(float(1).sub(rockW));
-      const snowW = smoothstep(3300, 3900, vH.add(nz.mul(2.2))).mul(float(1).sub(smoothstep(0.25, 0.5, slope).mul(0.75)));
+      const screeW = smoothstep(1000, 1600, vH.add(nz)).mul(float(1).sub(rockW)).mul(float(1).sub(flat.mul(0.85)));
+      const snowLo = flat.mul(1900).add(3300);
+      const snowW = smoothstep(snowLo, snowLo.add(600), vH.add(nz.mul(2.2))).mul(float(1).sub(smoothstep(0.25, 0.5, slope).mul(0.75)));
       ground = mix(ground, vec3(0.43, 0.40, 0.36), screeW.mul(0.55));
       ground = mix(ground, vec3(0.36, 0.33, 0.30), rockW.mul(0.8));
       ground = mix(ground, vec3(0.93, 0.94, 0.96), snowW.mul(float(1).sub(U.spring.mul(0.4))));
@@ -781,8 +785,10 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
         const ardaOn = float(1).sub(smoothstep(0.25, 0.55, bL)).mul(float(1).sub(goneAt(qa).mul(U.bel)))
           .mul(float(1).sub(laterAt(qa).mul(U.pelGone).mul(1.6)).max(0)), earthOn = smoothstep(0.45, 0.75, bL);
         // (a peak gives way to the fine ground's own ranges under the camera)
-        const grow = land.mul(select(peak, select(onE, earthOn, ardaOn.mul(select(broken, float(1).sub(U.bel), float(1))))
-          .mul(smoothstep(0.55, 0.15, detailAt(p))),
+        // (only Arda's: our Earth has no carved ranges in the fine ground, and close up its peaks went, leaving the
+        // ranges as smooth tubes)
+        const grow = land.mul(select(peak, select(onE, earthOn, ardaOn.mul(select(broken, float(1).sub(U.bel), float(1)))
+          .mul(smoothstep(0.55, 0.15, detailAt(p)))),
           smoothstep(3600, 2600, h).mul(ardaOn).mul(U.treesOn).mul(open)));
         vLand.assign(grow);
         // (a peak stands as high as the land over the squeezed ground, and about as wide; a tree is a token)

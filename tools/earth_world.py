@@ -685,9 +685,12 @@ def woods(g, biome, land, step, keep=None, seed=0):
     return out
 
 
-def peaks(g, h, land, step, keep=None, seed=0, kind=3, low=1500.0):
+def peaks(g, h, land, step, keep=None, seed=0, kind=3, low=1500.0, rise=None):
     """The mountains' faceted peaks (the atlas draws its ranges as pieces, its heightmap only a band under them): one
-    in a cell where the land is high, the highest point of the cell, its height in the 4th column (0..1 of H_MAX)."""
+    in a cell where the land is high, the highest point of the cell, its height in the 4th column (0..1 of H_MAX).
+    rise: (metres, degrees) - only where the cell's top stands that far over the land around it, smoothed over that
+    many degrees: the high plateaus (Tibet, the Altiplano) are not ranges, and a peak in every cell of them made a
+    field of grey gravel."""
     rng = np.random.default_rng(seed)
     H, W = h.shape
     hh, ww = H // step * step, W // step * step
@@ -696,6 +699,11 @@ def peaks(g, h, land, step, keep=None, seed=0, kind=3, low=1500.0):
     arg = blk.transpose(0, 2, 1, 3).reshape(hh // step, ww // step, -1).argmax(-1)
     ry, rx = np.divmod(arg, step)
     ok = (top > low) & (rng.random(top.shape) < np.clip((top - low) / 1500, 0.25, 0.85))
+    if rise is not None:
+        sig = rise[1] / abs(float(g.LAT[1, 0] - g.LAT[0, 0]))
+        hl = np.where(land, h, 0).astype(np.float32)
+        base = ndimage.gaussian_filter(hl, sig, mode="nearest")[:hh, :ww].reshape(hh // step, step, ww // step, step).mean(axis=(1, 3))
+        ok &= top - base > rise[0]
     if keep is not None:
         ok &= keep[:hh:step, :ww:step]
     iy, ix = np.nonzero(ok)
@@ -1200,7 +1208,7 @@ def main():
         # (our Earth's peaks: sparser on the world map, and none on the ice domes of the poles)
         pstep = max(1, round((0.45 if tag == "world" else 0.2) / abs(float(g.LON[0, 1] - g.LON[0, 0]))))
         trees.append(peaks(g, h, land, pstep, (~inR if tag == "world" else inR) & (np.abs(g.LAT) < 62), seed=len(trees) + 3,
-                           kind=4, low=2200.0 if tag == "world" else 1800.0))
+                           kind=4, low=2200.0 if tag == "world" else 1800.0, rise=(900.0, 1.2)))
         if tag == "world":
             preview_disc(g, col, land, PREVIEW / "earth-disc.png")
     tr = np.concatenate(trees)
