@@ -28,6 +28,7 @@ import { buildPost, postUniforms } from "../atlas/post.js";
 import { D, makeFrames, makeWarp, surface, buildWorld } from "./world.js";
 import { sharedLoader } from "../atlas/gltf-shared.js";
 import { walkerGeometry, horseGeometry, COMPANIES, M as figure } from "../atlas/travel.js";
+import { buildMusic } from "../atlas/music.js";
 
 const L = (o) => (o ? (FR ? o.fr : o.en) : "");
 const clamp01 = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -2105,6 +2106,13 @@ function drawNames(S) {
 // --- the timeline and the controls: the atlas's own story card and title cartouche ------------------------------------
 
 let T = 0, cur = -1, playing = true, voice = canSpeak && localStorage.getItem("ardacarta.voice") === "1", waitingVoice = false;
+// (the Music of the Ainur: see the loop's start)
+let music = null;
+const musicHint = document.createElement("button");
+musicHint.type = "button"; musicHint.className = "music-hint"; musicHint.hidden = true;
+musicHint.textContent = FR ? "♪ Touchez pour entendre la Musique des Ainur" : "♪ Tap to hear the Music of the Ainur";
+document.body.append(musicHint);
+function hushMusic() { music?.stop(); music = null; musicHint.hidden = true; }
 const $ = (id) => document.getElementById(id);
 const bar = $("bar"), fill = $("fill");
 // the card's timeline (the realms' one): a dot for each chapter
@@ -2155,6 +2163,7 @@ function showCard() {
 }
 function seek(t) {
   T = clamp01(t, 0, END);
+  hushMusic();
   user.yaw = 0; user.pitch = 0; user.zoom = 1; user.pan = [0, 0]; user.vx = user.vy = 0;
   $("pop").hidden = true;
   if (voice) { stopSpeaking(); waitingVoice = false; }
@@ -2167,7 +2176,7 @@ function setPlaying(p) {
 }
 $("prev").addEventListener("click", () => { const i = chapterAt(T); seek(CHAPTERS[T - CHAPTERS[i].t > 2 || !i ? i : i - 1].t); });
 $("next").addEventListener("click", () => seek(CHAPTERS[Math.min(CHAPTERS.length - 1, chapterAt(T) + 1)].t));
-$("play").addEventListener("click", () => { if (!playing && T >= END) seek(0); setPlaying(!playing); });
+$("play").addEventListener("click", () => { if (!playing && T >= END) seek(0); setPlaying(!playing); if (!playing) hushMusic(); });
 {
   let down = false;
   const at = (e) => { const r = bar.getBoundingClientRect(); seek(clamp01((e.clientX - r.left) / r.width) * END); };
@@ -2188,6 +2197,7 @@ $("voice").addEventListener("click", () => {
   localStorage.setItem("ardacarta.voice", voice ? "1" : "0");
   showVoice();
   if (voice) showCard(); else { stopSpeaking(); waitingVoice = false; }
+  music?.volume(voice ? 0.4 : 0.8);
 });
 addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight") $("next").click();
@@ -2379,6 +2389,14 @@ function tap(x, y) {
   if (params.has("scene")) T = CHAPTERS[clamp01(+params.get("scene") || 0, 0, CHAPTERS.length - 1)].t;
   if (params.has("t")) { T = clamp01(+params.get("t") || 0, 0, END); setPlaying(false); }
 }
+// The Music of the Ainur under the film's first minute: the atlas's own (music.js), made in the browser. Its discord
+// breaks in as Melkor comes against the Lamps, its second theme after their fall, its slow third with the Trees. Only
+// from the film's start: browsers make sound only after a touch, and one in its first seconds starts it; later, the
+// film is let be. Hushed by a pause or a jump; quieter under the reading voice.
+if (T < 1 && !params.has("nomusic")) {
+  music = buildMusic({ always: true, allow: () => T < 9 && playing, volume: voice ? 0.4 : 0.8,
+    onHint: (show) => { musicHint.hidden = !show; } });
+}
 // (?speed=N with &dev: the film N times faster, for running through it while checking)
 const SPEED = params.has("dev") ? Math.max(0.1, +params.get("speed") || 1) : 1;
 const SET = params.has("dev") && params.get("set") ? params.get("set").split(",").map((kv) => kv.split(":")).map(([k, v]) => [k, +v]) : null;
@@ -2389,6 +2407,7 @@ function frame() {
   const rdt = Math.min(0.1, (now - lastT) / 1000), dt = rdt * SPEED;
   lastT = now;
   stepUser(rdt);
+  if (!musicHint.hidden && T > 9) musicHint.hidden = true;
   // (a new chapter, while the film plays: the view the viewer moved goes back to the film's, gently, unless a hand is
   // still on it)
   if (homing) {
@@ -2458,4 +2477,4 @@ function frame() {
   drawNames(S);
 }
 renderer.setAnimationLoop(frame);
-if (params.has("dev")) window.__earth = { PIECES, MARCHERS, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, lookAt: (e, zoom = 0.15) => { const q = piecePlane(e, S), c = cam.p; user.pan = [user.pan[0] + q[0] - c[0], user.pan[1] + q[1] - c[1]]; user.zoom = zoom; }, get ship() { return roadShip; }, get T() { return T; }, seek };
+if (params.has("dev")) window.__earth = { PIECES, MARCHERS, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, lookAt: (e, zoom = 0.15) => { const q = piecePlane(e, S), c = cam.p; user.pan = [user.pan[0] + q[0] - c[0], user.pan[1] + q[1] - c[1]]; user.zoom = zoom; }, get ship() { return roadShip; }, get T() { return T; }, seek, get music() { return music; } };

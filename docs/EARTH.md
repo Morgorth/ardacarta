@@ -182,6 +182,19 @@ where the land starts to fade, or the shore dipped to a moat), and has a narrow,
 The ranges' peaks each have their own height, width and turn and stand a little either side of the crest line, by
 their seed: all alike, facing one way and in one row, a range read as a comb.
 
+What made the ranges read as walls, in the order found (2026-12-14): the atlas's own heights already carry its carved
+ridges and dales (the detail maps keep them); a range was one white plateau because snow began at ~3000 m (now
+3300-3900 m, the steepest faces bare, crags lit at the detail maps' 1.6 km step); its crest ran level for hundreds of
+km (the build now raises or lowers every range above 900 m by a ~50 km noise, `pk` in `arda()`: summits a quarter
+higher, saddles down to a third); and the world's mesh has a vertex every ~60 km, so a range one vertex wide stood as a
+fence of thin triangles: its vertices take skirts from the crests ~25 and ~50 km away at 22 m a km (`broadW`; at 55 m a
+km they made no difference to be seen), and the fine ground takes them too once it is stretched wide. Not the
+exaggeration: lowering it with distance (`?kpow`, `?kdiv`) left the walls as they were. The woods shrink close up with
+the pieces (`U.treeSize`, never under 0.6 of it: at full size Doriath's trees stood over Menegroth like hills), and a
+journey line lies lower close up (lifted ~38 km to clear the relief from afar, it hung in the sky over the horizon).
+Dev switches: `?nopatch`, `?nobroad`, `?nopeaks` (Arda's peaks; the trees' meshes still show once the trees are on)
+and `?nopeaks=all`.
+
 **Light and heavens.** Before the Sun the world is lit by the Lamps (pillars of light at Illuin and Ormal; when they
 fall, glowing cracks break the land round each, then Helcar and Ringil fill the holes), then by the Two Trees in Aman
 (silver and gold in turn), then by the first Sunrise. Stars twinkle overhead. The flat world is a dish, seen low from
@@ -192,7 +205,15 @@ made round. (A glass sphere for the Walls of the World, Ilurambar, made the flat
 globe, which the user saw as "the world round" too early: it was taken out on 2026-12-13.) The Straight Road leaves Tol Eressëa into the west as the world bends away under it.
 
 Once round, the world has air: a blue halo past its rim and a haze over its edge; in the long years after the Third
-Age, clouds in bands drift over it (gone again for the reveal; not in the light tier). The sea has small waves that catch
+Age, clouds drift over it in streamers and whorls (a noise stretched along the latitudes and swirled by a slower one),
+whiter where thick, with their shadows a little toward the sun on the ground beneath (gone again for the reveal; not in
+the light tier). Flat white blots with hard edges read as patches of snow on the ground.
+
+**Music.** The film opens on the atlas's Music of the Ainur (`atlas/music.js`, made in the browser): its discord breaks
+in as Melkor comes against the Lamps, its second theme follows their fall, the slow third comes with the Trees. It plays
+only from the film's start; browsers make sound only after a touch, so a hint invites one, and a touch in the first nine
+seconds starts it (later the film is let be). A pause or a jump hushes it; under the reading voice it is quieter.
+`buildMusic` took options for this (`always`, `allow`, `volume`, and `volume()`), the atlas's defaults unchanged. The sea has small waves that catch
 the Sun (not in the light tier).
 
 Names are drawn on a canvas over the scene: Arda's in Cinzel, the Earth's in italic under them, ranges in spaced

@@ -357,11 +357,13 @@ export function compose(ctx, dest, t0, { only = null } = {}) {
  * The Music, ready to play. `onCaption(text)`: the words to show as it goes; `onHint(show)`: whether to invite a touch
  * (the browser has not let the page make sound yet).
  */
-export function buildMusic({ onCaption = () => {}, onHint = () => {} } = {}) {
+export function buildMusic({ onCaption = () => {}, onHint = () => {}, always = false, allow = () => true, volume = 1 } = {}) {
   let ctx = null, out = null, started = false;
   const timers = [];
   const soundOn = () => localStorage.getItem(KEY) !== "off";
-  const again = new URLSearchParams(location.search).has("music");
+  // (`always`: every visit, not once a tab, as the Arda and our Earth film opens on it; `allow()`: whether a touch may
+  // still start it, `volume` its level)
+  const again = always || new URLSearchParams(location.search).has("music");
   let heard = false;
   try { heard = sessionStorage.getItem(HEARD) === "1"; } catch { /* private mode */ }
   const EVENTS = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
@@ -373,7 +375,7 @@ export function buildMusic({ onCaption = () => {}, onHint = () => {} } = {}) {
     try { sessionStorage.setItem(HEARD, "1"); } catch { /* private mode */ }
     onHint(false);
     out = ctx.createGain();
-    out.gain.value = 1;
+    out.gain.value = volume;
     out.connect(ctx.destination);
     const lead = 0.12, { end } = compose(ctx, out, ctx.currentTime + lead);
     for (const [at, text] of CAPTIONS) timers.push(setTimeout(() => onCaption(text), (at + lead) * 1000));
@@ -381,6 +383,7 @@ export function buildMusic({ onCaption = () => {}, onHint = () => {} } = {}) {
   }
   function wake() {
     if (started || !soundOn()) return;
+    if (!allow()) { for (const e of EVENTS) removeEventListener(e, wake, true); onHint(false); started = true; return; }
     if (!ctx) open();
     ctx?.resume().then(play, () => {});
   }
@@ -399,6 +402,8 @@ export function buildMusic({ onCaption = () => {}, onHint = () => {} } = {}) {
   }
   return {
     get playing() { return started && !!ctx; },
+    /** Its level, 0..1, eased. */
+    volume(v) { if (ctx && out) out.gain.setTargetAtTime(v, ctx.currentTime, 0.3); },
     /** Hush it (the sound was turned off): a quick fade. */
     stop() {
       for (const e of EVENTS) removeEventListener(e, wake, true);

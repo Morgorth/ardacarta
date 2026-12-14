@@ -34,3 +34,14 @@ body.earth .cartouche.open { z-index: 7; }
   .journey-bar.film-card { width: auto; }
   .film-card .rtl button span { display: none; }
 }
+
+/* the invitation to hear the Music of the Ainur as the film opens (browsers make sound only after a touch) */
+.music-hint {
+  position: fixed; left: 50%; top: 13%; transform: translateX(-50%); z-index: 6;
+  background: rgba(20, 12, 4, 0.55); border: 1px solid rgba(242, 207, 116, 0.5); border-radius: 999px;
+  padding: 6px 16px; color: #f2cf74; font: italic 17px "IM Fell English", Georgia, serif; cursor: pointer;
+  white-space: nowrap; animation: music-hint-glow 2.4s ease-in-out infinite;
+}
+.music-hint[hidden] { display: none; }
+@keyframes music-hint-glow { 50% { box-shadow: 0 0 14px rgba(242, 207, 116, 0.45); } }
+@media (max-width: 520px) { .music-hint { font-size: 14px; top: 11%; } }
