@@ -451,3 +451,21 @@ tier, which also draws fewer trees), and the detail maps a few more: Beleriand a
 44, lat 26 to 66 on Arda's map) at 0.015 degrees, about the atlas's own 1.2 km a pixel where the region's maps are at a
 third of it. Only the full tiers load them (`?nodetail` leaves them out); `world.js` `read()` lays them over the
 region's, faded in over 2 degrees from their edge, and the pieces take their heights from them there.
+
+**Gaps in the story's clock** (`GAPS`, main.js): the film's time `T` and the story's (`S.t`, what the keys, the pieces'
+`from`/`to` and the names are written in) part where a scene is held open: Morgoth's conquest of Beleriand (`ruin`, 14 s
+at 92), Eärendil and Ancalagon over Thangorodrim (`duel`, 4.5 s at 98.3), Ar-Pharazôn's fleet sailing on Aman (`fleet`,
+7.5 s at 117.2). While a gap plays the story stands at its start and the gap's own keys (seconds into it) take over the
+numbers they name; for `blend` seconds after it they glide back. Chapters keep the story's times and are moved to the
+film's (`filmAt`); one played in a gap says so (`gap: "ruin"`). A piece or a name gone in a gap: `gto: [id, s]`
+(`gapGone`). `?t=` is the film's time: the gaps move everything after them (the Third Age is now at ~160 s).
+
+**The ruin of Beleriand** (Silmarillion 18, 20 to 23) draws the atlas's own battle maps' ways (data/battles,
+`conquest()` in earth_world.py: the rivers of flame and the hosts of the Dagor Bragollach, the host down the Sirion
+after the Nirnaeth, and the ways to Nargothrond and Gondolin) as inked bands in the battle maps' colours, their marks
+(Ard-galen burns, the Unnumbered Tears), the realms burning one after another with their years, and Morgoth's shadow
+spreading from Thangorodrim over the land the sea will take, ground and woods (`dark`, `darkR`; not Ossiriand, which
+stood). Doriath gets no way: it fell to the Dwarves and the sons of Fëanor, not to a host of Morgoth's. **Ancalagon** is
+drawn as large as the fortress, named as Eärendil is, wheels about the towers with Eärendil after him at his height, and
+falls on Thangorodrim (`ancF`). **The fleet** sets out at sea off Andúnië (its ships behind the king's lay over the
+island) and is gone at Aman's shore before the isle sinks.

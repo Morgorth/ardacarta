@@ -149,7 +149,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     sunCol: uniform(new THREE.Color(1, 0.96, 0.88)),
     lampA: uniform(new THREE.Vector3()), lampB: uniform(new THREE.Vector3()), lampI: uniform(0), lampR: uniform(0.12),
     trees: uniform(new THREE.Vector3()), treesI: uniform(0), treesCol: uniform(new THREE.Color(1, 0.85, 0.5)), treesR: uniform(0.05),
-    fire: uniform(0), fireA: uniform(new THREE.Vector3(0, 0, 0)), fireB: uniform(new THREE.Vector3(0, 0, 0)), fireR: uniform(0.28), fireCut: uniform(0.08), ekkaia: uniform(1), dim: uniform(0), grid: uniform(0), fade: uniform(1),
+    dark: uniform(0), darkR: uniform(0), fire: uniform(0), fireA: uniform(new THREE.Vector3(0, 0, 0)), fireB: uniform(new THREE.Vector3(0, 0, 0)), fireR: uniform(0.28), fireCut: uniform(0.08), ekkaia: uniform(1), dim: uniform(0), grid: uniform(0), fade: uniform(1),
     numC: uniform(new THREE.Vector2(WORLD.numenor[0] * D, WORLD.numenor[1] * D)), numR: uniform(WORLD.numenor[2] * D),
     join: uniform(0), bFar: uniform(0), bcFar: uniform(0), ice: uniform(0), spring: uniform(0), barren: uniform(0), pelGone: uniform(0),
     eressea: uniform(1), eresC: uniform(new THREE.Vector2(WORLD.eressea[0] * D, WORLD.eressea[1] * D)),
@@ -485,6 +485,17 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       const g = laterAt(A.q).mul(U.pelGone);
       cA.assign(mix(cA, read(tex.ardaColW, tex.ardaColR, llA.sub(vec2(3.0 * D, 0))).rgb, g));
     });
+    // (Morgoth's shadow over Beleriand in his conquest, Silmarillion 18 to 23: spreading from Angband over the land
+    // that the sea will take, the paint darkened toward ash; not Lindon, Ossiriand, which stood)
+    if (PC_ && WORLD.conquest) If(U.dark.greaterThan(1e-3), () => {
+      const c = WORLD.conquest.flame[0][0];
+      const dA = length(vec2(llA.x.sub(c[0] * D).mul(Math.cos(c[1] * D)), llA.y.sub(c[1] * D)));
+      const edge = mx_noise_float(vec3(llA.div(D).mul(0.8), 5.3)).mul(0.9 * D);
+      const spread = smoothstep(U.darkR.mul(D), U.darkR.mul(D).sub(1.4 * D), dA.add(edge));
+      const drowned = smoothstep(0.1, -0.2, dec(A.r.g)).mul(smoothstep(-0.05, 0.25, dec(A.r.b)));
+      const w = spread.mul(drowned).mul(U.dark);
+      cA.assign(mix(cA, cA.mul(vec3(0.42, 0.37, 0.34)).add(vec3(0.05, 0.035, 0.03)), w));
+    });
     const meL = meAt(planeToLL(p.add(f.xy)));
     const bL = mix(U.bFar, U.b, meL), bcL = mix(U.bcFar, U.bc, meL);
     const s = mix(A.s, dec(rE.g), bL);
@@ -811,7 +822,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       g.setAttribute("iTree", new THREE.InstancedBufferAttribute(iT, 4));
       g.instanceCount = pick.length;
       const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0 });
-      const vLand = varyingProperty("float", "vLand");
+      const vLand = varyingProperty("float", "vLand"), vDark = varyingProperty("float", "vDark");
       m.positionNode = Fn(() => {
         const it = attribute("iTree", "vec4");
         const llA = it.xy;                                         // (its place on Arda's map: lon, lat in radians)
@@ -837,6 +848,13 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
         const rA = read(tex.ardaRelW, tex.ardaRelR, llA, true), rE = read(tex.earthRelW, tex.earthRelR, llA, true);
         const sh = select(onE, dec(rE.g), ardaShore(rA, llA));
         const land = smoothstep(-0.03, -0.12, sh);
+        // (Morgoth's shadow over Beleriand's woods as over its ground: see the mesh's colour)
+        const cq = WORLD.conquest?.flame[0][0];
+        if (cq) {
+          const dA = length(vec2(llA.x.sub(cq[0] * D).mul(Math.cos(cq[1] * D)), llA.y.sub(cq[1] * D)));
+          const drowned = smoothstep(0.1, -0.2, dec(rA.g)).mul(smoothstep(-0.05, 0.25, dec(rA.b)));
+          vDark.assign(smoothstep(U.darkR.mul(D), U.darkR.mul(D).sub(1.4 * D), dA).mul(drowned).mul(U.dark));
+        } else vDark.assign(0);
         const h = select(onE, rE.r, rA.r).mul(HMAX).toVar();
         // (under the fine ground, its foothills: see broadH)
         If(detailAt(p).greaterThan(1e-3).and(onE.not()), () => { h.assign(mix(h, broadH(qa, h), detailAt(p))); });
@@ -893,7 +911,8 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
         return base.sub(n.mul(select(peak, ph.mul(0.12), float(0)))).add(t1.mul(q.x.mul(sx).add(sideK))).add(n.mul(q.y.mul(sy))).add(t2.mul(q.z.mul(sx)));
       })();
       const tint = kind >= 3 ? float(1) : fract(attribute("iTree", "vec4").z).mul(0.25).add(0.88);
-      m.colorNode = attribute("color", "vec3").mul(tint);
+      m.colorNode = kind >= 3 ? attribute("color", "vec3").mul(tint)
+        : mix(attribute("color", "vec3").mul(tint), vec3(0.16, 0.13, 0.11), vDark.mul(0.8));
       const im = new THREE.Mesh(g, m);
       im.frustumCulled = false;
       im.userData.kind = kind;

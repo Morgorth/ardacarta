@@ -1550,6 +1550,43 @@ def land_pieces():
     return {"ext": ext, "step": PIECE_STEP, "ids": [k for k, _, _ in PIECES], "offsets": offs}, piece_of
 
 
+# Morgoth's conquest of Beleriand (First Age 455 to 510), drawn over the Beleriand of the film before the War of Wrath:
+# the hosts' ways and the marks from the atlas's own battle maps (data/battles/first-age.json: points are place ids or
+# miles from Hobbiton), and the ways to the realms that fell after them (Silmarillion 18 to 23).
+CONQUEST_ARROWS = {
+    "flame": [("battle/dagor-bragollach", 0, None)],
+    "host": [("battle/dagor-bragollach", 1, None), ("battle/dagor-bragollach", 3, 0), ("battle/dagor-bragollach", 6, 0),
+             ("battle/nirnaeth-arnoediad", 6, 1)],
+}
+CONQUEST_MARKS = {"ard-galen": ("battle/dagor-bragollach", 0, 0), "glaurung": ("battle/dagor-bragollach", 1, 0),
+                  "hill-of-slain": ("battle/nirnaeth-arnoediad", 6, 0)}
+# (Glaurung to Nargothrond by the Pass of Sirion and over the Teiglin, Silmarillion 21; the host on Gondolin over the
+# Encircling Mountains from the north, Silmarillion 23. Doriath fell to the Dwarves and the sons of Fëanor, not to a host
+# of Morgoth's: no way is drawn to it)
+CONQUEST_WAYS = {"nargothrond": ["place/angband", "place/tol-sirion", [-668, 250], "place/nargothrond"],
+                 "gondolin": ["place/angband", [-626, 420], [-634, 340], "place/gondolin"]}
+
+
+def _battle_pt(p):
+    if isinstance(p, str):
+        return [round(v, 3) for v in at_place(p.split("/", 1)[1])]
+    lon, lat = arda_to_ll(np.asarray(p[0] * 1609.344 + ED.HX), np.asarray(p[1] * 1609.344 + ED.HY))
+    return [round(float(lon), 3), round(float(lat), 3)]
+
+
+def conquest():
+    bs = {b["id"]: b for b in json.loads((ROOT / "data/battles/first-age.json").read_text(encoding="utf8"))["battles"]}
+    out = {k: [] for k in CONQUEST_ARROWS}
+    for side, picks in CONQUEST_ARROWS.items():
+        for bid, ph, i in picks:
+            arrows = bs[bid]["phases"][ph]["arrows"]
+            for a in (arrows if i is None else [arrows[i]]):
+                out[side].append([_battle_pt(q) for q in a["path"]])
+    out["marks"] = {k: _battle_pt(bs[bid]["phases"][ph]["marks"][i]["at"]) for k, (bid, ph, i) in CONQUEST_MARKS.items()}
+    out["ways"] = {k: [_battle_pt(q) for q in path] for k, path in CONQUEST_WAYS.items()}
+    return out
+
+
 def write_json():
     from tools.earth_frames import DISC_MAX
     lo0, lo1, la0, la1 = REGION
@@ -1560,7 +1597,7 @@ def write_json():
         "pairs": pairs(), "names": arda_names(), "lakes": lake_centres(), "ta": ta_arda(), "places": piece_places(), "ring": ring_road(),
         "numenor": at_place("meneltarma") + [4.5], "beleriand": at_place("doriath") + [9.0],
         "trees": at_place("two-trees"), "eressea": at_place("tol-eressea"),
-        "gone": gone_ranges(), "rivers": rivers(),
+        "gone": gone_ranges(), "rivers": rivers(), "conquest": conquest(),
     }
     got = land_pieces()
     if got:
