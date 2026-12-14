@@ -492,20 +492,39 @@ scene.add(air);
 const cloudU = uniform(0);
 const clouds = (() => {
   if (LIGHT) return null;
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-  const p = normalWorld.mul(4.2).add(vec3(time.mul(0.012), 0, time.mul(-0.006)));
-  // (stretched along the lines of latitude, like the winds' bands)
-  const ps = vec3(p.x, p.y.mul(1.8), p.z);
-  const n = mx_fractal_noise_float(ps, 5, 2.2, 0.55).add(mx_noise_float(ps.mul(11)).mul(0.1));
-  const a = smoothstep(0.2, 0.5, n).mul(cloudU);
-  const lit = clamp(dot(normalWorld, normalize(vec3(-0.4, 0.8, 0.45))).mul(0.5).add(0.6), 0.35, 1);
-  m.colorNode = vec3(0.97, 0.97, 1.0).mul(lit);
-  m.opacityNode = a.mul(0.75);
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1.007, 128, 64), m);
-  mesh.position.set(0, -1, 0);
-  mesh.renderOrder = 1;
-  scene.add(mesh);
-  return mesh;
+  const SUN = normalize(vec3(-0.4, 0.8, 0.45));
+  // (the clouds' thickness at a point of the sphere: noise stretched along the lines of latitude, like the winds'
+  // bands, and swirled by a slower noise, so they lie in whorls and streamers, not round blots; with hard edges and
+  // one flat white they read as patches of snow on the ground)
+  const density = (nw) => {
+    const p = nw.mul(4.2).add(vec3(time.mul(0.012), 0, time.mul(-0.006)));
+    const ps = vec3(p.x, p.y.mul(1.8), p.z);
+    const w = ps.mul(0.7);
+    const q = ps.add(vec3(mx_noise_float(w), mx_noise_float(w.add(7.3)), mx_noise_float(w.add(13.1))).mul(0.8));
+    return mx_fractal_noise_float(q, 5, 2.1, 0.55).add(mx_noise_float(q.mul(11)).mul(0.08));
+  };
+  const shell = (r, shadow) => {
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+    // (the shadow: the same clouds a little toward the sun, dark and faint on the ground beneath)
+    const n = density(shadow ? normalize(normalWorld.add(SUN.mul(0.012))) : normalWorld);
+    const a = smoothstep(0.08, 0.7, n).mul(cloudU);
+    if (shadow) {
+      m.colorNode = vec3(0.02, 0.04, 0.08);
+      m.opacityNode = a.mul(0.22);
+    } else {
+      const lit = clamp(dot(normalWorld, SUN).mul(0.5).add(0.6), 0.35, 1);
+      m.colorNode = mix(vec3(0.78, 0.83, 0.9), vec3(1.0, 1.0, 1.0), smoothstep(0.25, 0.8, n)).mul(lit);
+      m.opacityNode = a.mul(0.8);
+    }
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 128, 64), m);
+    mesh.renderOrder = 1;
+    return mesh;
+  };
+  const g = new THREE.Group();
+  g.add(shell(1.0025, true), shell(1.008, false));
+  g.position.set(0, -1, 0);
+  scene.add(g);
+  return g;
 })();
 
 // --- the Lamps, the Trees, the Straight Road ------------------------------------------------------------------------
@@ -1484,6 +1503,7 @@ let cam = null, homing = 0;              // (the last frame's camera: what a dra
 // (the camera's distance below which the fine ground is drawn; ?nopatch: never, to compare)
 const PATCH_MAX = params.has("nopatch") ? 0 : 1.1;
 const NOPEAKS = params.has("nopeaks");
+const KPOW = +(params.get("kpow") ?? 0.65), KDIV = +(params.get("kdiv") ?? 0.42);
 function cameraAt(S) {
   const pa = planeA([S.lon, S.lat]);
   const p0 = S.cf > 0.001 ? (() => { const pe = planeE([S.lon, S.lat]); return [lerp(pa[0], pe[0], S.cf), lerp(pa[1], pe[1], S.cf)]; })() : pa;
@@ -1834,6 +1854,36 @@ function drawNames(S) {
     }
     oc.restore();
   }
+  if (S.newlands > 0.01) {
+    // (faded as Aman turns to the globe's rim: a long name anchored there hung out in space)
+    const s3 = at3(planeA(NAMES.aman.a), S.m, 0.003);
+    const toCam = camera.position.clone().sub(s3.pos);
+    const facing = S.m > 0.6 ? clamp01((toCam.dot(s3.n) / toCam.length() - 0.15) / 0.25) : 1;
+    const q = screen(s3);
+    if (q && facing > 0.01) {
+      // (in two lines: Aman is a thin land, at the globe's rim, and in one line the name ran on over the sea onto
+      // Middle-earth)
+      const lines = L(NEW_LANDS).split(/ (?=\S+$)/);
+      // (kept whole on the screen: on a phone it ran off the left edge)
+      oc.font = `700 ${Math.round(19 * k)}px Cinzel, serif`;
+      const hw = Math.max(...lines.map((l) => oc.measureText(l.toUpperCase()).width)) * 0.6 + 6;
+      // (and moved in toward the world's middle by half its width, so it lies on the land, not over the rim)
+      // (flat or bent: the world's middle as seen is the point of the bending ball, flat or round, nearest the eye)
+      const R = 1 / Math.max(S.m, 0.05), o = new THREE.Vector3(0, -R, 0), up = camera.position.clone().sub(o).normalize();
+      const c = screen({ pos: o.clone().addScaledVector(up, R), n: up });
+      if (c) {
+        const half = hw - 6;
+        const dx = c.x - q.x, dy = c.y - q.y, d = Math.hypot(dx, dy) || 1;
+        q.x += dx / d * Math.min(half, d * 0.5); q.y += dy / d * Math.min(half, d * 0.5);
+      }
+      q.x = Math.min(Math.max(q.x, hw), W - hw);
+      oc.globalAlpha = S.newlands * facing;
+      lines.forEach((l, i) => label(q.x, q.y + (i - (lines.length - 1) / 2) * 22 * k, l, null, { big: true, size: k }));
+      // (its room kept: drawn after it, the Straight Road's name was written over it as the world bent)
+      boxes.push([q.x - hw, q.y - 22 * k * lines.length / 2 - 4, hw * 2, 22 * k * lines.length + 8]);
+      oc.globalAlpha = 1;
+    }
+  }
   // (the Straight Road named while it shines: what the ribbon of light leaving the world is)
   if (road.visible && S.road > 0.35 && road.userData.mid) {
     // (out in space, past the rim: no horizon to hide behind, so its "normal" faces the camera)
@@ -2046,33 +2096,6 @@ function drawNames(S) {
     v3.copy(STAR.position).project(camera);
     const x = (v3.x + 1) / 2 * W, y = (1 - v3.y) / 2 * H;
     if (v3.z < 1) { oc.globalAlpha = S.earR; label(x, y + 22 * k, "Eärendil", FR ? "Vénus" : "Venus", { size: k * 0.85 }); }
-  }
-  if (S.newlands > 0.01) {
-    // (faded as Aman turns to the globe's rim: a long name anchored there hung out in space)
-    const s3 = at3(planeA(NAMES.aman.a), S.m, 0.003);
-    const toCam = camera.position.clone().sub(s3.pos);
-    const facing = S.m > 0.6 ? clamp01((toCam.dot(s3.n) / toCam.length() - 0.15) / 0.25) : 1;
-    const q = screen(s3);
-    if (q && facing > 0.01) {
-      // (in two lines: Aman is a thin land, at the globe's rim, and in one line the name ran on over the sea onto
-      // Middle-earth)
-      const lines = L(NEW_LANDS).split(/ (?=\S+$)/);
-      // (kept whole on the screen: on a phone it ran off the left edge)
-      oc.font = `700 ${Math.round(19 * k)}px Cinzel, serif`;
-      const hw = Math.max(...lines.map((l) => oc.measureText(l.toUpperCase()).width)) * 0.6 + 6;
-      // (and moved in toward the world's middle by half its width, so it lies on the land, not over the rim)
-      // (flat or bent: the world's middle as seen is the point of the bending ball, flat or round, nearest the eye)
-      const R = 1 / Math.max(S.m, 0.05), o = new THREE.Vector3(0, -R, 0), up = camera.position.clone().sub(o).normalize();
-      const c = screen({ pos: o.clone().addScaledVector(up, R), n: up });
-      if (c) {
-        const half = hw - 6;
-        const dx = c.x - q.x, dy = c.y - q.y, d = Math.hypot(dx, dy) || 1;
-        q.x += dx / d * Math.min(half, d * 0.5); q.y += dy / d * Math.min(half, d * 0.5);
-      }
-      q.x = Math.min(Math.max(q.x, hw), W - hw);
-      oc.globalAlpha = S.newlands * facing;
-      lines.forEach((l, i) => label(q.x, q.y + (i - (lines.length - 1) / 2) * 22 * k, l, null, { big: true, size: k }));
-    }
   }
   oc.globalAlpha = 1;
 }
@@ -2399,10 +2422,10 @@ function frame() {
   // (and lower close up: at 18 times, a range seen from near stood up as a wall; the atlas draws its own nearer life-size)
   // (no lower than 0.6 of it: the atlas draws its ranges 9 times their height close up, and at ~5 the Misty Mountains,
   // dales carved, were a low grey bank)
-  const far = clamp01(S.dist * user.zoom / 0.42, 0.6, 6);
+  const far = clamp01(S.dist * user.zoom / KDIV, 0.6, 6);
   // (from afar as the distance to the power 0.65: in step with it, at the Third Age's view the ranges stood 40 times
   // their height, walls of stone with flat tops)
-  U.k.value = S.k * (1 - 0.4 * S.m) * (1 - 0.3 * S.b * S.m) * (far > 1 ? Math.pow(far, 0.65) : far);
+  U.k.value = S.k * (1 - 0.4 * S.m) * (1 - 0.3 * S.b * S.m) * (far > 1 ? Math.pow(far, KPOW) : far);
   // (the peaks grow less with the distance than the ground: drawn as tall as it, from afar the ranges stood like
   // palisades of stakes)
   U.kPeak.value = U.k.value / Math.pow(Math.max(far, 1), 0.4);
@@ -2430,4 +2453,4 @@ function frame() {
   drawNames(S);
 }
 renderer.setAnimationLoop(frame);
-if (params.has("dev")) window.__earth = { PIECES, MARCHERS, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, lookAt: (e, zoom = 0.15) => { const q = piecePlane(e, S), c = cam.p; user.pan = [user.pan[0] + q[0] - c[0], user.pan[1] + q[1] - c[1]]; user.zoom = zoom; }, get ship() { return roadShip; }, get T() { return T; } };
+if (params.has("dev")) window.__earth = { PIECES, MARCHERS, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, lookAt: (e, zoom = 0.15) => { const q = piecePlane(e, S), c = cam.p; user.pan = [user.pan[0] + q[0] - c[0], user.pan[1] + q[1] - c[1]]; user.zoom = zoom; }, get ship() { return roadShip; }, get T() { return T; }, seek };
