@@ -259,7 +259,7 @@ const KEYS = [
   [103, { gBel: 1 }], [105, { gBel: 0 }],
   // Númenor rises
   [106, { num: 0, gNum: 0 }], [110, { num: 1 }], [108.5, { gNum: 1 }],
-  [105, { lon: -14, lat: 53, dist: 0.75, pitch: 50, yaw: 18 }], [109, { lon: -32, lat: 42.5, dist: 0.34, pitch: 56, yaw: 0 }], [115.5, { lon: -32.5, lat: 42.8, dist: 0.3, yaw: 12 }],
+  [105, { lon: -14, lat: 53, dist: 0.75, pitch: 50, yaw: 18 }], [109, { lon: -32, lat: 42.5, dist: 0.34, pitch: 56, yaw: 0 }], [112.5, { lon: -32.6, lat: 42.3, dist: 0.24, pitch: 50, yaw: 8 }], [115.5, { lon: -32.6, lat: 42.5, dist: 0.26, pitch: 52, yaw: 14 }],
   // the Downfall: Númenor goes down, Aman is taken from the world, the world is bent round; the Straight Road stays
   [117.5, { num: 1, gNum: 1 }], [120.5, { num: 0, gNum: 0 }], 
   // (a dark sky and fire over the isle as it goes down)
@@ -671,9 +671,9 @@ const PIECES = [
   { dir: "beleriand", file: "nargothrond.glb", name: "nargothrond", size: 0.025, from: 83, to: 103, sink: "bel" },
   // (Armenelos stands beside the Meneltarma, a little east of its true place: the pieces are drawn far larger than life,
   // and at its own place, 50 km from the mountain, the mountain's slopes buried it)
-  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.026, from: 107, to: 122, sink: "num", late: 0.5, grass: NUM_GRASS },
+  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.042, cut: 230, from: 107, to: 122, sink: "num", late: 0.5, grass: NUM_GRASS },
   { dir: "numenor", file: "armenelos.glb", name: "armenelos", off: [1.0, -1.0], size: 0.027, from: 108, to: 122, sink: "num", lawn: 45 },
-  { dir: "numenor", file: "andunie.glb", name: "andunie", size: 0.022, from: 108.5, to: 122, sink: "num", grass: NUM_GRASS },
+  { dir: "numenor", file: "andunie.glb", name: "andunie", size: 0.022, from: 108.5, to: 122, sink: "num", grass: NUM_GRASS, ground: 20 },
   // (the Third Age's pieces drawn larger than the older ones: Middle-earth is seen from farther, the globe whole, and
   // at the old sizes Minas Tirith hid under its own dot)
   { dir: "free", file: "hobbiton.glb", ta: "the-shire", size: 0.029, from: 139, to: 157 },
@@ -751,7 +751,8 @@ const PIECES = [
         : ["house-of-hador", "haladin", "ladros"].includes(f) ? ["free_turf"] : undefined,
       ground: f === "barad-nimras" ? 60 : undefined })),
   ...[["romenna", 0.023], ["eldalonde", 0.021], ["emerie", 0.02], ["tower-of-meneldur", 0.018], ["nindamos", 0.019], ["hyarastorni", 0.019]]
-    .map(([f, size], i) => ({ dir: "numenor", file: `${f}.glb`, at: f, size, from: 109 + i * 0.2, to: 122, sink: "num", grass: NUM_GRASS })),
+    // (without their floors, `ground`: each stood on a raised square of the atlas's paint, Eldalondë's two blocks)
+    .map(([f, size], i) => ({ dir: "numenor", file: `${f}.glb`, at: f, size, from: 109 + i * 0.2, to: 122, sink: "num", grass: NUM_GRASS, ground: { eldalonde: 22, emerie: 20, hyarastorni: 14 }[f] || 12 })),
   // the Second Age in Middle-earth, while the camera passes over Lindon to Númenor: Ost-in-Edhil, the Elven-smiths' city
   // of Eregion (Second Age 750 to its sack by Sauron in 1697, the age laid evenly over its chapter); the Grey Havens
   // stand from the start of the age (above)

@@ -60,7 +60,7 @@ export function makeFrames(WORLD) {
 /** The pins of Middle-earth's own places (tools/earth_world.py TA_PAIRS). */
 export const ME_PINS = new Set(["hobbiton", "grey-havens", "rivendell", "moria", "isengard", "edoras", "minas-tirith",
   "dol-amroth", "fornost", "bree", "erebor", "umbar", "barad-dur", "mount-doom", "morannon", "nurnen", "pelargir",
-  "sea-of-rhun", "lothlorien", "menegroth"]);
+  "sea-of-rhun", "lothlorien", "menegroth", "numenor"]);
 
 /** The warp in JavaScript (for names, pieces and the camera): the same moving least squares as the field. */
 export function makeWarp(F, WORLD) {
@@ -70,7 +70,7 @@ export function makeWarp(F, WORLD) {
   let w = 0, wMe = 0;
   const wt = new Float64Array(NP);
   // (Middle-earth's own pins, ME_PINS: they hold Tolkien's map whole until the Fourth Age, then move by wMe)
-  const ME = WORLD.pairs.map((p) => (ME_PINS.has(p.id) ? 1 : 0));
+  const ME = WORLD.pairs.map((p) => (ME_PINS.has(p.id) || p.id.startsWith("numenor-") ? 1 : 0));
   function setW(x, xMe = x) {
     w = x; wMe = xMe;
     for (let i = 0; i < NP; i++) {

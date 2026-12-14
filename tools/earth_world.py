@@ -970,11 +970,22 @@ TA_PAIRS = ["hobbiton", "grey-havens", "rivendell", "moria", "isengard", "edoras
             "sea-of-rhun", "lothlorien", "menegroth"]
 
 
+NUMENOR_RIM = ["andunie", "forostar", "orrostar", "hyarrostar", "hyarnustar"]
+
+
 def pairs():
     out = []
     for pid, src, dst in PAIRS:
         a = at_place(src) if isinstance(src, str) else at_disc(src[1], src[2])
         out.append({"id": pid, "a": a, "e": list(dst) if dst else list(a)})
+    # (Númenor held whole by pins round its five promontories, carried with its middle: one pin alone left the island
+    # to its neighbours, Aman's drifting north and the Great Sea's west, and its north was drawn out 2.4 times)
+    n = next(p for p in out if p["id"] == "numenor")
+    ca, ce = math.cos(math.radians(n["a"][1])), math.cos(math.radians(n["e"][1]))
+    for place in NUMENOR_RIM:
+        a = at_place(place)
+        out.append({"id": f"numenor-{place}", "a": a,
+                    "e": [n["e"][0] + (a[0] - n["a"][0]) * ca / ce, n["e"][1] + (a[1] - n["a"][1])]})
     for pid in TA_PAIRS:
         try:
             x, y = ED.place_xy(pid)

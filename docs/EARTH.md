@@ -238,6 +238,12 @@ The user asked (2026-12-14) to "check the veracity of what we display". What was
 - *the Misty Mountains*: Melkor raised them after the Lamps fell, to hinder the riding of Oromë (Silmarillion, index:
   Hithaeglir); under the Lamps the film showed them. Now `later_ranges()` lays them flat with the Pelóri while the land
   is one, and they rise as the pieces drift apart (`pelGone`, 37-43 s).
+- *Númenor's shape*: a star of five promontories with the Meneltarma in its middle (Unfinished Tales). The film drew
+  a lump with the mountain near its south shore: its one pin left the island to its neighbours (Aman's places drifting
+  north, the Great Sea's west), and the warp drew its north out 2.4 times. Now pins at Andúnië and the four other
+  promontories (`NUMENOR_RIM`) move with its middle, held with Middle-earth's (`numenor-*`, wMe) until it is gone.
+  The Meneltarma is drawn larger, without its skirt of grass (`cut`), so it stands as the mountain of the card; the
+  other pieces without their floors (Eldalondë's stood on two raised squares).
 - *the Helcaraxë*: the ice lies in a band along Fingolfin's own way (up Araman's coast, then east over the strait);
   an ellipse farther west stopped short of Aman, and his path set out over open sea.
 - *the Third Age, more of it*: Carn Dûm at the north end of the Misty Mountains, Dale under Erebor, Cirith Ungol,
