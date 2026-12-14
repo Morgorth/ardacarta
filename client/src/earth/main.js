@@ -1010,7 +1010,24 @@ sharedLoader().loadAsync(new URL("../assets/models/creatures/ship-ship.glb", imp
   inner.add(obj);
   if (size.x > size.z) inner.rotation.y = Math.PI / 2;
   inner.scale.setScalar(0.05 / Math.max(size.x, size.y, size.z));
-  for (const key of ["fleet", "flee"]) { const s = new THREE.Group(); s.add(key === "fleet" ? inner : inner.clone()); s.visible = false; scene.add(s); SAILERS[key] = s; }
+  // (not one ship but the fleets of the text: Ar-Pharazôn's "like an archipelago of a thousand isles", drawn as a wedge of
+  // fifteen; Elendil's nine, four for Elendil, three for Isildur, two for Anárion (Akallabêth). Rows behind the head,
+  // in ship lengths of 0.05)
+  const FORM = {
+    fleet: [[0, 0], [-1, -1.5], [1, -1.4], [-2, -3], [0, -2.9], [2, -3.1], [-3, -4.4], [-1, -4.5], [1, -4.3], [3, -4.6],
+      [-2.5, -6], [-0.5, -5.9], [1.5, -6.1], [-1.5, -7.4], [0.6, -7.5]],
+    flee: [[0, 0], [-0.9, -1.2], [0.9, -1.3], [0, -2.4], [-2.2, -3.6], [-1.3, -4.7], [-2.9, -4.9], [1.9, -3.9], [2.6, -5.1]],
+  };
+  for (const key of ["fleet", "flee"]) {
+    const s = new THREE.Group();
+    FORM[key].forEach(([x, z], i) => {
+      const one = inner.clone();
+      one.position.set(x * 0.05 * 0.9, 0, z * 0.05 * 0.8);
+      one.rotation.y += (((i * 37) % 11) - 5) * 0.012;
+      s.add(one);
+    });
+    s.visible = false; scene.add(s); SAILERS[key] = s;
+  }
 }).catch((err) => console.warn("ship", err));
 /** A ship at the head of a voyage by sea (prog: how far along, as journey() draws it). */
 // The companies on the march: the atlas's own board-game figures (atlas/travel.js), a little column walking behind the
