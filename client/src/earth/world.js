@@ -130,7 +130,8 @@ export function surface(F, p, m, h = 0) {
  * The world: the field pass and the mesh. `tex`: the eight textures (arda/earth x world/region x color/relief).
  * Returns { mesh, U (uniforms), updateField(renderer) }.
  */
-export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fieldSize = 256, light = false } = {}) {
+export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fieldSize = 256, light = false, broad = true } = {}) {
+  const BROAD_ON = broad;
   const LIGHT_ = light;
   const NP = warp.NP;
   const lon0 = WORLD.pc[0] * D, lat0 = WORLD.pc[1] * D;
@@ -294,6 +295,19 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const a = (i + (r > 10 ? 0.5 : 0)) * Math.PI / 3;
     BROAD.push([Math.cos(a) * r / 6371, Math.sin(a) * r / 6371, r * 110]);
   }
+  // (and the world's mesh, a vertex every ~60 km: a range one vertex wide stood as a fence of tall thin triangles from
+  // mid-distance. Its skirts reach farther, ~25 and ~50 km out at 22 m a km, so a range is a ridge three vertices wide;
+  // at 55 m a km they made no difference to be seen)
+  const BROAD_W = [];
+  for (let i = 0; i < 6; i++) for (const r of [25, 50]) {
+    const a = (i + (r > 30 ? 0.5 : 0)) * Math.PI / 3;
+    BROAD_W.push([Math.cos(a) * r / 6371, Math.sin(a) * r / 6371, r * 22]);
+  }
+  const broadW = (q, h0) => {
+    let hx = h0;
+    for (const [ox, oy, drop] of BROAD_W) hx = max(hx, read(tex.ardaRelW, tex.ardaRelR, planeToLL(q.add(vec2(ox, oy))), true).r.mul(HMAX).sub(drop));
+    return hx;
+  };
   const broadH = (q, h0) => {
     let hx = h0;
     for (const [ox, oy, drop] of BROAD) hx = max(hx, read(tex.ardaRelW, tex.ardaRelR, planeToLL(q.add(vec2(ox, oy))), true).r.mul(HMAX).sub(drop));
@@ -405,7 +419,12 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const keepA = float(1).sub(goneAt(A.q).mul(U.bel)).mul(float(1).sub(laterAt(A.q).mul(U.pelGone)));
     const hA = rA.r.mul(keepA);
     // (the fine ground's foothills fade out toward its rim, where it meets the world's mesh)
-    const hAm = detail ? mix(rA.r.mul(HMAX), broadH(A.q, rA.r.mul(HMAX)), detailAt(p)).mul(keepA) : hA.mul(HMAX);
+    // (the fine ground stretches with the view: seen from mid-distance its vertices are ~40 km apart, and it takes the
+    // world's wider skirts too)
+    const h0A = rA.r.mul(HMAX);
+    const bP = BROAD_ON && !LIGHT_ ? max(broadH(A.q, h0A), mix(h0A, broadW(A.q, h0A), smoothstep(0.25, 0.7, U.patchR))) : broadH(A.q, h0A);
+    const hAm = detail ? mix(h0A, bP, detailAt(p)).mul(keepA)
+      : LIGHT_ || !BROAD_ON ? hA.mul(HMAX) : broadW(A.q, rA.r.mul(HMAX)).mul(keepA);
     const hM = mix(hAm, rE.r.mul(HMAX), bL);
     vH.assign(hM.mul(land));
     // (the fine ground: a hair above the world's mesh, which it covers)

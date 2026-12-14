@@ -385,7 +385,7 @@ const pieces = WORLD.pieces && await new Promise((res) => loader.load("/earth/ar
 }, undefined, () => res(null)));
 const world = buildWorld(WORLD, F, warp, { ardaColW, ardaRelW, ardaColR, ardaRelR, earthColW, earthRelW, earthColR, earthRelR, pieces,
   ardaColD: detail?.[0], ardaRelD: detail?.[1] },
-  LIGHT ? { rings: 180, sectors: 360, fieldSize: 192, light: true } : { rings: 320, sectors: 640, fieldSize: 256 });
+  LIGHT ? { rings: 180, sectors: 360, fieldSize: 192, light: true } : { rings: 320, sectors: 640, fieldSize: 256, broad: !params.has("nobroad") });
 scene.add(world.mesh);
 scene.add(world.patch);
 const U = world.U;
@@ -1502,7 +1502,7 @@ const user = { yaw: 0, pitch: 0, zoom: 1, pan: [0, 0], vx: 0, vy: 0, touched: 0,
 let cam = null, homing = 0;              // (the last frame's camera: what a drag on the screen moves)
 // (the camera's distance below which the fine ground is drawn; ?nopatch: never, to compare)
 const PATCH_MAX = params.has("nopatch") ? 0 : 1.1;
-const NOPEAKS = params.has("nopeaks");
+const NOPEAKS = params.has("nopeaks"), NOPEAKS_ALL = params.get("nopeaks") === "all";
 const KPOW = +(params.get("kpow") ?? 0.65), KDIV = +(params.get("kdiv") ?? 0.42);
 function cameraAt(S) {
   const pa = planeA([S.lon, S.lat]);
@@ -2448,7 +2448,7 @@ function frame() {
     // (and smaller close up, with the pieces: at their full size the woods of Doriath stood over Menegroth like hills)
     woods.userData.size ??= U.treeSize.value;
     U.treeSize.value = woods.userData.size * clamp01(Math.pow(S.dist * user.zoom / 0.22, 0.7), 0.6, 1);
-    for (const c of woods.children) c.visible = (c.userData.kind >= 3 && !(NOPEAKS && c.userData.kind !== 4)) || U.treesOn.value > 0.01;
+    for (const c of woods.children) c.visible = ((c.userData.kind >= 3 && !(NOPEAKS && c.userData.kind !== 4)) || U.treesOn.value > 0.01) && !(NOPEAKS_ALL && c.userData.kind >= 3);
   }
   placeObjects(S, (now - clock0) / 1000);
   placePieces(S, T);
