@@ -573,8 +573,12 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       // (a high plain is not a mountain: Tibet, the Altiplano, Anatolia keep their own colour, with no scree, and snow
       // only far higher; all grey scree and speckled snow, Tibet was a slab of gravel)
       const flat = float(1).sub(smoothstep(0.03, 0.12, slope));
-      const rockW = smoothstep(0.04, 0.16, slope).mul(smoothstep(600, 1100, vH.add(nz)));
-      const screeW = smoothstep(1000, 1600, vH.add(nz)).mul(float(1).sub(rockW)).mul(float(1).sub(flat.mul(0.85)));
+      // (bare rock and scree only where a pixel is finer than ~6 km: from the globe of the Third Age a range's flanks,
+      // steep at its drawn height, were one dark grey-brown band, and with its peaks on top each range stood as a
+      // dry-stone wall; from afar it keeps the atlas's paint, lit as a massif)
+      const nearK = smoothstep(14 / 6371, 6 / 6371, max(fwidth(p.x), fwidth(p.y)));
+      const rockW = smoothstep(0.04, 0.16, slope).mul(smoothstep(600, 1100, vH.add(nz))).mul(nearK);
+      const screeW = smoothstep(1000, 1600, vH.add(nz)).mul(float(1).sub(rockW)).mul(float(1).sub(flat.mul(0.85))).mul(nearK);
       const snowLo = flat.mul(1900).add(3300);
       const snowW = smoothstep(snowLo, snowLo.add(600), vH.add(nz.mul(2.2))).mul(float(1).sub(smoothstep(0.25, 0.5, slope).mul(0.75)));
       ground = mix(ground, vec3(0.43, 0.40, 0.36), screeW.mul(0.55));
