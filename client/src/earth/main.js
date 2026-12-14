@@ -726,7 +726,11 @@ const NUM_GRASS = [0.49, 0.54, 0.18];
 function ungoliantAt(t) {
   const [x, y] = WORLD.trees, k = (a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
   const sm = (u) => u * u * (3 - 2 * u);
-  if (t < 69.6) { const u = sm(k(68.2, 69.6)); return [x + 0.4 * (1 - u), y - 3 * (1 - u)]; }
+  // (down from Hyarmentir, "far south of great Taniquetil", where she and Melkor climbed the Pelóri out of Avathar
+  // (Silmarillion 8): from the range's western foot below it, ~6 degrees south-east of the Trees in the film; her height
+  // is the plain's, so not on the crest itself)
+  // (69-70.4 s: the camera is over Valinor from 69.8; walking 68.2-69.6 she reached the Trees before it got there)
+  if (t < 70.4) { const u = sm(k(69.0, 70.4)); return [x + 4.0 * (1 - u), y - 1.8 * (1 - u)]; }
   const u = sm(k(71.0, 73.4));
   return [x + 0.8 * u, y + 9 * u];
 }
@@ -741,7 +745,7 @@ const PIECES = [
   // Ungoliant (Silm ch. 8): she and Melkor come up from Avathar in the south, she drinks the Trees and spews the Unlight,
   // then they flee north towards Araman and the Helcaraxë. Made for the film in Blender (make_creatures.py, from the
   // text only). (Her height is taken once, at the Trees: her road runs on Aman's plain, under the Pelóri)
-  { dir: "creatures", file: "ungoliant.glb", ll: () => ungoliantAt(S ? S.t : 0), size: 0.045, rot: Math.PI, from: 68.2, to: 73.4 },
+  { dir: "creatures", file: "ungoliant.glb", ll: () => ungoliantAt(S ? S.t : 0), size: 0.045, rot: Math.PI, from: 68.8, to: 73.4 },
   // (the Elves' cities rise only once the Great Journey has reached Aman, ~67 s: Tirion of the Vanyar and Noldor, then
   // Alqualondë of the Teleri, who came last; before, they stood in Aman before the Elves had even awoken)
   { dir: "aman", file: "tirion.glb", name: "tirion", size: 0.04, from: 66.6, to: 121 },
