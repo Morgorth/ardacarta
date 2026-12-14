@@ -1753,12 +1753,15 @@ const v3 = new THREE.Vector3();
 function screen(s) {
   // f: how squarely the point faces the eye on the globe (0 at the rim, 1 a little in from it): a name whose land lay on
   // the rim hung out over the sea and into space ("the Dark Land" off Australia's edge)
+  // (from the bend's first moments: from 0.6 only, as the disc curled the far lands' names hung off its rim into the
+  // black, "the East Land" and "the Dark Land" beside the world)
   let f = 1;
-  if (S.m > 0.6) {
+  if (S.m > 0.08) {
     const toCam = camera.position.clone().sub(s.pos);
     const c = toCam.dot(s.n) / toCam.length();
-    if (c < 0.02) return null;
-    f = clamp01((c - 0.02) / 0.28) * clamp01((S.m - 0.6) / 0.25) + (1 - clamp01((S.m - 0.6) / 0.25));
+    const on = clamp01((S.m - 0.08) / 0.2);
+    if (c < 0.02 && on > 0.5) return null;
+    f = clamp01((c - 0.02) / 0.28) * on + (1 - on);
   }
   v3.copy(s.pos).project(camera);
   if (v3.z > 1 || v3.z < -1) return null;
