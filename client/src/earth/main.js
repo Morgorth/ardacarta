@@ -18,7 +18,7 @@ import "../atlas/atlas.css";
 import "./earth.css";
 import * as THREE from "three/webgpu";
 import { Fn, uniform, vec3, vec4, float, mix, smoothstep, pow, normalize, dot, positionWorld, cameraPosition, normalWorld,
-  attribute, time, sin, fract, uv, abs, mx_noise_float, mx_fractal_noise_float, clamp } from "three/tsl";
+  attribute, time, sin, cos, fract, uv, abs, mx_noise_float, mx_fractal_noise_float, clamp, positionGeometry } from "three/tsl";
 import DATA from "./earth-data.json";
 import WORLD from "./earth-world.json";
 import { FR, setLang } from "../i18n.js";
@@ -27,6 +27,7 @@ import { quality, isPhone } from "../atlas/quality.js";
 import { buildPost, postUniforms } from "../atlas/post.js";
 import { D, makeFrames, makeWarp, surface, buildWorld } from "./world.js";
 import { sharedLoader } from "../atlas/gltf-shared.js";
+import { walkerGeometry, horseGeometry, COMPANIES, M as figure } from "../atlas/travel.js";
 
 const L = (o) => (o ? (FR ? o.fr : o.en) : "");
 const clamp01 = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -939,6 +940,72 @@ sharedLoader().loadAsync(new URL("../assets/models/creatures/ship-ship.glb", imp
   for (const key of ["fleet", "flee"]) { const s = new THREE.Group(); s.add(key === "fleet" ? inner : inner.clone()); s.visible = false; scene.add(s); SAILERS[key] = s; }
 }).catch((err) => console.warn("ship", err));
 /** A ship at the head of a voyage by sea (prog: how far along, as journey() draws it). */
+// The companies on the march: the atlas's own board-game figures (atlas/travel.js), a little column walking behind the
+// head of the way as it is drawn. The Great Journey: Oromë on Nahar before the Vanyar, the Noldor and the Teleri, with
+// Ingwë, Finwë and Elwë (Silmarillion 3); Fingolfin's host over the Grinding Ice, in the blues and silver the atlas gives
+// his people (ch. 9); Frodo and Sam, cloaked in Lórien's grey, to Mount Doom.
+let S_last = { dist: 1 };
+const FINGOLFIN = figure("elf", 0x2e4a8a, 0xe6c860, { name: "Fingolfin", coat: 0xc8ccd4, p: ["sword"], tall: 1.1 });
+const MARCHERS = {
+  great: { list: [COMPANIES["vanyar-orome"][0], ...COMPANIES.vanyar.slice(0, 3), ...COMPANIES.noldor.slice(0, 3), ...COMPANIES.teleri.slice(0, 3)],
+    land: 10 },
+  fingolfin: { list: [FINGOLFIN, ...COMPANIES["noldor-host"].filter((_, k) => k >= 4).slice(0, 6)] },
+  ring: { list: COMPANIES["frodo-sam-two"], small: true },
+};
+{
+  // (legs and arms swing about hip and shoulder, as on the atlas: its `swing` attribute, here on the clock)
+  const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, side: THREE.DoubleSide });
+  const sw = attribute("swing", "vec2"), g = positionGeometry, a = sin(time.mul(7)).mul(sw.x), ca = cos(a), sa = sin(a), dy = g.y.sub(sw.y);
+  mat.positionNode = vec3(g.x, sw.y.add(dy.mul(ca)).sub(g.z.mul(sa)), dy.mul(sa).add(g.z.mul(ca)));
+  const still = (geo) => { if (!geo.attributes.swing) geo.setAttribute("swing", new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2)); return geo; };
+  for (const c of Object.values(MARCHERS)) {
+    c.figs = c.list.map((m) => {
+      const o = new THREE.Group(), f = new THREE.Mesh(walkerGeometry(m), mat);
+      if (m.mount) {
+        const hs = 1 + ((m.tall || 1) - 1) * 0.7, horse = new THREE.Mesh(still(horseGeometry(m.mount)), mat);
+        horse.scale.setScalar(hs); o.add(horse);
+        f.position.set(0, 0.82 * hs, -0.05); f.scale.setScalar(0.85);
+      }
+      o.add(f); o.visible = false;
+      scene.add(o);
+      return o;
+    });
+  }
+}
+/** A company marching at the head of its way (`prog` of it drawn), each figure a little behind the one before. */
+function march(key, pts, prog, alpha, m) {
+  const c = MARCHERS[key];
+  if (!c?.figs) return;
+  const len = [0];
+  for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = len[len.length - 1], landEnd = c.land ? len[c.land] / L : 1;
+  const at = (f) => {
+    const l = clamp01(f) * L;
+    let i = 1;
+    while (i < len.length - 1 && len[i] < l) i++;
+    const r = (l - len[i - 1]) / Math.max(len[i] - len[i - 1], 1e-9);
+    return [lerp(pts[i - 1][0], pts[i][0], r), lerp(pts[i - 1][1], pts[i][1], r)];
+  };
+  // (on land only, and not once arrived; small and close together, as the column is drawn larger than life)
+  const show = alpha > 0.05 && prog > 0.004 && prog < Math.min(landEnd, 0.995);
+  const zs = clamp01(Math.pow(S_last.dist * user.zoom / 0.22, 0.7), 0.5, 1);
+  const size = (c.small ? 0.014 : 0.019) * zs * smooth(clamp01(alpha)), gap = 0.55 / L;
+  c.figs.forEach((o, k) => {
+    const f = prog - k * gap * (c.figs.length > 4 ? 0.8 : 1.3);
+    o.visible = show && f > 0;
+    if (!o.visible) return;
+    const p0 = planeA(at(f)), p1 = planeA(at(f + 0.01));
+    const a = at3(p0, m), b = at3(p1, m);
+    const hm = heightAt(at(f), "a") || 0;
+    const up = a.n.clone(), z = b.pos.clone().sub(a.pos);
+    z.addScaledVector(up, -z.dot(up)).normalize();
+    const x = up.clone().cross(z).normalize();
+    // (side by side in twos, as a column walks)
+    o.position.copy(a.pos).addScaledVector(up, squeezeH(hm) / 6.371e6 * U.k.value + 0.0003).addScaledVector(x, ((k % 2) - 0.5) * size * 0.7 * (k ? 1 : 0));
+    o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, z));
+    o.scale.setScalar(size);
+  });
+}
 function sail(key, pts, prog, alpha, m) {
   const ship = SAILERS[key];
   if (!ship) return;
@@ -1383,6 +1450,10 @@ function placeObjects(S, t) {
   sail("fleet", JOURNEYS.fleet, S.fleet, S.fleetA, S.m);
   sail("flee", JOURNEYS.flee, S.flee, S.fleeA, S.m);
   sail("west", JOURNEYS.west, S.west, S.westA, S.m);
+  S_last = S;
+  march("great", JOURNEYS.great, S.jny, S.jnyA, S.m);
+  march("fingolfin", JOURNEYS.fingolfin, S.fing, S.fingA, S.m);
+  march("ring", JOURNEYS.ring, S.ring, S.ringA, S.m);
 }
 /** North along the ground at plane point p: the disc's own up while it is flat, the Earth's north once round. */
 function northAt(p, m, s = at3(p, m)) {
@@ -2348,4 +2419,4 @@ function frame() {
   drawNames(S);
 }
 renderer.setAnimationLoop(frame);
-if (params.has("dev")) window.__earth = { PIECES, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, lookAt: (e, zoom = 0.15) => { const q = piecePlane(e, S), c = cam.p; user.pan = [user.pan[0] + q[0] - c[0], user.pan[1] + q[1] - c[1]]; user.zoom = zoom; }, get ship() { return roadShip; }, get T() { return T; } };
+if (params.has("dev")) window.__earth = { PIECES, MARCHERS, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, lookAt: (e, zoom = 0.15) => { const q = piecePlane(e, S), c = cam.p; user.pan = [user.pan[0] + q[0] - c[0], user.pan[1] + q[1] - c[1]]; user.zoom = zoom; }, get ship() { return roadShip; }, get T() { return T; } };

@@ -137,7 +137,7 @@ const GIMLI = M("dwarf", 0x6a4a30, 0x9aa0a8, { name: "Gimli", beard: 0x8a3a1a, p
 const BOROMIR = M("man", 0x7a2a22, 0x5a3a22, { name: "Boromir", coat: 0x6a5a4a, p: ["sword", "shield", "horn"], hair: 0x5a3a22 });
 const LORIEN = 0x6e7d6a;                                                   // (the grey-green cloaks of Lórien: FR II-8)
 const cloaked = (m, c = LORIEN) => ({ ...m, cloak: c });
-const COMPANIES = {
+export const COMPANIES = {
   thorin: [GANDALF, BILBO, ...DWARVES],
   hobbits: [FRODO, SAM, PIPPIN, MERRY],
   "hobbits-strider": [ARAGORN, FRODO, SAM, PIPPIN, MERRY],
@@ -225,7 +225,7 @@ const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y 
 const beard = (len, r, top = 0.73) => new THREE.ConeGeometry(r, len, 6).rotateX(Math.PI).translate(0, top - len / 2, 0.1);
 
 /** A walker about 1 unit tall (a man), facing +Z. */
-function walkerGeometry(m) {
+export function walkerGeometry(m) {
   const P = [];
   const add = (g, c) => P.push(part(g, c));
   const k = m.kind, has = (p) => (m.p || []).includes(p);
@@ -369,7 +369,7 @@ function walkerGeometry(m) {
   return scaled(g, s[0] * (1 + (t - 1) * 0.6), s[1] * t, s[0] * (1 + (t - 1) * 0.6));
 }
 /** A horse or pony (+Z ahead), 1 unit = a man's height. */
-function horseGeometry(col = 0x6a4a30, pony = false) {
+export function horseGeometry(col = 0x6a4a30, pony = false) {
   const P = [part(new THREE.BoxGeometry(0.34, 0.36, 0.95).translate(0, 0.78, 0), col),
     part(new THREE.BoxGeometry(0.2, 0.42, 0.24).rotateX(-0.6).translate(0, 1.05, 0.52), col),
     part(new THREE.BoxGeometry(0.17, 0.17, 0.36).translate(0, 1.22, 0.72), col),

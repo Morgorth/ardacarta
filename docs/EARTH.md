@@ -247,6 +247,10 @@ The user asked (2026-12-14) to "check the veracity of what we display". What was
 - *the pieces close up*: drawn larger than life for the film's views, they met when the camera came closer: zoomed
   in on Gondor, Minas Tirith's ring and the cone of Orodruin touched over the 200 km between them. Now they shrink
   as the camera comes in, to half at most (`zs` in `placePieces`).
+- *the companies*: the atlas's own board-game figures (`walkerGeometry`, `COMPANIES` in atlas/travel.js, now
+  exported) march behind the head of three ways (`MARCHERS`, `march()`): Oromë on Nahar before the Vanyar, Noldor and
+  Teleri with Ingwë, Finwë and Elwë on the Great Journey (on land only: the sea is Tol Eressëa's), Fingolfin's host in
+  blue and silver over the Grinding Ice, Frodo and Sam in Lórien's grey to Mount Doom; their legs swing as on the atlas.
 - *the eagles*: the Eagles of Manwë wheel over the Meneltarma, where they kept watch (Akallabêth), and Thorondor's
   over the Crissaegrim above Gondolin (Silmarillion 13, 23); the Third Age's eagles and the fell beasts over Mordor
   wheel too (`circle`: radius, seconds a round, phase; on the clock, so they keep flying while the film is paused).
