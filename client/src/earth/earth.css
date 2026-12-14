@@ -33,6 +33,10 @@ body.earth .cartouche.open { z-index: 7; }
 @media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
   .journey-bar.film-card { width: auto; }
   .film-card .rtl button span { display: none; }
+  /* (a long chapter's words scroll inside the card, at most about a quarter of the screen: on a phone the reveal's
+     ten lines covered the globe they speak of, all but its top) */
+  .film-card #text { max-height: 27vh; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 14px;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); }
 }
 
 /* the invitation to hear the Music of the Ainur as the film opens (browsers make sound only after a touch) */
