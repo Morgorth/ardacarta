@@ -21,6 +21,7 @@ import {
   Fn, Loop, uniform, uniformArray, attribute, texture, vec2, vec3, vec4, float, mix, smoothstep, clamp, max, min, abs,
   sin, cos, asin, atan, length, normalize, dot, cross, fract, select, dFdx, dFdy, fwidth, positionWorld, cameraPosition,
   uv, time, mx_noise_float, mx_fractal_noise_float, pow, exp, varyingProperty, reflect, positionGeometry, If, Discard, sign,
+  mx_worley_noise_vec2,
 } from "three/tsl";
 import { buildFarTrees } from "../atlas/tree-kit.js";
 
@@ -637,8 +638,12 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     If(U.ice.greaterThan(1e-3).and(inI.greaterThan(1e-3)), () => {
       const nI = mx_fractal_noise_float(vec3(llA.div(D).mul(0.55), time.mul(0.004)), 3, 2.1, 0.55);
       const thI = mix(float(0.9), float(-0.3), inI);
-      ice.assign(smoothstep(thI, thI.add(0.035), nI).mul(smoothstep(0.0, 0.2, inI)).mul(U.ice).mul(float(1).sub(bcL)));
-      iceCol.assign(mix(vec3(0.70, 0.79, 0.88), vec3(0.90, 0.94, 0.97), smoothstep(-0.1, 0.4, nI)));
+      // (floes: the ice broken into plates by leads of dark water, each plate a little its own white; soft blobs alone
+      // read as cotton on the sea)
+      const wI = mx_worley_noise_vec2(vec3(qI.mul(1.7), 0.0));
+      const lead = smoothstep(0.1, 0.03, wI.y.sub(wI.x));
+      ice.assign(smoothstep(thI, thI.add(0.035), nI).mul(smoothstep(0.0, 0.2, inI)).mul(U.ice).mul(float(1).sub(bcL)).mul(float(1).sub(lead.mul(0.9))));
+      iceCol.assign(mix(vec3(0.70, 0.79, 0.88), vec3(0.90, 0.94, 0.97), smoothstep(-0.1, 0.4, nI)).mul(float(0.92).add(wI.x.mul(0.12))));
     });
     sea = mix(sea, iceCol, ice);
     // (the great wave's foaming crest)
