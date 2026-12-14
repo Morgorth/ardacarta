@@ -150,7 +150,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     trees: uniform(new THREE.Vector3()), treesI: uniform(0), treesCol: uniform(new THREE.Color(1, 0.85, 0.5)), treesR: uniform(0.05),
     fire: uniform(0), fireA: uniform(new THREE.Vector3(0, 0, 0)), fireB: uniform(new THREE.Vector3(0, 0, 0)), fireR: uniform(0.28), fireCut: uniform(0.08), ekkaia: uniform(1), dim: uniform(0), grid: uniform(0), fade: uniform(1),
     numC: uniform(new THREE.Vector2(WORLD.numenor[0] * D, WORLD.numenor[1] * D)), numR: uniform(WORLD.numenor[2] * D),
-    join: uniform(0), bFar: uniform(0), bcFar: uniform(0), ice: uniform(0), spring: uniform(0), pelGone: uniform(0),
+    join: uniform(0), bFar: uniform(0), bcFar: uniform(0), ice: uniform(0), spring: uniform(0), barren: uniform(0), pelGone: uniform(0),
     wave: uniform(0),
   };
   const pairsU = uniformArray(warp.A.map((a, i) => new THREE.Vector4(a[0], a[1], warp.E[i][0], warp.E[i][1])), "vec4");
@@ -579,6 +579,11 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     // (the pale ring round the Great Lake too, its old shore's paint: only the far north's snows keep their white)
     const springOn = max(smoothstep(0.93, 0.84, lumG), smoothstep(50 * D, 44 * D, llA.y));
     ground = mix(ground, mix(ground, greenG, 0.85), U.spring.mul(springOn).mul(float(1).sub(bcL)));
+    // (before the Lamps: nothing yet grew, Silm ch. 1. The land bare, earth and grey stone by its own lightness, in
+    // broad patches; the snows keep their white)
+    const bareN = mx_fractal_noise_float(vec3(p.mul(7), 2.3), 3, 2, 0.5);
+    const bareG = mix(vec3(0.36, 0.27, 0.19), vec3(0.6, 0.5, 0.37), smoothstep(-0.4, 0.5, bareN).mul(0.6).add(smoothstep(0.25, 0.75, lumG).mul(0.4)));
+    ground = mix(ground, bareG, U.barren.mul(springOn).mul(float(1).sub(bcL)).mul(0.9));
     ground = mix(ground, vec3(dot(ground, vec3(0.3, 0.55, 0.15))).mul(0.85), U.dim);
     // the sea: turquoise over the shelf, deep blue beyond; on the flat world the Outer Sea is darker and strange
     const off = clamp(s, 0, R);
