@@ -206,6 +206,7 @@ const KEYS = [
   // the fall: the Lamps go down, fire runs over the land, the seas fill the holes
   [29.4, { lampsUp: 1, lampI: 1, fire: 0 }], [30.6, { lampsUp: 0, lampI: 0.15, fire: 1 }], [31.5, { lamps: 1, gLamps: 1 }],
   [35, { lamps: 0, fire: 0.25, gLamps: 0 }], [40, { fire: 0, lampI: 0 }],
+  [60.2, { fire: 0 }], [61, { fire: 0.9 }], [62.6, { fire: 0.55 }], [64.6, { fire: 0 }],
   // ...and the land breaks: Aman drifts away into the West, the East Land and the Dark Land into the East
   [30.8, { join: 1 }], [41, { join: 0 }],
   // (and the Valar raise the Pelóri on Aman's eastern shore as it comes to rest: none stood in the Lamps' days)
@@ -689,7 +690,7 @@ const PIECES = [
   // (Almaren, the Valar's first dwelling in the Great Lake under the Lamps, made for the film in Blender
   // (tools/blender/almaren.py); destroyed when the Lamps fell)
   { dir: "aman", file: "almaren.glb", name: "almaren", size: 0.085, water: 1.5, from: 17.5, to: 30.9 },
-  { dir: "aman", file: "utumno.glb", name: "utumno", size: 0.09, from: 23, to: 61.5 },
+  { dir: "aman", file: "utumno.glb", name: "utumno", size: 0.09, from: 23, to: 62.4 },
   { dir: "aman", file: "two-trees.glb", ll: () => WORLD.trees, size: 0.05, from: 43, to: 71.2 },
   { dir: "aman", file: "two-trees-dead.glb", ll: () => WORLD.trees, size: 0.05, from: 70.6, to: 121 },
   // (the Elves' cities rise only once the Great Journey has reached Aman, ~67 s: Tirion of the Vanyar and Noldor, then
@@ -1396,10 +1397,16 @@ function placeObjects(S, t) {
     g.userData.halo.material.userData.u.value = S.lampI * (0.85 + 0.15 * Math.sin(t * 7.1 + g.id));
     g.updateMatrixWorld();
   }
-  U.fireR.value = S.t >= 72 ? 0.042 : 0.28;
+  // (the Valar's war on Melkor for the Elves' sake: Utumno broken open, fire in the north, Silmarillion 3)
+  const utu = S.t >= 58 && S.t < 66;
+  U.fireR.value = S.t >= 72 || utu ? 0.042 : 0.28;
   // (the War of Wrath and the Downfall break the land only near the blow, not in a net over all Beleriand)
-  U.fireCut.value = S.t >= 72 ? 0.3 : 0.17;
-  if (!(S.t >= 72)) { U.fireA.value.copy(LAMPS[0].position); U.fireB.value.copy(LAMPS[1].position); }
+  U.fireCut.value = S.t >= 72 || utu ? 0.3 : 0.17;
+  if (utu) {
+    const u = NAMES.utumno.a;
+    U.fireA.value.copy(at3(planeA(u), S.m).pos);
+    U.fireB.value.copy(at3(planeA([u[0] + 1.2, u[1] - 1.0]), S.m).pos);
+  } else if (!(S.t >= 72)) { U.fireA.value.copy(LAMPS[0].position); U.fireB.value.copy(LAMPS[1].position); }
   else {   // (the War of Wrath: fire about Angband and on Anfauglith below it, where the hosts met; at the Downfall, about Númenor)
     const late = S.t > 112, ang = NAMES.angband.a;
     U.fireA.value.copy(at3(planeA(late ? WORLD.numenor : ang), S.m).pos);
@@ -2044,7 +2051,7 @@ function drawNames(S) {
     // (the Pelóri and the Misty Mountains were raised after the Lamps fell: named once they stand)
     if (n.id === "pelori" || n.id === "misty-mountains") a *= 1 - S.pelGone;
     // (Utumno was broken by the Valar in the war for the Elves, soon after they awoke)
-    if (n.id === "utumno") a *= smooth(clamp01((S.t - 23) / 2)) * (1 - smooth(clamp01((S.t - 60) / 2.5)));
+    if (n.id === "utumno") a *= smooth(clamp01((S.t - 23) / 2)) * (1 - smooth(clamp01((S.t - 61.5) / 2.5)));
     // (the towns of Beleriand and of Númenor go under with their land; only the land's own name stays a while, to say
     // what lay there)
     if (n.era === "fa" && n.kind !== "big") a *= 1 - smooth(clamp01((S.bel - 0.45) / 0.4));
