@@ -532,7 +532,9 @@ const clouds = (() => {
 
 // (the holy mountain in the middle of Númenor, where its miniature stands: named after Armenelos and Andúnië)
 // (all that was left of Beleriand: named once the sea has taken the rest, until the Third Age's own names come)
-WORLD.names.push({ id: "lindon", a: [-5.4, 48.8], en: "Lindon", fr: "le Lindon", kind: "big", era: "lindon" });
+// (on its strip south of the Gulf of Lune, Harlindon, between the sea and the Blue Mountains: at -5.4, 48.8 the name
+// lay east of the mountains, over Eriador)
+WORLD.names.push({ id: "lindon", a: [-8.0, 50.0], en: "Lindon", fr: "le Lindon", kind: "big", era: "lindon" });
 WORLD.names.push({ id: "meneltarma", a: [WORLD.numenor[0], WORLD.numenor[1]], en: "the Meneltarma", fr: "le Meneltarma", kind: "place", era: "sa" });
 const NAMES = Object.fromEntries(WORLD.names.map((n) => [n.id, n]));
 const glowMat = (c, k) => {
