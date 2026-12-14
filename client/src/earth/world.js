@@ -570,6 +570,20 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       ground = mix(ground, vec3(0.36, 0.33, 0.30), rockW.mul(0.8));
       ground = mix(ground, vec3(0.93, 0.94, 0.96), snowW.mul(float(1).sub(U.spring.mul(0.4))));
     }
+    // (the snowfields and pale wastes textured: drifts, and long wind-streaks across them; flat, the Northern Waste was
+    // a smear of white and beige over a third of the view)
+    {
+      const lumS = dot(ground, vec3(0.3, 0.55, 0.15)), sat = max(ground.x, max(ground.y, ground.z)).sub(min(ground.x, min(ground.y, ground.z)));
+      // (by the colour's saturation for its lightness, in linear colour: the tundra's beige is ~0.45 of it, grass ~0.9,
+      // Harad's sand ~1.1)
+      const pale = smoothstep(0.38, 0.52, lumS).mul(smoothstep(0.62, 0.38, sat.div(max(lumS, 0.05))));
+      const drift = mx_fractal_noise_float(vec3(p.mul(45), 4.1), 4, 2, 0.55);
+      const streak = mx_noise_float(vec3(p.x.mul(40), p.y.mul(220), 6.7));
+      ground = ground.mul(float(1).add(pale.mul(drift.mul(0.16).add(streak.mul(0.06)))));
+      // (and the drifts whiter, the hollows a cold grey: lighter and darker alone, the waste still read as one flat tint)
+      ground = mix(ground, vec3(0.95, 0.96, 0.98), pale.mul(smoothstep(0.05, 0.45, drift)).mul(0.45));
+      ground = mix(ground, ground.mul(vec3(0.82, 0.86, 0.92)), pale.mul(smoothstep(-0.05, -0.4, drift)).mul(0.6));
+    }
     // the Spring of Arda: under the Lamps the land was green and growing (not over the snows of the north)
     const lumG = dot(ground, vec3(0.3, 0.55, 0.15));
     // (a deep, young green, in meadows and darker swathes: pale, under the Lamps' bright light the land read as cream)
