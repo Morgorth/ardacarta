@@ -480,7 +480,7 @@ PATCHES = {
     "ancient-forest": [("broadleaf-forest", 0.55), ("wetland", -1.9)],
     "broadleaf-forest": [("ancient-forest", 0.8), ("woodland", -0.8)],
     "woodland": [("broadleaf-forest", 0.6), ("grassland", -0.6)],
-    "tundra": [("ice", 0.7), ("heath", -0.9)],
+    "tundra": [("ice", 0.5), ("heath", -1.7)],     # (heath rarer: its brown blots on the snows of the far north read as a hide)
     "taiga": [("conifer-forest", 0.4), ("tundra", -0.9)],
     "barren": [("desert", 0.5), ("semi-desert", -0.7)],
     "heath": [("blasted", 1.1), ("tundra", -0.9)],
@@ -534,6 +534,13 @@ def arda(g, B, pal, bio_img):
     lake = bio == bid("lake")
     b_land = ins & (elev > 0) & ~lake
     b_col = pal[np.clip(bio, 0, 31)]
+    # (softened across its biomes' edges, as the rest of the world's are: where the atlas's paint does not cover it,
+    # each biome was one flat colour, and the far north's ice and tundra read as a cow's hide)
+    sigB = 0.25 / g.dlat
+    wlB = ndimage.gaussian_filter(b_land.astype(np.float32), sigB)
+    softB = np.stack([ndimage.gaussian_filter(b_col[..., k] * b_land, sigB) for k in range(3)], -1) / np.maximum(wlB, 1e-3)[..., None]
+    b_col = np.where(b_land[..., None] & (wlB[..., None] > 0.05), softB, b_col)
+    del softB, wlB
     b_h = np.maximum(elev, 0)
     wS, paint, hS, landS, bioS = B.sheet_at(X, Y)
     b_col = b_col * (1 - wS[..., None]) + paint * wS[..., None]
@@ -566,6 +573,13 @@ def arda(g, B, pal, bio_img):
     # (foothills: each range given a broad skirt of high ground, the heights blurred over ~20 km and kept where above
     # the land. At the film's few km a pixel the atlas's ranges were a crest a few pixels wide straight off the plain,
     # and read as walls of stone; a mountain rises from its foothills, as the atlas's own relief does)
+    # (peaks and passes along every range: the built maps' crests ran level for hundreds of km, and from afar, drawn
+    # many times their height, the ranges stood as dry-stone walls round the lands. Above ~900 m a range's height is
+    # raised or lowered by a noise of ~50 km: summits to a quarter higher, saddles down to a third)
+    pk = fbm(g, 150.0, 3, seed=31)
+    over = np.clip((h - 900) / 500, 0, 1)
+    h = np.where(land, h + over * np.maximum(h - 900, 0) * (np.clip(0.9 + 0.35 * pk, 0.35, 1.25) - 1), h)
+    del pk, over
     hb = ndimage.gaussian_filter(h.astype(np.float32), (FOOT_DEG / g.dlat, FOOT_DEG / g.dlon))
     h = np.where(land, np.maximum(h, FOOT_K * hb), 0)
     del hb
