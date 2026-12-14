@@ -152,6 +152,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     fire: uniform(0), fireA: uniform(new THREE.Vector3(0, 0, 0)), fireB: uniform(new THREE.Vector3(0, 0, 0)), fireR: uniform(0.28), fireCut: uniform(0.08), ekkaia: uniform(1), dim: uniform(0), grid: uniform(0), fade: uniform(1),
     numC: uniform(new THREE.Vector2(WORLD.numenor[0] * D, WORLD.numenor[1] * D)), numR: uniform(WORLD.numenor[2] * D),
     join: uniform(0), bFar: uniform(0), bcFar: uniform(0), ice: uniform(0), spring: uniform(0), barren: uniform(0), pelGone: uniform(0),
+    eressea: uniform(1), eresC: uniform(new THREE.Vector2(WORLD.eressea[0] * D, WORLD.eressea[1] * D)),
     wave: uniform(0),
   };
   const pairsU = uniformArray(warp.A.map((a, i) => new THREE.Vector4(a[0], a[1], warp.E[i][0], warp.E[i][1])), "vec4");
@@ -257,6 +258,10 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const grow = dn.sub(U.numR.mul(U.num).mul(1.4)).div(D);
     const sN = max(s, grow).add(float(1).sub(smoothstep(0, 0.12, U.num)).mul(R));
     s = mix(s, sN, inN);
+    // (Tol Eressëa is not in the Bay of Eldamar till Ulmo brings it there with the Elves on it, Silmarillion 5: before,
+    // it stood alone in the midst of the sea. The map's own isle is under water till then)
+    const de = length(vec2(llA.x.sub(U.eresC.x).mul(cos(U.eresC.y)), llA.y.sub(U.eresC.y)));
+    s = max(s, float(1).sub(smoothstep(1.1 * D, 1.5 * D, de)).mul(float(1).sub(U.eressea)).mul(R));
     return mix(s, dec(rel.a), U.lamps);
   }
 
