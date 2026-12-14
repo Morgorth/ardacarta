@@ -1844,6 +1844,8 @@ function drawNames(S) {
     if (n.id === "aman") a *= 1 - S.newlands;
     // (Utumno and the Iron Mountains were broken in the wars with Morgoth: gone with Beleriand)
     if (n.id === "ered-engrin") a *= 1 - S.bel;
+    // (the Pelóri and the Misty Mountains were raised after the Lamps fell: named once they stand)
+    if (n.id === "pelori" || n.id === "misty-mountains") a *= 1 - S.pelGone;
     // (Utumno was broken by the Valar in the war for the Elves, soon after they awoke)
     if (n.id === "utumno") a *= smooth(clamp01((S.t - 23) / 2)) * (1 - smooth(clamp01((S.t - 60) / 2.5)));
     // (the towns of Beleriand and of Númenor go under with their land; only the land's own name stays a while, to say
