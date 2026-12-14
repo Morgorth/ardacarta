@@ -725,6 +725,10 @@ const PIECES = [
   { dir: "aman", file: "valmar.glb", ll: () => [WORLD.trees[0] - 0.9, WORLD.trees[1] - 0.5], size: 0.04, from: 44, to: 121 },
   { dir: "aman", file: "alqualonde.glb", name: "alqualonde", size: 0.032, from: 67.4, to: 121 },
   { dir: "aman", file: "ilmarin.glb", name: "taniquetil", size: 0.036, from: 45, to: 121 },
+  // (the Teleri's swan-ships that Fëanor took and burned at Losgar, on the shore of the Firth of Drengist (Silm ch. 9):
+  // the atlas's Elven ship, charred, under the fire)
+  ...[[-0.14, 0.02, 0.4], [-0.26, -0.12, 2.1], [-0.08, -0.16, 1.2]].map(([x, y, rot]) => ({ dir: "creatures", file: "ship-elven.glb",
+    at: "losgar", off: [x, y], size: 0.012, rot, tint: [0.32, 0.24, 0.2], from: 72.4, to: 77.8 })),
   { dir: "aman", file: "cuivienen.glb", name: "cuivienen", size: 0.054, from: 55.5, to: 82 },
   // (Angband stands on the land at the mountains' foot, not on their crests: set on the highest point near it, it floated
   // over the Iron Mountains)
@@ -1292,8 +1296,8 @@ const circAt = (e, lat) => {
 };
 function piecePlane(e, S) {
   if (e.at) {
-    const w = WORLD.places[e.at];
-    return S.b > 0.5 && w.e ? planeE(w.e) : planeA(w.a);
+    const w = WORLD.places[e.at], o = e.off || [0, 0];
+    return S.b > 0.5 && w.e ? planeE([w.e[0] + o[0], w.e[1] + o[1]]) : planeA([w.a[0] + o[0], w.a[1] + o[1]]);
   }
   if (e.ta) {
     const ta = DATA.arda.ta.places.find((p) => p.id === e.ta);
