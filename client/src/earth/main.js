@@ -313,7 +313,9 @@ const KEYS = [
   // the reveal: only now our world is named, Arda's names over it and ours under them
   [174, { gReveal: 0, grid: 0 }], [177.5, { gReveal: 1, grid: 1 }],
   [176.5, { earR: 0 }], [179, { earR: 1 }], [188, { earR: 1 }], [190.5, { earR: 0 }],
-  [180, { lon: -30, lat: 32, dist: 2.9 }], [187.5, { lon: 0, lat: 36, dist: 2.7, pitch: 6 }],
+  // (the Atlantic, then east over Africa to the Indian Ocean, where the Dark Land is Australia and the East Land Asia's
+  // east, then back to Europe: from the Atlantic only, the card named Australia and the globe never showed it)
+  [179, { lon: -30, lat: 31, dist: 2.9 }], [185.5, { lon: 112, lat: -8, dist: 3.0, pitch: 0 }], [190, { lon: 24, lat: 36, dist: 2.8, pitch: 6 }],
   [188.5, { gReveal: 1 }], [191, { gReveal: 0 }],
   // Middle-earth today: today's countries under its places
   [194, { lon: 16, lat: 45, dist: 0.95, pitch: 22, yaw: 0 }], [190, { gCtry: 0, gTA: 0, dim: 0 }], [194, { gCtry: 1, gTA: 0.85, dim: 0.15 }],
@@ -1779,7 +1781,13 @@ function findGlobe(m) {
   const c = new THREE.Vector3(0, -1 / m, 0), d = camera.position.distanceTo(c), R = 1 / m;
   if (d <= R * 1.001) return;
   const cp = c.clone().project(camera);
-  const r = Math.tan(Math.asin(R / d)) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * H / 2;
+  // (its radius by a point of its outline, projected: from the field of view, on a phone, whose view is a window moved up
+  // above the card on a taller one, the outline came out a third too small and the reveal's names near the rim were
+  // all refused)
+  const v = c.clone().sub(camera.position).normalize();
+  const u = camera.up.clone().addScaledVector(v, -camera.up.dot(v)).normalize();
+  const rim = c.clone().addScaledVector(v, -R * R / d).addScaledVector(u, R * Math.sqrt(d * d - R * R) / d).project(camera);
+  const r = Math.hypot((rim.x - cp.x) / 2 * W, (rim.y - cp.y) / 2 * H);
   globeOnScreen = { x: (cp.x + 1) / 2 * W, y: (1 - cp.y) / 2 * H, r: r * 0.97 };
 }
 function claim(x, y, w, h, space = false) {
@@ -2310,9 +2318,16 @@ function drawNames(S) {
         w = Math.max(w, oc.measureText(L(earth)).width + 6);
       }
       // (a land's or a sea's name moved up or down a line where its own spot is taken, rather than left out)
-      const dy = [0, -30 * ardaK, 30 * ardaK].find((d) => claim(q.x - w / 2, q.y + d - 12 * ardaK, w, 34 * ardaK));
+      // (and, on the round world, slid in toward its middle before it is left out: on a phone the globe fills the
+      // screen's width and "the Dark Land" or "Aman" near its rim ran past it, so the reveal named almost nothing)
+      const gx = globeOnScreen ? Math.sign(globeOnScreen.x - q.x) : 0;
+      let dy, dx = 0;
+      for (const sx of gx ? [0, 0.25] : [0]) {
+        dy = [0, -30 * ardaK, 30 * ardaK].find((d) => claim(q.x + gx * sx * w - w / 2, q.y + d - 12 * ardaK, w, 34 * ardaK));
+        if (dy !== undefined) { dx = gx * sx * w; break; }
+      }
       if (dy === undefined) continue;
-      q.y += dy;
+      q.y += dy; q.x += dx;
       label(q.x, q.y, name, earth ? L(earth) : null, { big: n.kind === "big", size: ardaK * (n.kind === "big" ? 1 : 1.05), earthAlpha: ea, color: n.kind === "sea" ? "#a9d7ee" : undefined });
     }
   }
@@ -2794,4 +2809,4 @@ async function warmUp() {
   console.info(`[earth] the rest compiled in the background in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
 }
 renderer.setAnimationLoop(frame);
-if (params.has("dev")) window.__earth = { PIECES, MARCHERS, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, lookAt: (e, zoom = 0.15) => { const q = piecePlane(e, S), c = cam.p; user.pan = [user.pan[0] + q[0] - c[0], user.pan[1] + q[1] - c[1]]; user.zoom = zoom; }, get ship() { return roadShip; }, get T() { return T; }, seek, get music() { return music; }, get boxes() { return boxes; }, postUniforms, };
+if (params.has("dev")) window.__earth = { PIECES, MARCHERS, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), onE: (ll) => onE(ll), get globe() { return globeOnScreen; }, world, renderer, panBy, user, get cam() { return cam; }, lookAt: (e, zoom = 0.15) => { const q = piecePlane(e, S), c = cam.p; user.pan = [user.pan[0] + q[0] - c[0], user.pan[1] + q[1] - c[1]]; user.zoom = zoom; }, get ship() { return roadShip; }, get T() { return T; }, seek, get music() { return music; }, get boxes() { return boxes; }, postUniforms, };

@@ -293,6 +293,14 @@ midst of the sea. **Tracks at rest**: a track keyed first late in the film eases
 the first frame: `spring` and `barren` rest at 0 and 1 (the opening was green with the Spring of Arda before the Lamps),
 and `b`, `bc` are keyed to 0 at 130 s (our Earth crept in from the first frame).
 
+**"And if it were our world?"** turns the globe from the Atlantic (the Americas, Greenland, the Azores) east over
+Africa to the Indian Ocean (the East Land, the East Sea, the Dark Land as Australia), then back to Europe: from the
+Atlantic only, the card named Australia and the globe never showed it. Aman's name there is in the north of South
+America (in the USA it lay on the rim). The globe's outline on screen (`findGlobe`) is measured by projecting a point
+of its rim: from the field of view, on a phone (whose view is a window moved up above the card), it came out a third
+too small and every name near the rim was refused. A land's name that does not fit is slid in toward the globe's
+middle by a quarter of its width before it is left out.
+
 **The sea's sparkle** is kept faint (0.12): bright, its specks read from afar as flotsam strewn over the Gulf of Sidra at
 the reveal.
 
