@@ -738,9 +738,11 @@ const PIECES = [
   { dir: "beleriand", file: "nargothrond.glb", name: "nargothrond", size: 0.025, from: 83, to: 103, sink: "bel" },
   // (Armenelos stands beside the Meneltarma, a little east of its true place: the pieces are drawn far larger than life,
   // and at its own place, 50 km from the mountain, the mountain's slopes buried it)
-  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.042, cut: 230, from: 107, to: 122, sink: "num", late: 0.5, grass: NUM_GRASS },
+  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.06, cut: 1, bury: 0.075, recolor: { free_rock: [0.5, 0.49, 0.46] }, from: 107, to: 122, sink: "num", late: 0.5, grass: NUM_GRASS },
   { dir: "numenor", file: "armenelos.glb", name: "armenelos", off: [1.0, -1.0], size: 0.027, from: 108, to: 122, sink: "num", lawn: 45 },
-  { dir: "numenor", file: "andunie.glb", name: "andunie", size: 0.022, from: 108.5, to: 122, sink: "num", grass: NUM_GRASS, ground: 20 },
+  // (its hillside paint laid in the island's grass: the slope the town climbs stood as a pale plate on the film's land)
+  { dir: "numenor", file: "andunie.glb", name: "andunie", size: 0.022, from: 108.5, to: 122, sink: "num", grass: NUM_GRASS, ground: 20,
+    recolor: { free_paint: NUM_GRASS } },
   // (the Third Age's pieces drawn larger than the older ones: Middle-earth is seen from farther, the globe whole, and
   // at the old sizes Minas Tirith hid under its own dot)
   { dir: "free", file: "hobbiton.glb", ta: "the-shire", size: 0.029, from: 139, to: 157 },
@@ -827,7 +829,7 @@ const PIECES = [
       ground: f === "barad-nimras" ? 60 : undefined })),
   ...[["romenna", 0.023], ["eldalonde", 0.021], ["emerie", 0.02], ["tower-of-meneldur", 0.018], ["nindamos", 0.019], ["hyarastorni", 0.019]]
     // (without their floors, `ground`: each stood on a raised square of the atlas's paint, Eldalondë's two blocks)
-    .map(([f, size], i) => ({ dir: "numenor", file: `${f}.glb`, at: f, size, from: 109 + i * 0.2, to: 122, sink: "num", grass: NUM_GRASS, ground: { eldalonde: 22, emerie: 20, hyarastorni: 14 }[f] || 12 })),
+    .map(([f, size], i) => ({ dir: "numenor", file: `${f}.glb`, at: f, size, from: 109 + i * 0.2, to: 122, sink: "num", grass: NUM_GRASS, ground: { eldalonde: 22, emerie: 20, hyarastorni: 14, romenna: 60, nindamos: 22 }[f] || 12 })),
   // the Second Age in Middle-earth, while the camera passes over Lindon to Númenor: Ost-in-Edhil, the Elven-smiths' city
   // of Eregion (Second Age 750 to its sack by Sauron in 1697, the age laid evenly over its chapter); the Grey Havens
   // stand from the start of the age (above)
@@ -960,6 +962,12 @@ async function loadPieces() {
         if (o.isMesh && o.material?.name === "free_grass") {
           o.material.map = null; o.material.vertexColors = false; o.material.color.setRGB(...(e.grass || NUM_GRASS)); o.material.needsUpdate = true;
         }
+      });
+      // (`recolor`: a material laid in one plain colour, its texture dropped: the Meneltarma's rock texture, near white
+      // in the atlas's light, read in the film's as brown blocks over the mountain)
+      if (e.recolor) obj.traverse((o) => {
+        const c = o.isMesh && e.recolor[o.material?.name];
+        if (c) { o.material = o.material.clone(); o.material.map = null; o.material.vertexColors = false; o.material.color.setRGB(...c); o.material.needsUpdate = true; }
       });
       // (a city's lawns and green ground in its painted mesh, below `lawn` model units: taken out, the buildings stand
       // on the film's own land)
