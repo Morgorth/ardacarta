@@ -642,7 +642,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       // read as cotton on the sea)
       const wI = mx_worley_noise_vec2(vec3(qI.mul(1.7), 0.0));
       const lead = smoothstep(0.1, 0.03, wI.y.sub(wI.x));
-      ice.assign(smoothstep(thI, thI.add(0.035), nI).mul(smoothstep(0.0, 0.2, inI)).mul(U.ice).mul(float(1).sub(bcL)).mul(float(1).sub(lead.mul(0.9))));
+      ice.assign(smoothstep(thI, thI.add(0.035), nI).mul(smoothstep(0.0, 0.2, inI)).mul(U.ice).mul(float(1).sub(bcL)).mul(smoothstep(0.7, 0.3, bL)).mul(float(1).sub(lead.mul(0.9))));
       iceCol.assign(mix(vec3(0.70, 0.79, 0.88), vec3(0.90, 0.94, 0.97), smoothstep(-0.1, 0.4, nI)).mul(float(0.92).add(wI.x.mul(0.12))));
     });
     sea = mix(sea, iceCol, ice);
@@ -672,7 +672,8 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       const fine = smoothstep(0.012, 0.002, length(fwidth(pw)));
       nS = normalize(nG.sub(grad.sub(nG.mul(dot(grad, nG))).mul(fine.mul(0.22))));
     }
-    const glint = pow(max(dot(reflect(U.sunDir.negate(), nS), vdir), 0), 70).mul(U.sun).mul(0.5)
+    // (the sparkle kept faint: bright, its specks read from afar as flotsam strewn on the sea)
+    const glint = pow(max(dot(reflect(U.sunDir.negate(), nS), vdir), 0), 70).mul(U.sun).mul(0.12)
       .add(pow(max(dot(reflect(U.sunDir.negate(), nG), vdir), 0), 12).mul(U.sun).mul(0.06));
     const seaLit = sea.mul(light).mul(dot(nS, nG).mul(-4).add(5).clamp(0.9, 1.1));
     let col = mix(seaLit.add(glint.mul(float(1).sub(ice))), ground.mul(light), land);
