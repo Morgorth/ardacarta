@@ -189,7 +189,7 @@ const END = 209;
 //  Names: g* how much of each set of names shows.
 const START = {
   cf: 0, lon: 22, lat: 18, dist: 5.0, pitch: 60, yaw: -14,
-  w: 0, wMe: 0, b: 0, bc: 0, bFar: 0, bcFar: 0, m: 0, k: 18, lamps: 1, join: 1, pelGone: 1, bel: 0, num: 0, ice: 0, spring: 1, barren: 0, eressea: 0,
+  w: 0, wMe: 0, b: 0, bc: 0, bFar: 0, bcFar: 0, m: 0, k: 18, lamps: 1, join: 1, pelGone: 1, bel: 0, num: 0, ice: 0, spring: 0, barren: 1, eressea: 0,
   amb: 1.0, sun: 0, lampI: 0, lampsUp: 1, treesI: 0, fire: 0, night: 0, stars: 0.35, ekkaia: 1, dim: 0, grid: 0,
   gArda: 0, gLamps: 0, gTrees: 0, gHelc: 0, gBel: 0, gNum: 0, gTA: 0, gCtry: 0, gReveal: 0, newlands: 0, road: 0, fade: 0,
   title: 0, unl: 0, clouds: 0, elves: 0, jny: 0, jnyA: 0, fing: 0, fingA: 0, west: 0, westA: 0, ring: 0, ringA: 0, wave: 0, losA: 0, fleet: 0, fleetA: 0, wrath: 0, wrathA: 0, flee: 0, fleeA: 0, ear: 0, earA: 0, earR: 0, moonU: 0, moonA: 0, sunU: 0, sunA: 0,
@@ -220,6 +220,8 @@ const KEYS = [
   // (the Spring of Arda ends with the Lamps: the green goes as their fire spreads)
   // (and begins with them: before the Lamps nothing grew, the land bare rock and earth; Yavanna's seeds sprouted in
   // their light, Silm ch. 1)
+  // (bare from the first frame, `spring` 0 and `barren` 1 at rest: at 1 and 0 the opening's land eased from the Spring's
+  // green to bare, the Spring of Arda shown before the Lamps that made it)
   [16.5, { spring: 0, barren: 1 }], [20, { spring: 1, barren: 0 }],
   [30, { spring: 1 }], [34, { spring: 0 }],
   // (Tol Eressëa rooted in the Bay of Eldamar as Ulmo's island comes in with the Elves: the map's isle till then under
