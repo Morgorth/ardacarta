@@ -243,6 +243,26 @@ def ridges(g, ranges, noise):
     return h
 
 
+def earth_ridges(g, ranges, noise):
+    """Our Earth's ranges: each (line, height m, half-width deg) a massif, not a tube: edges that wander, ridges and
+    valleys over its body (two ridged noises, ~1 and ~0.5 degree), ends rounded and narrowed. Drawn as `ridges` draws
+    Arda's, the Alborz at the reveal stood as a grey worm by the Caspian and the Zagros as a smooth dark band."""
+    h = np.zeros(g.LON.shape, np.float32)
+    wob = fbm(g, 22.0, 3, seed=31)
+    r1 = 1 - np.abs(fbm(g, 55.0, 4, seed=33))
+    r2 = 1 - np.abs(fbm(g, 120.0, 3, seed=34))
+    rr = 0.65 * r1 ** 2 + 0.35 * r2 ** 2
+    for line, hm, hw in ranges:
+        d, along = line_dist(g, line)
+        taper = np.clip(np.minimum(along, 1 - along) * 6, 0, 1)
+        taper = taper * taper * (3 - 2 * taper)
+        prof = np.clip(1 - d * (1 + 0.3 * wob) / (hw * 1.15 * (0.6 + 0.4 * taper)), 0, 1)
+        prof = prof * prof * (3 - 2 * prof)
+        crest = 1 - np.abs(noise)
+        h = np.maximum(h, hm * prof * taper * (0.55 + 0.45 * crest) * (0.45 + 0.75 * rr))
+    return h
+
+
 def palette():
     """The atlas's paint colour of each biome (the median over the all-ages sheet)."""
     m = json.loads((SHEET / "meta.json").read_text(encoding="utf8"))
@@ -898,7 +918,7 @@ def earth(g, pal):
     land |= g.LAT < -84
     nz = fbm(g, 3.0, 5, seed=21)
     hills = 150 + 110 * np.clip(nz + 0.7, 0, 3) + 220 * np.clip(fbm(g, 40.0, 3, seed=22) + 0.4, 0, 3)
-    h = ridges(g, E_RANGES, fbm(g, 14.0, 4, seed=23))
+    h = earth_ridges(g, E_RANGES, fbm(g, 14.0, 4, seed=23))
     for pts, hm, soft in E_PLATEAUS:
         m = np.array(g.raster([Polygon(pts).buffer(0)])).astype(np.float32) / 255
         m = ndimage.gaussian_filter(m, soft / g.dlat)

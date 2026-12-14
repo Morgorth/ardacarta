@@ -140,7 +140,7 @@ higher the farther the eye.
 **The Spring of Arda.** Under the Lamps the land grew (Silmarillion 1). `arda-spring.bin` (`--spring`, and at the end of
 a full build) sows woods in patches over the Lamps' one land within 40° of Almaren, read from the built maps' Lamps
 channel; their seeds are raised by 2, and the page shows them only while `spring` holds (they burn with the fall). They
-are drawn 2.4x the other trees: the camera's dive to Almaren between the two lights stays far enough out to keep both
+are drawn 3.6x the other trees (at 2.4x the 'multitude of growing things' read from the dive as a bare green plain): the camera's dive to Almaren between the two lights stays far enough out to keep both
 in view. The ground takes a deep green there too, the pale ring of paint round the Great Lake included. The Lamps'
 halos fade to their rim by the angle of view (drawn even, close up they were flat pale discs), and their bloom eases
 when the camera is close. The land breaks in rays from where each fell (and about Utumno, Angband and Númenor): a
@@ -269,7 +269,18 @@ under it). `?nowarm` leaves it out.
 **The pale wastes** (the Northern Waste, Forodwaith) are textured in the shader: picked by low saturation for their
 lightness, drifts whiter and hollows a cold grey, with wind streaks; a flat smear of white and beige covered a third of
 the view. **The Grinding Ice** is broken into floes by a Worley noise (`mx_worley_noise_vec2`): angular plates parted
-by leads of dark water, each plate its own white; it fades with Earth's shapes (`bL`).
+by leads of dark water, each plate its own white; it fades with Earth's shapes (`bL`). Once Beleriand is drowned
+(`bel`) the floes thin out south of ~56°N and keep to the strait: with the land gone they had spread far down over the
+new sea. Fingolfin's path runs over the floes, not along their northern rim.
+
+**Ships** are drawn at 0.038 (`SHIP`, which also spaces a fleet): at 0.05 Elendil's nine round the sinking isle were
+each a third of its size.
+
+**Our Earth's paint** is blended over 0.6° (it was 0.22) under a painter's wash, broad and finer (`earth()`): at the
+reveal Europe was a patchwork of flat greens cut along straight edges. **Our Earth's ranges** are drawn by
+`earth_ridges` as massifs, not tubes: their edges wander (noise on the width), two ridged noises (~1° and ~0.5°) cut
+ridges and valleys over the body, and the ends are rounded and narrowed. Drawn as Arda's (`ridges`), the Alborz stood as
+a grey worm by the Caspian and the Zagros as a smooth dark band.
 
 **The sea's sparkle** is kept faint (0.12): bright, its specks read from afar as flotsam strewn over the Gulf of Sidra at
 the reveal.

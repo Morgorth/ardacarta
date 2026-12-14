@@ -774,7 +774,7 @@ const PIECES = [
   { dir: "beleriand", file: "nargothrond.glb", name: "nargothrond", size: 0.025, from: 83, to: 103, sink: "bel", recolor: { free_turf: [0.22, 0.38, 0.13] } },
   // (Armenelos stands beside the Meneltarma, a little east of its true place: the pieces are drawn far larger than life,
   // and at its own place, 50 km from the mountain, the mountain's slopes buried it)
-  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.06, cut: 1, bury: 0.075, recolor: { free_rock: [0.5, 0.49, 0.46] }, from: 107, to: 122, sink: "num", late: 0.5, grass: NUM_GRASS },
+  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.06, cut: 1, bury: 0.075, recolor: { free_rock: [0.5, 0.49, 0.46] }, from: 107, to: 122, sink: "num", late: 0.5, grass: [0.27, 0.37, 0.1] },
   { dir: "numenor", file: "armenelos.glb", name: "armenelos", off: [1.0, -1.0], size: 0.027, from: 108, to: 122, sink: "num", lawn: 45 },
   // (its hillside paint laid in the island's grass: the slope the town climbs stood as a pale plate on the film's land)
   { dir: "numenor", file: "andunie.glb", name: "andunie", size: 0.022, from: 108.5, to: 122, sink: "num", grass: NUM_GRASS, ground: 20,
