@@ -806,7 +806,8 @@ const PIECES = [
     ["eagle", "rivendell", [0.6, 1.8], 0.014], ["eagle", "rivendell", [1.3, 0.4], 0.016]]
     .map(([f, ta, off, fly], i) => ({ dir: "creatures", file: `${f}.glb`, ta, off, fly,
       size: f === "mumak" ? 0.009 : f.startsWith("ship") ? 0.01 : f === "eagle" ? 0.011 : 0.0042,
-      rot: f === "eagle" ? 0 : i * 2.39, circle: f === "eagle" ? [0.7, 16, i * 3] : undefined, from: 143 + i * 0.12, to: 157 })),
+      rot: f === "eagle" ? 0 : i * 2.39, circle: f === "eagle" ? [0.7, 16, i * 3] : undefined, wake: f.startsWith("ship"),
+      from: 143 + i * 0.12, to: 157 })),
   // the Eagles of Manwë, who kept watch from the Meneltarma (Akallabêth), and Thorondor's from the Crissaegrim above
   // Gondolin, the peaks south of the city (Silmarillion 13, 23), wheeling
   ...[0, 1, 2].map((i) => ({ dir: "creatures", file: "eagle.glb", ll: () => WORLD.numenor, fly: 0.02 + i * 0.004, size: 0.011,
@@ -1014,6 +1015,19 @@ async function loadPieces() {
       const k = e.size / Math.max(size.x, size.y, size.z, 1e-6);
       const c = box.getCenter(new THREE.Vector3());
       obj.position.set(-c.x, -box.min.y, -c.z);     // (its foot on the ground, centred)
+      // (`wake`: a ship under way leaves a pale furrow behind its stern: the Corsairs' black sails, seen from above
+      // without it, read as crows over the sea)
+      if (e.wake) {
+        const L = size.z * 1.7, w0 = size.x * 0.25, w1 = size.x * 0.6, z0 = box.min.z + size.z * 0.15, y = box.min.y + size.y * 0.09;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute([-w0, y, z0, w0, y, z0, w1, y, z0 - L, -w1, y, z0 - L], 3));
+        g.setAttribute("color", new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0], 3));
+        g.setIndex([0, 1, 2, 0, 2, 3]);
+        const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+        m.colorNode = vec3(0.86, 0.93, 0.95);
+        m.opacityNode = attribute("color", "vec3").x.mul(0.5);
+        obj.add(new THREE.Mesh(g, m));
+      }
       const holder = new THREE.Group(), inner = new THREE.Group();
       inner.scale.set(k, k * (e.tall || 1), k);
       inner.add(obj);
