@@ -162,8 +162,8 @@ have 3D models for that"). The film reuses, rather than redraws:
   ~20 km and kept where above the land; at the film's few km a pixel the atlas's ranges were crests straight off the
   plain and read as walls), and close up the relief is drawn less tall (the exaggeration falls to 0.45 of its 18 as
   the camera nears: a range seen from near stood up as a wall). Under the camera a fine ground (`patch`) stands the ranges at their height with ridges, lit per pixel
-  from the relief and painted as the atlas paints them: rock on the steep, scree, snow above ~2700-3300 m (the atlas's
-  snow line is 3550-4100 m; at 1750-2300 the Misty Mountains were one white band).
+  from the relief and painted as the atlas paints them: rock on the steep, scree, snow above ~3300-3900 m (the atlas's
+  snow line is 3550-4100 m; at 1750-2300, and still at 2700-3300, the Misty Mountains were one white band).
 
 Pieces stand at their true ground height, read back from the relief texture through WebGL (a 2D canvas returned it
 premultiplied: inland pieces stood at sea level). The woods open round every standing piece (`U.clear`: the sixteen
