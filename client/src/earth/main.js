@@ -2016,7 +2016,8 @@ function drawNames(S) {
   // (places before ranges: the Iron Mountains' long name lay over Angband and took its room)
   const RANK = { lamp: 0, big: 1, sea: 2, place: 3, range: 4 };
   // (a place its chapter is about comes first: Cuiviénen lost its room to Helcar's name beside it when the Elves woke)
-  const STAR_OF = S.t > 54 && S.t < 70 ? "cuivienen" : null;
+  // (and Almaren under the Lamps: "the Middle-earth" over its lake took its room)
+  const STAR_OF = S.t > 54 && S.t < 70 ? "cuivienen" : S.t > 15 && S.t < 31 ? "almaren" : null;
   const rankOf = (n) => (n.id === STAR_OF ? -1 : RANK[n.kind]);
   const order = [...WORLD.names].sort((a, b) => rankOf(a) - rankOf(b));
   for (const n of order) {
@@ -2090,7 +2091,10 @@ function drawNames(S) {
         oc.font = `italic ${Math.round(14 * ardaK)}px "IM Fell English", Georgia, serif`;
         w = Math.max(w, oc.measureText(L(earth)).width + 6);
       }
-      if (!claim(q.x - w / 2, q.y - 12 * ardaK, w, 34 * ardaK)) continue;
+      // (a land's or a sea's name moved up or down a line where its own spot is taken, rather than left out)
+      const dy = [0, -30 * ardaK, 30 * ardaK].find((d) => claim(q.x - w / 2, q.y + d - 12 * ardaK, w, 34 * ardaK));
+      if (dy === undefined) continue;
+      q.y += dy;
       label(q.x, q.y, name, earth ? L(earth) : null, { big: n.kind === "big", size: ardaK * (n.kind === "big" ? 1 : 1.05), earthAlpha: ea, color: n.kind === "sea" ? "#a9d7ee" : undefined });
     }
   }
