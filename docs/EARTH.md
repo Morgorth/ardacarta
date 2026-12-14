@@ -144,7 +144,13 @@ are drawn 2.4x the other trees: the camera's dive to Almaren between the two lig
 in view. The ground takes a deep green there too, the pale ring of paint round the Great Lake included. The Lamps'
 halos fade to their rim by the angle of view (drawn even, close up they were flat pale discs), and their bloom eases
 when the camera is close. The land breaks in rays from where each fell (and about Utumno, Angband and Númenor): a
-noise read on a cylinder round the blow, angle by radius, with a few rings close in.
+noise read on a cylinder round the blow, angle by radius, with a few rings close in. Before the Lamps the world lies in
+a dim twilight (`amb` 0.4 from the first frame), so their coming brightens it; lit by day, it had darkened. The Lamps'
+point lights, which light the pieces and trees, are at 0.9 of `lampI`: both reach Almaren, and at twice that its green
+isle burned white.
+
+**Ulmo's island.** Past the shore of Beleriand the Great Journey's head rides a faceted island (`ISLE`: green top, a
+hill, grey rock sides) with five of the column on it, to the Bay of Eldamar, as the Elves' card and Silmarillion 5 tell.
 
 The atlas's own miniatures stand in their chapters, far larger than life, rising out of the ground and sinking back:
 Utumno, the Two Trees, Tirion, Valmar, Alqualondë, Ilmarin, Cuiviénen, Thangorodrim, Menegroth, Gondolin,
