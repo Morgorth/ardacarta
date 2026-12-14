@@ -361,6 +361,26 @@ renderer.setPixelRatio(DPR);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.9;
 await renderer.init();
+// No shader is built while a frame waits for it (docs/PERFORMANCE.md, rule 14; as the atlas does): three.js builds a
+// pipeline it has not seen synchronously and the GPU process compiles it while the frame waits. A piece first shown
+// mid-film froze it: Ungoliant, cold, held the Darkening still for 6 s. Built asynchronously instead, an object whose
+// shader is not ready is left out of the frame and comes a moment later. Until the opening's own shaders are ready
+// (the world, the sea, the screen's passes) the film's clock waits. (?syncpipes keeps three.js's way.)
+let pendingPipes = 0, opened = false;
+const openBy = performance.now() + 20000;
+{
+  const be = renderer.backend;
+  if (!params.has("syncpipes") && typeof be.createRenderPipeline === "function") {
+    const make = be.createRenderPipeline.bind(be);
+    be.createRenderPipeline = (renderObject, promises) => {
+      if (promises) return make(renderObject, promises);          // (compileAsync's own, awaited by it)
+      const mine = [];
+      make(renderObject, mine);
+      if (opened) return;
+      for (const p of mine) { pendingPipes++; p.finally(() => { pendingPipes--; }); }
+    };
+  } else opened = true;
+}
 addEventListener("pagehide", () => { try { renderer.backend.device?.destroy(); } catch { /* gone already */ } });
 
 const scene = new THREE.Scene();
@@ -2593,7 +2613,9 @@ function frame() {
       if (Math.abs(user.yaw) + Math.abs(user.pitch) + Math.abs(Math.log(user.zoom)) + Math.hypot(...user.pan) * 50 < 0.02) homing = 0;
     }
   }
-  if (playing) {
+  // (the film starts once a frame has been drawn with none of the opening's shaders pending; 20 s at most)
+  if (!opened && ((pendingPipes === 0 && drawnFrames >= 2) || now > openBy)) opened = true;
+  if (playing && opened) {
     const next = T + dt;
     const i = chapterAt(T);
     const edge = i + 1 < CHAPTERS.length ? CHAPTERS[i + 1].t : Infinity;
@@ -2650,7 +2672,9 @@ function frame() {
   cameraAt(S);
   placeRivers(S, S.gTA * (1 - S.gCtry), S.gBel * (1 - smooth(clamp01((S.bel - 0.1) / 0.45))) * clamp01((1.3 - S.dist) / 0.4));
   post.render();
+  drawnFrames++;
   drawNames(S);
 }
+let drawnFrames = 0;
 renderer.setAnimationLoop(frame);
 if (params.has("dev")) window.__earth = { PIECES, MARCHERS, U, camera, scene, stateAt, warp, F, WORLD, onA: (ll) => onA(ll), world, renderer, panBy, user, get cam() { return cam; }, lookAt: (e, zoom = 0.15) => { const q = piecePlane(e, S), c = cam.p; user.pan = [user.pan[0] + q[0] - c[0], user.pan[1] + q[1] - c[1]]; user.zoom = zoom; }, get ship() { return roadShip; }, get T() { return T; }, seek, get music() { return music; }, get boxes() { return boxes; }, postUniforms, };
