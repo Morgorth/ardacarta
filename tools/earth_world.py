@@ -1251,6 +1251,9 @@ def main():
             preview_disc(g, col, land, PREVIEW / "earth-disc.png")
     tr = np.concatenate(trees)
     tr.tofile(PUBLIC / "arda-trees.bin")
+    # (and the Spring of Arda's woods, read from the maps just written)
+    if not args.preview:
+        spring_woods()
     print(f"  {len(tr)} trees and peaks: {(PUBLIC / 'arda-trees.bin').stat().st_size / 1024:.0f} KB")
     if not args.preview:
         write_detail(B, pal, bio_img, t0)

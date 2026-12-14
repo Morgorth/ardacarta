@@ -137,6 +137,15 @@ its vertex stage, grows only on the land of the moment (Beleriand's woods go dow
 1200 m are squeezed so that the peaks, not a wall, make the ranges. Trees show only close up; the relief is drawn
 higher the farther the eye.
 
+**The Spring of Arda.** Under the Lamps the land grew (Silmarillion 1). `arda-spring.bin` (`--spring`, and at the end of
+a full build) sows woods in patches over the Lamps' one land within 40° of Almaren, read from the built maps' Lamps
+channel; their seeds are raised by 2, and the page shows them only while `spring` holds (they burn with the fall). They
+are drawn 2.4x the other trees: the camera's dive to Almaren between the two lights stays far enough out to keep both
+in view. The ground takes a deep green there too, the pale ring of paint round the Great Lake included. The Lamps'
+halos fade to their rim by the angle of view (drawn even, close up they were flat pale discs), and their bloom eases
+when the camera is close. The land breaks in rays from where each fell (and about Utumno, Angband and Númenor): a
+noise read on a cylinder round the blow, angle by radius, with a few rings close in.
+
 The atlas's own miniatures stand in their chapters, far larger than life, rising out of the ground and sinking back:
 Utumno, the Two Trees, Tirion, Valmar, Alqualondë, Ilmarin, Cuiviénen, Thangorodrim, Menegroth, Gondolin,
 Nargothrond, the Meneltarma, Armenelos, Andúnië, then Hobbiton, Rivendell, Minas Tirith, Orodruin, Barad-dûr,
