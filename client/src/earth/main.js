@@ -803,13 +803,8 @@ const PIECES = [
   { dir: "free", file: "dol-amroth.glb", ta: "dol-amroth", off: [0, 0.3], size: 0.026, bury: 0.08, from: 141.1, to: 157 },
   // (without its heath: a dark box of hills behind the town, read from afar as a slab under the piece)
   { dir: "shadow", file: "umbar.glb", ta: "umbar", size: 0.026, from: 141.3, to: 157, dropMat: ["grass_heath"] },
-  // (more of the atlas's own: the Grey Havens from the Second Age's first years, Círdan's haven in the Gulf of Lhûn;
-  // Pelargir on the Anduin; Minas Morgul, Bree and the Argonath. Their offsets are the atlas's own places carried by the
-  // West's laying on the Earth, from the nearest place the film has)
-  { dir: "free", file: "grey-havens.glb", ta: "grey-havens", size: 0.024, from: 104.5, to: 157 },
-  { dir: "free", file: "pelargir.glb", ta: "pelargir", size: 0.02, from: 141.5, to: 157 },
-  { dir: "shadow", file: "minas-morgul.glb", ta: "minas-tirith", off: [1.8, -0.15], size: 0.018, dropMat: ["water"], from: 141.7, to: 157 },
-  { dir: "free", file: "bree.glb", ta: "bree", size: 0.018, from: 141.9, to: 157 },
+  // (the Argonath at the head of Nen Hithoel, placed by the atlas's own point carried by the West's laying, from Minas
+  // Tirith; without the gorge its model carries, which stood as a black block on the film's ground)
   { dir: "shadow", file: "argonath.glb", ta: "minas-tirith", off: [-2.84, 2.09], size: 0.016, dropMat: ["mountain_rock", "water"], from: 142.1, to: 157 },
   // the atlas's beasts and ships (models/creatures, as its herds draw them), larger than life like its pieces: the
   // horses of the Mark at grass in Rohan, mûmakil in the far South, the Corsairs' ships off Umbar, eagles over the Misty
@@ -834,7 +829,7 @@ const PIECES = [
   ...[[[0.6, 0.9], 0.02], [[1.9, -0.4], 0.026]].map(([off, fly], i) => ({ dir: "creatures", file: "fellbeast.glb", ta: "mount-doom",
     off, fly, size: 0.012, circle: [0.6 + i * 0.3, 18 + i * 5, i * 2.8], from: 144.4 + i * 0.2, to: 157 })),
   // the lesser pieces, smaller, rising after the great ones (`at`: WORLD.places, from the atlas's own place layers)
-  // (not the Argonath, Helm's Deep, Moria's gate or Dunharrow: the atlas's models carry the cliffs and dales they stand
+  // (not Helm's Deep, Moria's gate or Dunharrow: the atlas's models carry the cliffs and dales they stand
   // in, which the atlas's own terrain hides and the film's does not: here they stood as black blocks and square tiles)
   ...[["free", "grey-havens", "grey-havens", 0.022], ["free", "bree", "bree", 0.016],
     ["shadow", "osgiliath", "osgiliath-ruins", 0.018], ["free", "pelargir", "pelargir", 0.019], ["free", "lake-town", "lake-town", 0.017],
