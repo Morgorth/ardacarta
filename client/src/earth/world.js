@@ -21,7 +21,7 @@ import {
   Fn, Loop, uniform, uniformArray, attribute, texture, vec2, vec3, vec4, float, mix, smoothstep, clamp, max, min, abs,
   sin, cos, asin, atan, length, normalize, dot, cross, fract, select, dFdx, dFdy, fwidth, positionWorld, cameraPosition,
   uv, time, mx_noise_float, mx_fractal_noise_float, pow, exp, varyingProperty, reflect, positionGeometry, If, Discard, sign,
-  mx_worley_noise_vec2,
+  mx_worley_noise_vec2, sqrt, log2,
 } from "three/tsl";
 import { buildFarTrees } from "../atlas/tree-kit.js";
 
@@ -151,7 +151,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     trees: uniform(new THREE.Vector3()), treesI: uniform(0), treesCol: uniform(new THREE.Color(1, 0.85, 0.5)), treesR: uniform(0.05),
     dark: uniform(0), darkR: uniform(0), fire: uniform(0), fireA: uniform(new THREE.Vector3(0, 0, 0)), fireB: uniform(new THREE.Vector3(0, 0, 0)), fireR: uniform(0.28), fireCut: uniform(0.08), ekkaia: uniform(1), dim: uniform(0), grid: uniform(0), fade: uniform(1),
     numC: uniform(new THREE.Vector2(WORLD.numenor[0] * D, WORLD.numenor[1] * D)), numR: uniform(WORLD.numenor[2] * D),
-    join: uniform(0), bFar: uniform(0), bcFar: uniform(0), ice: uniform(0), spring: uniform(0), barren: uniform(0), pelGone: uniform(0),
+    join: uniform(0), bFar: uniform(0), bcFar: uniform(0), ice: uniform(0), spring: uniform(0), barren: uniform(0), pelGone: uniform(0), meEnd: uniform(0),
     eressea: uniform(1), eresC: uniform(new THREE.Vector2(WORLD.eressea[0] * D, WORLD.eressea[1] * D)),
     wave: uniform(0),
   };
@@ -211,7 +211,15 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     return vec2(lon, lat);
   };
   const TAU = 2 * Math.PI;
-  /** A world texture and its region's, blended at the region's edge; `lod`: a level (vertex stage). */
+  // (each map's texel, in km: a read at the vertex stage may ask for the mip level of the spacing of what samples it)
+  const TEXEL = new Map();
+  const texelKm = (t, latSpan) => { if (t?.image?.height) TEXEL.set(t, latSpan * 111.2 / t.image.height); };
+  for (const t of [tex.ardaRelW, tex.ardaColW, tex.earthRelW, tex.earthColW]) texelKm(t, 180);
+  for (const t of [tex.ardaRelR, tex.ardaColR, tex.earthRelR, tex.earthColR]) texelKm(t, rLa1 - rLa0);
+  for (const t of [tex.ardaRelD, tex.ardaColD]) texelKm(t, (WORLD.detail?.[3] ?? 0) - (WORLD.detail?.[2] ?? 0));
+  /** A world texture and its region's, blended at the region's edge; `lod`: a level (vertex stage): true for the
+   * finest, or a node, the spacing in km of the vertices that read it, for the level that holds no finer detail
+   * (read finer, a map's 1.6 km crests sampled by a grid moving with the camera every 4-9 km swam as one zoomed). */
   function read(tw, tr, ll, lod = false) {
     const t = ll.x.div(TAU).add(0.5);
     let uW;
@@ -226,14 +234,15 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const uR = lonD.sub(rLo0).div(rLo1 - rLo0), vR = float(rLa1).sub(latD).div(rLa1 - rLa0);
     const edge = min(min(lonD.sub(rLo0), float(rLo1).sub(lonD)), min(latD.sub(rLa0), float(rLa1).sub(latD)));
     const wR = smoothstep(0.5, 3.5, edge);
-    const a = lod ? texture(tw, vec2(uW, vW)).level(0) : texture(tw, vec2(uW, vW));
-    const b = lod ? texture(tr, vec2(uR, vR).clamp(0, 1)).level(0) : texture(tr, vec2(uR, vR).clamp(0, 1));
+    const lv = (t) => (lod === true || !TEXEL.has(t) ? 0 : max(log2(max(lod, 1e-3).mul(0.8 / TEXEL.get(t))), 0));
+    const a = lod ? texture(tw, vec2(uW, vW)).level(lv(tw)) : texture(tw, vec2(uW, vW));
+    const b = lod ? texture(tr, vec2(uR, vR).clamp(0, 1)).level(lv(tr)) : texture(tr, vec2(uR, vR).clamp(0, 1));
     const td = !DET ? null : tr === tex.ardaColR ? tex.ardaColD : tr === tex.ardaRelR ? tex.ardaRelD : null;
     if (!td) return mix(a, b, wR);
     const uD = lonD.sub(dLo0).div(dLo1 - dLo0), vD = float(dLa1).sub(latD).div(dLa1 - dLa0);
     const edgeD = min(min(lonD.sub(dLo0), float(dLo1).sub(lonD)), min(latD.sub(dLa0), float(dLa1).sub(latD)));
     const wD = smoothstep(0.4, 2.5, edgeD);
-    const d = lod ? texture(td, vec2(uD, vD).clamp(0, 1)).level(0) : texture(td, vec2(uD, vD).clamp(0, 1));
+    const d = lod ? texture(td, vec2(uD, vD).clamp(0, 1)).level(lv(td)) : texture(td, vec2(uD, vD).clamp(0, 1));
     return mix(mix(a, b, wR), d, wD);
   }
   const dec = (c) => c.mul(255).sub(128).div(127).mul(R);
@@ -283,10 +292,16 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
   const detailAt = (p) => smoothstep(0.97, 0.72, patchD(p));
   /** A range at its height in the fine ground, ridges and gullies cut into it (h in m; llA: its point of Arda's map,
    * radians). (Not at its full height: with the film's 18x it stood as a wall; above 1200 m it rises at 0.55.) */
-  const mountain = (h, llA) => {
+  // (`sp`: the spacing, in km, of what draws it, the fine ground's vertices or the light's step; each layer of ridges
+  // finer than ~3 of those is laid flat to its mean. Sampled by vertices that move with the camera, the ~5 km ridges of a
+  // grid 4-6 km apart swam and rippled as one zoomed or panned: the Pelóri waved like a sea)
+  const PATCH_N = LIGHT_ ? 150 : 300;
+  const mountain = (h, llA, sp = null) => {
     const q = vec3(llA.x.mul(cos(llA.y)), llA.y, 0).div(D).mul(4.2);
-    const r1 = float(1).sub(abs(mx_noise_float(q))), r2 = float(1).sub(abs(mx_noise_float(q.mul(2.3).add(7.1))));
-    const r3 = float(1).sub(abs(mx_noise_float(q.mul(5.1).add(3.3))));
+    const band = (P) => (sp ? smoothstep(P * 0.55, P * 0.3, sp) : float(1));
+    const r1 = mix(float(0.7), float(1).sub(abs(mx_noise_float(q))), band(26));
+    const r2 = mix(float(0.7), float(1).sub(abs(mx_noise_float(q.mul(2.3).add(7.1)))), band(11.5));
+    const r3 = mix(float(0.7), float(1).sub(abs(mx_noise_float(q.mul(5.1).add(3.3)))), band(5.2));
     const rr = r1.mul(r1).mul(0.5).add(r2.mul(r2).mul(0.3)).add(r3.mul(r3).mul(0.2)), ridge = rr.sub(0.45);
     const hs = min(h, 1200).add(max(h.sub(1200), 0).mul(0.55));
     // (the range's height above its foothills scaled by the ridges, peaks and passes along it: added alone, they rode on
@@ -325,10 +340,10 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const s = q.div(a.mul(3.5));
     return q.add(vec2(mx_noise_float(vec3(s, 1.7)), mx_noise_float(vec3(s, 5.3))).mul(a));
   };
-  const broadH = (q, h0) => {
+  const broadH = (q, h0, sp = true) => {
     let hx = h0;
     const qw = warpQ(q);
-    for (const [ox, oy, drop] of BROAD) hx = max(hx, read(tex.ardaRelW, tex.ardaRelR, planeToLL(qw.add(vec2(ox, oy))), true).r.mul(HMAX).sub(drop));
+    for (const [ox, oy, drop] of BROAD) hx = max(hx, read(tex.ardaRelW, tex.ardaRelR, planeToLL(qw.add(vec2(ox, oy))), sp).r.mul(HMAX).sub(drop));
     return hx;
   };
   /** The disc's radius on the flat world for a point at `rho` on the plane (F.discR). */
@@ -409,11 +424,13 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
   const vN = varyingProperty("vec3", "vNormal"), vRho = varyingProperty("float", "vRho");
   const vP = varyingProperty("vec2", "vP"), vH = varyingProperty("float", "vH"), vLake = varyingProperty("float", "vLake");
   mat.positionNode = Fn(() => {
-    let p, disc;
+    let p, disc, spV = null;
     if (detail) {
       // (its grid, denser toward the middle: a point every ~0.4 of the even spacing there, 1.6 at the rim)
       const l = attribute("aL", "vec2");
       p = vec2(U.patchC).add(l.mul(abs(l).mul(0.6).add(0.4)).mul(U.patchR));
+      // (its vertices' spacing there, in km: see mountain)
+      spV = max(abs(l).x, abs(l).y).mul(1.2).add(0.4).mul(U.patchR).mul(2 * 6371 / PATCH_N);
       disc = discT(length(p));
     } else { p = attribute("aP", "vec2"); disc = attribute("aDisc", "float"); }
     vP.assign(p);
@@ -427,7 +444,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     // the land's height (exaggerated: a relief map's)
     const f = fieldAt(p, true);
     const llE = planeToLL(p.add(f.zw));
-    const A = ardaPick(p.add(f.xy), true), rA = A.r;
+    const A = ardaPick(p.add(f.xy), detail ? spV : true), rA = A.r;
     const bL = mix(U.bFar, U.b, meAt(planeToLL(p.add(f.xy))));
     const rE = read(tex.earthRelW, tex.earthRelR, llE, true);
     const s = mix(A.s, dec(rE.g), bL);
@@ -435,18 +452,21 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     // (the heights above ~1200 m squeezed: the ranges are drawn by their faceted peaks, the ground only lifts under them;
     // a broken range's ground laid down once Beleriand is drowned)
     const keepA = float(1).sub(goneAt(A.q).mul(U.bel)).mul(float(1).sub(laterAt(A.q).mul(U.pelGone)));
-    const hA = rA.r.mul(keepA);
     // (the fine ground's foothills fade out toward its rim, where it meets the world's mesh)
     // (the fine ground stretches with the view: seen from mid-distance its vertices are ~40 km apart, and it takes the
     // world's wider skirts too)
     const h0A = rA.r.mul(HMAX);
-    const bP = BROAD_ON && !LIGHT_ ? max(broadH(A.q, h0A), mix(h0A, broadW(A.q, h0A), smoothstep(0.25, 0.7, U.patchR))) : broadH(A.q, h0A);
-    const hAm = detail ? mix(h0A, bP, detailAt(p)).mul(keepA)
-      : LIGHT_ || !BROAD_ON ? hA.mul(HMAX) : broadW(A.q, rA.r.mul(HMAX)).mul(keepA);
-    const hM = mix(hAm, rE.r.mul(HMAX), bL);
+    const bP = BROAD_ON && !LIGHT_ ? max(broadH(A.q, h0A, spV || true), mix(h0A, broadW(A.q, h0A), smoothstep(0.25, 0.7, U.patchR))) : broadH(A.q, h0A, spV || true);
+    // (a range rising or going down, the Pelóri raised or the Iron Mountains broken: the whole range, carved, scaled up
+    // or down; carved from its scaled height, its crests broke out in patches here and there as it rose, which, with
+    // Aman drifting under the camera, rippled like a sea)
+    const hAm = detail ? mix(h0A, bP, detailAt(p))
+      : LIGHT_ || !BROAD_ON ? rA.r.mul(HMAX) : broadW(A.q, rA.r.mul(HMAX));
+    const keepM = mix(keepA, float(1), bL);
+    const hMF = mix(hAm, rE.r.mul(HMAX), bL), hM = hMF.mul(keepM);
     vH.assign(hM.mul(land));
     // (the fine ground: a hair above the world's mesh, which it covers)
-    const hD = detail ? mix(squeeze(hM), mountain(hM, planeToLL(A.q)), detailAt(p)) : squeeze(hM);
+    const hD = (detail ? mix(squeeze(hMF), mountain(hMF, planeToLL(A.q), spV), detailAt(p)) : squeeze(hMF)).mul(keepM);
     // (an inland water lies at its own level, the relief's there: at sea level it sank into a pit walled by its shores,
     // the Sea of Rhûn deepest; the sea itself has none)
     // (only a water of every age, a lake, not a sea over land that was: drowned Beleriand keeps its old heights)
@@ -532,7 +552,7 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       const keepF = float(1).sub(goneAt(A.q).mul(U.bel)).mul(float(1).sub(laterAt(A.q).mul(U.pelGone)));
       // (on the phones' tier the world's mesh skips the crests' noise: the plain relief, half the work)
       const hAt = !detail && LIGHT_ ? (q) => read(tex.ardaRelW, tex.ardaRelR, planeToLL(q), true).r.mul(HMAX).mul(keepF)
-        : (q) => mountain(read(tex.ardaRelW, tex.ardaRelR, planeToLL(q), true).r.mul(HMAX).mul(keepF), planeToLL(q));
+        : (q) => mountain(read(tex.ardaRelW, tex.ardaRelR, planeToLL(q), true).r.mul(HMAX), planeToLL(q), EPS.mul(6371)).mul(keepF);
       // (a step of EPS east and north on the plane, carried to each map by how its point runs across the screen: the
       // warp turns and stretches the maps under the plane)
       const toQ = (dqx, dqy) => [dqx.mul(dpy.y).sub(dqy.mul(dpx.y)).div(sd).mul(EPS), dqy.mul(dpx.x).sub(dqx.mul(dpy.x)).div(sd).mul(EPS)];
@@ -798,7 +818,9 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     }
     // (our Earth's peaks only on its great ranges: on the lower highlands, Ethiopia's or the Zagros, they gathered in
     // round scabs on the globe)
-    for (let i = 0; i < all; i++) if (rows[i * 4 + 2] === 4 && rows[i * 4 + 3] * HMAX < 2900) keep[i] = 0;
+    // (and none at all now: at the end of the film the globe stood with the Himalaya's and the Andes' 3D peaks, ranges
+    // the story never had; the ranges standing at the end are Middle-earth's, over Europe: see U.meEnd)
+    for (let i = 0; i < all; i++) if (rows[i * 4 + 2] === 4) keep[i] = 0;
     const kits = treeKits();
     const group = new THREE.Group();
     const thinK = float(Math.min(1.7, Math.sqrt(every)));
@@ -858,14 +880,30 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
         const h = select(onE, rE.r, rA.r).mul(HMAX).toVar();
         // (under the fine ground, its foothills: see broadH)
         If(detailAt(p).greaterThan(1e-3).and(onE.not()), () => { h.assign(mix(h, broadH(qa, h), detailAt(p))); });
+        // (at the very end Middle-earth's own ranges stand again over Europe, where the warp lays them: the Misty
+        // Mountains, the White Mountains, the Mountains of Shadow; nowhere else; each on our Earth's ground there)
+        const endK = U.meEnd.mul(meAt(llA)).mul(select(broken, float(0), float(1))).mul(select(it.w.greaterThan(2.5), float(1), float(0)));
+        const hE = float(0).toVar(), landE = float(1).toVar();
+        If(endK.greaterThan(1e-3), () => {
+          const fP = fieldAt(p, true);
+          const rP = read(tex.earthRelW, tex.earthRelR, planeToLL(p.add(fP.zw)), true);
+          hE.assign(rP.r.mul(HMAX));
+          // (and only where our Earth is land: the Mountains of Shadow's southern spurs stood in the Adriatic)
+          landE.assign(smoothstep(-0.03, -0.12, dec(rP.g)));
+        });
         const rho = max(length(p), 1e-6), dir = p.div(rho);
+        // (on the ground as the mesh draws it while a range rises or goes down: see keepM)
+        const keepP = float(1).sub(goneAt(qa).mul(U.bel)).mul(float(1).sub(laterAt(qa).mul(U.pelGone)));
+        // (the fine ground's vertex spacing under it, so it stands on the ground as drawn: see mountain)
+        const uP = max(abs(p.sub(U.patchC)).x, abs(p.sub(U.patchC)).y).div(max(U.patchR, 1e-6)).min(1);
+        const spP = sqrt(uP.mul(2.4).add(0.16)).mul(U.patchR).mul(2 * 6371 / PATCH_N);
         const discR = rho.sub(float(1 - F.discSlope).mul(
           float(2 * F.discW).mul(pow(clamp(rho.sub(F.knee - F.discW).div(2 * F.discW), 0, 1), 3).sub(pow(clamp(rho.sub(F.knee - F.discW).div(2 * F.discW), 0, 1), 4).div(2)))
             .add(max(rho.sub(F.knee + F.discW), 0))));
         const sR = mix(discR, rho, U.m), k = max(U.m, 0.0005), ks = k.mul(sR);
         const n = vec3(dir.x.mul(sin(ks)), cos(ks), dir.y.negate().mul(sin(ks)));
         const base = vec3(dir.x.mul(sin(ks).div(k)), cos(ks).sub(1).div(k), dir.y.negate().mul(sin(ks).div(k)))
-          .add(n.mul(mix(squeeze(h), mountain(h, llA), detailAt(p)).add(mix(float(40), float(70), detailAt(p))).div(6.371e6).mul(U.k)));
+          .add(n.mul(mix(mix(squeeze(h), mountain(h, llA, spP), detailAt(p)).mul(keepP), squeeze(hE), endK).add(mix(float(40), float(70), detailAt(p))).div(6.371e6).mul(U.k)));
         const peak = it.w.greaterThan(2.5);
         // (a tree of the Spring of Arda: its seed raised by 2; it grows only while the Lamps stand)
         const spring = it.z.greaterThan(1.5), sd = fract(it.z);
@@ -878,12 +916,12 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
         // become ours, then ours
         const bL = mix(U.bFar, U.b, meAt(llA));
         const ardaOn = float(1).sub(smoothstep(0.25, 0.55, bL)).mul(float(1).sub(goneAt(qa).mul(U.bel)))
-          .mul(float(1).sub(laterAt(qa).mul(U.pelGone).mul(1.6)).max(0)), earthOn = smoothstep(0.45, 0.75, bL);
+          .mul(float(1).sub(laterAt(qa).mul(U.pelGone).mul(1.6)).max(0)).max(endK), earthOn = smoothstep(0.45, 0.75, bL);
         // (a peak gives way to the fine ground's own ranges under the camera)
         // (only Arda's: our Earth has no carved ranges in the fine ground, and close up its peaks went, leaving the
         // ranges as smooth tubes)
-        const grow = land.mul(select(peak, select(onE, earthOn, ardaOn.mul(select(broken, float(1).sub(U.bel), float(1)))
-          .mul(smoothstep(0.55, 0.15, detailAt(p)))),
+        const grow = land.mul(mix(float(1), landE, endK)).mul(select(peak, select(onE, earthOn, ardaOn.mul(select(broken, float(1).sub(U.bel), float(1)))
+          .mul(mix(smoothstep(0.55, 0.15, detailAt(p)), float(1), endK))),
           smoothstep(3600, 2600, h).mul(ardaOn).mul(U.treesOn).mul(open).mul(select(spring, U.spring, float(1)))));
         vLand.assign(grow);
         // (a peak stands as high as the land over the squeezed ground, and about as wide; a tree is a token)

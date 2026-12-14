@@ -469,3 +469,25 @@ stood). Doriath gets no way: it fell to the Dwarves and the sons of Fëanor, not
 drawn as large as the fortress, named as Eärendil is, wheels about the towers with Eärendil after him at his height, and
 falls on Thangorodrim (`ancF`). **The fleet** sets out at sea off Andúnië (its ships behind the king's lay over the
 island) and is gone at Aman's shore before the isle sinks.
+
+**Aman and Morgoth's fortresses on our Earth (2026-12-14).** At the reveal and to the end, Aman's places are named where
+the warp that makes Aman the Americas carries them: the Pelóri, Aman's wall along its eastern shore, over the
+Appalachians (their name set on the range in Pennsylvania: at the range's own point, on the shore, it lay on Tirion),
+the Two Trees in Virginia, Valinor in the south-east of the USA, Tirion near New York. Angband is Iceland, and Utumno,
+carried by the same warp, lies in Karelia. In the last chapter these four are named before today's countries (Iceland's
+own name took Angband's room) and the far ones (`KEEP_END`) keep their Earth names while the camera is over Europe.
+
+**No mountains of our Earth in 3D.** The globe stood at the end with the Himalaya's and the Andes' peaks, ranges the
+story never had. Our Earth's peaks (kind 4) are no longer drawn; at the end Middle-earth's own ranges stand again over
+Europe where the warp lays them (`U.meEnd` = the countries' fade), on our Earth's ground there and only where it is land.
+
+**The fine ground band-limited.** Its vertices move with the camera, 2-9 km apart; the ridges `mountain()` carves (26,
+11.5 and 5.2 km) and the detail maps' 1.6 km relief, read at their finest, were sampled finer than the grid could hold,
+and the ranges swam and rippled as one zoomed or panned (the Pelóri "waved like a sea"). Each ridge layer finer than ~3
+vertex spacings is laid flat to its mean, and the vertex reads take the mip level of the spacing (`read(..., lod)` with a
+spacing in km). A rising or falling range (the Pelóri, the Iron Mountains) is the carved range scaled as a whole
+(`keepM`): carved from its scaled height, its crests broke out in patches as it rose.
+
+**Frames.** At most `quality.fps` a second (a screen refreshed 120-144 times drew the film that often), 15 once paused
+and still, and a pixel ratio 0.25 lower while the film plays (2.4 million pixels lit and carved every frame on a sharp
+screen); full sharpness paused. `?fps`, `?pr`: as before.

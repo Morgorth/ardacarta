@@ -170,8 +170,8 @@ const CHAPTERS = [
     when: { en: "Our time", fr: "Notre époque" },
     title: { en: "And if it were our world?", fr: "Et si c'était notre monde ?" },
     arda: {
-      en: "Some readers think Arda is our own Earth, long ago. Aman would be the Americas, the Great Sea the Atlantic, the Grinding Ice Greenland, the Dark Land Australia, and the Sea of Helcar the Black Sea. Drowned Númenor would lie near the Azores: after its fall it was called Atalantë, the Downfallen, a name Tolkien himself noted sounds like Atlantis. And Eärendil's star would be Venus, the morning and evening star: his name comes from éarendel, an Old English word for a bright star of the dawn.",
-      fr: "Certains lecteurs pensent qu'Arda est notre Terre, il y a très longtemps. Aman serait les Amériques, la Grande Mer l'Atlantique, la Glace Broyante le Groenland, la Terre Sombre l'Australie, et la mer d'Helcar la mer Noire. Númenor engloutie serait près des Açores : après sa chute, on l'appela Atalantë, « la Déchue », un nom dont Tolkien lui-même remarqua qu'il ressemble à Atlantide. Et l'étoile d'Eärendil serait Vénus, l'étoile du berger : son nom vient d'éarendel, un mot du vieil anglais pour une étoile brillante de l'aube.",
+      en: "Some readers think Arda is our own Earth, long ago. Aman would be the Americas, its Pelóri the Appalachians with Valinor and the Two Trees behind them, the Great Sea the Atlantic, the Grinding Ice Greenland, Angband Iceland, the Dark Land Australia, and the Sea of Helcar the Black Sea. Drowned Númenor would lie near the Azores: after its fall it was called Atalantë, the Downfallen, a name Tolkien himself noted sounds like Atlantis. And Eärendil's star would be Venus, the morning and evening star: his name comes from éarendel, an Old English word for a bright star of the dawn.",
+      fr: "Certains lecteurs pensent qu'Arda est notre Terre, il y a très longtemps. Aman serait les Amériques, ses Pelóri les Appalaches avec Valinor et les Deux Arbres derrière, la Grande Mer l'Atlantique, la Glace Broyante le Groenland, Angband l'Islande, la Terre Sombre l'Australie, et la mer d'Helcar la mer Noire. Númenor engloutie serait près des Açores : après sa chute, on l'appela Atalantë, « la Déchue », un nom dont Tolkien lui-même remarqua qu'il ressemble à Atlantide. Et l'étoile d'Eärendil serait Vénus, l'étoile du berger : son nom vient d'éarendel, un mot du vieil anglais pour une étoile brillante de l'aube.",
     },
     source: { en: "A fan theory, not Tolkien's map. Atalantë: Akallabêth; Letters, no. 257. Earendel: Letters, no. 297.", fr: "Une théorie de fans, pas la carte de Tolkien. Atalantë : Akallabêth ; Lettres, n° 257. Earendel : Lettres, n° 297." },
   },
@@ -1965,7 +1965,17 @@ const EARTH_OF = {
   helcaraxe: { en: "Greenland", fr: "Groenland" }, angband: { en: "Iceland", fr: "Islande" }, numenor: { en: "the Azores", fr: "les Açores" },
   ringil: { en: "Lake Victoria", fr: "lac Victoria" }, almaren: { en: "Lake Chad", fr: "lac Tchad" },
   beleriand: { en: "under the sea, west of Ireland", fr: "sous la mer, à l'ouest de l'Irlande" },
+  // (Aman's places and Morgoth's first fortress: where the warp that makes Aman the Americas carries them; the Pelóri
+  // were Aman's wall along its eastern shore, and so are the Appalachians along the Americas' Atlantic side)
+  valinor: { en: "the south-east of the USA", fr: "le sud-est des États-Unis" }, "two-trees": { en: "Virginia", fr: "Virginie" },
+  pelori: { en: "the Appalachians", fr: "les Appalaches" }, tirion: { en: "near New York", fr: "près de New York" },
+  utumno: { en: "Karelia, Finland and Russia", fr: "la Carélie, Finlande et Russie" },
 };
+// (the ones still named at the very end, once the camera is back over Europe: Aman's, Utumno and Angband, the ice and the
+// drowned lands; Europe's own Arda names would lie over its countries)
+const EARLY_END = ["angband", "utumno", "two-trees", "tirion"], early = new Set();
+const KEEP_END = new Set(["aman", "valinor", "two-trees", "pelori", "tirion", "utumno", "angband",
+  "helcaraxe", "numenor", "beleriand", "belegaer"]);
 // (where each of those stands at the reveal, on our Earth: carried there by the warp from Arda's map, "the Dark Land"
 // lay out in the Indian Ocean and "Ekkaia, the Pacific" over the South Atlantic)
 // (Aman's in the north of South America, facing the Atlantic: in the middle of the USA it lay at the globe's rim in every
@@ -1974,6 +1984,8 @@ const EARTH_AT = {
   aman: [-63, 5], belegaer: [-38, 32], hither: [22, 30], "east-sea": [76, -14], "dark-land": [134, -25],
   "east-land": [108, 36], ekkaia: [-155, 5], helcar: [34.5, 43.3], helcaraxe: [-41, 73], angband: [-18.6, 64.9],
   ringil: [33, -1], almaren: [14.5, 13.2],
+  // (the Pelóri's name along the Appalachians in Pennsylvania: at the range's own point, on the shore, it lay on Tirion)
+  pelori: [-78.5, 41.6],
 };
 const centre = (rings) => { const pts = rings.flat(); return [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length]; };
 // (Beleriand's name out in the sea west of Ireland; Númenor's south of its dashed shore)
@@ -2380,6 +2392,25 @@ function drawNames(S) {
       } else if (dot2(q, name, k)) placeHits.push({ x: q.x, y: q.y, p });
     }
     if (S.gCtry > 0.01) {
+      // (Morgoth's fortresses and Aman's Trees and city named before today's countries: Iceland's own name took
+      // Angband's room, Finland's Utumno's)
+      early.clear();
+      if (S.gReveal < 0.01 && warp.w > 0.98) for (const id of EARLY_END) {
+        const n = NAMES[id], q = onA(n.a, 0.004, n.piece);
+        if (!q || q.f < 0.3) continue;
+        oc.globalAlpha = S.gCtry * smooth(clamp01((q.f - 0.3) / 0.4));
+        const name = FR ? n.fr : n.en, earth = L(EARTH_OF[id]);
+        oc.font = `600 ${Math.round(14 * k * 0.8)}px Cinzel, serif`;
+        const wn = oc.measureText(name).width;
+        oc.font = `italic ${Math.round(14 * k * 0.8)}px "IM Fell English", Georgia, serif`;
+        const w = Math.max(oc.measureText(earth).width, wn) + 4;
+        const sp = [[1, 0], [-1, 0], [0, -1], [0, 1]].find(([fx, fy]) => claim(q.x + (fx ? fx * (w / 2 + 8) : 0) - w / 2, q.y + fy * 22 * k - 12 * k, w, 28 * k));
+        if (!sp) continue;
+        early.add(id);
+        oc.fillStyle = "#3b2a1a"; oc.beginPath(); oc.arc(q.x, q.y, 4.2, 0, 2 * Math.PI); oc.fill();
+        oc.fillStyle = "#f2cf74"; oc.beginPath(); oc.arc(q.x, q.y, 2.8, 0, 2 * Math.PI); oc.fill();
+        label(q.x + (sp[0] ? sp[0] * (w / 2 + 8) : 0), q.y + sp[1] * 22 * k - 4 * k, name, earth, { size: k * 0.8, earthAlpha: 1 });
+      }
       oc.globalAlpha = S.gCtry * 0.9;
       for (const cn of NAMED) {
         const q = onE(cn.label);
@@ -2415,9 +2446,9 @@ function drawNames(S) {
     }
   }
   // at the reveal: Númenor's shore, dashed, under the sea where it went down
-  if (S.gReveal > 0.01 && warp.w > 0.98) {
+  if (Math.max(S.gReveal, S.gCtry) > 0.01 && warp.w > 0.98) {
     oc.save();
-    oc.globalAlpha = S.gReveal * 0.8;
+    oc.globalAlpha = Math.max(S.gReveal, S.gCtry) * 0.8;
     oc.strokeStyle = "#f2d89a"; oc.lineWidth = 1.3; oc.setLineDash([4, 4]);
     for (const line of DATA.arda.sa.land) {
       oc.beginPath();
@@ -2438,7 +2469,8 @@ function drawNames(S) {
   // (a place its chapter is about comes first: Cuiviénen lost its room to Helcar's name beside it when the Elves woke)
   // (and Almaren under the Lamps: "the Middle-earth" over its lake took its room)
   // (and Beleriand's four places its card names: under the land's own name Menegroth had no room)
-  const STAR_OF = S.t > 54 && S.t < 70 ? ["cuivienen"] : S.t > 15 && S.t < 31 ? ["almaren"]
+  // (and at the reveal and after it, Aman's Trees and Tirion and Morgoth's fortresses before the seas' long names)
+  const STAR_OF = S.t > 174 ? ["two-trees", "tirion", "utumno", "angband"] : S.t > 54 && S.t < 70 ? ["cuivienen"] : S.t > 15 && S.t < 31 ? ["almaren"]
     : S.t > 79 && S.t < 104 ? ["menegroth", "gondolin", "nargothrond", "angband"] : [];
   const rankOf = (n) => (STAR_OF.includes(n.id) ? -1 : RANK[n.kind]);
   const order = [...WORLD.names].sort((a, b) => rankOf(a) - rankOf(b));
@@ -2466,22 +2498,31 @@ function drawNames(S) {
     // (while the land is one there is no Aman, no East Land nor Dark Land, and no sea between)
     if (n.piece || n.id === "belegaer" || n.id === "east-sea") a *= 1 - smooth(clamp01(S.join * 1.6));
     if (n.kind === "sea" && n.id !== "helcar" && n.id !== "ringil") a *= S.gArda;
+    if (early.has(n.id) && S.gCtry > 0.01) continue;
     const earth = EARTH_OF[n.id];
-    if (earth) a = Math.max(a, S.gReveal);
+    // (how much the Earth's name shows: at the reveal, and for the far ones to the end)
+    const rv = earth ? Math.max(S.gReveal, KEEP_END.has(n.id) ? S.gCtry : 0) : 0;
+    if (earth) a = Math.max(a, rv);
     if (a < 0.01) continue;
     // (a drowned land, shown only at the reveal: where this theory lays it on our map, west of Ireland, by the Azores)
-    const sunk = SUNK[n.id] && S.gReveal > 0.01 && warp.w > 0.98 ? SUNK[n.id] : null;
+    const sunk = SUNK[n.id] && rv > 0.01 && warp.w > 0.98 ? SUNK[n.id] : null;
     // (Númenor's own name goes over its southern arm: in the middle it hid the Meneltarma and Armenelos)
     // (a name whose piece was set off its point, Armenelos beside the Meneltarma: written at its piece)
     const pOff = PIECE_OFF[n.id];
     const at = n.id === "numenor" && !sunk ? [n.a[0] - 0.6, n.a[1] - 2.9] : pOff ? [n.a[0] + pOff[0], n.a[1] + pOff[1]] : n.a;
-    const eAt = !sunk && EARTH_AT[n.id] && S.gReveal > 0.01 && warp.w > 0.98 ? EARTH_AT[n.id] : null;
+    const eAt = !sunk && EARTH_AT[n.id] && rv > 0.01 && warp.w > 0.98 ? EARTH_AT[n.id] : null;
     const q = sunk ? onE(sunk, 0.004) : eAt ? onE(eAt, 0.004) : onA(at, n.kind === "lamp" ? 0.16 : 0.004, n.piece);
     if (!q || q.f < 0.3) continue;
     oc.globalAlpha = a * smooth(clamp01((q.f - 0.3) / 0.4));
     const name = FR ? n.fr : n.en;
-    const ea = S.gReveal;
-    if (n.kind === "range") {
+    const ea = rv;
+    if (n.kind === "range" && earth && ea > 0.01) {
+      // (a range with today's name under it, the Pelóri over the Appalachians)
+      const fs = Math.round(12.5 * ardaK);
+      oc.font = `600 ${fs}px Cinzel, serif`;
+      const w = Math.max(oc.measureText(name).width, 90 * ardaK);
+      if (claim(q.x - w / 2, q.y - fs, w, 34 * ardaK)) label(q.x, q.y, name, L(earth), { size: ardaK * 0.85, earthAlpha: ea, color: "#e6c9a0" });
+    } else if (n.kind === "range") {
       // a range: spaced small capitals, the colour of the map's mountains
       const fs = Math.round(12.5 * ardaK);
       oc.font = `600 ${fs}px Cinzel, serif`;
@@ -2495,7 +2536,7 @@ function drawNames(S) {
       if (oc.letterSpacing !== undefined) oc.letterSpacing = "0px";
     } else if (n.kind === "place") {
       // (at the reveal a place says what it is today under its name)
-      if (earth && S.gReveal > 0.01) {
+      if (earth && ea > 0.01) {
         oc.fillStyle = "#f2cf74"; oc.beginPath(); oc.arc(q.x, q.y, 3, 0, 2 * Math.PI); oc.fill();
         oc.font = `600 ${Math.round(14 * ardaK)}px Cinzel, serif`;
         const w = oc.measureText(name).width;
@@ -2885,11 +2926,28 @@ if (T < 1 && !params.has("nomusic")) {
 const SPEED = params.has("dev") ? Math.max(0.1, +params.get("speed") || 1) : 1;
 const SET = params.has("dev") && params.get("set") ? params.get("set").split(",").map((kv) => kv.split(":")).map(([k, v]) => [k, +v]) : null;
 let lastT = performance.now();
+// Frames drawn: at most quality.fps a second (a screen refreshed 120 or 144 times a second drew the whole film that
+// often, and a computer's fans ran), and 15 once the film is paused and nothing has moved for a while (the water and
+// the Elves' lights still stir, gently). Any touch, click, wheel or key wakes it at once. (?fps: every refresh)
+let lastDraw = 0, wokeAt = performance.now();
+// (and a little coarser while the film plays: on a sharp screen, 2.4 million pixels lit and carved every frame for
+// four minutes; a still picture, paused, at the full sharpness. ?pr: always the full)
+const PR_PLAY = params.has("pr") ? DPR : Math.min(DPR, Math.max(1, quality.pixelRatio - 0.25));
+let prNow = DPR;
+const PACE = !params.has("fps");
+for (const ev of ["pointerdown", "pointermove", "wheel", "keydown", "touchstart"]) addEventListener(ev, () => { wokeAt = performance.now(); }, { passive: true, capture: true });
 const clock0 = lastT;
 function frame() {
+  const now = performance.now();
+  if (PACE && opened) {
+    const idle = !playing && !homing && !user.held && Math.abs(user.vx) + Math.abs(user.vy) < 1e-5 && now - wokeAt > 1500;
+    if (now - lastDraw < 1000 / (idle ? Math.min(15, quality.idleFps) : quality.fps) - 3) return;
+  }
+  lastDraw = now;
+  const prWant = playing && opened ? PR_PLAY : DPR;
+  if (prWant !== prNow) { prNow = prWant; renderer.setPixelRatio(prNow); }
   // (the frame is drawn to the screen: the warm-up's compile sets its own render target and may leave it set)
   if (renderer.getRenderTarget() !== null) renderer.setRenderTarget(null);
-  const now = performance.now();
   const rdt = Math.min(0.1, (now - lastT) / 1000), dt = rdt * SPEED;
   lastT = now;
   stepUser(rdt);
@@ -2923,6 +2981,8 @@ function frame() {
   S = stateFor(T);
   warp.setW(S.w, S.wMe);
   for (const k of ["w", "wMe", "b", "bc", "bFar", "bcFar", "m", "lamps", "bel", "num", "fire", "ekkaia", "dim", "grid", "fade", "join", "ice", "spring", "barren", "pelGone", "wave", "eressea", "dark", "darkR"]) U[k].value = S[k];
+  // (Middle-earth's ranges standing over Europe at the very end, with today's countries)
+  U.meEnd.value = S.gCtry;
   // (dev: &set=bFar:0,b:1 holds world uniforms, to find what draws what)
   if (SET) for (const [k, v] of SET) if (U[k]) U[k].value = v;
   // (the relief drawn higher the farther the eye: seen whole, the ranges must still stand out)
