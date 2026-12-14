@@ -403,6 +403,15 @@ fetch("/earth/arda-trees.bin").then((r) => (r.ok ? r.arrayBuffer() : null)).then
     return Math.hypot(px - ux * t, py - uy * t) < 2.6;
   }));
   for (let i = 0; i < rows.length; i += 4) if (rows[i + 2] === 3 && near(rows[i], rows[i + 1])) rows[i + 2] = 5;
+  // (Arda's peaks, one at the top of each high cell of the build's grid, stood in single file along a narrow range, a
+  // fence of stones from afar: each is moved a little off its cell's top, by a hash of where it is)
+  const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < rows.length; i += 4) {
+    if (rows[i + 2] !== 3 && rows[i + 2] !== 5) continue;
+    const lon = rows[i], lat = rows[i + 1];
+    rows[i] += (hash(lon, lat) - 0.5) * 0.16 / Math.max(Math.cos(lat * D), 0.3);
+    rows[i + 1] += (hash(lat, lon) - 0.5) * 0.16;
+  }
   // (the atlas's tree pieces are ~2.4x the old stand-ins' vertices: fewer of them on the Light tier, about the same load)
   woods = world.buildTrees(rows, { size: 0.0017, limit: LIGHT ? 9000 : Infinity });
   scene.add(woods);
@@ -2388,7 +2397,9 @@ function frame() {
   // (the relief drawn higher the farther the eye: seen whole, the ranges must still stand out)
   // (our Earth's own ranges less so: the Himalaya stood out of the globe's rim like a fin)
   // (and lower close up: at 18 times, a range seen from near stood up as a wall; the atlas draws its own nearer life-size)
-  const far = clamp01(S.dist * user.zoom / 0.42, 0.45, 6);
+  // (no lower than 0.6 of it: the atlas draws its ranges 9 times their height close up, and at ~5 the Misty Mountains,
+  // dales carved, were a low grey bank)
+  const far = clamp01(S.dist * user.zoom / 0.42, 0.6, 6);
   // (from afar as the distance to the power 0.65: in step with it, at the Third Age's view the ranges stood 40 times
   // their height, walls of stone with flat tops)
   U.k.value = S.k * (1 - 0.4 * S.m) * (1 - 0.3 * S.b * S.m) * (far > 1 ? Math.pow(far, 0.65) : far);

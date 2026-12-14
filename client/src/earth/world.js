@@ -279,9 +279,12 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const q = vec3(llA.x.mul(cos(llA.y)), llA.y, 0).div(D).mul(4.2);
     const r1 = float(1).sub(abs(mx_noise_float(q))), r2 = float(1).sub(abs(mx_noise_float(q.mul(2.3).add(7.1))));
     const r3 = float(1).sub(abs(mx_noise_float(q.mul(5.1).add(3.3))));
-    const ridge = r1.mul(r1).mul(0.5).add(r2.mul(r2).mul(0.3)).add(r3.mul(r3).mul(0.2)).sub(0.45);
+    const rr = r1.mul(r1).mul(0.5).add(r2.mul(r2).mul(0.3)).add(r3.mul(r3).mul(0.2)), ridge = rr.sub(0.45);
     const hs = min(h, 1200).add(max(h.sub(1200), 0).mul(0.55));
-    return hs.add(ridge.mul(clamp(h.sub(700).div(1400), 0, 1)).mul(900)).max(0);
+    // (the range's height above its foothills scaled by the ridges, peaks and passes along it: added alone, they rode on
+    // the atlas's flat band of a range, which close up stood as a straight dyke with a level top)
+    const ex = max(hs.sub(700), 0), k = clamp(h.sub(700).div(1400), 0, 1);
+    return hs.sub(ex).add(ex.mul(mix(float(1), float(0.4).add(rr.mul(1.1)), k))).add(ridge.mul(k).mul(500)).max(0);
   };
   // (the film's relief draws a range as a narrow strip: on its own, at its height, it stood as a wall. A point takes the
   // slope down from the crests near it, ~110 m a km out to ~16 km, so a range gets its foothills and its width, as on
@@ -465,7 +468,9 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
       const sd = select(ok, det, float(1));
       // (d world / d plane x and y)
       const tX = dwx.mul(dpy.y).sub(dwy.mul(dpx.y)).div(sd), tY = dwy.mul(dpx.x).sub(dwx.mul(dpy.x)).div(sd);
-      const EPS = 3.2 / 6371;
+      // (the light's step: the detail maps' own ~1.6 km where they are drawn, so the crests and dales of a range are
+      // lit as the atlas lights them; 3.2 km elsewhere)
+      const EPS = (detail ? 1.6 : 3.2) / 6371;
       const kEff = U.k.div(6.371e6);
       // (a range broken, or not yet raised, is not lit as one: see the mesh's keepA)
       const keepF = float(1).sub(goneAt(A.q).mul(U.bel)).mul(float(1).sub(laterAt(A.q).mul(U.pelGone)));
@@ -517,9 +522,12 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     {
       const slope = float(1).sub(abs(dot(nD, nG)));
       const nz = mx_noise_float(vec3(p.mul(180), 0.5)).mul(260);
-      const rockW = smoothstep(0.05, 0.2, slope).mul(smoothstep(700, 1300, vH.add(nz)));
+      // (snow on the summits only, the steepest faces bare: with the line at ~3000 m the Misty Mountains, crests of
+      // ~4000 m in a band ~80 km wide, were one white plateau from foot to foot. The atlas snows its crests, grey rock
+      // on the flanks and green in the dales between)
+      const rockW = smoothstep(0.04, 0.16, slope).mul(smoothstep(600, 1100, vH.add(nz)));
       const screeW = smoothstep(1000, 1600, vH.add(nz)).mul(float(1).sub(rockW));
-      const snowW = smoothstep(2700, 3300, vH.add(nz.mul(2.2))).mul(float(1).sub(smoothstep(0.35, 0.6, slope).mul(0.5)));
+      const snowW = smoothstep(3300, 3900, vH.add(nz.mul(2.2))).mul(float(1).sub(smoothstep(0.25, 0.5, slope).mul(0.75)));
       ground = mix(ground, vec3(0.43, 0.40, 0.36), screeW.mul(0.55));
       ground = mix(ground, vec3(0.36, 0.33, 0.30), rockW.mul(0.8));
       ground = mix(ground, vec3(0.93, 0.94, 0.96), snowW.mul(float(1).sub(U.spring.mul(0.4))));
