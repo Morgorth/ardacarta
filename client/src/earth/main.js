@@ -699,6 +699,14 @@ const UP = new THREE.Vector3(0, 1, 0);
 // (the globe's radius is 1); `from`/`to`: the film's seconds.
 // (the ground as the film paints it, Númenor's and Middle-earth's: the dioramas' grass is laid in it)
 const NUM_GRASS = [0.49, 0.54, 0.18];
+/** Where Ungoliant is at film time t: up from the south to the Trees, there while they die, then away north. */
+function ungoliantAt(t) {
+  const [x, y] = WORLD.trees, k = (a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+  const sm = (u) => u * u * (3 - 2 * u);
+  if (t < 69.6) { const u = sm(k(68.2, 69.6)); return [x + 0.4 * (1 - u), y - 3 * (1 - u)]; }
+  const u = sm(k(71.0, 73.4));
+  return [x + 0.8 * u, y + 9 * u];
+}
 const FLOORLESS = new Set(["carrock", "isenmouthe", "erech", "cair-andros", "rhosgobel", "dale-town"]);
 const PIECES = [
   // (Almaren, the Valar's first dwelling in the Great Lake under the Lamps, made for the film in Blender
@@ -707,6 +715,10 @@ const PIECES = [
   { dir: "aman", file: "utumno.glb", name: "utumno", size: 0.09, from: 23, to: 62.4 },
   { dir: "aman", file: "two-trees.glb", ll: () => WORLD.trees, size: 0.05, from: 43, to: 71.2 },
   { dir: "aman", file: "two-trees-dead.glb", ll: () => WORLD.trees, size: 0.05, from: 70.6, to: 121 },
+  // Ungoliant (Silm ch. 8): she and Melkor come up from Avathar in the south, she drinks the Trees and spews the Unlight,
+  // then they flee north towards Araman and the Helcaraxë. Made for the film in Blender (make_creatures.py, from the
+  // text only). (Her height is taken once, at the Trees: her road runs on Aman's plain, under the Pelóri)
+  { dir: "creatures", file: "ungoliant.glb", ll: () => ungoliantAt(S ? S.t : 0), size: 0.045, rot: Math.PI, from: 68.2, to: 73.4 },
   // (the Elves' cities rise only once the Great Journey has reached Aman, ~67 s: Tirion of the Vanyar and Noldor, then
   // Alqualondë of the Teleri, who came last; before, they stood in Aman before the Elves had even awoken)
   { dir: "aman", file: "tirion.glb", name: "tirion", size: 0.04, from: 66.6, to: 121 },

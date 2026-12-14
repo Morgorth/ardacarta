@@ -911,6 +911,44 @@ def make_rider(out, preview):
     finish(parts, "black-rider", out, preview, (((4.6, 2.8, 4.2), (0, 1.5, 0.3)), ((-5.2, 2.0, 0.8), (0, 1.5, 0.3))))
 
 
+def make_ungoliant(out, preview):
+    """Ungoliant (The Silmarillion ch. 8, Of the Darkening of Valinor): she "took shape as a spider of monstrous form",
+    weaving "a cloak of darkness", "an Unlight", and her eyes many. Black, the abdomen huge and round, eight long legs
+    bent high at the knee, a cluster of pale eyes. Drawn from the text only. ~6 m across the legs. Head +Z."""
+    BLACK, LO, EYE = (0.07, 0.065, 0.075), (0.035, 0.03, 0.04), (0.78, 0.74, 0.62)
+    col = lambda p, n: [v * (0.75 if n.y < -0.3 else 1.0) * (0.9 + 0.15 * noise.noise(p * 2.5)) for v in BLACK]
+    b = mb_body("ungoliant", [(0, 1.55, -1.35, 1.15, 1.0, 0.9, 1.15, 2),       # the great abdomen, round, behind
+                              (0, 1.75, -1.0, 0.85, 0.95, 0.85, 1.0, 2),
+                              (0, 1.15, 0.35, 0.55, 1.0, 0.7, 1.1, 2.5),       # the head and thorax, low in front
+                              (0, 1.15, 0.85, 0.38, 0.9, 0.75, 1.0, 3)], 0.09)
+    b = decimate(b, 0.18)
+    paint(b, col)
+    parts = [b]
+    # eight legs from the thorax, out and up to a high knee, then down to the ground, splayed fore and aft
+    for k in range(4):
+        a = math.radians(-58 + k * 38)                          # front pair forward, back pair backward
+        for s_ in (-1, 1):
+            ox, oz = s_ * 0.3, 0.45 - k * 0.12
+            dx, dz = s_ * math.cos(a), -math.sin(a)
+            knee = (ox + dx * 1.5, 2.35 - abs(k - 1.5) * 0.12, oz + dz * 1.5)
+            foot = (ox + dx * 3.0, 0.02, oz + dz * 3.0)
+            mid = ((ox + knee[0]) / 2, 1.85, (oz + knee[2]) / 2)
+            shin = ((knee[0] + foot[0]) / 2 + dx * 0.15, 1.2, (knee[2] + foot[2]) / 2 + dz * 0.15)
+            lg = tube(f"leg{k}{s_}", [(ox, 1.2, oz), mid, knee, shin, foot], [0.13, 0.11, 0.1, 0.07, 0.035], sides=5)
+            paint(lg, lambda p, n: [v * (0.85 + 0.1 * max(0.0, n.y)) for v in LO])
+            parts.append(lg)
+    for k, (x, y, z, r) in enumerate([(-0.14, 1.42, 1.12, 0.09), (0.14, 1.42, 1.12, 0.09), (-0.3, 1.33, 1.0, 0.065),
+                                      (0.3, 1.33, 1.0, 0.065), (-0.07, 1.55, 1.0, 0.05), (0.07, 1.55, 1.0, 0.05)]):
+        ey = sphere(f"eye{k}", (x, y, z), r, seg=5)               # many eyes, pale, catching the last light
+        paint(ey, lambda p, n: EYE)
+        parts.append(ey)
+    for s_ in (-1, 1):                                             # the fangs
+        f = tube(f"fang{s_}", [(s_ * 0.12, 1.0, 1.15), (s_ * 0.1, 0.72, 1.3)], [0.06, 0.01], sides=4)
+        paint(f, lambda p, n: (0.2, 0.18, 0.17))
+        parts.append(f)
+    finish(parts, "ungoliant", out, preview, (((7.0, 4.5, 7.0), (0, 1.2, 0)), ((-6, 3.0, -5), (0, 1.2, 0))))
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
@@ -943,6 +981,8 @@ def main():
         make_ent(a.out, a.preview)
     if on("rider"):
         make_rider(a.out, a.preview)
+    if on("ungoliant"):
+        make_ungoliant(a.out, a.preview)
     if on("ships"):
         for kind in SHIPS:
             make_ship(kind, a.out, a.preview)
