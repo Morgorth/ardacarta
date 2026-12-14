@@ -960,6 +960,14 @@ def _src_places():
             d = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]
             mid = [float(np.interp(d[-1] / 2, d, c[:, k])) for k in (0, 1)]
             pts.setdefault("relief:" + ft["properties"]["id"].replace("relief/", ""), mid)
+    # (and a land's cover, "cover:<id>": the middle of its seaward half, east of its middle. Avathar's point lies half a
+    # degree off the Pelóri's crest line, its cover is a strip hugging their eastern feet, and at either the name sat on
+    # the range or its Valinor side; Avathar runs between the mountains and the sea, Silmarillion 8)
+    for ft in json.loads((ROOT / "data/sources/cover/aman.geojson").read_text(encoding="utf8"))["features"]:
+        if ft["geometry"]["type"] == "Polygon":
+            c = np.array(ft["geometry"]["coordinates"][0])[:, :2]
+            e = c[c[:, 0] >= np.median(c[:, 0])]
+            pts.setdefault("cover:" + ft["properties"]["id"].replace("cover/", ""), [float(c[:, 0].max() - 0.5), float(e[:, 1].mean())])
     return pts
 
 
@@ -1090,7 +1098,7 @@ ARDA_NAMES = [
     ("two-trees", "two-trees", "The Two Trees", "Les Deux Arbres", "place", "trees"),
     ("alqualonde", "alqualonde", "Alqualondë", None, "place", "trees"),
     ("tol-eressea", "tol-eressea", "Tol Eressëa", None, "place", "trees"),
-    ("avathar", "avathar", "Avathar", None, "place", "trees"),
+    ("avathar", "cover:avathar", "Avathar", None, "place", "trees"),
     ("helcaraxe", "helcaraxe", "Helcaraxë", None, "big", "ice"),
     ("belegaer", ("disc", -0.47, 0.10), "Belegaer, the Great Sea", "Belegaer, la Grande Mer", "sea", "arda"),
     # (on the ring's near side, south, as the film opens: on its west rim the name hung half off the world)

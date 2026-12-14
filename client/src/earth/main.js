@@ -745,9 +745,12 @@ const PIECES = [
   // (the Elves' cities rise only once the Great Journey has reached Aman, ~67 s: Tirion of the Vanyar and Noldor, then
   // Alqualondë of the Teleri, who came last; before, they stood in Aman before the Elves had even awoken)
   { dir: "aman", file: "tirion.glb", name: "tirion", size: 0.04, from: 66.6, to: 121 },
-  { dir: "aman", file: "valmar.glb", ll: () => [WORLD.trees[0] - 0.9, WORLD.trees[1] - 0.5], size: 0.04, from: 44, to: 121 },
+  // (Valmar east of the Trees, toward the Pelóri: Ezellohar is "before the western gate of Valmar" (Silmarillion 1))
+  { dir: "aman", file: "valmar.glb", ll: () => [WORLD.trees[0] + 0.95, WORLD.trees[1] - 0.35], size: 0.04, from: 44, to: 121 },
   { dir: "aman", file: "alqualonde.glb", name: "alqualonde", size: 0.032, from: 67.4, to: 121 },
-  { dir: "aman", file: "ilmarin.glb", name: "taniquetil", size: 0.036, from: 45, to: 121 },
+  // (its rock laid in the white of its snows: Oiolossë, "Everwhite" (Silmarillion 1, 3); the atlas's dark rock texture
+  // read in the film's night under the Trees as a black cone)
+  { dir: "aman", file: "ilmarin.glb", name: "taniquetil", size: 0.036, recolor: { free_rock: [0.78, 0.8, 0.85] }, from: 45, to: 121 },
   // (the Teleri's swan-ships that Fëanor took and burned at Losgar, on the shore of the Firth of Drengist (Silm ch. 9):
   // the atlas's Elven ship, charred, under the fire)
   ...[[-0.14, 0.02, 0.4], [-0.26, -0.12, 2.1], [-0.08, -0.16, 1.2]].map(([x, y, rot]) => ({ dir: "creatures", file: "ship-elven.glb",
