@@ -224,7 +224,25 @@ map goes well inland (Harad, which the bend lays in the Mediterranean, on the de
 and is drawn only if its name finds room (Bree's dot sat inside "the Shire" while its name went above it; dots with no
 name were noise on phones). A name drawn off the ground (the Straight Road's, out in space) must hand `screen()` a
 normal facing the camera: once the world is round `screen()` hides points facing away and reads `n`, and without one
-every frame threw.
+every frame threw. `screen()` also returns `f`, how squarely the point faces the eye; names fade from f 0.7 to 0.3 and
+are left out below, so a long name anchored near the rim does not hang out into space. A big name (a land, a sea)
+whose spot is taken moves a line up or down before it gives up. Each chapter can put the places its card names first
+(`STAR_OF`: Almaren under the Lamps, Cuiviénen, Beleriand's four); the rivers' names come after the places. A beast
+(an eagle, a dragon) never moves a place's name: only a building's `off` does (`PIECE_OFF`). At the reveal Arda's
+lands are named at fixed Earth anchors (`EARTH_AT`): carried by the warp, the Dark Land's name lay in the Indian
+Ocean. The New Lands are named mid-strip (Earth -78, 10, carried back by the warp) and, once the world is round and
+the strip at its rim, from out in the dark beside the rim with a line to it.
+
+**The antipode.** The plane's rim closes up on one point of the globe, the antipode of the world's middle (pc 22, 30):
+-158, -30, open sea in the South Pacific. Every direction of the plane meets there, so anything read from the plane's
+derivatives (the shore's width, the grid's longitude) blows up: a grey blot and a dashed line down the 180° meridian
+(the grid's width took longitude's jump there, fixed by also reading a longitude that wraps elsewhere). The ground is
+kept sea and flat within ~0.02 rad of it (`anti` in both stages).
+
+**Our Earth's peaks** are set only where a cell's top stands ~900 m over the land smoothed over 1.2° (`peaks(rise=)`):
+otherwise every cell of Tibet had one, a field of grey gravel; and they are not laid down under the fine ground, which
+carves only Arda's ranges (close up, Earth's ranges were smooth tubes). High plains (slope under ~0.1) take no scree,
+and snow only ~1900 m higher.
 
 ## Checked against Tolkien
 
