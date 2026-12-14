@@ -2101,7 +2101,11 @@ function drawNames(S) {
       if (p.kind === "big") {
         oc.font = `700 ${Math.round(14 * k)}px Cinzel, serif`;
         const w = oc.measureText(name.toUpperCase()).width + name.length * 2, h = 14 * k;
-        if (claim(q.x - w / 2, q.y - h / 2, w, h)) label(q.x, q.y, name, null, { big: true, size: k * 0.72, color: "rgba(242,207,116,.85)" });
+        // (a few spots round its point, within the land: at its point alone Mordor's name lost to Minas Tirith's and
+        // Frodo's, and the Third Age never named it)
+        const spot = [[0, 0], [0, 1.4], [0, -1.4], [0.35, 0.7], [-0.35, 0.7], [0.35, -0.7], [-0.35, -0.7], [0, 2.6]]
+          .find(([fx, fy]) => claim(q.x + fx * w - w / 2, q.y + fy * h - h / 2, w, h));
+        if (spot) label(q.x + spot[0] * w, q.y + spot[1] * h, name, null, { big: true, size: k * 0.72, color: "rgba(242,207,116,.85)" });
       } else if (p.kind === "water") {
         oc.font = `italic ${Math.round(14 * k)}px "IM Fell English", Georgia, serif`;
         const w = oc.measureText(name).width;
