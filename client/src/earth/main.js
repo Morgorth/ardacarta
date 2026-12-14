@@ -201,7 +201,8 @@ const KEYS = [
   // (low at first, from the side, to see the world's rock roots under the dish, then up over the land)
   [2.5, { pitch: 81 }], [8, { yaw: -4, dist: 4.7, pitch: 58, lat: 20 }], [15, { yaw: 8, dist: 4.3, lat: 26, pitch: 50 }],
   // the Lamps: before them the world was dark; Helcar and Ringil not yet made, the lake of Almaren
-  [16, { amb: 1.0, lampI: 0, night: 0, lamps: 1, gLamps: 0, stars: 0.35 }], [19.5, { amb: 0.16, lampI: 1, night: 0.55, lamps: 1, gLamps: 1, stars: 0.15 }],
+  // (before them the world lay in a dim, starless twilight: lit by day, the Lamps' coming darkened it)
+  [0, { amb: 0.4, night: 0.45 }], [16, { amb: 0.4, lampI: 0, night: 0.45, lamps: 1, gLamps: 0, stars: 0.35 }], [19.5, { amb: 0.16, lampI: 1, night: 0.55, lamps: 1, gLamps: 1, stars: 0.15 }],
   [20, { dist: 3.9, pitch: 46, lat: 34, yaw: 14 }],
   // (down to Almaren between the two lights, to see the Spring of Arda growing, then up again to see them fall)
   [24, { lat: 11, dist: 0.8, pitch: 54, yaw: 8 }], [27, { lat: 12.5, dist: 0.74, pitch: 56, yaw: 14 }], [29.8, { lat: 34, dist: 3.6, pitch: 46, yaw: 18 }],
