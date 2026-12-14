@@ -1663,6 +1663,8 @@ const NEW_LANDS = { en: "The New Lands", fr: "Les Terres Nouvelles" };
 const FIRST = ["the-shire", "minas-tirith", "rivendell", "mount-doom", "mordor", "rohan", "gondor", "moria", "lothlorien",
   "isengard", "edoras", "erebor", "grey-havens", "eriador", "mirkwood", "bree", "pelargir", "umbar", "harad", "rhovanion"];
 const rankOf = (p) => { const i = FIRST.indexOf(p.id); return i < 0 ? 99 : i; };
+// (a land's name on our map a little inland of its point: Rohan's, on the Ligurian shore, lay half over the sea)
+const TA_NUDGE = { rohan: [0.6, 0.7] };
 const TA_ORDER = [...DATA.arda.ta.places].sort((a, b) => rankOf(a) - rankOf(b));
 const ANCHORS = [{ at: [-1.26, 51.75], name: { en: "Oxford", fr: "Oxford" } }, { at: [12.4964, 41.9028], name: { en: "Rome", fr: "Rome" } }];
 const EU_BOX = [-25, 24, 50, 71];
@@ -1946,7 +1948,7 @@ function drawNames(S) {
   if (S.gTA > 0.01) {
     for (const p of TA_ORDER) {
       const a = WORLD.ta[p.id];
-      const pt = S.b > 0.5 || !a ? planeE(p.at) : planeA(a);
+      const pt = S.b > 0.5 || !a ? planeE(TA_NUDGE[p.id] ? [p.at[0] + TA_NUDGE[p.id][0], p.at[1] + TA_NUDGE[p.id][1]] : p.at) : planeA(a);
       const q = screen(at3(pt, S.m, 0.003));
       if (!q || q.f < 0.3) continue;
       const name = FR ? p.fr : p.name;
