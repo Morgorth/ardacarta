@@ -737,9 +737,11 @@ const PIECES = [
   { dir: "creatures", file: "smaug.glb", name: "angband", off: [0.5, -0.6], fly: 0.012, size: 0.026, rot: 2.2, tint: [0.16, 0.14, 0.14],
     from: 96.2, to: 99.6 },
   { dir: "first-age", file: "thangorodrim.glb", name: "angband", size: 0.063, from: 74, to: 103, sink: "bel", low: true },
-  { dir: "beleriand", file: "menegroth.glb", name: "menegroth", size: 0.029, from: 82, to: 103, sink: "bel" },
+  // (their wooded hills, Doriath's and Taur-en-Faroth's, in a plain green: the atlas's turf, near black from the film's
+  // height, stood as two dark helmets on Beleriand)
+  { dir: "beleriand", file: "menegroth.glb", name: "menegroth", size: 0.029, from: 82, to: 103, sink: "bel", recolor: { free_turf: [0.22, 0.38, 0.13] } },
   { dir: "beleriand", file: "gondolin.glb", name: "gondolin", size: 0.029, from: 82.5, to: 103, sink: "bel" },
-  { dir: "beleriand", file: "nargothrond.glb", name: "nargothrond", size: 0.025, from: 83, to: 103, sink: "bel" },
+  { dir: "beleriand", file: "nargothrond.glb", name: "nargothrond", size: 0.025, from: 83, to: 103, sink: "bel", recolor: { free_turf: [0.22, 0.38, 0.13] } },
   // (Armenelos stands beside the Meneltarma, a little east of its true place: the pieces are drawn far larger than life,
   // and at its own place, 50 km from the mountain, the mountain's slopes buried it)
   { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.06, cut: 1, bury: 0.075, recolor: { free_rock: [0.5, 0.49, 0.46] }, from: 107, to: 122, sink: "num", late: 0.5, grass: NUM_GRASS },

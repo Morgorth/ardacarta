@@ -308,9 +308,20 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     for (const [ox, oy, drop] of BROAD_W) hx = max(hx, read(tex.ardaRelW, tex.ardaRelR, planeToLL(q.add(vec2(ox, oy))), true).r.mul(HMAX).sub(drop));
     return hx;
   };
+  // (the skirts sampled round a point moved a little by a noise of ~30 km, up to ~9 km: taken round the point itself they
+  // followed the crest exactly, and a range close up stood as a tube of one width all along; now it throws out spurs
+  // and narrows and widens as a range does)
+  // (wider as the fine ground stretches with the view: its vertices ~40 km apart from mid-distance, a warp of 9 km went
+  // unseen there)
+  const warpQ = (q) => {
+    const a = U.patchR.mul(100).add(9).div(6371);
+    const s = q.div(a.mul(3.5));
+    return q.add(vec2(mx_noise_float(vec3(s, 1.7)), mx_noise_float(vec3(s, 5.3))).mul(a));
+  };
   const broadH = (q, h0) => {
     let hx = h0;
-    for (const [ox, oy, drop] of BROAD) hx = max(hx, read(tex.ardaRelW, tex.ardaRelR, planeToLL(q.add(vec2(ox, oy))), true).r.mul(HMAX).sub(drop));
+    const qw = warpQ(q);
+    for (const [ox, oy, drop] of BROAD) hx = max(hx, read(tex.ardaRelW, tex.ardaRelR, planeToLL(qw.add(vec2(ox, oy))), true).r.mul(HMAX).sub(drop));
     return hx;
   };
   /** The disc's radius on the flat world for a point at `rho` on the plane (F.discR). */
