@@ -46,7 +46,7 @@ const CHAPTERS = [
     title: { en: "The flat world", fr: "Le monde plat" },
     arda: {
       en: "At first the world of Arda was flat, like a great dish ringed by the Outer Sea. There was only one land, in the middle: no Aman in the West yet, and no lands beyond the sea in the East.",
-      fr: "Au tout début, le monde d'Arda était plat, comme un grand plat entouré par la Mer Extérieure. Il n'y avait qu'une seule terre, au milieu : pas encore d'Aman à l'ouest, ni de terres au-delà de la mer à l'est.",
+      fr: "Au tout début, le monde d'Arda était plat, comme une grande assiette entourée par la Mer Extérieure. Il n'y avait qu'une seule terre, au milieu : pas encore d'Aman à l'ouest, ni de terres au-delà de la mer à l'est.",
     },
     source: { en: "The flat world ringed by the Outer Sea: Tolkien's maps of the world in the Ambarkanta (The Shaping of Middle-earth), redrawn, not copied. One land, with no Aman yet: this film's telling.", fr: "Le monde plat entouré par la Mer Extérieure : les cartes du monde de Tolkien dans l'Ambarkanta (The Shaping of Middle-earth), redessinées, pas copiées. Une seule terre, sans Aman : le récit de ce film." },
   },
