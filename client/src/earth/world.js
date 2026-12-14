@@ -637,12 +637,16 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const ice = float(0).toVar(), iceCol = vec3(0).toVar();
     If(U.ice.greaterThan(1e-3).and(inI.greaterThan(1e-3)), () => {
       const nI = mx_fractal_noise_float(vec3(llA.div(D).mul(0.55), time.mul(0.004)), 3, 2.1, 0.55);
-      const thI = mix(float(0.9), float(-0.3), inI);
+      // (drowned Beleriand's sea left open: with the land gone the floes spread down over it, far south of the strait;
+      // thinned out southward, not faded: faded, they ended on a soft ruled line)
+      const southI = smoothstep(58.5 * D, 53.5 * D, llA.y).mul(U.bel);
+      const inS = inI.mul(float(1).sub(southI));
+      const thI = mix(float(0.9), float(-0.3), inS);
       // (floes: the ice broken into plates by leads of dark water, each plate a little its own white; soft blobs alone
       // read as cotton on the sea)
       const wI = mx_worley_noise_vec2(vec3(qI.mul(1.7), 0.0));
       const lead = smoothstep(0.1, 0.03, wI.y.sub(wI.x));
-      ice.assign(smoothstep(thI, thI.add(0.035), nI).mul(smoothstep(0.0, 0.2, inI)).mul(U.ice).mul(float(1).sub(bcL)).mul(smoothstep(0.7, 0.3, bL)).mul(float(1).sub(lead.mul(0.9))));
+      ice.assign(smoothstep(thI, thI.add(0.035), nI).mul(smoothstep(0.0, 0.2, inS)).mul(U.ice).mul(float(1).sub(bcL)).mul(smoothstep(0.7, 0.3, bL)).mul(float(1).sub(lead.mul(0.9))));
       iceCol.assign(mix(vec3(0.70, 0.79, 0.88), vec3(0.90, 0.94, 0.97), smoothstep(-0.1, 0.4, nI)).mul(float(0.92).add(wI.x.mul(0.12))));
     });
     sea = mix(sea, iceCol, ice);
