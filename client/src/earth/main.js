@@ -1748,9 +1748,26 @@ const onA = (ll, lift = 0.003, piece = 0) => screen(at3(planeA(ll, piece), S.m, 
 const onE = (ll, lift = 0.003) => screen(at3(planeE(ll), S.m, lift));
 
 let boxes = [];
-function claim(x, y, w, h) {
+// the globe's outline on the screen, once the world is round (its middle at (0, -1/m, 0), radius 1/m): set each frame
+let globeOnScreen = null;
+function findGlobe(m) {
+  globeOnScreen = null;
+  if (m < 0.9) return;
+  const c = new THREE.Vector3(0, -1 / m, 0), d = camera.position.distanceTo(c), R = 1 / m;
+  if (d <= R * 1.001) return;
+  const cp = c.clone().project(camera);
+  const r = Math.tan(Math.asin(R / d)) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * H / 2;
+  globeOnScreen = { x: (cp.x + 1) / 2 * W, y: (1 - cp.y) / 2 * H, r: r * 0.97 };
+}
+function claim(x, y, w, h, space = false) {
   // (a name cut by the edge of the screen is not drawn: it comes back whole as the camera turns to it)
   if (x < 2 || y < 2 || x + w > W - 2 || y + h > H - 2) return false;
+  // (nor one that runs past the globe's rim into space: anchored just inside it, "the Middle-earth" of the reveal's
+  // first view hung off Europe's edge over the black)
+  if (globeOnScreen && !space) {
+    const g = globeOnScreen;
+    for (const [cx, cy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) if (Math.hypot(cx - g.x, cy - g.y) > g.r) return false;
+  }
   for (const b of boxes) if (x < b[0] + b[2] && b[0] < x + w && y < b[1] + b[3] && b[1] < y + h) return false;
   boxes.push([x, y, w, h]);
   return true;
@@ -1931,6 +1948,7 @@ const NAME_FROM = { tirion: 66.6, alqualonde: 67.4, "tol-eressea": 66.6, cuivien
 const NAME_TO = { "ost-in-edhil": 110.9 };
 function drawNames(S) {
   boxes = []; placeHits = [];
+  findGlobe(S.m);
   const late = [];
   // (the story card and the title cartouche are claimed first: a name never goes half under them)
   for (const id of ["card", "cartouche"]) {
@@ -2034,7 +2052,7 @@ function drawNames(S) {
     oc.save(); oc.globalAlpha = a;
     oc.font = `italic ${Math.round(17 * k)}px "IM Fell English", Georgia, serif`;
     const w = oc.measureText(name).width, dy = 28 * k;
-    if (claim(q.x - w / 2, q.y + dy - 9 * k, w, 18 * k)) {
+    if (claim(q.x - w / 2, q.y + dy - 9 * k, w, 18 * k, true)) {
       oc.textAlign = "center"; oc.textBaseline = "middle"; oc.lineWidth = 3; oc.strokeStyle = "rgba(5,12,20,.8)";
       oc.strokeText(name, q.x, q.y + dy); oc.fillStyle = "#f3ead2"; oc.fillText(name, q.x, q.y + dy);
     }
@@ -2099,7 +2117,7 @@ function drawNames(S) {
       oc.font = `italic ${Math.round(15 * k)}px "IM Fell English", Georgia, serif`;
       const w = oc.measureText(name).width;
       // (over the ribbon, out in the dark beyond the world's rim; under it if there is no room above)
-      const spot = [-16 * k, 16 * k].find((dy) => claim(q.x - w / 2, q.y + dy - 9 * k, w, 18 * k));
+      const spot = [-16 * k, 16 * k].find((dy) => claim(q.x - w / 2, q.y + dy - 9 * k, w, 18 * k, true));
       if (spot !== undefined) {
         oc.textAlign = "center"; oc.textBaseline = "middle"; oc.lineWidth = 3; oc.strokeStyle = "rgba(5,12,20,.8)";
         oc.strokeText(name, q.x, q.y + spot); oc.fillStyle = "#dbe9f7"; oc.fillText(name, q.x, q.y + spot);
@@ -2305,7 +2323,7 @@ function drawNames(S) {
     const x = (v3.x + 1) / 2 * W, y = (1 - v3.y) / 2 * H;
     oc.font = `600 ${Math.round(14 * k)}px Cinzel, serif`;
     const w = oc.measureText("Eärendil").width;
-    if (v3.z < 1 && claim(x - w / 2, y + 12 * k, w, 18 * k)) {
+    if (v3.z < 1 && claim(x - w / 2, y + 12 * k, w, 18 * k, true)) {
       oc.save(); oc.globalAlpha = S.earA; label(x, y + 21 * k, "Eärendil", null, { size: k, color: "#e6f1ff" }); oc.restore();
     }
   }
