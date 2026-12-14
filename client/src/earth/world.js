@@ -442,7 +442,8 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const h = hD.mul(wl).add(wl.mul(detail ? 70 : 40));
     // (the great wave of the Downfall, running out over the sea from where Númenor went down)
     const hW = waveAt(planeToLL(A.q)).mul(float(1).sub(land)).mul(2600);
-    const lift = h.add(hW).div(6.371e6).mul(U.k);
+    // (and none at the antipode, where the plane's rim closes up: see the colour stage)
+    const lift = h.add(hW).div(6.371e6).mul(U.k).mul(float(1).sub(smoothstep(Math.PI - 0.05, Math.PI - 0.02, rho).mul(smoothstep(0.5, 0.9, U.m))));
     return vec3(dir.x.mul(sin(ks).div(k)), cos(ks).sub(1).div(k), dir.y.negate().mul(sin(ks).div(k))).add(n.mul(lift));
   })();
 
@@ -470,7 +471,10 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     const bL = mix(U.bFar, U.b, meL), bcL = mix(U.bcFar, U.bc, meL);
     const s = mix(A.s, dec(rE.g), bL);
     const aa = max(fwidth(s).mul(0.9), 0.0015);
-    const land = float(1).sub(smoothstep(aa.negate(), aa, s));
+    // (round, the plane's rim closes up on one point, the world's middle's antipode, open sea in the South Pacific:
+    // every direction of the plane meets there, the shore's width there is huge, and a grey half-land blot showed)
+    const anti = smoothstep(Math.PI - 0.022, Math.PI - 0.008, vRho).mul(smoothstep(0.5, 0.9, U.m));
+    const land = float(1).sub(smoothstep(aa.negate(), aa, s)).mul(float(1).sub(anti));
     // the land: the atlas's paint, its relief shaded in
     let ground = mix(cA, cE, bcL);
     // the fine ground's light: as the atlas lights its relief, from the heights at every pixel (the mesh's own facets
@@ -655,9 +659,12 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
     }
     // lines of latitude and longitude, once the world is ours
     const g = vec2(llE.x, llE.y).div(D * 30);
-    const gw = fwidth(g);
+    // (longitude jumps by a full turn on the meridian opposite the world's middle, in the Pacific: there its width took
+    // the jump, and a dashed line ran down the ocean. The same longitude wrapped to jump elsewhere keeps it narrow)
+    const gx2 = fract(g.x.sub(lon0 / (D * 30)).div(12)).mul(12);
+    const gw = vec2(min(fwidth(g.x), fwidth(gx2)), fwidth(g.y));
     const gl = smoothstep(gw.mul(1.2), vec2(0), abs(fract(g.add(0.5)).sub(0.5)));
-    col = mix(col, vec3(0.75, 0.82, 0.9), max(gl.x, gl.y).mul(0.12).mul(U.grid).mul(float(1).sub(land.mul(0.5))));
+    col = mix(col, vec3(0.75, 0.82, 0.9), max(gl.x, gl.y).mul(0.12).mul(U.grid).mul(float(1).sub(land.mul(0.5))).mul(float(1).sub(anti)));
     return col.mul(U.fade);
   })();
   // (the land's paint is in sRGB; the shader works in linear light: the textures are flagged so and decoded on read)

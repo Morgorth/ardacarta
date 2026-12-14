@@ -1565,13 +1565,18 @@ resize();
 const v3 = new THREE.Vector3();
 /** A world point -> screen pixels, or null behind the globe or the camera. */
 function screen(s) {
+  // f: how squarely the point faces the eye on the globe (0 at the rim, 1 a little in from it): a name whose land lay on
+  // the rim hung out over the sea and into space ("the Dark Land" off Australia's edge)
+  let f = 1;
   if (S.m > 0.6) {
     const toCam = camera.position.clone().sub(s.pos);
-    if (toCam.dot(s.n) < 0.02 * toCam.length()) return null;
+    const c = toCam.dot(s.n) / toCam.length();
+    if (c < 0.02) return null;
+    f = clamp01((c - 0.02) / 0.28) * clamp01((S.m - 0.6) / 0.25) + (1 - clamp01((S.m - 0.6) / 0.25));
   }
   v3.copy(s.pos).project(camera);
   if (v3.z > 1 || v3.z < -1) return null;
-  return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H };
+  return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H, f };
 }
 const onA = (ll, lift = 0.003, piece = 0) => screen(at3(planeA(ll, piece), S.m, lift));
 const onE = (ll, lift = 0.003) => screen(at3(planeE(ll), S.m, lift));
@@ -1632,6 +1637,13 @@ const EARTH_OF = {
   helcaraxe: { en: "Greenland", fr: "Groenland" }, angband: { en: "Iceland", fr: "Islande" }, numenor: { en: "the Azores", fr: "les Açores" },
   ringil: { en: "Lake Victoria", fr: "lac Victoria" }, almaren: { en: "Lake Chad", fr: "lac Tchad" },
   beleriand: { en: "under the sea, west of Ireland", fr: "sous la mer, à l'ouest de l'Irlande" },
+};
+// (where each of those stands at the reveal, on our Earth: carried there by the warp from Arda's map, "the Dark Land"
+// lay out in the Indian Ocean and "Ekkaia, the Pacific" over the South Atlantic)
+const EARTH_AT = {
+  aman: [-98, 40], belegaer: [-38, 32], hither: [22, 30], "east-sea": [76, -14], "dark-land": [134, -25],
+  "east-land": [108, 36], ekkaia: [-155, 5], helcar: [34.5, 43.3], helcaraxe: [-41, 73], angband: [-18.6, 64.9],
+  ringil: [33, -1], almaren: [14.5, 13.2],
 };
 const centre = (rings) => { const pts = rings.flat(); return [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length]; };
 // (Beleriand's name out in the sea west of Ireland; Númenor's south of its dashed shore)
@@ -1910,9 +1922,9 @@ function drawNames(S) {
       const a = WORLD.ta[p.id];
       const pt = S.b > 0.5 || !a ? planeE(p.at) : planeA(a);
       const q = screen(at3(pt, S.m, 0.003));
-      if (!q) continue;
+      if (!q || q.f < 0.3) continue;
       const name = FR ? p.fr : p.name;
-      oc.globalAlpha = S.gTA;
+      oc.globalAlpha = S.gTA * smooth(clamp01((q.f - 0.3) / 0.4));
       if (p.kind === "big") {
         oc.font = `700 ${Math.round(14 * k)}px Cinzel, serif`;
         const w = oc.measureText(name.toUpperCase()).width + name.length * 2, h = 14 * k;
@@ -1930,7 +1942,8 @@ function drawNames(S) {
       oc.globalAlpha = S.gCtry * 0.9;
       for (const cn of NAMED) {
         const q = onE(cn.label);
-        if (!q) continue;
+        if (!q || q.f < 0.3) continue;
+        oc.globalAlpha = S.gCtry * 0.9 * smooth(clamp01((q.f - 0.3) / 0.4));
         const fs = Math.round((cn.rank <= 3 ? 16 : 13) * k);
         oc.font = `italic ${fs}px "IM Fell English", Georgia, serif`;
         const w = oc.measureText(L(cn)).width;
@@ -2015,9 +2028,10 @@ function drawNames(S) {
     // (a name whose piece was set off its point, Armenelos beside the Meneltarma: written at its piece)
     const pOff = PIECE_OFF[n.id];
     const at = n.id === "numenor" && !sunk ? [n.a[0] - 0.6, n.a[1] - 2.9] : pOff ? [n.a[0] + pOff[0], n.a[1] + pOff[1]] : n.a;
-    const q = sunk ? onE(sunk, 0.004) : onA(at, n.kind === "lamp" ? 0.16 : 0.004, n.piece);
-    if (!q) continue;
-    oc.globalAlpha = a;
+    const eAt = !sunk && EARTH_AT[n.id] && S.gReveal > 0.01 && warp.w > 0.98 ? EARTH_AT[n.id] : null;
+    const q = sunk ? onE(sunk, 0.004) : eAt ? onE(eAt, 0.004) : onA(at, n.kind === "lamp" ? 0.16 : 0.004, n.piece);
+    if (!q || q.f < 0.3) continue;
+    oc.globalAlpha = a * smooth(clamp01((q.f - 0.3) / 0.4));
     const name = FR ? n.fr : n.en;
     const ea = S.gReveal;
     if (n.kind === "range") {
