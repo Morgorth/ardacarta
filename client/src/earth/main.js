@@ -1023,6 +1023,33 @@ const MARCHERS = {
     });
   }
 }
+// Ulmo's island: past the shore of Beleriand the Elves go on over the sea standing on an island, as the Silmarillion
+// tells (ch. 5: Ulmo uprooted an isle that stood alone in the midst of the sea and drew it west, the Vanyar and the
+// Noldor on it). Faceted as the atlas's pieces are: a green top with a hill, grey rock sides, a root under the water.
+const ISLE = (() => {
+  const g = new THREE.CylinderGeometry(1, 0.62, 0.42, 11, 2).toNonIndexed();
+  const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+  const rnd = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), r = Math.hypot(x, z);
+    // (a ragged rim and a hill a little off the middle)
+    const k = 0.82 + 0.3 * rnd(Math.round(x * 50), Math.round(z * 50));
+    pos.setX(i, x * (y > 0.1 ? k : 1)); pos.setZ(i, z * (y > 0.1 ? k : 1));
+    if (y > 0.2) pos.setY(i, y + 0.42 * Math.max(0, 1 - Math.hypot(x - 0.2, z + 0.1) / 0.75));
+  }
+  g.computeVertexNormals();
+  for (let i = 0; i < pos.count; i += 3) {
+    const top = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3 > 0.2 && g.attributes.normal.getY(i) > 0.35;
+    const c = top ? [0.36, 0.55, 0.24] : [0.46, 0.44, 0.40];
+    const v = 0.9 + 0.2 * rnd(i, 3.1);
+    for (let j = 0; j < 3; j++) { col[(i + j) * 3] = c[0] * v; col[(i + j) * 3 + 1] = c[1] * v; col[(i + j) * 3 + 2] = c[2] * v; }
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshStandardNodeMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }));
+  m.visible = false;
+  scene.add(m);
+  return m;
+})();
 /** A company marching at the head of its way (`prog` of it drawn), each figure a little behind the one before. */
 function march(key, pts, prog, alpha, m) {
   const c = MARCHERS[key];
@@ -1041,6 +1068,31 @@ function march(key, pts, prog, alpha, m) {
   const show = alpha > 0.05 && prog > 0.004 && prog < Math.min(landEnd, 0.995);
   const zs = clamp01(Math.pow(S_last.dist * user.zoom / 0.22, 0.7), 0.5, 1);
   const size = (c.small ? 0.014 : 0.019) * zs * smooth(clamp01(alpha)), gap = 0.55 / L;
+  // (over the sea, the Great Journey's head rides Ulmo's island, a few of the column standing on it)
+  if (key === "great") {
+    const isle = alpha > 0.05 && prog > landEnd && prog < 0.999;
+    ISLE.visible = isle;
+    if (isle) {
+      const f = prog, a = at3(planeA(at(f)), m), b = at3(planeA(at(Math.min(f + 0.01, 1))), m);
+      const up = a.n.clone(), z = b.pos.clone().sub(a.pos);
+      z.addScaledVector(up, -z.dot(up)).normalize();
+      const x = up.clone().cross(z).normalize();
+      const R = size * 3.2, bob = Math.sin(performance.now() / 700) * R * 0.03;
+      ISLE.position.copy(a.pos).addScaledVector(up, bob - R * 0.1);
+      ISLE.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, z));
+      ISLE.scale.setScalar(R);
+      // (the first few figures on its top, about the hill)
+      const spots = [[0, 0.55], [-0.45, 0.15], [0.45, 0.2], [-0.2, -0.45], [0.3, -0.4]];
+      c.figs.forEach((o, k) => {
+        o.visible = k < spots.length;
+        if (!o.visible) return;
+        o.position.copy(ISLE.position).addScaledVector(x, spots[k][0] * R).addScaledVector(z, spots[k][1] * R).addScaledVector(up, R * 0.25);
+        o.quaternion.copy(ISLE.quaternion);
+        o.scale.setScalar(size * 0.8);
+      });
+      return;
+    }
+  }
   c.figs.forEach((o, k) => {
     const f = prog - k * gap * (c.figs.length > 4 ? 0.8 : 1.3);
     o.visible = show && f > 0;
