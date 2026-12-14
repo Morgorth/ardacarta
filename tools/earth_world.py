@@ -923,9 +923,12 @@ def earth(g, pal):
     b = np.where(bb != 255, bb, b)
     b = patches(g, b, seed=24)
     b = np.where(ice_sheet & (inland > 40), bid("ice"), b)
-    col = pal[b] * (1 + 0.05 * nz[..., None])
-    # (the biomes' edges softened a little, over the land only: painted, not cut out)
-    sig = 0.22 / g.dlat
+    # (a painter's wash over each biome, broad and finer: one flat colour a region read from afar as a chart's)
+    wash = 0.05 * nz + 0.06 * fbm(g, 11.0, 3, seed=25)
+    col = pal[b] * (1 + wash[..., None])
+    # (the biomes' edges softened over the land only: painted, not cut out. At 0.22 degrees the reveal's Europe was
+    # a patchwork of flat greens cut along straight edges, France against Germany)
+    sig = 0.6 / g.dlat
     wl = ndimage.gaussian_filter(land.astype(np.float32), sig)
     soft = np.stack([ndimage.gaussian_filter(col[..., k] * land, sig) for k in range(3)], -1) / np.maximum(wl, 1e-3)[..., None]
     col = np.where(land[..., None], soft, col)
@@ -967,7 +970,7 @@ def _src_places():
         if ft["geometry"]["type"] == "Polygon":
             c = np.array(ft["geometry"]["coordinates"][0])[:, :2]
             e = c[c[:, 0] >= np.median(c[:, 0])]
-            pts.setdefault("cover:" + ft["properties"]["id"].replace("cover/", ""), [float(c[:, 0].max() - 0.5), float(e[:, 1].mean())])
+            pts.setdefault("cover:" + ft["properties"]["id"].replace("cover/", ""), [float(c[:, 0].max() - 0.25), float(e[:, 1].mean())])
     return pts
 
 
@@ -1216,6 +1219,7 @@ def main():
     ap.add_argument("--json", action="store_true", help="only the pairs and names (earth-world.json)")
     ap.add_argument("--detail", action="store_true", help="only Arda's sharper detail maps (arda-detail-*)")
     ap.add_argument("--spring", action="store_true", help="only the Spring of Arda's woods (arda-spring.bin), from the built maps")
+    ap.add_argument("--earth", action="store_true", help="only our Earth's maps (earth-world-*, earth-region-*)")
     args = ap.parse_args()
     if args.json:
         return write_json()
@@ -1229,6 +1233,11 @@ def main():
         return spring_woods()
     if args.detail:
         return write_detail(B, pal, bio_img, t0)
+    if args.earth:
+        for g, tag in ((world_grid(4096), "world"), (region_grid(0.03), "region")):
+            col, h, land = earth(g, pal)
+            write(f"earth-{tag}", g, col, h, [land], [("", 1), ("-half", 2)])
+        return
     wg = world_grid(1024 if args.preview else 4096)
     rg = region_grid(0.12 if args.preview else 0.03)
     sizes = [("", 1)] if args.preview else [("", 1), ("-half", 2)]
