@@ -1709,7 +1709,9 @@ function journey(pts, prog, alpha, k, who) {
   dense.push(pts[pts.length - 1]);
   const upto = Math.max(1, Math.round(prog * (dense.length - 1)));
   const q = [];
-  for (let i = 0; i <= upto; i++) q.push(onA(dense[i], 0.006));
+  // (lifted to clear the relief from afar; lower close up, where ~38 km up it hung in the sky over the horizon)
+  const lift = 0.006 * clamp01(S.dist * user.zoom / 0.5, 0.1, 1);
+  for (let i = 0; i <= upto; i++) q.push(onA(dense[i], lift));
   oc.save();
   oc.globalAlpha = alpha;
   oc.lineCap = "round"; oc.lineJoin = "round";
@@ -2443,6 +2445,9 @@ function frame() {
   if (woods) {
     // (seen close: far off they would be specks, and cost as much)
     U.treesOn.value = smooth(clamp01((1.35 - S.dist * user.zoom) / 0.45));
+    // (and smaller close up, with the pieces: at their full size the woods of Doriath stood over Menegroth like hills)
+    woods.userData.size ??= U.treeSize.value;
+    U.treeSize.value = woods.userData.size * clamp01(Math.pow(S.dist * user.zoom / 0.22, 0.7), 0.6, 1);
     for (const c of woods.children) c.visible = (c.userData.kind >= 3 && !(NOPEAKS && c.userData.kind !== 4)) || U.treesOn.value > 0.01;
   }
   placeObjects(S, (now - clock0) / 1000);
