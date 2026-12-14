@@ -863,9 +863,11 @@ export function buildWorld(WORLD, F, warp, tex, { rings = 320, sectors = 640, fi
         // ground between them, and Mirkwood read close up as an orchard)
         // (thinned for the Light tier, each crown wider by how many it stands for, up to 1.7: a phone's Mirkwood read as
         // a lawn with shrubs)
-        const wide = select(spring, float(2.4), select(it.w.greaterThan(1.5), float(1.75), float(1.4)).mul(thinK));
+        // (the Spring's own trees 3.6x: seen from the dive over Almaren at 2.4x they were specks, and the "multitude of
+        // growing things" (Silmarillion 1) read as a bare green plain)
+        const wide = select(spring, float(3.6), select(it.w.greaterThan(1.5), float(1.75), float(1.4)).mul(thinK));
         const sx = select(peak, ph.mul(pv.mul(0.35).add(0.7)).max(U.treeSize.mul(1.6)), U.treeSize.mul(sd.mul(0.5).add(0.75)).mul(wide)).mul(grow);
-        const sy = select(peak, ph.mul(it.z.mul(0.45).add(0.75)), U.treeSize.mul(sd.mul(0.5).add(0.75)).mul(select(spring, float(2.4), float(1)))).mul(grow);
+        const sy = select(peak, ph.mul(it.z.mul(0.45).add(0.75)), U.treeSize.mul(sd.mul(0.5).add(0.75)).mul(select(spring, float(3.6), float(1)))).mul(grow);
         const t1 = normalize(cross(n, select(peak, vec3(cos(pa), 0.0, sin(pa)), vec3(0.31, 0.0, 0.95)))), t2 = cross(t1, n);
         const q = positionGeometry;
         // (and set a little off the crest line, either side: on it, every peak in one row, a range was a comb)
