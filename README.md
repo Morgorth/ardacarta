@@ -1,5 +1,9 @@
 # Ardacarta
 
+**Open the map: [ardacarta.com](https://ardacarta.com)** · [en français](https://ardacarta.com/fr/) · the film [Arda and our Earth](https://ardacarta.com/earth)
+
+[![Ardacarta: Middle-earth in the Third Age, in 3D](https://ardacarta.com/pages/img/middle-earth-map-3d-third-age.jpg)](https://ardacarta.com)
+
 An open, explorable 3D map of Arda through the Ages: Valinor in the Years of the Trees, Beleriand in the First Age, Númenor in the Second, Middle-earth in the Third. Built so that anyone (a family with kids, a Tolkien scholar, a GIS nerd, a 3D modeller) can fly over it, click a place to learn about it, and help make it better.
 
 Created by Nathan Rudman, with contributions from everyone listed in the git history.
@@ -65,7 +69,7 @@ three.js r187 with WebGPU:
 
 `cd client && npm run deploy` builds the client, stages `client/site/` (`scripts/stage-site.mjs`) and uploads it to Cloudflare Pages.
 Staging also writes the site's own pages (`scripts/build-pages.mjs`): the home page and one page about each map, in English (`/`, `/maps/<atlas>/`) and French (`/fr/`, `/fr/cartes/<slug>/`). These pages are plain HTML for readers and search engines, with `sitemap.xml` and `robots.txt`. Their text is in `client/pages/content.mjs`; their lists of places, dates and journeys come from the maps' data.
-Their pictures (`client/pages/img/`) are taken from the running map with `node scripts/shoot-pages.mjs http://127.0.0.1:<port>`. Retake them when a map changes a lot.
+Their pictures (`client/pages/img/`, named and described in `PICTURES` and `FILM` in `content.mjs`: each map whole, close-ups of its best-known places, a still of the film) are taken from the running map with `node scripts/shoot-pages.mjs http://127.0.0.1:<port> [atlas | closeups | film | <place> ...]`. Retake them when a map changes a lot. The sitemap lists every page's pictures, and the film at `/earth`.
 The 3D map is at `/atlas` (`?atlas=first-age&when=fa-450&place=gondolin&lang=fr` opens a map, a date and a place's card), and the Lonely Mountain close-up is at `/region.html`.
 
 Every 3D model is generated procedurally in Blender, with no downloaded assets:

@@ -1,16 +1,20 @@
-// Pictures of each map for the website's pages (scripts/build-pages.mjs): opens every atlas in Chrome, waits until
-// the map is open and settled, and saves the view as pages/img/<atlas>-<lang>.jpg (1600 x 900, also the picture a
-// link to the page shows when it is shared), and <atlas>-<lang>-small.jpg (640 x 360).
+// Pictures for the website's pages (scripts/build-pages.mjs), named as pages/content.mjs's PICTURES and FILM say:
+//   - each map whole, in each language (the map's own words on it): <name>.jpg, 1600 x 900, also the picture a link
+//     to the page shows when it is shared, and <name>-small.jpg, 640 x 360, for the home page's list of maps;
+//   - close-ups of the places people look for pictures of, with the map's words hidden (one picture for both
+//     languages): <name>.jpg, 1600 x 900, and <name>-small.jpg;
+//   - a still of the "Arda and our Earth" film (earth.html), words hidden: <name>.jpg and <name>-small.jpg.
 //
 //   npx vite --port 5205 --strictPort          (in client/, in another terminal)
-//   node scripts/shoot-pages.mjs [http://127.0.0.1:5205] [atlas ...]
+//   node scripts/shoot-pages.mjs [http://127.0.0.1:5205] [atlas | closeups | film | <place> ...]
 //
 // Chrome is driven through its DevTools protocol (Node's own WebSocket), with a fresh profile in the temp folder.
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { MAPS, PICTURES, FILM } from "../pages/content.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const out = join(root, "pages", "img");
@@ -19,14 +23,45 @@ const only = process.argv.slice(3);
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const PORT = 9333, W = 1600, H = 900;
 // (each map opens on its own view; these few frame it better for a picture: camera x,y,z then target x,y,z)
-export const SHOTS = [
-  { atlas: "years-of-the-trees" },
-  { atlas: "first-age" },
-  { atlas: "second-age", view: "-1440,1050,1290,-1440,0,380" },     // (Númenor, not the sea between)
-  { atlas: "third-age" },
-  { atlas: "all-ages" },
-];
+const VIEWS = {
+  "second-age": "-1440,1050,1290,-1440,0,380",     // (Númenor, not the sea between)
+};
+const FILM_AT = Number(process.env.FILM_AT) || 22;          // (seconds into the film: the flat world under the Two Lamps; nothing of the reveal)
+// (everything over the map's canvas: the cartouche, the cards, the buttons, the names)
+const HIDE_WORDS = `(() => { const s = document.createElement("style");
+  s.textContent = "body > :not(canvas) { visibility: hidden !important; } canvas#overlay { visibility: hidden !important; }";
+  document.head.append(s); })()`;
 
+/** Where a place is, and the first of its map's dates that has it. */
+function placeOf(atlas, id) {
+  const dir = join(root, "..", "build", "atlas", atlas);
+  const index = JSON.parse(readFileSync(join(dir, "index.json"), "utf8"));
+  for (const d of index.dates) {
+    const p = JSON.parse(readFileSync(join(dir, d.slug, "meta.json"), "utf8")).places.find((q) => q.id === `place/${id}`);
+    if (p) return { ...p, slug: d.slug };
+  }
+  throw new Error(`no place/${id} on ${atlas}`);
+}
+
+// ------------------------------------------------------------------ what to take
+const jobs = [];
+for (const m of MAPS) {
+  const P = PICTURES[m.atlas];
+  for (const lang of ["en", "fr"]) {
+    jobs.push({ kind: "atlas", tags: [m.atlas], file: P[lang].file, wait: "map",
+      url: `${base}/atlas.html?atlas=${m.atlas}&lang=${lang}&weather=clear${VIEWS[m.atlas] ? `&view=${VIEWS[m.atlas]}` : ""}` });
+  }
+  for (const c of P.closeups) {
+    const p = placeOf(m.atlas, c.place);
+    const [ax, az] = c.at ?? [0, 0], x = p.x + ax, z = p.z + az;
+    const view = [x, c.h, z + c.d, x, 0, z].map((v) => +v.toFixed(1)).join(",");
+    jobs.push({ kind: "closeups", tags: [m.atlas, c.place], file: c.file, wait: "map", hide: true,
+      url: `${base}/atlas.html?atlas=${m.atlas}&when=${p.slug}&lang=en&weather=clear&view=${view}` });
+  }
+}
+jobs.push({ kind: "film", tags: [], file: FILM.file, wait: 45000, hide: true, url: `${base}/earth.html?t=${FILM_AT}&lang=en` });
+
+// ------------------------------------------------------------------ Chrome
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(out, { recursive: true });
 const profile = mkdtempSync(join(tmpdir(), "ardacarta-shoot-"));
@@ -61,32 +96,33 @@ await send("Page.enable");
 await send("Runtime.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
 
-for (const shot of SHOTS.filter((s) => !only.length || only.includes(s.atlas))) {
-  for (const lang of ["en", "fr"]) {
-    const url = `${base}/atlas.html?atlas=${shot.atlas}&lang=${lang}${shot.view ? `&view=${shot.view}` : ""}`;
+const wanted = (j) => !only.length || only.includes(j.kind) || j.tags.some((t) => only.includes(t));
+for (const job of jobs.filter(wanted)) {
+  const t0 = Date.now();
+  if (job.wait === "map") {
     let opened = false;
     const seen = (m) => {
       if (m.method !== "Runtime.consoleAPICalled") return;
-      const text = m.params.args.map((a) => a.value ?? "").join(" ");
-      if (text.includes("[Ardacarta] map open")) opened = true;
+      if (m.params.args.map((a) => a.value ?? "").join(" ").includes("[Ardacarta] map open")) opened = true;
     };
     listeners.push(seen);
-    await send("Page.navigate", { url });
-    const t0 = Date.now();
+    await send("Page.navigate", { url: job.url });
     while (!opened && Date.now() - t0 < 180000) await sleep(500);
     listeners.splice(listeners.indexOf(seen), 1);
-    if (!opened) { console.log(`${shot.atlas} ${lang}: the map did not open in 3 minutes`); continue; }
+    if (!opened) { console.log(`${job.file}: the map did not open in 3 minutes`); continue; }
     // (the whole ground, the trees and the miniatures come in after the opening frame)
     await sleep(20000);
-    const { result } = await send("Runtime.evaluate", { expression: "window.atlas?.renderer?.backend?.isWebGPUBackend ? 'WebGPU' : 'WebGL'", returnByValue: true });
-    const { data } = await send("Page.captureScreenshot", { format: "jpeg", quality: 82 });
-    const file = join(out, `${shot.atlas}-${lang}.jpg`);
-    writeFileSync(file, Buffer.from(data, "base64"));
-    // (and a small one, 640 x 360, for the home page's list of maps)
-    const small = await send("Page.captureScreenshot", { format: "jpeg", quality: 78, clip: { x: 0, y: 0, width: W, height: H, scale: 0.4 } });
-    writeFileSync(file.replace(/\.jpg$/, "-small.jpg"), Buffer.from(small.data, "base64"));
-    console.log(`${shot.atlas} ${lang}: ${file} (${result.value}, ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  } else {
+    await send("Page.navigate", { url: job.url });
+    await sleep(job.wait);
   }
+  if (job.hide) { await send("Runtime.evaluate", { expression: HIDE_WORDS }); await sleep(600); }
+  const { data } = await send("Page.captureScreenshot", { format: "jpeg", quality: 82 });
+  const file = join(out, `${job.file}.jpg`);
+  writeFileSync(file, Buffer.from(data, "base64"));
+  const small = await send("Page.captureScreenshot", { format: "jpeg", quality: 78, clip: { x: 0, y: 0, width: W, height: H, scale: 0.4 } });
+  writeFileSync(join(out, `${job.file}-small.jpg`), Buffer.from(small.data, "base64"));
+  console.log(`${job.file}.jpg (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 }
 ws.close();
 chrome.kill();

@@ -6,11 +6,12 @@
 //   /sitemap.xml, /robots.txt, and the pages' stylesheet, fonts and pictures in /pages/
 //
 // The words are in pages/content.mjs; the places, journeys and dates come from site/atlas/<atlas>/<date>/meta.json,
-// their French names from src/i18n/. The pictures (pages/img/) are taken from the map by scripts/shoot-pages.mjs.
+// their French names from src/i18n/. The pictures (pages/img/, named in content.mjs's PICTURES and FILM) are taken
+// from the map by scripts/shoot-pages.mjs.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, appendFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MAPS, WORDS, GROUP_OF, EN_SUMMARIES, SITE } from "../pages/content.mjs";
+import { MAPS, WORDS, GROUP_OF, EN_SUMMARIES, SITE, PICTURES, FILM } from "../pages/content.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
@@ -42,7 +43,13 @@ function mapUrl(atlas, lang, { slug, place } = {}) {
   q.set("lang", lang);
   return esc(`/atlas?${q}`);   // (ready for an href: & as &amp;)
 }
-const img = (atlas, lang, small) => `/pages/img/${atlas}-${lang}${small ? "-small" : ""}.jpg`;
+/** A picture's address: a map whole (in a language), or a close-up or the film's still (by its file name). */
+const pic = (file, small) => `/pages/img/${file}${small ? "-small" : ""}.jpg`;
+const img = (atlas, lang, small) => pic(PICTURES[atlas][lang].file, small);
+const altOf = (atlas, lang) => PICTURES[atlas][lang].alt;
+/** Every picture a page shows, for the sitemap: path -> [address]. */
+const shown = new Map();
+const show = (path, ...srcs) => shown.set(path, [...new Set([...(shown.get(path) || []), ...srcs])]);
 
 // ------------------------------------------------------------------ the maps' data
 /** Each map's dates, places (all its dates together), featured places and journeys. */
@@ -75,6 +82,7 @@ function head({ lang, title, description, path, alt, image, jsonld }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
+<meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="${lang}" href="${url}">
 <link rel="alternate" hreflang="${W.other}" href="${SITE + alt}">
@@ -127,6 +135,22 @@ const canDo = (lang) => `<section class="can-do">
 </section>
 `;
 
+/** The "Arda and our Earth" film: its still, its words, a link. */
+function film(lang, path) {
+  const F = FILM[lang];
+  show(path, pic(FILM.file));
+  const href = FILM.path + (lang === "fr" ? "?lang=fr" : "");
+  return `<section class="film">
+  <a href="${href}"><img src="${pic(FILM.file, true)}" width="640" height="360" loading="lazy" alt="${esc(F.alt)}"></a>
+  <div>
+    <h2>${esc(F.heading)}</h2>
+    <p>${esc(F.text)}</p>
+    <p><a class="button" href="${href}">${esc(F.link)}</a></p>
+  </div>
+</section>
+`;
+}
+
 const hero = (lang, atlas, alt, href, label) => `<figure class="hero">
   <a href="${href}"><img src="${img(atlas, lang)}" width="1600" height="900" alt="${esc(alt)}" fetchpriority="high"></a>
 </figure>
@@ -137,16 +161,19 @@ const hero = (lang, atlas, alt, href, label) => `<figure class="hero">
 function homePage(lang, maps) {
   const W = WORDS[lang], path = lang === "en" ? "/" : "/fr/", alt = lang === "en" ? "/fr/" : "/";
   const jsonld = { "@context": "https://schema.org", "@type": "WebSite", name: "Ardacarta", url: SITE + path, inLanguage: lang,
-    description: W.homeDescription, author: { "@type": "Person", name: "Nathan Rudman" } };
+    description: W.homeDescription, image: SITE + img("third-age", lang), author: { "@type": "Person", name: "Nathan Rudman" },
+    sameAs: ["https://github.com/Morgorth/ardacarta"] };
   const cards = MAPS.map((m) => {
     const M = m[lang], data = maps[m.atlas];
     return `<li class="map-card">
-    <a href="${m.path[lang]}"><img src="${img(m.atlas, lang, true)}" width="640" height="360" loading="lazy" alt="${esc(M.h1)}"></a>
+    <a href="${m.path[lang]}"><img src="${img(m.atlas, lang, true)}" width="640" height="360" loading="lazy" alt="${esc(altOf(m.atlas, lang))}"></a>
     <h3><a href="${m.path[lang]}">${esc(M.h1)}</a></h3>
     <p>${esc(M.tagline)}.</p>
     <p class="small">${esc(W.counts(data.places.length, data.areas))}</p>
   </li>`;
   }).join("\n  ");
+  show(path, img("third-age", lang), ...MAPS.map((m) => img(m.atlas, lang)));
+  const all = MAPS.find((m) => m.atlas === "all-ages").path[lang], [b4, word, after] = W.ardaLine;
   const faq = W.faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n  <p>${esc(a)}</p>`).join("\n  ");
   return head({ lang, title: W.homeTitle, description: W.homeDescription, path, alt, image: img("third-age", lang), jsonld })
     + header(lang, alt, null)
@@ -155,15 +182,16 @@ function homePage(lang, maps) {
   <h1>${esc(W.homeH1)}</h1>
   <p class="lead">${esc(W.homeLead)}</p>
 </div>
-${hero(lang, "third-age", MAPS.find((m) => m.atlas === "third-age")[lang].h1, mapUrl("third-age", lang), W.open)}
+${hero(lang, "third-age", altOf("third-age", lang), mapUrl("third-age", lang), W.open)}
 ${W.homeIntro.map((p) => `<p>${esc(p)}</p>`).join("\n")}
+<p>${esc(b4)}<a href="${all}">${esc(word)}</a>${esc(after)}</p>
 <section>
   <h2>${esc(W.mapsHeading)}</h2>
   <ul class="map-cards">
   ${cards}
   </ul>
 </section>
-${canDo(lang)}<section class="faq">
+${film(lang, path)}${canDo(lang)}<section class="faq">
   <h2>${esc(W.faqHeading)}</h2>
   ${faq}
 </section>
@@ -174,9 +202,17 @@ ${canDo(lang)}<section class="faq">
 // ------------------------------------------------------------------ a page about a map
 function mapPage(lang, m, data) {
   const W = WORDS[lang], M = m[lang], other = W.other, path = m.path[lang], alt = m.path[other];
-  const jsonld = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Ardacarta", item: SITE + (lang === "en" ? "/" : "/fr/") },
-    { "@type": "ListItem", position: 2, name: M.h1, item: SITE + path },
+  const P = PICTURES[m.atlas];
+  show(path, img(m.atlas, lang), ...P.closeups.map((c) => pic(c.file)));
+  const jsonld = { "@context": "https://schema.org", "@graph": [
+    { "@type": "WebPage", "@id": SITE + path, url: SITE + path, name: `${M.title} · Ardacarta`, description: M.description, inLanguage: lang,
+      isPartOf: { "@type": "WebSite", name: "Ardacarta", url: SITE + (lang === "en" ? "/" : "/fr/") },
+      primaryImageOfPage: { "@type": "ImageObject", url: SITE + img(m.atlas, lang), width: 1600, height: 900, caption: altOf(m.atlas, lang) },
+      image: P.closeups.map((c) => ({ "@type": "ImageObject", url: SITE + pic(c.file), width: 1600, height: 900, caption: c[lang].alt })) },
+    { "@type": "BreadcrumbList", itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Ardacarta", item: SITE + (lang === "en" ? "/" : "/fr/") },
+      { "@type": "ListItem", position: 2, name: M.h1, item: SITE + path },
+    ] },
   ] };
   const dates = data.dates.map((d) => {
     const w = when(d.when, lang);
@@ -203,6 +239,15 @@ function mapPage(lang, m, data) {
     <ul class="names">${list.map(({ p, n }) => `<li><a href="${mapUrl(m.atlas, lang, { slug: p.slug, place: p.id })}" rel="nofollow">${esc(n)}</a></li>`).join("")}</ul>
   </div>`;
   }).join("\n  ");
+  const questions = (M.questions || []).map(([q, a]) => `<h2>${esc(q)}</h2>\n<p>${esc(a)}</p>`).join("\n");
+  const closeups = P.closeups.map((c) => {
+    const p = data.places.find((x) => x.id === `place/${c.place}`);
+    const href = p ? mapUrl(m.atlas, lang, { slug: p.slug, place: p.id }) : mapUrl(m.atlas, lang);
+    return `<li><figure>
+    <a href="${href}" rel="nofollow"><img src="${pic(c.file, true)}" width="640" height="360" loading="lazy" alt="${esc(c[lang].alt)}"></a>
+    <figcaption><a href="${href}" rel="nofollow">${esc(c[lang].caption)}</a></figcaption>
+  </figure></li>`;
+  }).join("\n  ");
   const others = MAPS.filter((o) => o !== m).map((o) => `<li><a href="${o.path[lang]}">${esc(o[lang].h1)}</a>: ${esc(o[lang].tagline)}.</li>`).join("");
   const open = mapUrl(m.atlas, lang);
   return head({ lang, title: `${M.title} · Ardacarta`, description: M.description, path, alt, image: img(m.atlas, lang), jsonld })
@@ -212,9 +257,10 @@ function mapPage(lang, m, data) {
   <h1>${esc(M.h1)}</h1>
   <p class="lead">${esc(M.tagline)}</p>
 </div>
-${hero(lang, m.atlas, M.h1, open, W.openThis)}
+${hero(lang, m.atlas, altOf(m.atlas, lang), open, W.openThis)}
 ${M.intro.map((p) => `<p>${esc(p)}</p>`).join("\n")}
 <p class="small">${esc(M.books)}</p>
+${questions ? `<section class="questions">\n${questions}\n</section>\n` : ""}
 <section class="on-map">
   <h2>${esc(W.onThisMap)}</h2>
   <p>${esc(W.counts(data.places.length, data.areas))}</p>
@@ -229,12 +275,18 @@ ${data.featured.length ? `<section>
   ${featured}
   </ul>
 </section>
+` : ""}${closeups ? `<section>
+  <h2>${esc(W.closeupsHeading)}</h2>
+  <ul class="gallery">
+  ${closeups}
+  </ul>
+</section>
 ` : ""}${canDo(lang)}<section class="all-places">
   <h2>${esc(W.allPlacesHeading)}</h2>
   <p class="small">${esc(W.allPlacesNote)}</p>
   ${groups}
 </section>
-<section>
+${m.atlas === "all-ages" ? film(lang, path) : ""}<section>
   <h2>${esc(W.otherMaps)}</h2>
   <ul>${others}</ul>
 </section>
@@ -273,16 +325,22 @@ export function buildPages(site) {
   for (const m of MAPS) for (const lang of LANGS) for (const small of [false, true]) {
     if (!existsSync(join(site, img(m.atlas, lang, small)))) throw new Error(`missing picture ${img(m.atlas, lang, small)}: run scripts/shoot-pages.mjs`);
   }
+  for (const file of [FILM.file, ...MAPS.flatMap((m) => PICTURES[m.atlas].closeups.map((c) => c.file))]) for (const small of [false, true]) {
+    if (!existsSync(join(site, pic(file, small)))) throw new Error(`missing picture ${pic(file, small)}: run scripts/shoot-pages.mjs`);
+  }
 
   // what search engines read: every page, with its other language
   const today = new Date().toISOString().slice(0, 10);
+  show(FILM.path, pic(FILM.file));
+  const pictures = (path) => (shown.get(path) || []).map((src) => `\n  <image:image><image:loc>${SITE}${src}</image:loc></image:image>`).join("");
   writeFileSync(join(site, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${urls.map(([p, a]) => {
   const en = p.startsWith("/fr/") ? a : p, fr = p.startsWith("/fr/") ? p : a;
   return `<url><loc>${SITE}${p}</loc><lastmod>${today}</lastmod>
-  <xhtml:link rel="alternate" hreflang="en" href="${SITE}${en}"/><xhtml:link rel="alternate" hreflang="fr" href="${SITE}${fr}"/><xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${en}"/></url>`;
+  <xhtml:link rel="alternate" hreflang="en" href="${SITE}${en}"/><xhtml:link rel="alternate" hreflang="fr" href="${SITE}${fr}"/><xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${en}"/>${pictures(p)}</url>`;
 }).join("\n")}
+<url><loc>${SITE}${FILM.path}</loc><lastmod>${today}</lastmod>${pictures(FILM.path)}</url>
 </urlset>
 `);
   // (the map's data files are not pages: no need to crawl them)

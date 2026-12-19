@@ -66,6 +66,16 @@ main > p { max-width: 46rem; }
 .names a:hover { color: var(--red); }
 .faq h3 { font-size: 1rem; }
 
+/* close-ups of a map's places, and the film's own block */
+.gallery { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.2rem; }
+.gallery figure { margin: 0; }
+.gallery img { display: block; width: 100%; height: auto; border: 4px solid var(--paper); outline: 1px solid var(--line); }
+.gallery figcaption { font-size: .92rem; margin-top: .35rem; }
+.gallery figcaption a { color: var(--ink); }
+.film { display: grid; grid-template-columns: minmax(14rem, 2fr) 3fr; gap: 1.4rem; align-items: center; }
+.film img { display: block; width: 100%; height: auto; border: 4px solid var(--paper); outline: 1px solid var(--line); }
+.film h2 { margin-top: 0; }
+
 .foot { border-top: 1px solid var(--line); padding: 1.2rem; text-align: center; font-size: .85rem; color: var(--soft); }
 .foot p { margin: .3em auto; max-width: 52rem; }
 
@@ -73,6 +83,6 @@ main > p { max-width: 46rem; }
   .top { flex-wrap: wrap; gap: .4rem 1rem; }
   .maps-nav { order: 3; flex-basis: 100%; flex-wrap: wrap; gap: .2rem 1rem; white-space: normal; }
   .lang { margin-left: auto; }
-  .cols { grid-template-columns: 1fr; gap: .5rem; }
+  .cols, .film { grid-template-columns: 1fr; gap: .5rem; }
   h2 { font-size: 1.25rem; }
 }

@@ -67,7 +67,7 @@ export const MAPS = [
     path: { en: "/maps/second-age/", fr: "/fr/cartes/deuxieme-age/" },
     en: {
       nav: "Second Age",
-      title: "Map of Númenor in 3D: the Second Age",
+      title: "Map of Númenor and Middle-earth in 3D: the Second Age",
       h1: "Númenor in the Second Age",
       tagline: "The island kingdom of Men, and the West of Middle-earth across the sea",
       description: "An interactive 3D map of Númenor and the West of Middle-earth in the Second Age: Armenelos, the Meneltarma, Andúnië and Rómenna, when the One Ring was forged and when Sauron came to Númenor.",
@@ -76,10 +76,14 @@ export const MAPS = [
         "This map shows Númenor at two moments of the Second Age: in the year 1600, when Sauron forged the One Ring in Mount Doom, and in 3300, when Sauron, brought to the island as a prisoner, had become the king's counsellor. Visit Armenelos, the City of the Kings, the holy mountain of the Meneltarma, and the havens of Andúnië and Rómenna; across the sea lie the Grey Havens, Lothlórien, Khazad-dûm, and in 3300 Rivendell.",
       ],
       books: "Drawn from The Silmarillion (the Akallabêth) and Unfinished Tales.",
+      questions: [
+        ["Where was Númenor?", "Númenor lay in the middle of the Great Sea, between Middle-earth in the east and Aman, the Undying Lands, in the west. Wide seas cut it off from both, but it stood nearer to Aman than to Middle-earth (the Akallabêth). The Edain found it by sailing west after the star of Eärendil, and on the clearest days the keenest-eyed Númenóreans could glimpse, far in the west, the white tower of Avallónë on the isle of Tol Eressëa."],
+        ["Why is Númenor not on the map of The Lord of the Rings?", "The map of The Lord of the Rings shows the Third Age, more than three thousand years after the Downfall: by then Númenor lay beneath the sea, and the world had been made round. This map shows the island at the height of its glory, with the West of Middle-earth across the sea: Lindon and the Grey Havens, Khazad-dûm and Lothlórien."],
+      ],
     },
     fr: {
       nav: "Deuxième Âge",
-      title: "Carte de Númenor en 3D : le Deuxième Âge",
+      title: "Carte de Númenor et de la Terre du Milieu en 3D : le Deuxième Âge",
       h1: "Númenor au Deuxième Âge",
       tagline: "L'île royaume des Hommes, et l'Ouest de la Terre du Milieu de l'autre côté de la mer",
       description: "Une carte interactive en 3D de Númenor et de l'Ouest de la Terre du Milieu au Deuxième Âge : Armenelos, le Meneltarma, Andúnië et Rómenna, au temps de la forge de l'Anneau Unique et de la venue de Sauron.",
@@ -88,6 +92,10 @@ export const MAPS = [
         "Cette carte montre Númenor à deux moments du Deuxième Âge : en l'an 1600, quand Sauron forgea l'Anneau Unique dans la Montagne du Destin, et en 3300, quand Sauron, amené sur l'île comme prisonnier, était devenu le conseiller du roi. On y visite Armenelos, la Ville des Rois, la montagne sacrée du Meneltarma et les ports d'Andúnië et de Rómenna ; de l'autre côté de la mer se trouvent les Havres Gris, la Lothlórien, Khazad-dûm et, en 3300, Fondcombe.",
       ],
       books: "D'après Le Silmarillion (l'Akallabêth) et les Contes et légendes inachevés.",
+      questions: [
+        ["Où se trouvait Númenor ?", "Númenor se trouvait au milieu de la Grande Mer, entre la Terre du Milieu à l'est et Aman, les Terres Immortelles, à l'ouest. De vastes mers la séparaient de l'une comme de l'autre, mais elle était plus proche d'Aman que de la Terre du Milieu (l'Akallabêth). Les Edain la trouvèrent en naviguant vers l'ouest, guidés par l'étoile d'Eärendil, et par temps très clair, les Númenóréens à la vue la plus perçante apercevaient parfois, loin à l'ouest, la tour blanche d'Avallónë sur l'île de Tol Eressëa."],
+        ["Pourquoi Númenor n'est-elle pas sur la carte du Seigneur des Anneaux ?", "La carte du Seigneur des Anneaux montre le Troisième Âge, plus de trois mille ans après la Chute : Númenor gisait alors sous la mer, et le monde était devenu rond. Cette carte montre l'île au sommet de sa gloire, avec l'Ouest de la Terre du Milieu de l'autre côté de la mer : le Lindon et les Havres Gris, Khazad-dûm et la Lothlórien."],
+      ],
     },
   },
   {
@@ -153,7 +161,7 @@ export const WORDS = {
   en: {
     lang: "en", locale: "en_GB", other: "fr", otherName: "Français",
     siteTagline: "An atlas of Tolkien's world in 3D",
-    homeTitle: "Ardacarta: an interactive 3D map of Middle-earth and all of Arda",
+    homeTitle: "Ardacarta: an interactive 3D map of Middle-earth and Tolkien's world",
     homeDescription: "Ardacarta is a free, interactive 3D map of Tolkien's world through the Ages: Valinor, Beleriand, Númenor and Middle-earth, drawn from the books, with journeys to follow and every place explained.",
     homeH1: "Ardacarta",
     homeLead: "An atlas of Tolkien's world in 3D, through all the Ages",
@@ -161,6 +169,7 @@ export const WORDS = {
       "Ardacarta is a free, interactive map of Arda, the world of The Hobbit, The Lord of the Rings and The Silmarillion. Fly over Middle-earth like a board game come to life: mountains and forests, rivers and roads, and small hand-made models of the cities, towers and villages of the stories.",
       "The map follows the story through time. Wander Valinor under the light of the Two Trees, Beleriand before it sank, the island of Númenor, and the Middle-earth of Bilbo and Frodo. Follow their journeys stop by stop, with each step read aloud, in English or in French.",
     ],
+    ardaLine: ["The whole ", "map of Arda", " is on one sheet too: Aman, Beleriand, Númenor and Middle-earth, each land at the moment it is best known."],
     open: "Open the 3D map",
     openThis: "Open this map in 3D",
     mapsHeading: "The maps",
@@ -182,6 +191,7 @@ export const WORDS = {
     stops: (n) => `${n} stops`,
     counts: (p, a) => `${p} places and ${a} named lands, hills and woods.`,
     featuredHeading: "Places to visit",
+    closeupsHeading: "Close up",
     seeOnMap: "See it on the map",
     allPlacesHeading: "All the places on this map",
     allPlacesNote: "Each name opens the 3D map on that place.",
@@ -211,6 +221,7 @@ export const WORDS = {
       "Ardacarta est une carte interactive et gratuite d'Arda, le monde de Bilbo le Hobbit, du Seigneur des Anneaux et du Silmarillion. Survolez la Terre du Milieu comme un jeu de plateau devenu vivant : montagnes et forêts, rivières et routes, et de petites maquettes des cités, des tours et des villages des récits.",
       "La carte suit l'histoire à travers le temps. Promenez-vous en Valinor sous la lumière des Deux Arbres, dans le Beleriand avant qu'il ne sombre, sur l'île de Númenor et dans la Terre du Milieu de Bilbo et de Frodon. Suivez leurs voyages étape par étape, chaque étape étant lue à voix haute, en français ou en anglais.",
     ],
+    ardaLine: ["Toute la ", "carte d'Arda", " tient aussi sur une seule feuille : Aman, le Beleriand, Númenor et la Terre du Milieu, chaque terre au moment où on la connaît le mieux."],
     open: "Ouvrir la carte en 3D",
     openThis: "Ouvrir cette carte en 3D",
     mapsHeading: "Les cartes",
@@ -232,6 +243,7 @@ export const WORDS = {
     stops: (n) => `${n} étapes`,
     counts: (p, a) => `${p} lieux et ${a} terres, collines et bois nommés.`,
     featuredHeading: "Lieux à visiter",
+    closeupsHeading: "De près",
     seeOnMap: "Voir sur la carte",
     allPlacesHeading: "Tous les lieux de cette carte",
     allPlacesNote: "Chaque nom ouvre la carte en 3D sur ce lieu.",
@@ -307,4 +319,92 @@ export const EN_SUMMARIES = {
   "Rivendell": "Rivendell, Imladris in Elvish, is a hidden valley at the foot of the Misty Mountains, where wise Elrond lives in the Last Homely House. Bilbo and the Dwarves rest there in The Hobbit. In The Lord of the Rings the Council of Elrond meets there and the Fellowship of the Ring is formed.",
   "Weathertop": "Weathertop, Amon Sûl in Elvish, is a hill east of Bree crowned with the ruins of an ancient watchtower. One of the seeing-stones, the palantíri, was once kept there. Frodo and his friends camp there one night, and the Black Riders attack them; Frodo is wounded by the Witch-king.",
   "Dale": "Dale is a town of Men at the foot of the Lonely Mountain, once famous for its toys and its feasts. It was destroyed by the dragon Smaug. After the dragon's death, Bard rebuilt it and became its king.",
+};
+
+/** The pictures of each map's page (scripts/shoot-pages.mjs takes them, scripts/build-pages.mjs shows them): the
+ * whole map, named in each language for what people look for ("numenor map"), and close-ups of the places people
+ * search pictures of. A close-up has no words on it, so one picture serves both languages. `h` and `d`: the camera's
+ * height and its distance south of the place, in km (as the atlas's ?view= takes them); `at`: the point looked at,
+ * east and south of the place, in km (to hold two pieces in the frame). */
+export const PICTURES = {
+  "years-of-the-trees": {
+    en: { file: "valinor-aman-map-3d-years-of-the-trees", alt: "3D map of Valinor and Aman in the Years of the Trees, with the Pelóri mountains and Taniquetil" },
+    fr: { file: "carte-valinor-aman-3d-annees-des-arbres", alt: "Carte en 3D de Valinor et d'Aman aux Années des Arbres, avec les montagnes des Pelóri et le Taniquetil" },
+    closeups: [
+      { place: "two-trees", h: 30, d: 34, at: [11, 0], file: "two-trees-of-valinor-valmar-3d",
+        en: { alt: "The Two Trees of Valinor beside the city of Valmar, in 3D", caption: "The Two Trees and Valmar" },
+        fr: { alt: "Les Deux Arbres de Valinor près de la cité de Valmar, en 3D", caption: "Les Deux Arbres et Valmar" } },
+      { place: "tirion", h: 32, d: 36, file: "tirion-calacirya-3d",
+        en: { alt: "Tirion on its hill in the Calacirya, the pass through the Pelóri, in 3D", caption: "Tirion in the Calacirya" },
+        fr: { alt: "Tirion sur sa colline dans le Calacirya, le col des Pelóri, en 3D", caption: "Tirion dans le Calacirya" } },
+      { place: "formenos", h: 16, d: 18, file: "formenos-feanor-fortress-3d",
+        en: { alt: "Formenos, Fëanor's fortress in the north of Valinor, in 3D", caption: "Formenos, Fëanor's fortress" },
+        fr: { alt: "Formenos, la forteresse de Fëanor au nord de Valinor, en 3D", caption: "Formenos, la forteresse de Fëanor" } },
+    ],
+  },
+  "first-age": {
+    en: { file: "beleriand-map-3d-first-age", alt: "3D map of Beleriand in the First Age, the lands of the Elder Days before they sank beneath the sea" },
+    fr: { file: "carte-beleriand-3d-premier-age", alt: "Carte en 3D du Beleriand au Premier Âge, les terres des Jours Anciens avant qu'elles ne sombrent sous la mer" },
+    closeups: [
+      { place: "angband", h: 110, d: 120, file: "angband-thangorodrim-3d",
+        en: { alt: "Angband and the three peaks of Thangorodrim, Morgoth's fortress, in 3D", caption: "Angband and Thangorodrim" },
+        fr: { alt: "Angband et les trois pics du Thangorodrim, la forteresse de Morgoth, en 3D", caption: "Angband et le Thangorodrim" } },
+      { place: "gondolin", h: 60, d: 65, file: "gondolin-hidden-city-3d",
+        en: { alt: "Gondolin, the hidden city, in its ring of mountains, in 3D", caption: "Gondolin, the hidden city" },
+        fr: { alt: "Gondolin, la cité cachée, dans son cercle de montagnes, en 3D", caption: "Gondolin, la cité cachée" } },
+      { place: "menegroth", h: 30, d: 35, file: "menegroth-doriath-3d",
+        en: { alt: "Menegroth, the Thousand Caves of Doriath, by the river Esgalduin, in 3D", caption: "Menegroth in Doriath" },
+        fr: { alt: "Menegroth, les Mille Cavernes du Doriath, au bord de l'Esgalduin, en 3D", caption: "Menegroth dans le Doriath" } },
+    ],
+  },
+  "second-age": {
+    en: { file: "numenor-map-3d-second-age", alt: "3D map of Númenor, the star-shaped island, in the Second Age, with the Meneltarma at its centre" },
+    fr: { file: "carte-numenor-3d-deuxieme-age", alt: "Carte en 3D de Númenor, l'île en forme d'étoile, au Deuxième Âge, avec le Meneltarma en son centre" },
+    closeups: [
+      { place: "meneltarma", h: 70, d: 80, at: [27, 0], file: "meneltarma-armenelos-numenor-3d",
+        en: { alt: "The Meneltarma, the holy mountain of Númenor, and Armenelos, the City of the Kings, in 3D", caption: "The Meneltarma and Armenelos" },
+        fr: { alt: "Le Meneltarma, la montagne sacrée de Númenor, et Armenelos, la Ville des Rois, en 3D", caption: "Le Meneltarma et Armenelos" } },
+      { place: "andunie", h: 18, d: 22, file: "andunie-numenor-haven-3d",
+        en: { alt: "Andúnië, the haven of the west coast of Númenor, in 3D", caption: "Andúnië, on the west coast" },
+        fr: { alt: "Andúnië, le port de la côte ouest de Númenor, en 3D", caption: "Andúnië, sur la côte ouest" } },
+    ],
+  },
+  "third-age": {
+    en: { file: "middle-earth-map-3d-third-age", alt: "3D map of Middle-earth in the Third Age, the world of The Hobbit and The Lord of the Rings" },
+    fr: { file: "carte-terre-du-milieu-3d-troisieme-age", alt: "Carte en 3D de la Terre du Milieu au Troisième Âge, le monde de Bilbo le Hobbit et du Seigneur des Anneaux" },
+    closeups: [
+      { place: "minas-tirith", h: 45, d: 50, file: "minas-tirith-gondor-3d",
+        en: { alt: "Minas Tirith, the white city of Gondor, below Mount Mindolluin, in 3D", caption: "Minas Tirith" },
+        fr: { alt: "Minas Tirith, la cité blanche du Gondor, au pied du Mindolluin, en 3D", caption: "Minas Tirith" } },
+      { place: "rivendell", h: 26, d: 14, file: "rivendell-misty-mountains-3d",
+        en: { alt: "Rivendell, Elrond's hidden valley at the foot of the Misty Mountains, in 3D", caption: "Rivendell" },
+        fr: { alt: "Fondcombe, la vallée cachée d'Elrond au pied des Monts Brumeux, en 3D", caption: "Fondcombe" } },
+      { place: "erebor", h: 60, d: 75, file: "lonely-mountain-erebor-dale-3d",
+        en: { alt: "The Lonely Mountain, Erebor, with Dale and the Long Lake, in 3D", caption: "The Lonely Mountain" },
+        fr: { alt: "La Montagne Solitaire, Erebor, avec Dale et le Long Lac, en 3D", caption: "La Montagne Solitaire" } },
+    ],
+  },
+  "all-ages": {
+    en: { file: "arda-map-3d-all-ages", alt: "3D map of the whole of Arda through all the Ages, opening on the Westlands of Middle-earth" },
+    fr: { file: "carte-arda-3d-tous-les-ages", alt: "Carte en 3D de tout Arda à travers tous les Âges, ouverte sur les Terres de l'Ouest de la Terre du Milieu" },
+    closeups: [],
+  },
+};
+
+/** The "Arda and our Earth" film (earth.html), shown on the home page and the page about all the Ages. */
+export const FILM = {
+  path: "/earth",
+  file: "arda-and-our-earth-film",
+  en: {
+    heading: "Arda and our Earth",
+    text: "A short film of a fan theory: Tolkien's flat world under the Two Lamps, the Years of the Trees, the drowning of Beleriand and the Downfall of Númenor, until the world is made round and slowly becomes our own Earth.",
+    link: "Watch the film",
+    alt: "Tolkien's flat world of Arda under the Two Lamps, ringed by the Outer Sea, in the film Arda and our Earth",
+  },
+  fr: {
+    heading: "Arda et notre Terre",
+    text: "Un court film d'une théorie de fans : le monde plat de Tolkien sous les Deux Lampes, les Années des Arbres, l'engloutissement du Beleriand et la Chute de Númenor, jusqu'à ce que le monde devienne rond et peu à peu notre propre Terre.",
+    link: "Voir le film",
+    alt: "Le monde plat d'Arda sous les Deux Lampes, entouré par la Mer Extérieure, dans le film Arda et notre Terre",
+  },
 };

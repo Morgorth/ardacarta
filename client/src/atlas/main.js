@@ -1020,10 +1020,13 @@ const panelEl = document.getElementById("panel");      // (the place's card: see
     credits.innerHTML = foot.innerHTML;
     document.querySelector(".cartouche-inner").append(credits);
     // ("Ardacarta" leads to the site's home page, /; then the notice)
+    // (and the source code on GitHub)
     const home = foot.querySelector('a[href^="/"]'), notice = foot.querySelector('a[href*="NOTICE"]');
+    const source = foot.querySelector('a[href$="github.com/Morgorth/ardacarta"]');
     foot.textContent = t("Ardacarta · unofficial fan project · ");
     if (home && foot.firstChild) { foot.firstChild.textContent = foot.firstChild.textContent.replace(/^Ardacarta/, ""); foot.prepend(home); }
     if (notice) foot.append(notice);
+    if (source) foot.append(" · ", source);
   }
   const setOpen = (open) => {
     cart.classList.toggle("open", open);
