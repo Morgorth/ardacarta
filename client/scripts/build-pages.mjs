@@ -109,7 +109,8 @@ ${path === "/" ? `<script>if (new URLSearchParams(location.search).has("region")
 function header(lang, alt, current) {
   const W = WORDS[lang];
   const home = lang === "en" ? "/" : "/fr/";
-  const links = MAPS.map((m) => `<a href="${m.path[lang]}"${m.atlas === current ? ' aria-current="page"' : ""}>${esc(m[lang].nav)}</a>`).join("");
+  const links = MAPS.map((m) => `<a href="${m.path[lang]}"${m.atlas === current ? ' aria-current="page"' : ""}>${esc(m[lang].nav)}</a>`).join("")
+    + `<a href="${FILM.path}${lang === "fr" ? "?lang=fr" : ""}">${esc(FILM[lang].nav)}</a>`;
   return `<header class="top">
   <a class="brand" href="${home}">Ardacarta</a>
   <nav class="maps-nav" aria-label="${esc(W.mapsHeading)}">${links}</nav>

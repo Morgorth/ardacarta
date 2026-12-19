@@ -396,12 +396,14 @@ export const FILM = {
   path: "/earth",
   file: "arda-and-our-earth-film",
   en: {
+    nav: "Arda and our Earth",
     heading: "Arda and our Earth",
     text: "A short film of a fan theory: Tolkien's flat world under the Two Lamps, the Years of the Trees, the drowning of Beleriand and the Downfall of Númenor, until the world is made round and slowly becomes our own Earth.",
     link: "Watch the film",
     alt: "Tolkien's flat world of Arda under the Two Lamps, ringed by the Outer Sea, in the film Arda and our Earth",
   },
   fr: {
+    nav: "Arda et notre Terre",
     heading: "Arda et notre Terre",
     text: "Un court film d'une théorie de fans : le monde plat de Tolkien sous les Deux Lampes, les Années des Arbres, l'engloutissement du Beleriand et la Chute de Númenor, jusqu'à ce que le monde devienne rond et peu à peu notre propre Terre.",
     link: "Voir le film",

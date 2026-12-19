@@ -80,7 +80,7 @@ main > p { max-width: 46rem; }
 .foot p { margin: .3em auto; max-width: 52rem; }
 
 @media (max-width: 40rem) {
-  .top { flex-wrap: wrap; gap: .4rem 1rem; }
+  .top { flex-wrap: wrap; gap: .4rem 1rem; position: static; }    /* (three lines of menu: on a phone it scrolls away with the page) */
   .maps-nav { order: 3; flex-basis: 100%; flex-wrap: wrap; gap: .2rem 1rem; white-space: normal; }
   .lang { margin-left: auto; }
   .cols, .film { grid-template-columns: 1fr; gap: .5rem; }
