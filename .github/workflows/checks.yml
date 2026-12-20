@@ -1,5 +1,6 @@
 # Every push and pull request: the data must be well formed (tools/validate.py) and the map must keep the
-# distances and directions the books give (tools/check_distances.py, data/checks/distances.json), in every age.
+# distances and directions the books give (tools/check_distances.py, data/checks/distances.json), in every age; the
+# pipeline's compiled kernels must give the numbers their numpy references give (tools/check_kernels.py).
 name: checks
 on:
   push:
@@ -19,3 +20,5 @@ jobs:
         run: python tools/validate.py
       - name: Distances and directions from the books
         run: python tools/check_distances.py --all
+      - name: The compiled terrain kernels match their numpy references
+        run: python tools/check_kernels.py

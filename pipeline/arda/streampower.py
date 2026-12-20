@@ -21,7 +21,7 @@ touched; the rest (plains, sea, lakes, river channels) are fixed base level.
 from __future__ import annotations
 
 import numpy as np
-from numba import njit
+from numba import njit, prange
 
 _DR = np.array([-1, -1, -1, 0, 0, 1, 1, 1], np.int64)
 _DC = np.array([-1, 0, 1, -1, 1, -1, 0, 1], np.int64)
@@ -65,10 +65,31 @@ def _pop(keys, vals, n):
 
 
 @njit(cache=True)
-def _flood(h, active, W, eps):
-    """Priority flood from the fixed cells bordering the active ones. Fills hollows in `h`
-    (in place, rising by eps per cell so water always has a way out) and returns the active
-    cells in the order they were reached (downstream first) and each one's receiver."""
+def _flood_seeds(active, W):
+    """The fixed cells bordering the active ones, in index order: where _flood starts."""
+    N = active.size
+    H = N // W
+    out = np.empty(N, np.int64)
+    m = 0
+    for i in range(N):
+        if active[i]:
+            continue
+        r, c = i // W, i % W
+        for k in range(8):
+            rr, cc = r + _DR[k], c + _DC[k]
+            if 0 <= rr < H and 0 <= cc < W and active[rr * W + cc]:
+                out[m] = i
+                m += 1
+                break
+    return out[:m]
+
+
+@njit(cache=True)
+def _flood(h, active, W, eps, seeds):
+    """Priority flood from the fixed cells bordering the active ones (`seeds`, from _flood_seeds: the fixed cells
+    never change height, so a carve finds them once). Fills hollows in `h` (in place, rising by eps per cell so water
+    always has a way out) and returns the active cells in the order they were reached (downstream first) and each
+    one's receiver."""
     N = h.size
     H = N // W
     closed = ~active
@@ -78,15 +99,8 @@ def _flood(h, active, W, eps):
     keys = np.empty(cap)
     vals = np.empty(cap, np.int64)
     n = 0
-    for i in range(N):
-        if active[i]:
-            continue
-        r, c = i // W, i % W
-        for k in range(8):
-            rr, cc = r + _DR[k], c + _DC[k]
-            if 0 <= rr < H and 0 <= cc < W and active[rr * W + cc]:
-                n = _push(keys, vals, n, h[i], i)
-                break
+    for i in seeds:
+        n = _push(keys, vals, n, h[i], i)
     order = np.empty(int(active.sum()), np.int64)
     m = 0
     while n > 0:
@@ -163,6 +177,67 @@ def _talus(h, active, W, rise, rate, delta):
         h[i] += delta[i]
 
 
+@njit(parallel=True, cache=True)
+def _talus_moves(h, active, W, rise, rate, to, mv):
+    """_talus's first half, all cells at once: where each active cell sheds (to, -1 for nowhere) and how much."""
+    N = h.size
+    H = N // W
+    for i in prange(N):
+        to[i] = -1
+        mv[i] = 0.0
+        if not active[i]:
+            continue
+        r, c = i // W, i % W
+        best, bj, bd = 0.0, -1, 1.0
+        for k in range(8):
+            rr, cc = r + _DR[k], c + _DC[k]
+            if rr < 0 or rr >= H or cc < 0 or cc >= W:
+                continue
+            j = rr * W + cc
+            s = (h[i] - h[j]) / _DD[k]
+            if s > best:
+                best, bj, bd = s, j, _DD[k]
+        if bj >= 0 and best > rise:
+            to[i] = bj
+            mv[i] = rate * (best - rise) * bd * 0.25
+
+
+@njit(parallel=True, cache=True)
+def _talus_apply(h, active, W, to, mv):
+    """_talus's second half: each cell's change summed as _talus sums it, in the order of the cells giving it (its
+    neighbours before it, itself, its neighbours after), so the result is the same bit for bit."""
+    N = h.size
+    H = N // W
+    for i in prange(N):
+        d = 0.0
+        r, c = i // W, i % W
+        for k in range(9):
+            if k == 4:                       # (itself, between its neighbours before and after it)
+                if to[i] >= 0:
+                    d -= mv[i]
+                continue
+            kk = k if k < 4 else k - 1
+            rr, cc = r + _DR[kk], c + _DC[kk]
+            if rr < 0 or rr >= H or cc < 0 or cc >= W:
+                continue
+            j = rr * W + cc
+            if to[j] == i and active[i]:
+                d += mv[j]
+        h[i] += d
+
+
+@njit(parallel=True, cache=True)
+def _creep(h2, dw, lap):
+    """One step of hillslope diffusion, as h2 += dw * laplacian(h2) with numpy's order of operations."""
+    H, W = h2.shape
+    for r in prange(1, H - 1):
+        for c in range(1, W - 1):
+            lap[r, c] = (h2[r - 1, c] + h2[r + 1, c] + h2[r, c - 1] + h2[r, c + 1]) - 4 * h2[r, c]
+    for r in prange(H):
+        for c in range(W):
+            h2[r, c] += dw[r, c] * lap[r, c]
+
+
 def carve(elev: np.ndarray, res_m: float, weight: np.ndarray, k: float = 0.06, m: float = 0.5,
           iterations: int = 25, diffusion: float = 0.0, diffusion_steps: int = 1, jitter_m: float = 3.0,
           talus_deg: float = 0.0, talus_steps: int = 4, talus_rate: float = 0.5,
@@ -182,25 +257,29 @@ def carve(elev: np.ndarray, res_m: float, weight: np.ndarray, k: float = 0.06, m
     kf = k * w
     dw = (diffusion * w * active).reshape(H, W)
     area = np.ones(h.size)
-    delta = np.zeros(h.size)
     eps = 1e-3 * res_m / 600.0
     rng = np.random.default_rng(seed)
     h2 = h.reshape(H, W)
+    ai = np.flatnonzero(active)
+    wa = w[ai]
+    seeds = _flood_seeds(active, W)
+    to, mvs = np.empty(h.size, np.int64), np.empty(h.size)
+    lap = np.zeros_like(h2)
     for it in range(iterations):
         if jitter_m > 0:
-            h[active] += rng.uniform(-jitter_m, jitter_m, int(active.sum())) * w[active]
+            h[ai] += rng.uniform(-jitter_m, jitter_m, ai.size) * wa
         # Route over a filled copy, cut the real surface: hollows stay hollows (cirques, tarn
         # basins) until the cuts reach back through their rims, instead of filling to plateaus.
         hf = h.copy()
-        order, recv, dist = _flood(hf, active, W, eps)
+        order, recv, dist = _flood(hf, active, W, eps, seeds)
         _incise(h, order, recv, dist, kf, m, area)
         if talus_deg > 0:
+            # (_talus in two parallel halves: the same result; tools/check_kernels.py)
             for _ in range(talus_steps):
-                _talus(h, active, W, np.tan(np.radians(talus_deg)) * res_m, talus_rate, delta)
+                _talus_moves(h, active, W, np.tan(np.radians(talus_deg)) * res_m, talus_rate, to, mvs)
+                _talus_apply(h, active, W, to, mvs)
         for _ in range(diffusion_steps if diffusion > 0 else 0):
-            lap = np.zeros_like(h2)
-            lap[1:-1, 1:-1] = (h2[:-2, 1:-1] + h2[2:, 1:-1] + h2[1:-1, :-2] + h2[1:-1, 2:]) - 4 * h2[1:-1, 1:-1]
-            h2 += dw * lap
+            _creep(h2, dw, lap)
         if verbose:
             print(f"    stream power {it + 1}/{iterations}", end="\r", flush=True)
     if verbose:
@@ -251,7 +330,7 @@ def find_tarns(elev: np.ndarray, land: np.ndarray, water: np.ndarray, lake: np.n
     H, W = elev.shape
     active = (land & ~water).ravel()
     hf = elev.astype(np.float64).ravel().copy()
-    _flood(hf, active.copy(), W, 0.0)
+    _flood(hf, active.copy(), W, 0.0, _flood_seeds(active, W))
     depth = hf.reshape(H, W) - elev
     lab, n = ndimage.label(depth > 0.5)
     out = []

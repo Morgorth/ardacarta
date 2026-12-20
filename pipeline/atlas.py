@@ -1,12 +1,13 @@
 """Build the illustrated atlas (overview map) for the 3D client.
 
     python -m pipeline.atlas third-age
+    python -m pipeline.atlas all          # every atlas in data/atlas/
 
 Reads data/atlas/<id>.json, crops the continental snapshots and writes
 build/atlas/<id>/<date>/:
   meta.json     size, height range, places, portals to detailed regions
-  height.u16    uint16 heights (land only; sea = 0), rows north→south
-  normal.png    normals of the vertically exaggerated relief
+  height.u16    uint16 heights (land only; sea = 0), rows north→south (tools/earth_world.py; the site leaves it out)
+  terrain.u16   uint16 heights of the eroded relief at terrain_zoom (what the 3D client draws)
   paint.png     the atlas palette per land type, softly painted
   sdf.png       R coast (signed, + land), G forest edge (signed, + inside), B river distance, A snow
   trees.bin     float32 [x, z, type, scale] forest tokens (km); type 0 conifer, 1 broadleaf, 2 dark, 3 mallorn
@@ -31,7 +32,7 @@ from .arda.composite import is_all, shown_when
 from .arda.timeline import exists_at
 from .battles import battles_for
 from .realms import realms_for
-from .build import BUILD, build_snapshot, slug
+from .build import BUILD, build_snapshot, slug, snapshot_current
 
 ROOT = Path(__file__).resolve().parents[1]
 MI = 1609.344
@@ -141,8 +142,8 @@ def build_atlas(aid: str, only: str | None = None) -> None:
         t0 = time.time()
         snap = BUILD / slug(when)
         g, (r0, r1, c0, c1), w = atlas_window(spec)
-        # (a snapshot built before the domain grew, crs.json, is another shape: its rows and columns no longer line up)
-        if not (snap / "elevation.npy").exists() or np.load(snap / "elevation.npy", mmap_mode="r").shape != g.shape:
+        # (rebuilt when its sources or the pipeline's code changed: build.snapshot_key; about two minutes)
+        if not snapshot_current(when):
             build_snapshot(when, None, tiles=False, seed=1)
         out = root / slug(when)
         out.mkdir(parents=True, exist_ok=True)
@@ -157,13 +158,11 @@ def build_atlas(aid: str, only: str | None = None) -> None:
         # Height (land only) and normals of the exaggerated relief.
         h = np.where(land, np.maximum(elev, 0), 0).astype(np.float32)
         hmax = float(h.max())
-        (np.round(h / max(hmax, 1) * 65535).astype("<u2")).tofile(out / "height.u16")
+        (np.round(h / max(hmax, 1) * 65535).astype("<u2")).tofile(out / "height.u16")    # (for tools/earth_world.py)
         ex = spec.get("exaggeration", 9)
-        hs = ndimage.gaussian_filter(h, 0.7) * ex / 1000.0          # km, exaggerated
-        gz, gx = np.gradient(hs, km)
-        n = np.stack([-gx, np.ones_like(gx), -gz], -1)
-        n /= np.linalg.norm(n, axis=-1, keepdims=True)
-        Image.fromarray(np.round((n * 0.5 + 0.5) * 255).astype(np.uint8)).save(out / "normal.png", optimize=True)
+        # (no normal map: the client works out its own from terrain.u16, normals.js; the 15 MB normal.png it once
+        # had was never read)
+        (out / "normal.png").unlink(missing_ok=True)
 
         # Paint: palette per land type, softly blended like watercolour.
         pal = np.array([_hex(PALETTE.get(b["id"], "#c2c96f")) for b in BIOMES], np.float32)
@@ -237,9 +236,7 @@ def build_atlas(aid: str, only: str | None = None) -> None:
         # Land masks at the atlas resolution (forest, farm, snow, wet / built, burnt, barren).
         ctx = BUILD / slug(when)
         cg7 = domain_grid(json.loads((ctx / "manifest.json").read_text(encoding="utf-8"))["maxzoom"])
-        _export_layers("m7-", out, w, when, elev.astype(np.float32), land, water, cg7, ctx, 1)
-        for junk in ("m7-height.u16", "m7-normal.png"):
-            (out / junk).unlink(missing_ok=True)
+        _export_layers("m7-", out, w, when, elev.astype(np.float32), land, water, cg7, ctx, 1, relief=False)
 
         def local(lon, lat):
             x, y = lonlat_to_xy(lon, lat)
@@ -368,4 +365,11 @@ def build_atlas(aid: str, only: str | None = None) -> None:
 
 
 if __name__ == "__main__":
-    build_atlas(sys.argv[1] if len(sys.argv) > 1 else "third-age", sys.argv[2] if len(sys.argv) > 2 else None)
+    aid = sys.argv[1] if len(sys.argv) > 1 else "third-age"
+    if aid == "all":                    # every map, every date (about 20 minutes from nothing; cached terrains are reused)
+        t0 = time.time()
+        for f in sorted((ROOT / "data" / "atlas").glob("*.json")):
+            build_atlas(f.stem)
+        print(f"every atlas built in {(time.time() - t0) / 60:.1f} min")
+    else:
+        build_atlas(aid, sys.argv[2] if len(sys.argv) > 2 else None)

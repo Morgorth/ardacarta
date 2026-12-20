@@ -30,11 +30,11 @@ Created by Nathan Rudman, with contributions from everyone listed in the git his
 
 ## Try it
 
-Requirements: Python 3.11+ with `numpy`, `scipy`, `pillow`, `shapely` (see `requirements.txt`). No GDAL needed.
+Requirements: Python 3.11+ with `numpy`, `scipy`, `pillow`, `shapely`, `numba` (see `requirements.txt`). No GDAL needed.
 
 ```bash
 pip install -r requirements.txt
-python -m pipeline.build --all          # ~2–4 min: builds First, Second and Third Age snapshots
+python -m pipeline.build --all          # ~1.5 min a date: every epoch's snapshot (with map tiles: longer)
 python -m http.server 8000              # from the repository root
 # open http://localhost:8000/web/
 ```
@@ -44,7 +44,8 @@ Quick iteration: `python -m pipeline.build --when "TA 3018" --zoom 6` (coarser, 
 ### The atlas and 3D client (premium experience, in progress)
 
 ```bash
-python -m pipeline.atlas third-age      # ~10 s per date: the illustrated overview map
+python -m pipeline.atlas third-age      # a few minutes from nothing; cached snapshots and terrain are reused
+python -m pipeline.atlas all            # every map, every date (~18 min from nothing on a 20-core laptop)
 ```
 
 Open http://127.0.0.1:5173/atlas.html: a game-like, old-style atlas of the Third Age.

@@ -127,9 +127,11 @@ def build(grid: Grid, when: str, seed: int = 1, plains: float = 1.0) -> TerrainR
     # 2. Plateaus and basins replace the base level, blended across their edge.
     for f in of_kind(relief, "plateau"):
         p = f["properties"]
-        m = polygon_mask([geom_to_px(f["geometry"], grid)], shape).astype(np.float32)
-        m = ndimage.gaussian_filter(m, sigma=max(1.0, p.get("edge_km", 30) / km / 2))
-        base = np.where(land, base * (1 - m) + float(p["base_m"]) * m, base)
+        soft = _soft_mask(geom_to_px(f["geometry"], grid), shape, max(1.0, p.get("edge_km", 30) / km / 2))
+        if soft is None:
+            continue
+        sl, m = soft
+        base[sl] = np.where(land[sl], base[sl] * (1 - m) + float(p["base_m"]) * m, base[sl])
 
     # 3. Mountain ranges along ridge lines; the highest range wins where they meet.
     rn = noise.ridged(grid, 60.0, None, seed + 1)
@@ -177,16 +179,18 @@ def build(grid: Grid, when: str, seed: int = 1, plains: float = 1.0) -> TerrainR
         rolls = {9.0: roll}
         for f in feats_h:
             p = f["properties"]
-            m = polygon_mask([geom_to_px(f["geometry"], grid)], shape).astype(np.float32)
-            m = ndimage.gaussian_filter(m, sigma=max(1.0, 8.0 / km))
             # (`hill_km`: the rolling hills' spacing, 9 km by default; the Shire's are closer, so its country reads as
             # rolling from close in, not as a plain with a few broad swells)
             hk = float(p.get("hill_km", 9.0))
             if hk not in rolls:
                 rolls[hk] = np.clip((noise.fbm(grid, hk, None, 0.5, seed + 41) + 1) / 2, 0, 1)
-            form = 0.15 + 0.85 * rug ** 1.3 if p.get("style") == "rugged" else 0.12 + 0.88 * rolls[hk] ** 1.4
-            hills = np.maximum(hills, float(p["relief_m"]) * 1.35 * m * (0.45 + 0.55 * hn) * form)
-            hill_mask = np.maximum(hill_mask, m)
+            soft = _soft_mask(geom_to_px(f["geometry"], grid), shape, max(1.0, 8.0 / km))
+            if soft is None:
+                continue
+            sl, m = soft
+            form = 0.15 + 0.85 * rug[sl] ** 1.3 if p.get("style") == "rugged" else 0.12 + 0.88 * rolls[hk][sl] ** 1.4
+            hills[sl] = np.maximum(hills[sl], float(p["relief_m"]) * 1.35 * m * (0.45 + 0.55 * hn[sl]) * form)
+            hill_mask[sl] = np.maximum(hill_mask[sl], m)
 
     # 4b. Clefts: a pass cut clean through a range down to the base level (the Calacirya), flat-floored between
     # steep walls. A landform drawn from the text: erosion makes valleys, never a gate through a mountain wall.
@@ -285,6 +289,24 @@ def build(grid: Grid, when: str, seed: int = 1, plains: float = 1.0) -> TerrainR
         "features": {"land": len(land_f), "relief": len(relief), "hydro": len(hydro)},
     }
     return TerrainResult(elev.astype(np.float32), land, water, river, stats, lake)
+
+
+def _soft_mask(geom_px, shape, sigma):
+    """A polygon's mask blurred by `sigma` px, as ndimage.gaussian_filter of the whole grid's mask gives it, but
+    worked out over the polygon's box only: (slices, blurred window), or None for a polygon off the grid. Beyond the
+    box and the kernel's reach the whole grid's blur is exactly 0; inside, a margin of twice the kernel's radius keeps
+    the window's own edge (where the filter reflects) out of every sum but zeros, so the values are the same bit for
+    bit. (On the widest sheet the whole-grid blurs, one per plateau and hill country, were 27 s of terrain.build.)"""
+    m = polygon_mask([geom_px], shape)
+    rows = np.flatnonzero(m.any(axis=1))
+    if rows.size == 0:
+        return None
+    cols = np.flatnonzero(m.any(axis=0))
+    margin = 2 * int(4.0 * float(sigma) + 0.5) + 2          # (gaussian_filter's radius: int(truncate * sigma + 0.5))
+    r0, r1 = max(0, int(rows[0]) - margin), min(shape[0], int(rows[-1]) + 1 + margin)
+    c0, c1 = max(0, int(cols[0]) - margin), min(shape[1], int(cols[-1]) + 1 + margin)
+    sl = (slice(r0, r1), slice(c0, c1))
+    return sl, ndimage.gaussian_filter(m[sl].astype(np.float32), sigma=sigma)
 
 
 def _dist_to_polyline(coords, r0, r1, c0, c1, widths=None):

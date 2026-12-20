@@ -10,6 +10,7 @@ places.geojson and manifest.json. build/index.json lists all built snapshots.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import time
@@ -28,6 +29,28 @@ BUILD = ROOT / "build"
 
 def slug(when: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", when.lower()).strip("-")
+
+
+def snapshot_key(zoom: int | None = None, seed: int = 1) -> str:
+    """What a snapshot is made from: every source layer, the reference tables and the pipeline's code. A snapshot
+    whose manifest carries another key was built from something else, and the atlas rebuilds it (pipeline/atlas.py).
+    (Before 20 December 2026 the atlas used any snapshot of the right shape, however old: a change to the land types
+    or the climate reached the painted map only after a `pipeline.build` by hand.)"""
+    h = hashlib.sha1()
+    for d in (ROOT / "data" / "sources", ROOT / "data" / "reference", ROOT / "pipeline" / "arda"):
+        for f in sorted(d.rglob("*")):
+            if f.is_file() and f.suffix in (".geojson", ".json", ".py"):
+                h.update(f.relative_to(ROOT).as_posix().encode())
+                h.update(f.read_bytes())
+    h.update((ROOT / "pipeline" / "build.py").read_bytes())
+    h.update(json.dumps([zoom, seed]).encode())
+    return h.hexdigest()[:12]
+
+
+def snapshot_current(when: str, zoom: int | None = None, seed: int = 1) -> bool:
+    """Whether build/<slug>/ holds the snapshot the sources and code make now."""
+    m = BUILD / slug(when) / "manifest.json"
+    return m.exists() and json.loads(m.read_text(encoding="utf-8")).get("key") == snapshot_key(zoom, seed)
 
 
 def build_snapshot(when: str, zoom: int | None, tiles: bool, seed: int) -> dict:
@@ -86,10 +109,10 @@ def build_snapshot(when: str, zoom: int | None, tiles: bool, seed: int) -> dict:
         "bounds": [float(west), float(south), float(east), float(north)],
         "minzoom": zooms.start, "maxzoom": zooms.stop - 1,
         "layers": ["terrain", "natural", "biome"], "places": len(places),
-        "stats": tr.stats, "build_seconds": round(time.time() - t0, 1),
+        "stats": tr.stats, "build_seconds": round(time.time() - t0, 1), "key": snapshot_key(zoom, seed),
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"  done         {time.time() - t0:5.1f}s  {len(places)} places -> {out.relative_to(ROOT)}")
+    print(f"  done         {time.time() - t0:5.1f}s  {len(places)} places -> {out}")
     return manifest
 
 

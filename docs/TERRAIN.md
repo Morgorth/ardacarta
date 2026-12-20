@@ -124,7 +124,8 @@ Use it for any new age, atlas, range or setting change.
    - a broad massif (Moria);
    - a narrow range or spur (Helm's Deep);
    - a range with canon rivers at its foot (Morgul Vale).
-3. **Build for real:** `python -m pipeline.atlas <atlas-id>`. The terrain is cached, so only changed sources, code or settings rebuild it.
+3. **Build for real:** `python -m pipeline.atlas <atlas-id>` (or `all`). The snapshot and the eroded terrain are
+   both cached under a hash of the sources, code and settings, so only what changed is built again (see "Build times").
 4. **Check in 3D**, at fixed camera URLs, before and after:
    `atlas.html?when=ta-2941&view=cx,cy,cz,tx,ty,tz` (km, with the camera position first and then its target). Useful views:
    - Moria and the Dimrill Dale: `view=45,70,-190,-30,12,-250`
@@ -134,6 +135,48 @@ Use it for any new age, atlas, range or setting change.
    The 9× exaggeration magnifies everything. Settings that look right in 2D can be needles in 3D, so trust the 3D view.
 5. **Keep before and after screenshots** at the same camera, and describe the change in the commit message.
 6. **Check that canon still holds.** Rivers must still reach the sea, named peaks must keep their heights, and lakes must keep their shores.
+
+## Build times
+
+An atlas date is built in two cached steps:
+
+1. **The snapshot** (`build/<date>/`, `pipeline/build.py`): the whole domain (8,192 × 6,144 cells at 1.2 km) with its
+   climate and land types. The atlas crops its window from it (the painted map, the coasts, the forest tokens).
+   Rebuilt when `build.snapshot_key` changes: any source layer, reference table or pipeline module. About 1.5 minutes.
+2. **The eroded terrain** (`build/atlas/<id>/terrain-atlas-<epoch>-<key>.npz`, `region._cached_terrain`): the atlas
+   window at `terrain_zoom`, carved and eroded. Shared by the dates of one terrain epoch. 2 to 4 minutes.
+
+Times on the 20-core laptop, 20 December 2026, before → after:
+
+| | Before | After |
+|---|---|---|
+| One snapshot | ~13 min | ~1.5 min |
+| Years of the Trees, the whole atlas from nothing | ~23 min | ~4 min |
+| Every atlas and date from nothing (`pipeline.atlas all`) | ~2 h (estimated) | ~18 min |
+| Site staging (`npm run deploy` before the upload), nothing changed | ~6.5 min, plus a 6 GB copy | ~10 s |
+
+What made the difference, all with the same output bit for bit (`tools/check_kernels.py`, and the whole Years of the
+Trees and all-Ages atlases compared file by file with the earlier build):
+
+- **The noise** (`noise.fbm`, `noise.ridged`) was numpy over whole grids: two float64 coordinate grids and a dozen
+  full-size temporaries an octave. It is now one compiled, multi-threaded pass (numba) doing the same float32 and
+  float64 arithmetic in the same order; the gradient's cosine and sine come from a table made by numpy itself. It was
+  270 of the 330 s of the Years of the Trees' base relief.
+- **The blurred outlines of plateaus and hill countries** are blurred over their own box, with a margin of twice the
+  kernel's radius, instead of over the whole grid (`terrain._soft_mask`).
+- **The droplet erosion** runs each step in compiled kernels; its cuts and deposits are summed in np.bincount's order,
+  sorted into bands of the grid so the threads never share a cell. It took ~7 minutes on the widest sheet; ~40 s now.
+- **The carving's slump and creep** are parallel in two halves (every cell's change worked out, then summed in the
+  order the single loop summed it). The priority flood stays one thread: the order in which it takes equal heights
+  shapes the valleys. Its starting cells, which never change height, are found once.
+- **Nothing written that nothing reads**: the atlas's `normal.png` (the client makes its normals from terrain.u16) and
+  the `m7-height.u16`/`m7-normal.png` pair that was written then deleted.
+- **Snapshots rebuild when they are stale.** Before, the atlas used any snapshot of the right shape: a change to the
+  land types or the climate reached the painted map only after a `pipeline.build` by hand, and the Third Age's terrain
+  on the site was still the one of 4 December.
+
+Keep it so: a new whole-grid step belongs in a compiled loop if it is more than a few array operations, and a check in
+`tools/check_kernels.py` if it replaces numpy code whose output maps were built with.
 
 ## Lessons learned the hard way
 
@@ -234,7 +277,8 @@ to end. Settings are the Third Age's.
 - **The wide sheet** is `bounds_miles` [-3420, -1000, 1740, 1180]: 6,791 × 2,870 cells at z7. `terrain_zoom` is 7 for
   this atlas alone: at z8 the sheet would be some 13,600 cells wide, past the 8,192 a texture may be and five times
   the download. Mountains are therefore a little softer here than in the other atlases, which is the price of
-  seeing the whole march. A full build takes some 23 minutes (the snapshot 13, the carving 9).
+  seeing the whole march. A full build took some 23 minutes (the snapshot 13, the carving 9); about 4 since
+  20 December 2026 (see "Build times").
 - **One date, so one question for every feature: was it there at YT 1490?** The Third Age sketch had been drawn
   undated, and the wide window showed it: Rammas Echor, the roads of Gondor, Dunharrow, the Entwives' gardens, the
   Icebay of Forochel as a channel sawn through the Iron Mountains. What Men, Dwarves or Sauron made now carries a

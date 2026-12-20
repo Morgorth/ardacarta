@@ -130,7 +130,9 @@ def _cached_terrain(spec, grid, when, seed, out_root, kind):
 
 
 # ------------------------------------------------------------------ layers
-def _export_layers(prefix, out, grid, when, elev, land, water, cgrid, ctx_dir, seed, structures_px=None):
+def _export_layers(prefix, out, grid, when, elev, land, water, cgrid, ctx_dir, seed, structures_px=None, relief=True):
+    """`relief`: also write the heights and normals (prefix + height.u16, normal.png); the atlas's land masks
+    (prefix "m7-") need neither."""
     temp = climate.temperature(grid, elev, land)
     precip = _sample_from(np.load(ctx_dir / "precipitation.npy"), cgrid, grid)
     slope = climate.slope_degrees(elev, grid.res)
@@ -142,12 +144,13 @@ def _export_layers(prefix, out, grid, when, elev, land, water, cgrid, ctx_dir, s
     biome_out[built] = BUILT
 
     hmin, hmax = float(elev.min()), float(elev.max())
-    q = np.round((elev - hmin) / max(hmax - hmin, 1e-6) * 65535).astype("<u2")
-    q.tofile(out / f"{prefix}height.u16")
-    gz, gx = np.gradient(elev.astype(np.float32), grid.res)
-    n = np.stack([-gx, np.ones_like(gx), -gz], axis=-1)
-    n /= np.linalg.norm(n, axis=-1, keepdims=True)
-    Image.fromarray(np.round((n * 0.5 + 0.5) * 255).astype(np.uint8)).save(out / f"{prefix}normal.png", optimize=True)
+    if relief:
+        q = np.round((elev - hmin) / max(hmax - hmin, 1e-6) * 65535).astype("<u2")
+        q.tofile(out / f"{prefix}height.u16")
+        gz, gx = np.gradient(elev.astype(np.float32), grid.res)
+        n = np.stack([-gx, np.ones_like(gx), -gz], axis=-1)
+        n /= np.linalg.norm(n, axis=-1, keepdims=True)
+        Image.fromarray(np.round((n * 0.5 + 0.5) * 255).astype(np.uint8)).save(out / f"{prefix}normal.png", optimize=True)
 
     def m(ids):
         a = np.zeros(biome.shape, np.float32)
