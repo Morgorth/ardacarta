@@ -856,8 +856,10 @@ function groundUnder(cx, cy) {
   }
   return null;
 }
+// (while looking round the stars, stargazing.js, the wheel, the fingers and the double tap are its own: body.stars-look)
+const starsLook = () => document.body.classList.contains("stars-look");
 addEventListener("wheel", (e) => {
-  if (e.target !== canvas) return;                     // over a panel: let it scroll
+  if (e.target !== canvas || starsLook()) return;      // over a panel: let it scroll
   e.preventDefault();
   e.stopPropagation();                                 // (the controls' own wheel zoom never sees it)
   if (flight) return;
@@ -898,7 +900,7 @@ const turnAbout = (P, ang) => {                        // rotate the view about 
 };
 let lastTap = null;
 canvas.addEventListener("pointerdown", (e) => {
-  if (e.pointerType !== "touch") return;
+  if (e.pointerType !== "touch" || starsLook()) return;
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (touches.size === 2) {
     const g = twoFingers();
@@ -987,7 +989,7 @@ const touchEnd = (e) => {
   if (touches.size < 2) gesture = null;
 };
 addEventListener("pointerup", (e) => {
-  if (e.pointerType === "touch" && touches.size === 1 && !gesture) {
+  if (e.pointerType === "touch" && touches.size === 1 && !gesture && !starsLook()) {
     // a double tap zooms in on the spot (a single tap still opens a name, as a click does)
     const now = performance.now();
     if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30 && !flight) {

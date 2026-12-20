@@ -120,6 +120,7 @@ export const nightUniforms = {
   treeCol: uniform(new THREE.Color(1, 0.83, 0.5)),
   treeGlow: uniform(0),
   skyRot: uniform(new THREE.Matrix3()),   // the scene's axes to the turning sky's own (stars-of-varda.js)
+  gaze: uniform(0),              // looking at the stars (stargazing.js): 0..1, the stars brighter
 };
 
 /**
@@ -163,7 +164,7 @@ function nightDome() {
   const band = exp(dot(ds, bandN).mul(dot(ds, bandN)).mul(-22)).mul(mx_fractal_noise_float(ds.mul(9), 4, 2, 0.55).mul(0.6).add(0.55)).max(0);
   let col = mix(vec3(0.11, 0.15, 0.27), vec3(0.025, 0.04, 0.09), pow(horizonUp, 0.6));     // deep blue, paler to the horizon
   const starLight = stars(160, 0.965, 2.6).add(stars(330, 0.93, 1.0)).add(band.mul(0.08)).mul(smoothstep(0.0, 0.12, d.y));
-  col = col.add(vec3(0.9, 0.93, 1.0).mul(starLight));
+  col = col.add(vec3(0.9, 0.93, 1.0).mul(starLight).mul(nightUniforms.gaze.mul(0.8).add(1)));
   // The moon: a disc lit from the sun's side, with a soft halo.
   const mo = nightUniforms.moon, R = 0.016;
   const md = dot(d, mo);

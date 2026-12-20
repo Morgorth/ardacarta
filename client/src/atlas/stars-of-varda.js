@@ -11,7 +11,7 @@
 // Positions: right ascension (hours) and declination (degrees), J2000, and visual magnitude: facts of the sky.
 import * as THREE from "three/webgpu";
 import {
-  attribute, uniform, vec3, float, smoothstep, exp, sin, time, positionWorld, cameraPosition, normalize, uv, vertexColor,
+  attribute, float, smoothstep, exp, sin, time, positionWorld, cameraPosition, normalize, uv, vertexColor,
 } from "three/tsl";
 import { LANG } from "../i18n.js";
 import { nightUniforms } from "./sky-cycle.js";
@@ -165,9 +165,8 @@ function tint(bv) {
 const R_SKY = 19600;
 
 /**
- * The stars, their lines and names. `update(clock, lat, camera, night)` turns them for the hour, the day and the
- * latitude; `lines` (0..1) shows the constellations' lines; `rot` is the sky's turn (the night dome's field uses its
- * inverse); `dir(id)` a constellation's direction now, in the scene's axes (null when it has none).
+ * The stars. `update(camera, hour, day, lat)` turns them for the hour, the day and the latitude (the night dome's
+ * field turns by the inverse); `dir(id)` a constellation's direction now, in the scene's axes (null when it has none).
  */
 export function buildStarsOfVarda({ earendil = true } = {}) {
   const group = new THREE.Group();
@@ -200,6 +199,22 @@ export function buildStarsOfVarda({ earendil = true } = {}) {
     const size = 0.008 + 0.009 * Math.min(1, Math.max(0, (3.6 - mag) / 4.6));
     quad(p, size, tint(bv).multiplyScalar(b), (id.length * 7.31 + ra * 3.7) % 6.28);
   }
+  // The field: some 2,600 fainter stars (magnitudes 3.6 to 6, as many of each as in our sky, the fainter the more),
+  // two in five crowded toward the Milky Way's circle. Not our sky's own: placed by a fixed seed, so the same each
+  // visit. Big enough to show on a phone (the night dome's own field is finer than its pixels).
+  let seed = 20261220;
+  const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const bandN = new THREE.Vector3(-0.8676, -0.1981, 0.456), fp = new THREE.Vector3();
+  const lo = Math.pow(10, 0.5 * 3.6), hi = Math.pow(10, 0.5 * 6.0);
+  for (let i = 0; i < 2600; i++) {
+    const z = rnd() * 2 - 1, a = rnd() * Math.PI * 2, rz = Math.sqrt(1 - z * z);
+    fp.set(rz * Math.cos(a), rz * Math.sin(a), z);
+    if (rnd() < 0.4) fp.addScaledVector(bandN, -fp.dot(bandN) * 0.85).normalize();
+    const mag = 2 * Math.log10(lo + rnd() * (hi - lo));
+    const bv = rnd() < 0.7 ? rnd() * 0.7 - 0.1 : rnd() * 1.6 - 0.2;
+    const b = Math.pow(10, -0.4 * (mag - 1.2)) * 1.6 + 0.1;
+    quad(fp.clone(), 0.0045 + 0.003 * (6 - mag) / 2.4, tint(bv).multiplyScalar(b), rnd() * 6.28);
+  }
   // Eärendil: a quad of its own, moved with the sun (below)
   const eaIndex = pos.length / 3;
   if (earendil) quad(new THREE.Vector3(1, 0, 0), 0.02, new THREE.Color(1.0, 0.98, 0.9).multiplyScalar(3.2), 1.0);
@@ -218,34 +233,12 @@ export function buildStarsOfVarda({ earendil = true } = {}) {
   const twinkle = sin(time.mul(2.3).add(attribute("tw", "float").mul(9))).mul(0.12).add(0.88);
   const clear = float(1).sub(nightUniforms.veil.mul(0.95));
   // (in the sky's own colour scale: the night dome adds its stars the same way, by night alone)
-  mat.colorNode = vertexColor().mul(glow).mul(twinkle).mul(above).mul(clear).mul(nightUniforms.night);
+  mat.colorNode = vertexColor().mul(glow).mul(twinkle).mul(above).mul(clear).mul(nightUniforms.night).mul(nightUniforms.gaze.mul(1.2).add(1));
   mat.opacityNode = float(1);
   const stars = new THREE.Mesh(geo, mat);
   stars.frustumCulled = false;
   stars.renderOrder = -1;
   group.add(stars);
-
-  // ---- the constellations' lines: faint gold threads, shown while looking at the stars
-  const lp = [];
-  for (const c of CONSTELLATIONS) for (const [a, b] of c.lines) {
-    const pa = at[a].clone().multiplyScalar(0.999), pb = at[b].clone().multiplyScalar(0.999);
-    // (stopped short of each star, so the star stands clear of its thread)
-    const d = pb.clone().sub(pa), n = d.length(), cut = Math.min(0.004, n * 0.2) / n;
-    const a2 = pa.clone().addScaledVector(d, cut), b2 = pb.clone().addScaledVector(d, -cut);
-    lp.push(a2.x, a2.y, a2.z, b2.x, b2.y, b2.z);
-  }
-  const lineK = uniform(0);
-  const lg = new THREE.BufferGeometry();
-  lg.setAttribute("position", new THREE.Float32BufferAttribute(lp, 3));
-  const lm = new THREE.LineBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  lm.fog = false;
-  const lookL = normalize(positionWorld.sub(cameraPosition));
-  lm.colorNode = vec3(0.95, 0.78, 0.45).mul(lineK).mul(nightUniforms.night).mul(smoothstep(-0.01, 0.05, lookL.y)).mul(clear).mul(0.55);
-  lm.opacityNode = float(1);
-  const lines = new THREE.LineSegments(lg, lm);
-  lines.frustumCulled = false;
-  lines.renderOrder = -1;
-  group.add(lines);
 
   // where each constellation's name goes: its stars' middle, or its one star
   const centre = {};
@@ -300,7 +293,7 @@ export function buildStarsOfVarda({ earendil = true } = {}) {
     return centre[id] ? out.copy(centre[id]).applyMatrix3(M) : null;
   }
 
-  return { group, update, dir, lineK, get earendilUp() { return eaUp; } };
+  return { group, update, dir, get earendilUp() { return eaUp; } };
 }
 
 export { L as starText };

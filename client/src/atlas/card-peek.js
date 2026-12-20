@@ -28,7 +28,7 @@ function dress(bar) {
   const p = [...bar.querySelectorAll(":scope > p")].find((x) => !x.classList.contains("gloss") && !x.classList.contains("away"));
   if (!p || p.dataset.peek) return;
   p.dataset.peek = "1";
-  let folds = !!bar.querySelector(":scope > .blegend, :scope > .rtl, :scope > .gloss, :scope > .away");
+  let folds = !!bar.querySelector(":scope > .blegend, :scope > .rtl, :scope > .gloss, :scope > .away, :scope > .stars-up, :scope > .told");
   if (!p.children.length) {
     const [lead, rest] = firstSentence(p.textContent.trim());
     if (rest) {

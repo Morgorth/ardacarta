@@ -275,9 +275,18 @@
  "From the Two Lamps to today": "Des Deux Lampes à aujourd'hui",
  "a fan theory, as an animation": "une théorie de fans, en animation",
  "The stars of Varda": "Les étoiles de Varda",
- "Clouds or daylight hide the stars here. Wait for the night, or look again in a while.": "Les nuages ou le jour cachent les étoiles ici. Attends la nuit, ou regarde de nouveau dans un moment.",
- "Not in the sky now: {names}. The sky turns with the hours and the seasons.": "Pas dans le ciel en ce moment : {names}. Le ciel tourne avec les heures et les saisons.",
  "Stop looking at the stars": "Arrêter de regarder les étoiles",
  "more": "la suite",
- "less": "moins"
+ "less": "moins",
+ "Drag to look round the sky; pinch, or scroll, to take in more of it or less.": "Fais glisser pour regarder tout autour du ciel ; pince, ou fais tourner la molette, pour en voir plus ou moins.",
+ "None of the Elves' constellations is above the horizon now. The sky turns with the hours and the seasons.": "Aucune des constellations des Elfes n'est au-dessus de l'horizon en ce moment. Le ciel tourne avec les heures et les saisons.",
+ "in the north": "au nord",
+ "in the north-east": "au nord-est",
+ "in the east": "à l'est",
+ "in the south-east": "au sud-est",
+ "in the south": "au sud",
+ "in the south-west": "au sud-ouest",
+ "in the west": "à l'ouest",
+ "in the north-west": "au nord-ouest",
+ "high overhead": "tout en haut"
 }
