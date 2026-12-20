@@ -34,6 +34,7 @@ const SPEAKER = (on) => ICON(`<path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor
   ? '<path d="M11 5.5q1.6 2.5 0 5M12.8 3.8q3 4.2 0 8.4"/>' : '<path d="M11 6l4 4M15 6l-4 4"/>'}`);
 const SUNRISE = ICON('<path d="M1.5 12h13"/><path d="M4.5 12a3.5 3.5 0 0 1 7 0" fill="currentColor"/><path d="M8 3v2.5M3.2 5.6l1.5 1.4M12.8 5.6l-1.5 1.4M1.6 9.3h1.6M12.8 9.3h1.6"/>');
 const SKY = WEATHERS[0][2];
+const STARS = ICON('<path d="M6 1.6l1.1 2.6 2.8.3-2.1 1.9.6 2.8L6 7.8 3.6 9.2l.6-2.8-2.1-1.9 2.8-.3z" fill="currentColor"/><path d="M12 9.2l.5 1.2 1.3.1-1 .9.3 1.3-1.1-.7-1.1.7.3-1.3-1-.9 1.3-.1zM12.6 2.4v.1M2.8 13.2v.1M8.4 13.6v.1" stroke-width="1.4"/>');
 
 const RING = 57;                                           // (the day ring's middle, in the dial's own units: 140 across)
 /** Where an hour stands on the ring: midnight at the foot, noon at the top, going round as a clock does. */
@@ -56,6 +57,7 @@ function arc(h0, h1) {
  * @param {(index: number) => void} o.onSeason
  * @param {() => void} o.onPlay
  * @param {() => void} o.onWatch
+ * @param {() => void} o.onStars               look at the stars of Varda (stargazing.js)
  * @param {() => boolean} o.onSound             toggles the sounds; returns whether they are now on
  */
 export function buildSkyCompass(o) {
@@ -68,8 +70,9 @@ export function buildSkyCompass(o) {
     ["play", o.trees ? t("Stop or start the hours") : t("Stop or start the day"), PAUSE],
     ["weather", t("The weather"), SKY],
     ...(o.trees ? [] : [["season", t("The season"), SEASON_ICONS[1][1]], ["watch", t("Watch the sun cross the sky"), SUNRISE]]),
+    ["stars", t("The stars of Varda"), STARS],
   ];
-  const STEP = 22.5, first = 45 - (seals.length - 1) * STEP / 2;          // (degrees up from the left; evenly about 45)
+  const STEP = seals.length > 5 ? 18 : 22.5, first = 45 - (seals.length - 1) * STEP / 2;          // (degrees up from the left; evenly about 45)
   const unit = (deg) => { const a = deg * Math.PI / 180; return `--ux:${(-Math.cos(a)).toFixed(4)};--uy:${(-Math.sin(a)).toFixed(4)}`; };
   const angleOf = Object.fromEntries(seals.map(([k], i) => [k, first + i * STEP]));
   // A fan: its choices on a wider arc, centred on its seal as far as the quarter from the left to the top allows.
@@ -150,6 +153,7 @@ export function buildSkyCompass(o) {
   btn.weather.onclick = () => setOpen(open === "weather" ? null : "weather");
   if (btn.season) btn.season.onclick = () => setOpen(open === "season" ? null : "season");
   if (btn.watch) btn.watch.onclick = () => { setOpen(null); o.onWatch(); };
+  btn.stars.onclick = () => { setOpen(null); o.onStars(); };
   fans.weather.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) o.onWeather(b.dataset.v); });
   fans.season?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) o.onSeason(Number(b.dataset.v)); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && open) setOpen(null); });
@@ -257,6 +261,7 @@ export function buildSkyCompass(o) {
       body.style.display = s.bodyHidden ? "none" : "";
       if (shown.playing !== s.playing) btn.play.innerHTML = s.playing ? PAUSE : PLAY;
       if (btn.watch) btn.watch.setAttribute("aria-pressed", String(!!s.watching));
+      btn.stars.setAttribute("aria-pressed", String(!!s.gazing));
       if (shown.weather !== s.weather) {
         const w = WEATHERS.find(([m]) => m === s.weather) || WEATHERS[0];
         btn.weather.innerHTML = w[2];

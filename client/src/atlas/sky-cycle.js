@@ -119,6 +119,7 @@ export const nightUniforms = {
   treeDir: uniform(new THREE.Vector3(-1, 0, 0)),   // toward the Two Trees, along the ground (Years of the Trees)
   treeCol: uniform(new THREE.Color(1, 0.83, 0.5)),
   treeGlow: uniform(0),
+  skyRot: uniform(new THREE.Matrix3()),   // the scene's axes to the turning sky's own (stars-of-varda.js)
 };
 
 /**
@@ -148,17 +149,18 @@ function nightDome() {
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   m.fog = false;
   const d = normalize(positionLocal);
+  const ds = nightUniforms.skyRot.mul(d);      // (the stars' frame: they turn with the hours and the seasons)
   const stars = (k, thresh, bright) => {
-    const q = d.mul(k), cell = floor(q), r = hash(cell.x.add(cell.y.mul(157)).add(cell.z.mul(113)));
+    const q = ds.mul(k), cell = floor(q), r = hash(cell.x.add(cell.y.mul(157)).add(cell.z.mul(113)));
     const jit = vec3(hash(cell.x.add(7.1).add(cell.y.mul(3))), hash(cell.y.add(1.3).add(cell.z.mul(5))), hash(cell.z.add(4.7).add(cell.x.mul(11))));
     const off = fract(q).sub(jit.mul(0.6).add(0.2)).length();
     const tw = sin(time.mul(r.mul(3).add(1.5)).add(r.mul(80))).mul(0.25).add(0.75);
     return smoothstep(0.16, 0.0, off).mul(smoothstep(thresh, 1, r)).mul(bright).mul(tw);
   };
   const horizonUp = clamp(d.y, 0, 1);
-  // the heavens' band: a great circle tilted across the sky, mottled
-  const bandN = normalize(vec3(0.45, 0.35, 0.82));
-  const band = exp(dot(d, bandN).mul(dot(d, bandN)).mul(-22)).mul(mx_fractal_noise_float(d.mul(9), 4, 2, 0.55).mul(0.6).add(0.55)).max(0);
+  // the heavens' band, our Milky Way: the great circle about its pole (RA 12h51m, Dec +27.1), mottled
+  const bandN = vec3(-0.8676, -0.1981, 0.456);
+  const band = exp(dot(ds, bandN).mul(dot(ds, bandN)).mul(-22)).mul(mx_fractal_noise_float(ds.mul(9), 4, 2, 0.55).mul(0.6).add(0.55)).max(0);
   let col = mix(vec3(0.11, 0.15, 0.27), vec3(0.025, 0.04, 0.09), pow(horizonUp, 0.6));     // deep blue, paler to the horizon
   const starLight = stars(160, 0.965, 2.6).add(stars(330, 0.93, 1.0)).add(band.mul(0.08)).mul(smoothstep(0.0, 0.12, d.y));
   col = col.add(vec3(0.9, 0.93, 1.0).mul(starLight));

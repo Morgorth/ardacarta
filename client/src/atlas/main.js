@@ -42,6 +42,8 @@ import { buildPost, postUniforms } from "./post.js";
 import { buildSteer } from "./steer.js";
 import { mapUniforms } from "./map-material.js";
 import { showPlace } from "../labels.js";
+import { buildStarsOfVarda } from "./stars-of-varda.js";
+import { buildStargazing } from "./stargazing.js";
 import { buildSkyCycle, hourName, dateName, sunsetHour, latitudeAt, setFrameShift, setTreesLight, treeHourName, treeHours, treesLight } from "./sky-cycle.js";
 import { stopSky, storyWeather } from "./story-skies.js";
 import { buildWeather, weatherName, weatherUniforms, setSnowGround } from "./weather.js";
@@ -279,6 +281,9 @@ cycle.clock.year = Number(String(meta.when).split(" ")[1]) || 3018;
 // (No season turns in Aman before the Sun: the land is shown in its summer. The clock opens on Laurelin's hours.)
 if (!params.has("day")) cycle.clock.day = TREES ? 171 : cycle.clock.year === 2941 ? 171 : 265;
 if (TREES && !params.has("hour")) cycle.clock.hour = 13.5;
+// The stars of Varda in their places, turning with the hours and the seasons (Eärendil only once he sailed the sky).
+const varda = buildStarsOfVarda({ earendil: !/^(YT|FA)/.test(String(meta.when)) });
+scene.add(varda.group);
 
 // ---------------------------------------------------------------- world
 lap("data");
@@ -1159,6 +1164,7 @@ const skyActions = {
   onSeason: (i) => { cycle.clock.day = SEASONS[i][1]; },
   onPlay: () => { cycle.clock.playing = !cycle.clock.playing; },
   onWatch: () => setWatch(!watch.on),
+  onStars: () => { if (watch.on) setWatch(false); gaze.set(!gaze.on); },
   onSound: () => { const on = sounds.toggle(); if (!on) music.stop(); return on; },
 };
 const hud = buildSkyCompass(skyActions);
@@ -1197,6 +1203,7 @@ function setWatch(on) {
   if (on === watch.on) return;
   watch.on = on;
   if (on) {
+    gaze.set(false);
     watch.dayLength = cycle.clock.dayLength;
     cycle.clock.dayLength = 4 * 60;                    // (an hour every 10 s)
     cycle.clock.playing = true;
@@ -1207,8 +1214,15 @@ function setWatch(on) {
     flyTo(controls.target.x, controls.target.z, THREE.MathUtils.clamp(d, 18, 70), 1800, null, 6, -Math.PI / 2);
   } else cycle.clock.dayLength = watch.dayLength;
 }
+// Looking at the stars of Varda (stargazing.js): down near the land at nightfall, turning from one of the Elves'
+// constellations to the next, named and told on a card.
+const gaze = buildStargazing({
+  varda, cycle, trees: TREES,
+  rig: { camera, controls, canvas, flyTo: (...a) => flyTo(...a), flying: () => !!flight, onFov: () => { if (csm?.camera) csm.updateFrustums(); } },
+  sky: { get: () => (weather.enabled ? weather.mode : "off"), set: (m) => { weather.enabled = m !== "off"; if (m !== "off") weather.mode = m; } },
+});
 // (dev: ?dev puts the sky's handles on window.__sky, for testing from the console)
-if (params.has("dev")) window.__sky = { cycle, weather, setWatch, camera, controls, sky, renderer, scene, flyTo: (...a) => flyTo(...a) };
+if (params.has("dev")) window.__sky = { cycle, weather, setWatch, gaze, varda, camera, controls, sky, renderer, scene, flyTo: (...a) => flyTo(...a) };
 for (const ev of ["pointerdown", "wheel"]) canvas.addEventListener(ev, () => { if (watch.on && !flight) setWatch(false); }, { passive: true });
 addEventListener("keydown", (e) => { if (watch.on && !e.target.closest?.("input, textarea") && !e.ctrlKey && !e.metaKey && !e.altKey) setWatch(false); });
 const watchV = new THREE.Vector3(), watchSph = new THREE.Spherical();
@@ -1262,7 +1276,7 @@ function updateSkyClock(S) {
   const day = cycle.clock.day;
   const [hName, hPhase] = TREES ? treeHourName(h) : [hourName(h, S.rawSunY)];
   const lat = TREES ? 0 : latitudeAt(controls.target.z);
-  const key = `${hName}|${wName}|${near}|${cycle.clock.playing}|${Math.round(h * 20)}|${Math.round(day)}|${weather.mode}|${watch.on}|${weather.enabled}|${Math.round(lat)}`;
+  const key = `${hName}|${wName}|${near}|${cycle.clock.playing}|${Math.round(h * 20)}|${Math.round(day)}|${weather.mode}|${watch.on}|${gaze.on}|${weather.enabled}|${Math.round(lat)}`;
   if (key === scLast) return;
   scLast = key;
   // the date beside the weather; under the Trees, the Valar's day of twelve hours, ending with the second mingling
@@ -1275,7 +1289,7 @@ function updateSkyClock(S) {
     up: TREES ? h >= 6 && h < 18 : S.rawSunY > -0.03,      // (under the Trees: gold on the ring, then silver)
     bodyHidden: TREES && treesLight.dark, dark: TREES && treesLight.dark,
     sunrise: 24 - set, sunset: set,
-    playing: cycle.clock.playing, watching: watch.on,
+    playing: cycle.clock.playing, watching: watch.on, gazing: gaze.on,
     weather: weather.enabled ? weather.mode : "off", far: !near,
     season: TREES ? -1 : SEASONS.findIndex((x) => dd >= x[2] && dd < x[3]),
   });
@@ -1510,7 +1524,10 @@ renderer.setAnimationLoop(() => {
     if (L.lightDir.y > 0) L.lightI = Math.max(L.lightI, 0.85 * n);
   }
   cycle.apply(camera);
+  varda.update(camera, cycle.clock.hour, cycle.clock.day, cycle.state.lat);
+  varda.group.visible = cycle.dome.visible;
   stepWatch(dt, L);
+  gaze.step(dt);
   {
     const bio = atlas.biomeNames[atlas.biomeAt(controls.target.x, controls.target.z)];
     sounds.update({ dt, near: 1 - THREE.MathUtils.smoothstep(dist, 60, 420), W: weather.W, night: L.night * L.live, strikes: weather.takeStrikes(),

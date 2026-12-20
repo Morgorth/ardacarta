@@ -351,3 +351,18 @@ body.night .al { text-shadow: 0 0 3px rgba(239, 226, 196, .75), 0 0 7px rgba(239
   .journey-bar.realms-bar .rtl button { font-size: 9.5px; }
 }
 body.realms-open #labels .al.realm { opacity: 0 !important; pointer-events: none; }
+
+/* The stars of Varda (stargazing.js): the constellations' names over their stars, and the card */
+.hud-seal[data-k="stars"][aria-pressed="true"] { background: #23305a; border-color: #10183a; --hud-fill: #23305a; }
+.star-names { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.star-name { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; white-space: nowrap;
+  font-family: Cinzel, serif; font-size: 13px; letter-spacing: .14em; color: rgba(246, 226, 180, .78);
+  text-shadow: 0 0 6px rgba(10, 14, 30, .9), 0 0 2px rgba(10, 14, 30, .9); transition: color .4s, font-size .4s; }
+.star-name.now { color: #ffe9b0; font-size: 16px; }
+.journey-bar.stars-bar .gloss { margin: -2px 0 6px; font-style: italic; color: var(--ink-soft); }
+.journey-bar.stars-bar .away { margin-top: 6px; font-size: 12px; color: var(--ink-soft); }
+@media (max-width: 760px) {
+  .star-name { font-size: 11px; }
+  .star-name.now { font-size: 13.5px; }
+  .journey-bar.stars-bar .away { display: none; }
+}
