@@ -8,6 +8,7 @@ import * as THREE from "three/webgpu";
 import { color, float, attribute, uniform, smoothstep, abs, fract, mix, time, sin, positionWorld, positionGeometry, vec3 } from "three/tsl";
 import { canSpeak, speak, stopSpeaking, isSpeaking } from "../speech.js";
 import { t, LANG } from "../i18n.js";
+import { peekOnPhone } from "./card-peek.js";
 
 const L = (o) => (o && typeof o === "object" ? o[LANG] ?? o.en : o ?? "");
 const MI = 1.609344;           // km in a mile (the data's widths are in miles)
@@ -188,6 +189,7 @@ export function buildBattles(atlas, { rig }) {
   host.append(menu);
   const bar = document.createElement("div");
   bar.className = "journey-bar battle-bar parchment";
+  peekOnPhone(bar);
   bar.hidden = true;
   document.body.append(bar);
   const layer = document.createElement("div");

@@ -366,3 +366,16 @@ body.realms-open #labels .al.realm { opacity: 0 !important; pointer-events: none
   .star-name.now { font-size: 13.5px; }
   .journey-bar.stars-bar .away { display: none; }
 }
+
+/* On a phone the story card peeks (card-peek.js): its title, the moment's name and the first sentence of its tale;
+   "more" opens the rest (the tale, the legend, the timeline). On a wide screen it is whole. */
+.journey-bar .peek-tog { display: none; }
+@media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
+  .journey-bar .peek-tog { display: inline-block; margin-right: auto; font-family: "IM Fell English", serif; font-style: italic;
+    font-size: 14px; letter-spacing: 0; color: var(--red); border-color: rgba(140, 47, 28, .45); padding: 0 10px; }
+  body:not(.cards-open) .journey-bar :is(.peek-rest, .blegend, .rtl, .gloss, .away) { display: none; }
+  body:not(.cards-open) .journey-bar > p[data-peek] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+    line-clamp: 3; overflow: hidden; cursor: pointer; }
+  body.cards-open .journey-bar { max-height: 70dvh; overflow-y: auto; }
+  .journey-bar.folded .peek-tog { display: none; }
+}

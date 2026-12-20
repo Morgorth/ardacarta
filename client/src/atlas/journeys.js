@@ -11,6 +11,7 @@ import { buildScenes } from "./scenes.js";
 import { canopyAt, seeThrough } from "./forest.js";
 import { localDate } from "./sky-cycle.js";
 import { t, tName, FR } from "../i18n.js";
+import { peekOnPhone } from "./card-peek.js";
 
 const DWELL = 9000;          // ms at each stop after arriving (auto-play)
 const SPEEDS = [1, 2, 4];    // travel speed steps
@@ -109,6 +110,7 @@ export function buildJourneys(atlas, { goTo, rig, effects }) {
   const host = document.querySelector(".cartouche-inner");
   const bar = document.createElement("div");
   bar.className = "journey-bar parchment";
+  peekOnPhone(bar);
   bar.hidden = true;
   document.body.append(bar);
   if (!list.length || !host) return { group, update() {}, stop() {} };

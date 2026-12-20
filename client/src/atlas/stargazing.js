@@ -3,6 +3,7 @@
 // gold and named, with a card telling of it (read aloud if asked). A drag looks round freely; ◂ ▸ turn to the next.
 import * as THREE from "three/webgpu";
 import { t, LANG } from "../i18n.js";
+import { peekOnPhone } from "./card-peek.js";
 import { canSpeak, speak, stopSpeaking, isSpeaking } from "../speech.js";
 import { CONSTELLATIONS } from "./stars-of-varda.js";
 import { sunsetHour, latitudeAt } from "./sky-cycle.js";
@@ -21,6 +22,7 @@ export function buildStargazing({ varda, cycle, rig, sky, trees }) {
 
   const bar = document.createElement("div");
   bar.className = "journey-bar battle-bar stars-bar parchment";
+  peekOnPhone(bar);
   bar.hidden = true;
   document.body.append(bar);
   const layer = document.createElement("div");

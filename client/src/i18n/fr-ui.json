@@ -277,5 +277,7 @@
  "The stars of Varda": "Les étoiles de Varda",
  "Clouds or daylight hide the stars here. Wait for the night, or look again in a while.": "Les nuages ou le jour cachent les étoiles ici. Attends la nuit, ou regarde de nouveau dans un moment.",
  "Not in the sky now: {names}. The sky turns with the hours and the seasons.": "Pas dans le ciel en ce moment : {names}. Le ciel tourne avec les heures et les saisons.",
- "Stop looking at the stars": "Arrêter de regarder les étoiles"
+ "Stop looking at the stars": "Arrêter de regarder les étoiles",
+ "more": "la suite",
+ "less": "moins"
 }

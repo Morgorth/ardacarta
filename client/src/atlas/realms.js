@@ -12,6 +12,7 @@ import { groundUniforms } from "./ground-material.js";
 import { quality } from "./quality.js";
 import { canSpeak, speak, stopSpeaking, isSpeaking } from "../speech.js";
 import { t, LANG } from "../i18n.js";
+import { peekOnPhone } from "./card-peek.js";
 import { momentYears } from "./period.js";
 
 const L = (o) => (o && typeof o === "object" ? o[LANG] ?? o.en : o ?? "");
@@ -182,6 +183,7 @@ export function buildRealms(atlas, P, { rig }) {
   let S = H.stories[0];            // (the story told now)
   const bar = document.createElement("div");
   bar.className = "journey-bar battle-bar realms-bar parchment";
+  peekOnPhone(bar);
   bar.hidden = true;
   document.body.append(bar);
   const layer = document.createElement("div");
@@ -250,7 +252,7 @@ export function buildRealms(atlas, P, { rig }) {
     const W = innerWidth, Hs = innerHeight;
     if (W < 700) {
       const r = !bar.hidden && bar.offsetHeight ? bar.getBoundingClientRect() : null;
-      const top = Math.max(Hs * 0.35, r ? r.top : Hs * 0.55);
+      const top = Math.max(Hs * 0.35, r ? r.top : Hs - 170);       // (before the card is up: the folded card's height)
       const vis = top / Hs;
       const span = Math.max(spanZ, spanX * top / W) / vis;
       return { x, z: z + span * (1 - vis) / 2, span };
