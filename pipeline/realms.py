@@ -160,37 +160,32 @@ def _item_miles(item) -> list[tuple[float, float]]:
 
 
 def _load(aid: str) -> list[dict]:
+    """The realm files told on atlas `aid`, in their `order` (the age's own history first)."""
     docs = []
     for f in sorted(DATA.glob("*.json")):
         doc = json.loads(f.read_text(encoding="utf-8"))
         if aid in doc.get("atlas", []):
             doc["_file"] = f.name
             docs.append(doc)
-    return docs
+    return sorted(docs, key=lambda d: d.get("order", 0))
 
 
-def realms_for(aid: str, cx: float, cy: float) -> dict | None:
-    """The political history told on atlas `aid`, its points in the atlas's km (x east, z south); None if it has none."""
-    docs = _load(aid)
-    if not docs:
-        return None
-    doc = docs[0]
+def _merged(docs: list[dict]) -> dict:
+    """One atlas's realm files as one: their realms, sides and lands shared (an id twice must be the same thing),
+    their pieces one list, each file's moments a story of its own."""
+    out = {"realms": {}, "sides": {}, "lands": {}, "pieces": []}
+    for doc in docs:
+        for key in ("realms", "sides", "lands"):
+            for k, v in doc.get(key, {}).items():
+                if k in out[key] and out[key][k] != v:
+                    raise KeyError(f"{doc['_file']}: {key[:-1]} {k!r} is not as another file has it")
+                out[key][k] = v
+        out["pieces"] += doc.get("pieces", [])
+    return out
 
-    def km(p):
-        return [round((HOBBITON[0] + p[0] * MI - cx) / 1000, 2), round((cy - (HOBBITON[1] + p[1] * MI)) / 1000, 2)]
 
-    def pt(q):
-        return km(miles(q))
-
-    # (a realm's own point for its name, used by every moment that sets none)
-    realms = {k: {**r, **({"label": pt(r["label"])} if r.get("label") else {})} for k, r in doc["realms"].items()}
-    lands = {}
-    for lid, land in doc["lands"].items():
-        try:
-            lands[lid] = [km(p) for p in ring_miles(land["ring"])]
-        except KeyError as e:
-            raise KeyError(f"{doc['_file']}: land {lid}: {e}") from None
-    sides = doc.get("sides", {})
+def _moments(doc: dict, realms: dict, lands: dict, sides: dict, pt) -> list[dict]:
+    """A realm file's moments, their points in the atlas's km."""
     moments = []
     for n, m in enumerate(doc["moments"]):
         here = f"{doc['_file']}: moment {n} ({m.get('date')})"
@@ -213,6 +208,37 @@ def realms_for(aid: str, cx: float, cy: float) -> dict | None:
         if "view" in m:
             out["view"] = {"at": pt(m["view"]["at"]), "span": m["view"]["span"] * MI / 1000}
         moments.append(out)
+    return moments
+
+
+def realms_for(aid: str, cx: float, cy: float) -> dict | None:
+    """The political history told on atlas `aid`, its points in the atlas's km (x east, z south); None if it has none."""
+    docs = _load(aid)
+    if not docs:
+        return None
+    doc = _merged(docs)
+    doc["_file"] = " + ".join(d["_file"] for d in docs)
+
+    def km(p):
+        return [round((HOBBITON[0] + p[0] * MI - cx) / 1000, 2), round((cy - (HOBBITON[1] + p[1] * MI)) / 1000, 2)]
+
+    def pt(q):
+        return km(miles(q))
+
+    # (a realm's own point for its name, used by every moment that sets none)
+    realms = {k: {**r, **({"label": pt(r["label"])} if r.get("label") else {})} for k, r in doc["realms"].items()}
+    lands = {}
+    for lid, land in doc["lands"].items():
+        try:
+            lands[lid] = [km(p) for p in ring_miles(land["ring"])]
+        except KeyError as e:
+            raise KeyError(f"{doc['_file']}: land {lid}: {e}") from None
+    sides = doc.get("sides", {})
+    stories = []
+    for d in docs:
+        stories.append({"title": d["title"], "colour": d.get("colour", "#2a56b0"),
+                        **({"subtitle": d["subtitle"]} if "subtitle" in d else {}),
+                        "moments": _moments(d, realms, lands, sides, pt)})
     pieces = []
     for pc in doc.get("pieces", []):
         here = f"{doc['_file']}: piece {pc.get('id')}"
@@ -228,7 +254,7 @@ def realms_for(aid: str, cx: float, cy: float) -> dict | None:
         except KeyError as e:
             raise KeyError(f"{here}: {e}") from None
         pieces.append(out)
-    return {"title": doc["title"], "realms": realms, "sides": sides, "lands": lands, "moments": moments,
+    return {"title": stories[0]["title"], "realms": realms, "sides": sides, "lands": lands, "stories": stories,
             **({"pieces": pieces} if pieces else {})}
 
 
@@ -244,7 +270,8 @@ def refresh(aid: str) -> None:
         else:
             meta["history"] = h
         meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
-        print(f"[realms {aid} @ {meta['when']}] {len(h['moments']) if h else 0} moments, {len(h['lands']) if h else 0} lands")
+        print(f"[realms {aid} @ {meta['when']}] {[len(s['moments']) for s in h['stories']] if h else 0} moments, "
+              f"{len(h['lands']) if h else 0} lands")
 
 
 if __name__ == "__main__":

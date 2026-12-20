@@ -34,7 +34,7 @@ const hexLin = (h) => { const n = parseInt(h.slice(1), 16); return [lin(n >> 16)
  */
 export function politicalTexture(atlas) {
   const meta = atlas.meta;
-  if (!meta.history?.moments?.length) return null;
+  if (!meta.history?.stories?.length) return null;
   const k = quality.tier === "low" ? 3 : 2;
   const W = Math.ceil(meta.width / k), H = Math.ceil(meta.height / k), res = meta.res_km * k;
   const data = new Uint8Array(W * H * 4);
@@ -158,7 +158,7 @@ export function buildRealms(atlas, P, { rig }) {
   const H = atlas.meta.history;
   const group = new THREE.Group();
   const host = document.querySelector(".cartouche-inner");
-  if (!H?.moments?.length || !P || !host) return { group, update() {}, stop() {} };
+  if (!H?.stories?.length || !P || !host) return { group, update() {}, stop() {} };
   P.size = atlas.meta.size_km;
   const cache = new Map();
   const landSpans = (lid) => { if (!cache.has(lid)) cache.set(lid, spans(H.lands[lid] || [], P)); return cache.get(lid); };
@@ -167,13 +167,19 @@ export function buildRealms(atlas, P, { rig }) {
   menu.className = "journeys realms";
   menu.innerHTML = `<span class="jl">${t("Realms")}</span>`;
   host.append(menu);
-  const seal = document.createElement("button");
-  seal.className = "seal journey realm";
-  seal.style.setProperty("--jc", "#2a56b0");
-  const first = H.moments[0].date, last = H.moments[H.moments.length - 1].date;
-  seal.innerHTML = `<b>${L(H.title)}</b><small>${date(first)} – ${date(last).replace(/^.*– /, "")}</small>`;
-  seal.title = t("The realms through the age, as a political map");
-  menu.append(seal);
+  // one seal a story: the age's realms, then the stories told on the same lands (Gondor and Rohan)
+  const seals = H.stories.map((st, k) => {
+    const seal = document.createElement("button");
+    seal.className = "seal journey realm";
+    seal.style.setProperty("--jc", st.colour || "#2a56b0");
+    const first = st.moments[0].date, last = st.moments[st.moments.length - 1].date;
+    seal.innerHTML = `<b>${L(st.title)}</b><small>${date(first).replace(/[–-]\s*\d+$/, "")} – ${date(last).replace(/^.*– /, "")}</small>`;
+    seal.title = st.subtitle ? L(st.subtitle) : t("The realms through the age, as a political map");
+    seal.onclick = () => (active?.s === k ? stop() : start(0, k));
+    menu.append(seal);
+    return seal;
+  });
+  let S = H.stories[0];            // (the story told now)
   const bar = document.createElement("div");
   bar.className = "journey-bar battle-bar realms-bar parchment";
   bar.hidden = true;
@@ -208,17 +214,19 @@ export function buildRealms(atlas, P, { rig }) {
     clearMoment();
     active = null;
     bar.hidden = true;
-    seal.setAttribute("aria-pressed", "false");
+    seals.forEach((x) => x.setAttribute("aria-pressed", "false"));
     document.body.classList.remove("realms-open");
     api.period?.reset();
     fadeTo(0, FADE_OUT * 2);
   }
   addEventListener("ardacarta:story", (e) => { if (e.detail !== "realms" && active) stop(); });
 
-  function start(i = 0) {
-    dispatchEvent(new CustomEvent("ardacarta:story", { detail: "realms" }));
-    active = { i: 0, playing: true, arrows: [], marks: [], names: [] };
-    seal.setAttribute("aria-pressed", "true");
+  function start(i = 0, s = 0) {
+    if (active) { stopSpeaking(); clearMoment(); }
+    else dispatchEvent(new CustomEvent("ardacarta:story", { detail: "realms" }));
+    S = H.stories[s];
+    active = { s, i: 0, playing: true, arrows: [], marks: [], names: [] };
+    seals.forEach((x, k) => x.setAttribute("aria-pressed", String(k === s)));
     document.body.classList.add("realms-open");       // (the map's own names of lands give way to the realms')
     go(i);
   }
@@ -226,21 +234,36 @@ export function buildRealms(atlas, P, { rig }) {
   /** The land a moment is about: its view, or what it draws (at least a wide region), or the whole sheet. */
   function frame(m) {
     const [sx, sz] = P.size;
-    if (m.view) return { x: m.view.at[0], z: m.view.at[1], span: m.view.span };
+    if (m.view) return fit(m.view.at[0], m.view.at[1], m.view.span, m.view.span);
     const pts = [...m.arrows.flatMap((a) => a.path), ...m.marks.map((k) => k.at)];
-    if (!pts.length) return { x: 0, z: 0, span: Math.max(sx, sz) * 0.9 };
+    if (!pts.length) return fit(0, 0, Math.max(sx, sz) * 0.9, Math.max(sx, sz) * 0.9);
     const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
-    const card = Math.min(0.3, (bar.offsetWidth || 360) / innerWidth + 0.02);
-    const aspect = innerWidth * (1 - card) / innerHeight;
-    const span = Math.max(1300, Math.max(z1 - z0, (x1 - x0) / aspect) * 1.5 + 200);
-    return { x: (x0 + x1) / 2 - span * (innerWidth / innerHeight) * card * 0.5, z: (z0 + z1) / 2, span };
+    return fit((x0 + x1) / 2, (z0 + z1) / 2, Math.max(1300, (z1 - z0) * 1.5 + 200), Math.max(1300, (x1 - x0) * 1.5 + 200));
+  }
+
+  /**
+   * The view's centre and height (km) that show `spanZ` by `spanX` about (x, z) in the part of the screen the card
+   * leaves free: beside it on a wide screen, above it on a phone, where it lies along the foot of the screen.
+   */
+  function fit(x, z, spanZ, spanX) {
+    const W = innerWidth, Hs = innerHeight;
+    if (W < 700) {
+      const r = !bar.hidden && bar.offsetHeight ? bar.getBoundingClientRect() : null;
+      const top = Math.max(Hs * 0.35, r ? r.top : Hs * 0.55);
+      const vis = top / Hs;
+      const span = Math.max(spanZ, spanX * top / W) / vis;
+      return { x, z: z + span * (1 - vis) / 2, span };
+    }
+    const card = Math.min(0.3, (bar.offsetWidth || 360) / W + 0.02);
+    const span = Math.max(spanZ, spanX / (W * (1 - card) / Hs));
+    return { x: x - span * (W / Hs) * card * 0.5, z, span };
   }
 
   function go(i) {
     if (!active) return;
-    i = THREE.MathUtils.clamp(i, 0, H.moments.length - 1);
-    const m = H.moments[i];
+    i = THREE.MathUtils.clamp(i, 0, S.moments.length - 1);
+    const m = S.moments[i];
     active.i = i;
     active.t0 = null;
     active.drawnAt = null;
@@ -290,26 +313,26 @@ export function buildRealms(atlas, P, { rig }) {
 
   function say() {
     if (!active || !voiceOn) return;
-    const m = H.moments[active.i];
+    const m = S.moments[active.i];
     speak(`${L(m.title)}. ${L(m.caption)}`);
   }
 
   function show() {
     const { i } = active;
-    const m = H.moments[i];
+    const m = S.moments[i];
     const seen = new Set();
     const legend = m.realms.filter((r) => r.label !== false && !seen.has(r.realm) && seen.add(r.realm));
     bar.innerHTML = `
-      <div class="jt"><b>${L(H.title)}</b><span>${i + 1} / ${H.moments.length} · ${date(m.date)}</span></div>
+      <div class="jt"><b>${L(S.title)}</b><span>${i + 1} / ${S.moments.length} · ${date(m.date)}</span></div>
       <h4>${L(m.title)}</h4>
       <p>${L(m.caption)}</p>
       <div class="blegend">${legend.map((r) => `<span><i style="background:${H.realms[r.realm].colour}"></i>${L(H.realms[r.realm].name)}</span>`).join("")}</div>
-      <div class="rtl" role="tablist">${H.moments.map((q, k) => `<button data-k="${k}" aria-pressed="${k === i}" title="${date(q.date)} · ${L(q.title).replace(/"/g, "&quot;")}"><i></i><span>${short(q.date)}</span></button>`).join("")}</div>
+      <div class="rtl" role="tablist">${S.moments.map((q, k) => `<button data-k="${k}" aria-pressed="${k === i}" title="${date(q.date)} · ${L(q.title).replace(/"/g, "&quot;")}"><i></i><span>${short(q.date)}</span></button>`).join("")}</div>
       <div class="jsrc">${(m.sources || []).join(" · ")}</div>
       <div class="jbtn">
         <button data-a="prev" ${i === 0 ? "disabled" : ""}>◂</button>
         <button data-a="play">${active.playing ? "❚❚" : "▶"}</button>
-        <button data-a="next" ${i === H.moments.length - 1 ? "disabled" : ""}>▸</button>
+        <button data-a="next" ${i === S.moments.length - 1 ? "disabled" : ""}>▸</button>
         ${canSpeak ? `<button data-a="voice" aria-pressed="${voiceOn}" title="${voiceOn ? t("Stop reading aloud") : t("Read aloud")}">${voiceOn ? "🔊" : "🔈"}</button>` : ""}
         <button data-a="stop" title="${t("Close the map of the realms")}">×</button>
       </div>`;
@@ -324,7 +347,7 @@ export function buildRealms(atlas, P, { rig }) {
     else if (a === "next") { active.playing = false; go(active.i + 1); }
     else if (a === "play") {
       active.playing = !active.playing;
-      if (active.playing && active.i === H.moments.length - 1) go(0);
+      if (active.playing && active.i === S.moments.length - 1) go(0);
       else { if (active.drawnAt) active.drawnAt = performance.now(); show(); }
     }
     else if (a === "stop") stop();
@@ -336,9 +359,8 @@ export function buildRealms(atlas, P, { rig }) {
     }
   }
 
-  seal.onclick = () => (active ? stop() : start(0));
   if (new URLSearchParams(location.search).has("dev")) {
-    window.__realms = (i = 0) => { if (!active) start(i); else go(i); return { i, moments: H.moments.length }; };
+    window.__realms = (i = 0, s = 0) => { if (active?.s !== s) start(i, s); else go(i); return { i, moments: S.moments.length }; };
   }
 
   const v = new THREE.Vector3();
@@ -360,7 +382,7 @@ export function buildRealms(atlas, P, { rig }) {
         active.marks.forEach((m, k) => setTimeout(() => m.el.classList.add("on"), k * 180));
       }
       if (active.playing && active.drawnAt && now - active.drawnAt > DWELL && !(voiceOn && isSpeaking())) {
-        if (i < H.moments.length - 1) go(i + 1);
+        if (i < S.moments.length - 1) go(i + 1);
         else { active.playing = false; show(); }
       }
     }

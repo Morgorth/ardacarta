@@ -109,19 +109,25 @@ def main() -> int:
                 errors.append(f"{where}: unknown biome {p.get('biome')!r}")
     # The realms' histories (data/realms): every land's ring, place and line resolves, every moment's realm, land and
     # side is defined, and every caption, title and name has its French.
-    from pipeline.realms import DATA as REALMS, realms_for
-    for f in sorted(REALMS.glob("*.json")):
-        doc = json.loads(f.read_text(encoding="utf-8"))
-        for aid in doc.get("atlas", []):
+    from pipeline.realms import DATA as REALMS, realms_for, _load
+    aids = sorted({a for f in REALMS.glob("*.json") for a in json.loads(f.read_text(encoding="utf-8")).get("atlas", [])})
+    for aid in aids:
+        docs = _load(aid)
+        f = type("F", (), {"name": " + ".join(d["_file"] for d in docs)})
+        doc = {"pieces": [pc for d in docs for pc in d.get("pieces", [])]}
+        if True:
             try:
                 h = realms_for(aid, 0.0, 0.0)
             except KeyError as e:
                 errors.append(f"realms/{f.name}: {e}")
                 continue
-            texts = [("title", h["title"])] + [(f"realm {k}", r["name"]) for k, r in h["realms"].items()]
-            for i, m in enumerate(h["moments"]):
-                texts += [(f"moment {i} {key}", m[key]) for key in ("title", "caption")]
-                texts += [(f"moment {i} mark", k["label"]) for k in m["marks"]]
+            texts = [(f"realm {k}", r["name"]) for k, r in h["realms"].items()]
+            texts += [(f"side {k}", sd["name"]) for k, sd in h["sides"].items()]
+            for st in h["stories"]:
+                texts += [("title", st["title"])] + ([("subtitle", st["subtitle"])] if "subtitle" in st else [])
+                for i, m in enumerate(st["moments"]):
+                    texts += [(f"{st['title']['en']}: moment {i} {key}", m[key]) for key in ("title", "caption")]
+                    texts += [(f"{st['title']['en']}: moment {i} mark", k["label"]) for k in m["marks"]]
             # the pieces set to each moment's date (client/src/atlas/period.js): models in the catalogues, places in
             # the sources, dates that parse, a spot for a piece the map has no place for, sources and notes
             models = set()

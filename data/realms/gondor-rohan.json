@@ -1,0 +1,3152 @@
+{
+ "comment": "The story of Gondor and Rohan, from Gondor's height to the War of the Ring, told on the Third Age's political map (pipeline/realms.py, client/src/atlas/realms.js, docs/REALMS.md). It shares the lands, realms and sides of third-age.json (one id, one thing: the pipeline merges the files told on one atlas) and adds Castamir's Gondor and the Balchoth. Captions are in our own words, English and French, from the chapters cited. Where a host went and what befell is from the text; the arrows' lines, where a mark stands within the place the text names, and the colours are ours. Spots without a place of their own: Rómendacil's victory between Rhovanion and the Sea of Rhûn, Narmacil II's fall beyond the Anduin, the Camp in North Ithilien, the Wold, Halifirien by the Mering Stream, the Crossings of Poros on the Harad Road.",
+ "atlas": [
+  "third-age"
+ ],
+ "order": 1,
+ "colour": "#2f6a3a",
+ "title": {
+  "en": "Gondor and Rohan",
+  "fr": "Le Gondor et le Rohan"
+ },
+ "subtitle": {
+  "en": "From Gondor's height to its near fall, and the Riders who came to its aid",
+  "fr": "Du Gondor à son apogée jusqu'à sa quasi-chute, et les Cavaliers venus à son secours"
+ },
+ "realms": {
+  "castamir": {
+   "name": {
+    "en": "Castamir's Gondor",
+    "fr": "Le Gondor de Castamir"
+   },
+   "colour": "#3a3f8a",
+   "people": "men"
+  },
+  "balchoth": {
+   "name": {
+    "en": "The Balchoth",
+    "fr": "Les Balchoth"
+   },
+   "colour": "#a84a6a",
+   "people": "men"
+  }
+ },
+ "sides": {
+  "rebels": {
+   "colour": "#3a3f8a",
+   "edge": "#12143a",
+   "name": {
+    "en": "Castamir's rebels",
+    "fr": "Les rebelles de Castamir"
+   }
+  }
+ },
+ "lands": {},
+ "moments": [
+  {
+   "date": "TA 933–1050",
+   "title": {
+    "en": "The Ship-kings",
+    "fr": "Les rois marins"
+   },
+   "caption": {
+    "en": "Gondor is at the height of its power. Its kings build great fleets at Pelargir: in 933 King Eärnil I takes the haven of Umbar, and in 1050 King Ciryaher defeats the kings of Harad and takes the name Hyarmendacil, Victor of the South. Gondor now reaches from the Celebrant to the River Harnen and down the coast to Umbar, and its towers watch the passes into Mordor.",
+    "fr": "Le Gondor est au sommet de sa puissance. Ses rois construisent de grandes flottes à Pelargir : en 933, le roi Eärnil Ier prend le port d'Umbar, et en 1050 le roi Ciryaher bat les rois du Harad et prend le nom de Hyarmendacil, le Vainqueur du Sud. Le Gondor s'étend maintenant du Celebrant jusqu'au fleuve Harnen, et le long de la côte jusqu'à Umbar, et ses tours surveillent les cols du Mordor."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "LotR: Appendix B (TA 933, 1050)"
+   ],
+   "realms": [
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "field-of-celebrant",
+      "east-of-anduin",
+      "enedwaith",
+      "harondor",
+      "harad-coast",
+      "umbar"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "rhun",
+     "lands": [
+      "rhun"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "mordor"
+     ],
+     "style": "watched",
+     "label": false
+    }
+   ],
+   "arrows": [
+    {
+     "side": "gondor",
+     "path": [
+      "place/pelargir",
+      [
+       735,
+       -790
+      ],
+      [
+       705,
+       -880
+      ],
+      [
+       650,
+       -950
+      ],
+      "place/umbar"
+     ],
+     "w": 6
+    },
+    {
+     "side": "gondor",
+     "path": [
+      "place/pelargir",
+      [
+       775,
+       -770
+      ],
+      [
+       805,
+       -860
+      ],
+      [
+       810,
+       -960
+      ]
+     ],
+     "w": 7
+    }
+   ],
+   "marks": [
+    {
+     "kind": "hold",
+     "side": "gondor",
+     "at": "place/pelargir",
+     "label": {
+      "en": "Pelargir, haven of the King's fleets",
+      "fr": "Pelargir, port des flottes du roi"
+     }
+    },
+    {
+     "kind": "taken",
+     "side": "gondor",
+     "at": "place/umbar",
+     "label": {
+      "en": "Eärnil I takes Umbar (933)",
+      "fr": "Eärnil Ier prend Umbar (933)"
+     }
+    },
+    {
+     "kind": "host",
+     "side": "gondor",
+     "at": [
+      810,
+      -975
+     ],
+     "label": {
+      "en": "Hyarmendacil, Victor of the South (1050)",
+      "fr": "Hyarmendacil, le Vainqueur du Sud (1050)"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     670,
+     -760
+    ],
+    "span": 720
+   }
+  },
+  {
+   "date": "TA 1248",
+   "title": {
+    "en": "Rómendacil and the Northmen",
+    "fr": "Rómendacil et les Hommes du Nord"
+   },
+   "caption": {
+    "en": "Easterlings press on Gondor from the wide lands about the Sea of Rhûn. Prince Minalcar, who will be King Rómendacil II, rides out with the Northmen of Rhovanion, Gondor's friends, and destroys the Easterlings' great army between Rhovanion and the Inland Sea. To guard the river he fortifies its west bank and raises the Argonath, the two stone kings at the gates of the north. He sends his son Valacar to live at the court of the Northmen.",
+    "fr": "Les Orientaux menacent le Gondor depuis les vastes terres autour de la mer de Rhûn. Le prince Minalcar, qui sera le roi Rómendacil II, part en guerre avec les Hommes du Nord du Rhovanion, les amis du Gondor, et écrase la grande armée des Orientaux entre le Rhovanion et la mer Intérieure. Pour garder le fleuve, il fortifie sa rive ouest et dresse l'Argonath, les deux rois de pierre aux portes du nord. Il envoie son fils Valacar vivre à la cour des Hommes du Nord."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "LotR: Appendix B (TA 1248)"
+   ],
+   "realms": [
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "field-of-celebrant",
+      "east-of-anduin",
+      "enedwaith",
+      "harondor",
+      "harad-coast",
+      "umbar"
+     ]
+    },
+    {
+     "realm": "rhovanion",
+     "lands": [
+      "rhovanion-vales",
+      "rhovanion-east"
+     ]
+    },
+    {
+     "realm": "rhun",
+     "lands": [
+      "rhun"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "mordor"
+     ],
+     "style": "watched",
+     "label": false
+    }
+   ],
+   "arrows": [
+    {
+     "side": "gondor",
+     "path": [
+      "place/osgiliath",
+      [
+       745,
+       -480
+      ],
+      [
+       800,
+       -340
+      ],
+      [
+       900,
+       -210
+      ],
+      [
+       1000,
+       -140
+      ]
+     ],
+     "w": 7
+    },
+    {
+     "side": "northmen",
+     "path": [
+      [
+       700,
+       40
+      ],
+      [
+       800,
+       -40
+      ],
+      [
+       900,
+       -100
+      ],
+      [
+       985,
+       -125
+      ]
+     ],
+     "w": 6
+    },
+    {
+     "side": "easterlings",
+     "path": [
+      [
+       1010,
+       -135
+      ],
+      [
+       1080,
+       -150
+      ],
+      [
+       1160,
+       -175
+      ]
+     ],
+     "w": 7,
+     "kind": "retreat"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "clash",
+     "side": "gondor",
+     "at": [
+      1000,
+      -135
+     ],
+     "label": {
+      "en": "Rómendacil's great victory",
+      "fr": "La grande victoire de Rómendacil"
+     }
+    },
+    {
+     "kind": "hold",
+     "side": "gondor",
+     "at": "place/argonath",
+     "label": {
+      "en": "The Argonath raised",
+      "fr": "L'Argonath est dressé"
+     }
+    },
+    {
+     "kind": "host",
+     "side": "northmen",
+     "at": [
+      690,
+      60
+     ],
+     "label": {
+      "en": "Valacar among the Northmen",
+      "fr": "Valacar chez les Hommes du Nord"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     810,
+     -300
+    ],
+    "span": 860
+   }
+  },
+  {
+   "date": "TA 1437",
+   "title": {
+    "en": "The Kin-strife: Osgiliath burns",
+    "fr": "La Lutte Fratricide : Osgiliath brûle"
+   },
+   "caption": {
+    "en": "Valacar's son Eldacar is king, but his mother was a woman of the Northmen, and proud lords of Gondor will not have a king of mixed blood. Castamir, Captain of the Ships, leads the rebels and besieges Osgiliath. The city burns, its Dome of Stars falls, and its seeing-stone is lost in the river. Eldacar escapes to his mother's people in Rhovanion, and the cruel Castamir rules Gondor.",
+    "fr": "Eldacar, le fils de Valacar, est roi, mais sa mère était une femme du Nord, et de fiers seigneurs du Gondor ne veulent pas d'un roi au sang mêlé. Castamir, le capitaine des navires, mène les rebelles et assiège Osgiliath. La ville brûle, son Dôme des Étoiles s'écroule et sa pierre de vision se perd dans le fleuve. Eldacar s'enfuit chez le peuple de sa mère, au Rhovanion, et le cruel Castamir règne sur le Gondor."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv) (The Kin-strife)",
+    "LotR: Appendix B (TA 1432-1437)"
+   ],
+   "realms": [
+    {
+     "realm": "castamir",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "enedwaith",
+      "harondor",
+      "harad-coast",
+      "umbar"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "field-of-celebrant",
+      "east-of-anduin"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "rhovanion",
+     "lands": [
+      "rhovanion-vales",
+      "rhovanion-east"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "rebels",
+     "path": [
+      "place/pelargir",
+      [
+       745,
+       -690
+      ],
+      [
+       735,
+       -640
+      ],
+      "place/osgiliath"
+     ],
+     "w": 8
+    },
+    {
+     "side": "gondor",
+     "path": [
+      "place/osgiliath",
+      [
+       690,
+       -540
+      ],
+      [
+       640,
+       -440
+      ],
+      [
+       640,
+       -300
+      ],
+      [
+       700,
+       -150
+      ],
+      [
+       760,
+       -20
+      ]
+     ],
+     "w": 5,
+     "kind": "retreat"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "fire",
+     "side": "rebels",
+     "at": "place/osgiliath",
+     "label": {
+      "en": "Osgiliath burns; the Dome of Stars falls",
+      "fr": "Osgiliath brûle ; le Dôme des Étoiles s'écroule"
+     }
+    },
+    {
+     "kind": "host",
+     "side": "gondor",
+     "at": [
+      760,
+      -20
+     ],
+     "label": {
+      "en": "Eldacar in exile among the Northmen",
+      "fr": "Eldacar en exil chez les Hommes du Nord"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     690,
+     -430
+    ],
+    "span": 720
+   }
+  },
+  {
+   "date": "TA 1447–1448",
+   "title": {
+    "en": "Eldacar returns; the Corsairs of Umbar",
+    "fr": "Le retour d'Eldacar ; les Corsaires d'Umbar"
+   },
+   "caption": {
+    "en": "After ten years Eldacar comes back with an army of the North, and the people of Calenardhon, Anórien and Ithilien rise for him. At the Crossings of Erui, in Lebennin, Castamir is slain by Eldacar himself. The rebels hold out in Pelargir, then sail away with much of the fleet to Umbar. There they make a lordship of their own: the Corsairs of Umbar, Gondor's bitter enemies on the sea, and South Gondor becomes a land fought over.",
+    "fr": "Après dix ans, Eldacar revient avec une armée du Nord, et les gens du Calenardhon, de l'Anórien et de l'Ithilien se soulèvent pour lui. Aux Gués de l'Erui, dans le Lebennin, Castamir est tué par Eldacar lui-même. Les rebelles tiennent Pelargir, puis s'enfuient avec une grande partie de la flotte jusqu'à Umbar. Ils y fondent leur propre seigneurie : les Corsaires d'Umbar, ennemis acharnés du Gondor sur la mer, et le Sud du Gondor devient une terre disputée."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv) (The Kin-strife)",
+    "LotR: Appendix B (TA 1447-1448)"
+   ],
+   "realms": [
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "field-of-celebrant",
+      "east-of-anduin",
+      "enedwaith"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "corsairs",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "rhovanion",
+     "lands": [
+      "rhovanion-vales",
+      "rhovanion-east"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "mordor"
+     ],
+     "style": "watched",
+     "label": false
+    }
+   ],
+   "arrows": [
+    {
+     "side": "northmen",
+     "path": [
+      [
+       800,
+       40
+      ],
+      [
+       740,
+       -150
+      ],
+      [
+       660,
+       -330
+      ],
+      [
+       640,
+       -470
+      ],
+      [
+       690,
+       -560
+      ],
+      "place/crossings-of-erui"
+     ],
+     "w": 7
+    },
+    {
+     "side": "rebels",
+     "path": [
+      "place/pelargir",
+      [
+       735,
+       -790
+      ],
+      [
+       705,
+       -880
+      ],
+      [
+       650,
+       -950
+      ],
+      "place/umbar"
+     ],
+     "w": 6,
+     "kind": "retreat"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "death",
+     "side": "rebels",
+     "at": "place/crossings-of-erui",
+     "label": {
+      "en": "Castamir slain at the Crossings of Erui",
+      "fr": "Castamir tué aux Gués de l'Erui"
+     }
+    },
+    {
+     "kind": "taken",
+     "side": "corsairs",
+     "at": "place/umbar",
+     "label": {
+      "en": "The Corsairs of Umbar",
+      "fr": "Les Corsaires d'Umbar"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     700,
+     -560
+    ],
+    "span": 900
+   }
+  },
+  {
+   "date": "TA 1634–1640",
+   "title": {
+    "en": "The Corsairs and the Great Plague",
+    "fr": "Les Corsaires et la Grande Peste"
+   },
+   "caption": {
+    "en": "In 1634 the Corsairs sail up the Anduin, sack Pelargir and slay King Minardil. Two years later a Great Plague comes on dark winds out of the East. King Telemnar and all his children die, the White Tree withers in Minas Anor, and Osgiliath is left almost empty. The new king, Tarondor, moves the King's House to Minas Anor and plants a seedling of the Tree. No one is left to man the forts on Mordor's passes: the watch on the Black Land ends.",
+    "fr": "En 1634, les Corsaires remontent l'Anduin, pillent Pelargir et tuent le roi Minardil. Deux ans plus tard, une Grande Peste arrive de l'Est sur des vents sombres. Le roi Telemnar et tous ses enfants meurent, l'Arbre Blanc se dessèche à Minas Anor et Osgiliath se vide presque. Le nouveau roi, Tarondor, installe la Maison du Roi à Minas Anor et y plante un rejeton de l'Arbre. Il ne reste plus personne pour garder les forts des cols du Mordor : la garde sur le Pays Noir prend fin."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "LotR: Appendix B (TA 1634-1640)"
+   ],
+   "realms": [
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "field-of-celebrant",
+      "east-of-anduin",
+      "enedwaith"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "corsairs",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "rhovanion",
+     "lands": [
+      "rhovanion-vales"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "corsairs",
+     "path": [
+      "place/umbar",
+      [
+       650,
+       -950
+      ],
+      [
+       705,
+       -880
+      ],
+      [
+       735,
+       -790
+      ],
+      "place/pelargir"
+     ],
+     "w": 6
+    },
+    {
+     "side": "gondor",
+     "path": [
+      "place/osgiliath",
+      [
+       722,
+       -597
+      ],
+      "place/minas-tirith"
+     ],
+     "w": 4
+    }
+   ],
+   "marks": [
+    {
+     "kind": "death",
+     "side": "corsairs",
+     "at": "place/pelargir",
+     "label": {
+      "en": "King Minardil slain at Pelargir",
+      "fr": "Le roi Minardil tué à Pelargir"
+     }
+    },
+    {
+     "kind": "fall",
+     "side": "gondor",
+     "at": "place/osgiliath",
+     "label": {
+      "en": "The Plague empties Osgiliath",
+      "fr": "La Peste vide Osgiliath"
+     }
+    },
+    {
+     "kind": "hold",
+     "side": "gondor",
+     "at": "place/minas-tirith",
+     "label": {
+      "en": "The King's House in Minas Anor",
+      "fr": "La Maison du Roi à Minas Anor"
+     }
+    },
+    {
+     "kind": "fall",
+     "side": "gondor",
+     "at": "place/morannon",
+     "label": {
+      "en": "The watch on Mordor ends",
+      "fr": "Fin de la garde sur le Mordor"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     740,
+     -720
+    ],
+    "span": 640
+   }
+  },
+  {
+   "date": "TA 1810",
+   "title": {
+    "en": "Umbardacil",
+    "fr": "Umbardacil"
+   },
+   "caption": {
+    "en": "King Telumehtar has not forgotten Minardil's death. In 1810 he takes Umbar by storm, and in that war the last of Castamir's line perish. He is named Umbardacil, Victor of Umbar. But Gondor does not keep the haven for long: in new troubles it is lost again, and falls to the Men of Harad.",
+    "fr": "Le roi Telumehtar n'a pas oublié la mort de Minardil. En 1810, il prend Umbar d'assaut, et dans cette guerre périssent les derniers descendants de Castamir. On l'appelle Umbardacil, le Vainqueur d'Umbar. Mais le Gondor ne garde pas longtemps le port : dans de nouveaux malheurs, il est encore perdu et tombe aux mains des Hommes du Harad."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "LotR: Appendix B (TA 1810)"
+   ],
+   "realms": [
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "field-of-celebrant",
+      "east-of-anduin",
+      "enedwaith",
+      "umbar"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "gondor",
+     "path": [
+      "place/pelargir",
+      [
+       735,
+       -790
+      ],
+      [
+       705,
+       -880
+      ],
+      [
+       650,
+       -950
+      ],
+      "place/umbar"
+     ],
+     "w": 7
+    }
+   ],
+   "marks": [
+    {
+     "kind": "taken",
+     "side": "gondor",
+     "at": "place/umbar",
+     "label": {
+      "en": "Umbar taken by storm",
+      "fr": "Umbar prise d'assaut"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     660,
+     -860
+    ],
+    "span": 620
+   }
+  },
+  {
+   "date": "TA 1856–1900",
+   "title": {
+    "en": "The Wainriders",
+    "fr": "Les Gens des Chariots"
+   },
+   "caption": {
+    "en": "A new people comes out of the East: the Wainriders, who travel in great wagons and fight from chariots. They overrun the Northmen and Gondor's lands beyond the Anduin, and in 1856 King Narmacil II falls in battle beyond the river. Gondor's border falls back to the Anduin and the Ash Mountains. In 1899 King Calimehtar beats them on the plain of Dagorlad, before the Black Gate, and in Minas Anor he builds the White Tower.",
+    "fr": "Un nouveau peuple arrive de l'Est : les Gens des Chariots, qui voyagent dans de grands chariots et combattent sur des chars. Ils submergent les Hommes du Nord et les terres du Gondor au-delà de l'Anduin, et en 1856 le roi Narmacil II tombe au combat de l'autre côté du fleuve. La frontière du Gondor recule jusqu'à l'Anduin et aux Montagnes de Cendre. En 1899, le roi Calimehtar les bat dans la plaine de Dagorlad, devant la Porte Noire, et à Minas Anor il bâtit la Tour Blanche."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "UT: Cirion and Eorl (The Northmen and the Wainriders)",
+    "LotR: Appendix B (TA 1856, 1899, 1900)"
+   ],
+   "realms": [
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "field-of-celebrant"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "wainriders",
+     "lands": [
+      "wainriders",
+      "rhun"
+     ]
+    },
+    {
+     "realm": "umbar",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "rhovanion",
+     "lands": [
+      "rhovanion-vales"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "easterlings",
+     "path": [
+      [
+       1010,
+       -260
+      ],
+      [
+       900,
+       -300
+      ],
+      [
+       800,
+       -280
+      ],
+      [
+       725,
+       -262
+      ]
+     ],
+     "w": 9
+    },
+    {
+     "side": "gondor",
+     "path": [
+      "place/osgiliath",
+      [
+       745,
+       -480
+      ],
+      [
+       725,
+       -340
+      ],
+      [
+       716,
+       -275
+      ]
+     ],
+     "w": 6
+    },
+    {
+     "side": "gondor",
+     "path": [
+      "place/minas-tirith",
+      [
+       763,
+       -560
+      ],
+      [
+       790,
+       -480
+      ],
+      [
+       825,
+       -440
+      ]
+     ],
+     "w": 7
+    }
+   ],
+   "marks": [
+    {
+     "kind": "death",
+     "side": "gondor",
+     "at": [
+      714,
+      -265
+     ],
+     "label": {
+      "en": "Narmacil II falls (1856)",
+      "fr": "Narmacil II tombe (1856)"
+     }
+    },
+    {
+     "kind": "clash",
+     "side": "gondor",
+     "at": [
+      831,
+      -432
+     ],
+     "label": {
+      "en": "Calimehtar's victory on Dagorlad (1899)",
+      "fr": "Victoire de Calimehtar à Dagorlad (1899)"
+     }
+    },
+    {
+     "kind": "hold",
+     "side": "gondor",
+     "at": "place/minas-tirith",
+     "label": {
+      "en": "The White Tower built (1900)",
+      "fr": "La Tour Blanche est bâtie (1900)"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     790,
+     -420
+    ],
+    "span": 640
+   }
+  },
+  {
+   "date": "TA 1944",
+   "title": {
+    "en": "Ondoher falls; Eärnil's victory",
+    "fr": "La chute d'Ondoher ; la victoire d'Eärnil"
+   },
+   "caption": {
+    "en": "The Wainriders strike again, together with the Men of Khand and Near Harad. King Ondoher and both his sons are slain before the Black Gate, and the northern army is broken. But in the south the captain Eärnil routs the Southrons in South Ithilien, then marches north and falls on the Wainriders as they feast in their camp, sure of victory. Their power is broken for ever, and the next year Eärnil is crowned king.",
+    "fr": "Les Gens des Chariots attaquent de nouveau, avec les Hommes du Khand et du Proche-Harad. Le roi Ondoher et ses deux fils sont tués devant la Porte Noire, et l'armée du nord est brisée. Mais au sud, le capitaine Eärnil met en déroute les Suderons en Ithilien du Sud, puis remonte vers le nord et tombe sur les Gens des Chariots qui festoient dans leur camp, sûrs de leur victoire. Leur puissance est brisée pour toujours, et l'année suivante Eärnil est couronné roi."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "UT: Cirion and Eorl (The Northmen and the Wainriders)",
+    "LotR: Appendix B (TA 1944-1945)"
+   ],
+   "realms": [
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "field-of-celebrant"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "wainriders",
+     "lands": [
+      "wainriders",
+      "rhun"
+     ]
+    },
+    {
+     "realm": "umbar",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "easterlings",
+     "path": [
+      [
+       1000,
+       -300
+      ],
+      [
+       900,
+       -380
+      ],
+      [
+       818,
+       -448
+      ]
+     ],
+     "w": 9
+    },
+    {
+     "side": "harad",
+     "path": [
+      [
+       880,
+       -880
+      ],
+      [
+       830,
+       -830
+      ],
+      [
+       790,
+       -795
+      ],
+      [
+       770,
+       -748
+      ]
+     ],
+     "w": 8
+    },
+    {
+     "side": "gondor",
+     "path": [
+      "place/pelargir",
+      [
+       762,
+       -742
+      ]
+     ],
+     "w": 5
+    },
+    {
+     "side": "gondor",
+     "path": [
+      [
+       768,
+       -742
+      ],
+      [
+       770,
+       -650
+      ],
+      [
+       772,
+       -560
+      ],
+      [
+       786,
+       -485
+      ]
+     ],
+     "w": 7
+    }
+   ],
+   "marks": [
+    {
+     "kind": "death",
+     "side": "gondor",
+     "at": "place/morannon",
+     "label": {
+      "en": "Ondoher and his sons fall",
+      "fr": "Ondoher et ses fils tombent"
+     }
+    },
+    {
+     "kind": "clash",
+     "side": "gondor",
+     "at": [
+      766,
+      -748
+     ],
+     "label": {
+      "en": "Eärnil routs the Southrons",
+      "fr": "Eärnil met en déroute les Suderons"
+     }
+    },
+    {
+     "kind": "clash",
+     "side": "gondor",
+     "at": [
+      788,
+      -478
+     ],
+     "label": {
+      "en": "The Battle of the Camp",
+      "fr": "La Bataille du Camp"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     790,
+     -640
+    ],
+    "span": 520
+   }
+  },
+  {
+   "date": "TA 2002",
+   "title": {
+    "en": "Minas Ithil becomes Minas Morgul",
+    "fr": "Minas Ithil devient Minas Morgul"
+   },
+   "caption": {
+    "en": "The Witch-king, Lord of the Nazgûl, who has destroyed the North Kingdom, gathers the Ringwraiths in Mordor. In 2000 they come out and besiege Minas Ithil, the Tower of the Moon. After two years it falls: its seeing-stone is taken, and it becomes Minas Morgul, the Tower of Sorcery, a place of dread. Across the valley Minas Anor is now called Minas Tirith, the Tower of Guard.",
+    "fr": "Le Roi-Sorcier, Seigneur des Nazgûl, qui a détruit le Royaume du Nord, rassemble les Spectres de l'Anneau en Mordor. En 2000, ils sortent et assiègent Minas Ithil, la Tour de la Lune. Au bout de deux ans, elle tombe : sa pierre de vision est prise, et elle devient Minas Morgul, la Tour de la Sorcellerie, un lieu d'épouvante. De l'autre côté de la vallée, Minas Anor s'appelle désormais Minas Tirith, la Tour de Garde."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "LotR: Appendix B (TA 1980-2002)"
+   ],
+   "realms": [
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "field-of-celebrant"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    },
+    {
+     "realm": "umbar",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "mordor",
+     "path": [
+      "place/barad-dur",
+      [
+       830,
+       -590
+      ],
+      "place/minas-morgul"
+     ],
+     "w": 7
+    }
+   ],
+   "marks": [
+    {
+     "kind": "taken",
+     "side": "mordor",
+     "at": "place/minas-morgul",
+     "label": {
+      "en": "Minas Ithil falls: Minas Morgul",
+      "fr": "Minas Ithil tombe : Minas Morgul"
+     }
+    },
+    {
+     "kind": "hold",
+     "side": "gondor",
+     "at": "place/minas-tirith",
+     "label": {
+      "en": "Minas Anor becomes Minas Tirith",
+      "fr": "Minas Anor devient Minas Tirith"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     790,
+     -590
+    ],
+    "span": 260
+   }
+  },
+  {
+   "date": "TA 2043–2050",
+   "title": {
+    "en": "The last King and the Stewards",
+    "fr": "Le dernier roi et les Intendants"
+   },
+   "caption": {
+    "en": "The Witch-king mocks the new King, Eärnur, and dares him to single combat. The Steward Mardil holds him back once, but seven years later Eärnur rides to the gates of Minas Morgul with only a few knights, and is never seen again. He leaves no heir, and no one knows for sure that he is dead: so the Stewards of Mardil's house rule Gondor in the King's name, \"until the King returns\", for almost a thousand years.",
+    "fr": "Le Roi-Sorcier se moque du nouveau roi, Eärnur, et le défie en combat singulier. L'Intendant Mardil le retient une fois, mais sept ans plus tard Eärnur part vers les portes de Minas Morgul avec quelques chevaliers seulement, et on ne le revoit jamais. Il ne laisse pas d'héritier, et personne ne sait vraiment s'il est mort : alors les Intendants de la maison de Mardil gouvernent le Gondor au nom du roi, « jusqu'au retour du roi », pendant presque mille ans."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv)",
+    "LotR: Appendix A I(iv) (The Stewards)",
+    "LotR: Appendix B (TA 2043-2050)"
+   ],
+   "realms": [
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien",
+      "field-of-celebrant"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    },
+    {
+     "realm": "umbar",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "gondor",
+     "path": [
+      "place/minas-tirith",
+      [
+       722,
+       -597
+      ],
+      "place/osgiliath",
+      [
+       760,
+       -603
+      ],
+      "place/minas-morgul"
+     ],
+     "w": 3
+    }
+   ],
+   "marks": [
+    {
+     "kind": "death",
+     "side": "gondor",
+     "at": "place/minas-morgul",
+     "label": {
+      "en": "Eärnur rides in, never to return",
+      "fr": "Eärnur entre et ne revient jamais"
+     }
+    },
+    {
+     "kind": "hold",
+     "side": "gondor",
+     "at": "place/minas-tirith",
+     "label": {
+      "en": "Mardil, first Ruling Steward",
+      "fr": "Mardil, premier Intendant Régnant"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     760,
+     -598
+    ],
+    "span": 200
+   }
+  },
+  {
+   "date": "TA 2475",
+   "title": {
+    "en": "Osgiliath in ruins",
+    "fr": "Osgiliath en ruines"
+   },
+   "caption": {
+    "en": "For four hundred years Sauron hides in the East and Gondor has peace: the Watchful Peace. But it ends. In 2475 a new breed of orc, the black Uruks of Mordor, sweep through Ithilien and take Osgiliath. Boromir, the Steward's son, drives them out and wins back Ithilien for a while, but the great city is left in ruins and its stone bridge broken.",
+    "fr": "Pendant quatre cents ans, Sauron se cache dans l'Est et le Gondor connaît la paix : la Paix Vigilante. Mais elle prend fin. En 2475, une nouvelle race d'orques, les Uruks noirs du Mordor, déferle sur l'Ithilien et prend Osgiliath. Boromir, le fils de l'Intendant, les chasse et reprend l'Ithilien pour un temps, mais la grande ville reste en ruines, et son pont de pierre est brisé."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv) (The Stewards)",
+    "LotR: Appendix B (TA 2063, 2460, 2475)"
+   ],
+   "realms": [
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "field-of-celebrant"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "ithilien"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    },
+    {
+     "realm": "umbar",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "woodland",
+     "lands": [
+      "woodland"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "mordor",
+     "path": [
+      "place/minas-morgul",
+      [
+       760,
+       -600
+      ],
+      "place/osgiliath"
+     ],
+     "w": 8
+    },
+    {
+     "side": "gondor",
+     "path": [
+      "place/minas-tirith",
+      [
+       720,
+       -597
+      ],
+      [
+       727,
+       -594
+      ],
+      [
+       745,
+       -590
+      ]
+     ],
+     "w": 6
+    }
+   ],
+   "marks": [
+    {
+     "kind": "fall",
+     "side": "gondor",
+     "at": "place/osgiliath",
+     "label": {
+      "en": "Osgiliath ruined, its bridge broken",
+      "fr": "Osgiliath en ruines, son pont brisé"
+     }
+    },
+    {
+     "kind": "host",
+     "side": "gondor",
+     "at": [
+      752,
+      -588
+     ],
+     "label": {
+      "en": "Boromir drives out the Uruks",
+      "fr": "Boromir chasse les Uruks"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     750,
+     -596
+    ],
+    "span": 180
+   }
+  },
+  {
+   "date": "TA 2510",
+   "title": {
+    "en": "The Field of Celebrant",
+    "fr": "Le Champ de Celebrant"
+   },
+   "caption": {
+    "en": "A great host of Easterlings, the Balchoth, crosses the Anduin on boats and rafts, while orcs come down from the Misty Mountains. Cirion, Steward of Gondor, marches north to meet them, but he is trapped between them on the Field of Celebrant. Then, when all seems lost, horns are heard from the north: Eorl the Young has ridden all the way from the far north with the Riders of the Éothéod, and they sweep the enemy away.",
+    "fr": "Une grande armée d'Orientaux, les Balchoth, traverse l'Anduin sur des bateaux et des radeaux, tandis que des orques descendent des Monts Brumeux. Cirion, Intendant du Gondor, monte vers le nord à leur rencontre, mais il est pris au piège entre eux sur le Champ de Celebrant. Alors, quand tout semble perdu, des cors sonnent au nord : Eorl le Jeune est venu depuis le grand nord avec les Cavaliers de l'Éothéod, et ils balaient l'ennemi."
+   },
+   "sources": [
+    "UT: Cirion and Eorl",
+    "LotR: Appendix A II",
+    "LotR: Appendix B (TA 2510)"
+   ],
+   "realms": [
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "calenardhon",
+      "ithilien"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "field-of-celebrant"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "balchoth",
+     "lands": [
+      "wainriders"
+     ]
+    },
+    {
+     "realm": "eotheod",
+     "lands": [
+      "eotheod-north"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "dol-guldur",
+     "lands": [
+      "dol-guldur"
+     ]
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    },
+    {
+     "realm": "ents",
+     "lands": [
+      "fangorn"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "easterlings",
+     "path": [
+      [
+       650,
+       -300
+      ],
+      [
+       590,
+       -315
+      ],
+      [
+       535,
+       -330
+      ]
+     ],
+     "w": 8
+    },
+    {
+     "side": "orcs",
+     "path": [
+      [
+       430,
+       -250
+      ],
+      [
+       470,
+       -300
+      ],
+      [
+       505,
+       -325
+      ]
+     ],
+     "w": 6
+    },
+    {
+     "side": "gondor",
+     "path": [
+      "place/minas-tirith",
+      [
+       640,
+       -530
+      ],
+      [
+       565,
+       -420
+      ],
+      [
+       520,
+       -345
+      ]
+     ],
+     "w": 6
+    },
+    {
+     "side": "rohan",
+     "path": [
+      [
+       515,
+       300
+      ],
+      [
+       505,
+       150
+      ],
+      [
+       500,
+       0
+      ],
+      [
+       495,
+       -150
+      ],
+      [
+       505,
+       -305
+      ]
+     ],
+     "w": 9
+    }
+   ],
+   "marks": [
+    {
+     "kind": "clash",
+     "side": "gondor",
+     "at": [
+      520,
+      -350
+     ],
+     "label": {
+      "en": "Cirion trapped on the Field of Celebrant",
+      "fr": "Cirion pris au piège au Champ de Celebrant"
+     }
+    },
+    {
+     "kind": "host",
+     "side": "rohan",
+     "at": [
+      505,
+      -295
+     ],
+     "label": {
+      "en": "Eorl rides to the rescue",
+      "fr": "Eorl vient à la rescousse"
+     }
+    }
+   ]
+  },
+  {
+   "date": "TA 2510",
+   "title": {
+    "en": "The Oath of Eorl: Rohan is born",
+    "fr": "Le Serment d'Eorl : le Rohan est né"
+   },
+   "caption": {
+    "en": "To thank him, Cirion gives Eorl's people the wide green land of Calenardhon, emptied by the plague and the wars. On the wooded hill of Halifirien, beside the hidden tomb of Elendil, Eorl swears an oath of friendship for ever: if Gondor calls, the Riders will come. The Éothéod move south with their horses and families, and Calenardhon becomes Rohan, the Riddermark.",
+    "fr": "Pour le remercier, Cirion donne au peuple d'Eorl la vaste terre verte du Calenardhon, vidée par la peste et les guerres. Sur la colline boisée de Halifirien, près du tombeau caché d'Elendil, Eorl prête un serment d'amitié éternelle : si le Gondor appelle, les Cavaliers viendront. L'Éothéod descend vers le sud avec ses chevaux et ses familles, et le Calenardhon devient le Rohan, la Marche des Cavaliers."
+   },
+   "sources": [
+    "UT: Cirion and Eorl",
+    "LotR: Appendix A II",
+    "LotR: Appendix B (TA 2510)"
+   ],
+   "realms": [
+    {
+     "realm": "rohan",
+     "lands": [
+      "calenardhon"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "ithilien"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "ents",
+     "lands": [
+      "fangorn"
+     ]
+    },
+    {
+     "realm": "dol-guldur",
+     "lands": [
+      "dol-guldur"
+     ]
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "rohan",
+     "path": [
+      [
+       515,
+       300
+      ],
+      [
+       505,
+       150
+      ],
+      [
+       500,
+       0
+      ],
+      [
+       492,
+       -150
+      ],
+      [
+       478,
+       -262
+      ],
+      [
+       468,
+       -400
+      ],
+      [
+       478,
+       -510
+      ]
+     ],
+     "w": 8
+    }
+   ],
+   "marks": [
+    {
+     "kind": "hold",
+     "side": "rohan",
+     "at": [
+      542,
+      -603
+     ],
+     "label": {
+      "en": "The Oath of Cirion and Eorl, on Halifirien",
+      "fr": "Le Serment de Cirion et d'Eorl, sur Halifirien"
+     }
+    },
+    {
+     "kind": "host",
+     "side": "rohan",
+     "at": [
+      492,
+      -250
+     ],
+     "label": {
+      "en": "Eorl's people come south",
+      "fr": "Le peuple d'Eorl descend vers le sud"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     560,
+     -400
+    ],
+    "span": 640
+   }
+  },
+  {
+   "date": "TA 2545–2570",
+   "title": {
+    "en": "Meduseld and the Paths of the Dead",
+    "fr": "Meduseld et les Chemins des Morts"
+   },
+   "caption": {
+    "en": "Eorl falls fighting Easterlings in the Wold, and his son Brego drives them out. Brego builds the golden hall of Meduseld on the green hill of Edoras. At the feast for the new hall his son Baldor makes a rash vow to walk the Paths of the Dead, under the mountain behind Dunharrow. He goes through the Dark Door and is never seen again, and Brego dies of grief the next year.",
+    "fr": "Eorl tombe en combattant des Orientaux dans le Wold, et son fils Brego les chasse. Brego bâtit le château d'or de Meduseld sur la colline verte d'Edoras. Au festin du nouveau château, son fils Baldor fait le vœu imprudent de parcourir les Chemins des Morts, sous la montagne derrière Dunharrow. Il franchit la Porte Sombre et on ne le revoit jamais, et Brego meurt de chagrin l'année suivante."
+   },
+   "sources": [
+    "LotR: Appendix A II",
+    "RotK V-2",
+    "LotR: Appendix B (TA 2545, 2569, 2570)"
+   ],
+   "realms": [
+    {
+     "realm": "rohan",
+     "lands": [
+      "calenardhon"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "ithilien"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "ents",
+     "lands": [
+      "fangorn"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "rohan",
+     "path": [
+      "place/edoras",
+      [
+       500,
+       -520
+      ],
+      [
+       512,
+       -458
+      ]
+     ],
+     "w": 6
+    }
+   ],
+   "marks": [
+    {
+     "kind": "death",
+     "side": "rohan",
+     "at": [
+      515,
+      -445
+     ],
+     "label": {
+      "en": "Eorl falls in the Wold (2545)",
+      "fr": "Eorl tombe dans le Wold (2545)"
+     }
+    },
+    {
+     "kind": "hold",
+     "side": "rohan",
+     "at": "place/edoras",
+     "label": {
+      "en": "Meduseld, the Golden Hall (2569)",
+      "fr": "Meduseld, le Château d'Or (2569)"
+     }
+    },
+    {
+     "kind": "death",
+     "side": "rohan",
+     "at": "place/dunharrow",
+     "label": {
+      "en": "Baldor takes the Paths of the Dead",
+      "fr": "Baldor prend les Chemins des Morts"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     505,
+     -540
+    ],
+    "span": 260
+   }
+  },
+  {
+   "date": "TA 2758–2759",
+   "title": {
+    "en": "Helm Hammerhand and the Long Winter",
+    "fr": "Helm Main-de-Marteau et le Long Hiver"
+   },
+   "caption": {
+    "en": "In 2758 enemies come from every side. The Dunlendings under Wulf overrun Rohan and take Edoras, and King Helm Hammerhand shuts himself in the Hornburg, while three fleets of Corsairs fall on Gondor's coasts. Then the Long Winter comes: snow for five months. Starving, Helm goes out alone by night against his foes, and is found frozen, still standing, on the Dike. In spring his nephew Fréaláf wins Edoras back, Gondor drives off the Corsairs, and the Steward gives Saruman the White the keys of Orthanc.",
+    "fr": "En 2758, les ennemis arrivent de tous côtés. Les Dunlandais de Wulf envahissent le Rohan et prennent Edoras, et le roi Helm Main-de-Marteau s'enferme dans le Fort-le-Cor, tandis que trois flottes de Corsaires attaquent les côtes du Gondor. Puis vient le Long Hiver : cinq mois de neige. Affamé, Helm sort seul la nuit contre ses ennemis, et on le retrouve gelé, encore debout, sur la Chaussée. Au printemps, son neveu Fréaláf reprend Edoras, le Gondor repousse les Corsaires, et l'Intendant remet à Saroumane le Blanc les clés d'Orthanc."
+   },
+   "sources": [
+    "LotR: Appendix A II",
+    "LotR: Appendix A I(iv) (The Stewards)",
+    "LotR: Appendix B (TA 2758-2759)"
+   ],
+   "realms": [
+    {
+     "realm": "rohan",
+     "lands": [
+      "calenardhon"
+     ],
+     "style": "contested"
+    },
+    {
+     "realm": "dunland",
+     "lands": [
+      "dunland"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "ithilien"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "harondor"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "corsairs",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    },
+    {
+     "realm": "ents",
+     "lands": [
+      "fangorn"
+     ]
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "dunland",
+     "path": [
+      [
+       320,
+       -440
+      ],
+      "place/fords-of-isen",
+      [
+       440,
+       -560
+      ],
+      "place/edoras"
+     ],
+     "w": 8
+    },
+    {
+     "side": "rohan",
+     "path": [
+      "place/edoras",
+      [
+       440,
+       -560
+      ],
+      "place/helms-deep"
+     ],
+     "w": 5,
+     "kind": "retreat"
+    },
+    {
+     "side": "corsairs",
+     "path": [
+      "place/umbar",
+      [
+       690,
+       -890
+      ],
+      [
+       722,
+       -820
+      ],
+      [
+       735,
+       -800
+      ]
+     ],
+     "w": 6
+    },
+    {
+     "side": "corsairs",
+     "path": [
+      "place/umbar",
+      [
+       620,
+       -900
+      ],
+      [
+       600,
+       -800
+      ],
+      [
+       590,
+       -770
+      ]
+     ],
+     "w": 6
+    },
+    {
+     "side": "corsairs",
+     "path": [
+      [
+       560,
+       -960
+      ],
+      [
+       460,
+       -880
+      ],
+      [
+       400,
+       -800
+      ]
+     ],
+     "w": 6
+    }
+   ],
+   "marks": [
+    {
+     "kind": "taken",
+     "side": "dunland",
+     "at": "place/edoras",
+     "label": {
+      "en": "Wulf takes Edoras",
+      "fr": "Wulf prend Edoras"
+     }
+    },
+    {
+     "kind": "death",
+     "side": "rohan",
+     "at": "place/helms-deep",
+     "label": {
+      "en": "Helm, frozen on the Dike",
+      "fr": "Helm, gelé sur la Chaussée"
+     }
+    },
+    {
+     "kind": "host",
+     "side": "isengard",
+     "at": "place/isengard",
+     "label": {
+      "en": "Saruman in Orthanc (2759)",
+      "fr": "Saroumane à Orthanc (2759)"
+     }
+    },
+    {
+     "kind": "clash",
+     "side": "corsairs",
+     "at": [
+      600,
+      -775
+     ],
+     "label": {
+      "en": "The Corsairs land",
+      "fr": "Les Corsaires débarquent"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     540,
+     -690
+    ],
+    "span": 640
+   }
+  },
+  {
+   "date": "TA 2885",
+   "title": {
+    "en": "The Crossings of Poros",
+    "fr": "Les Gués du Poros"
+   },
+   "caption": {
+    "en": "Stirred up by Sauron, the Haradrim cross the River Poros and invade Ithilien. True to the Oath of Eorl, King Folcwine of Rohan sends help, and his twin sons Folcred and Fastred ride south with the Riders. Gondor wins the battle at the Crossings of Poros, but the twins fall there side by side, and are buried together in one mound.",
+    "fr": "Poussés par Sauron, les Haradrim franchissent le fleuve Poros et envahissent l'Ithilien. Fidèle au Serment d'Eorl, le roi Folcwine du Rohan envoie de l'aide, et ses fils jumeaux Folcred et Fastred descendent vers le sud avec les Cavaliers. Le Gondor gagne la bataille des Gués du Poros, mais les jumeaux y tombent côte à côte, et on les enterre ensemble sous un même tertre."
+   },
+   "sources": [
+    "LotR: Appendix A II",
+    "LotR: Appendix B (TA 2885)"
+   ],
+   "realms": [
+    {
+     "realm": "rohan",
+     "lands": [
+      "calenardhon"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "ithilien"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad",
+      "harondor"
+     ]
+    },
+    {
+     "realm": "corsairs",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "dunland",
+     "lands": [
+      "dunland"
+     ]
+    },
+    {
+     "realm": "isengard",
+     "lands": [
+      "isengard"
+     ]
+    },
+    {
+     "realm": "ents",
+     "lands": [
+      "fangorn"
+     ]
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "harad",
+     "path": [
+      [
+       860,
+       -880
+      ],
+      [
+       820,
+       -830
+      ],
+      [
+       785,
+       -800
+      ]
+     ],
+     "w": 8
+    },
+    {
+     "side": "rohan",
+     "path": [
+      "place/edoras",
+      [
+       600,
+       -600
+      ],
+      [
+       690,
+       -612
+      ],
+      [
+       740,
+       -680
+      ],
+      [
+       768,
+       -775
+      ]
+     ],
+     "w": 6
+    },
+    {
+     "side": "gondor",
+     "path": [
+      "place/minas-tirith",
+      [
+       755,
+       -650
+      ],
+      [
+       772,
+       -770
+      ]
+     ],
+     "w": 6
+    }
+   ],
+   "marks": [
+    {
+     "kind": "clash",
+     "side": "gondor",
+     "at": [
+      768,
+      -786
+     ],
+     "label": {
+      "en": "The Battle of the Crossings of Poros",
+      "fr": "La Bataille des Gués du Poros"
+     }
+    },
+    {
+     "kind": "death",
+     "side": "rohan",
+     "at": "place/haudh-in-gwanur",
+     "label": {
+      "en": "Folcred and Fastred, in one mound",
+      "fr": "Folcred et Fastred, sous un même tertre"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     700,
+     -710
+    ],
+    "span": 440
+   }
+  },
+  {
+   "date": "TA 2901–2954",
+   "title": {
+    "en": "The Shadow returns",
+    "fr": "Le retour de l'Ombre"
+   },
+   "caption": {
+    "en": "Black Uruks from Mordor raid Ithilien again and again, and in 2901 most of its people flee across the Anduin. Gondor's rangers make a secret refuge behind a waterfall: Henneth Annûn. In 2951 Sauron declares himself openly and begins to rebuild the Dark Tower, Barad-dûr. Three years later Mount Doom bursts into flame, and the last people of Ithilien leave their homes.",
+    "fr": "Les Uruks noirs du Mordor attaquent l'Ithilien encore et encore, et en 2901 la plupart de ses habitants s'enfuient de l'autre côté de l'Anduin. Les rôdeurs du Gondor aménagent un refuge secret derrière une cascade : Henneth Annûn. En 2951, Sauron se déclare ouvertement et commence à rebâtir la Tour Sombre, Barad-dûr. Trois ans plus tard, la Montagne du Destin s'embrase, et les derniers habitants de l'Ithilien quittent leurs foyers."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv) (The Stewards)",
+    "LotR: Appendix B (TA 2901, 2951, 2954)"
+   ],
+   "realms": [
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "ithilien"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "rohan",
+     "lands": [
+      "calenardhon"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad",
+      "harondor"
+     ]
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "gondor",
+     "path": [
+      [
+       790,
+       -640
+      ],
+      [
+       760,
+       -650
+      ],
+      [
+       730,
+       -660
+      ]
+     ],
+     "w": 5,
+     "kind": "retreat"
+    }
+   ],
+   "marks": [
+    {
+     "kind": "hold",
+     "side": "gondor",
+     "at": "place/henneth-annun",
+     "label": {
+      "en": "Henneth Annûn, the secret refuge",
+      "fr": "Henneth Annûn, le refuge secret"
+     }
+    },
+    {
+     "kind": "host",
+     "side": "mordor",
+     "at": "place/barad-dur",
+     "label": {
+      "en": "Sauron rebuilds Barad-dûr (2951)",
+      "fr": "Sauron rebâtit Barad-dûr (2951)"
+     }
+    },
+    {
+     "kind": "fire",
+     "side": "mordor",
+     "at": "place/mount-doom",
+     "label": {
+      "en": "Mount Doom bursts into flame (2954)",
+      "fr": "La Montagne du Destin s'embrase (2954)"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     810,
+     -590
+    ],
+    "span": 300
+   }
+  },
+  {
+   "date": "TA 2980",
+   "title": {
+    "en": "Thorongil",
+    "fr": "Thorongil"
+   },
+   "caption": {
+    "en": "A tall stranger called Thorongil, the Eagle of the Star, serves King Thengel of Rohan and then Ecthelion, Steward of Gondor. In 2980 he leads a small fleet to Umbar in secret, burns a great part of the Corsairs' ships and overthrows the Captain of the Haven on the quays. Then he goes away and is not seen again in Gondor. Only a few guess who he was: Aragorn, the heir of Isildur.",
+    "fr": "Un grand étranger nommé Thorongil, l'Aigle de l'Étoile, sert le roi Thengel du Rohan, puis Ecthelion, Intendant du Gondor. En 2980, il mène en secret une petite flotte jusqu'à Umbar, brûle une grande partie des navires des Corsaires et abat le Capitaine du Port sur les quais. Puis il s'en va, et on ne le revoit plus au Gondor. Seuls quelques-uns devinent qui il était : Aragorn, l'héritier d'Isildur."
+   },
+   "sources": [
+    "LotR: Appendix A I(iv) (The Stewards)",
+    "LotR: Appendix B (TA 2957-2980)"
+   ],
+   "realms": [
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "ithilien"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "rohan",
+     "lands": [
+      "calenardhon"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad",
+      "harondor"
+     ]
+    },
+    {
+     "realm": "corsairs",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "gondor",
+     "path": [
+      "place/pelargir",
+      [
+       735,
+       -790
+      ],
+      [
+       705,
+       -880
+      ],
+      [
+       650,
+       -950
+      ],
+      "place/umbar"
+     ],
+     "w": 5
+    }
+   ],
+   "marks": [
+    {
+     "kind": "fire",
+     "side": "gondor",
+     "at": "place/umbar",
+     "label": {
+      "en": "Thorongil burns the Corsairs' ships",
+      "fr": "Thorongil brûle les navires des Corsaires"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     660,
+     -870
+    ],
+    "span": 600
+   }
+  },
+  {
+   "date": "TA 3019",
+   "title": {
+    "en": "Rohan in peril",
+    "fr": "Le Rohan en péril"
+   },
+   "caption": {
+    "en": "Saruman has betrayed the West. His Uruk-hai and the Dunlendings attack Rohan, and at the Fords of Isen King Théoden's son Théodred is killed. Freed from Saruman's spell by Gandalf, Théoden rides west to Helm's Deep with Aragorn, Legolas and Gimli. All night the Hornburg is stormed; at dawn the king rides out, Gandalf and Erkenbrand come over the hills, and a forest of Huorns swallows the orcs. Meanwhile the Ents of Fangorn break Isengard.",
+    "fr": "Saroumane a trahi l'Ouest. Ses Uruk-hai et les Dunlandais attaquent le Rohan, et aux Gués de l'Isen, Théodred, le fils du roi Théoden, est tué. Libéré du sortilège de Saroumane par Gandalf, Théoden part vers l'ouest jusqu'au Gouffre de Helm avec Aragorn, Legolas et Gimli. Toute la nuit, le Fort-le-Cor est assailli ; à l'aube le roi fait une sortie, Gandalf et Erkenbrand arrivent par les collines, et une forêt de Huorns engloutit les orques. Pendant ce temps, les Ents de Fangorn brisent Isengard."
+   },
+   "sources": [
+    "TT III-7",
+    "TT III-8",
+    "TT III-9",
+    "LotR: Appendix B (TA 3019, February 25 - March 4)"
+   ],
+   "realms": [
+    {
+     "realm": "rohan",
+     "lands": [
+      "calenardhon"
+     ]
+    },
+    {
+     "realm": "isengard",
+     "lands": [
+      "isengard"
+     ]
+    },
+    {
+     "realm": "isengard",
+     "lands": [
+      "dunland"
+     ],
+     "style": "occupied",
+     "label": false
+    },
+    {
+     "realm": "ents",
+     "lands": [
+      "fangorn"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien"
+     ]
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "isengard",
+     "path": [
+      "place/isengard",
+      [
+       388,
+       -500
+      ],
+      "place/fords-of-isen"
+     ],
+     "w": 7
+    },
+    {
+     "side": "isengard",
+     "path": [
+      "place/fords-of-isen",
+      [
+       390,
+       -518
+      ],
+      "place/helms-deep"
+     ],
+     "w": 8
+    },
+    {
+     "side": "rohan",
+     "path": [
+      "place/edoras",
+      [
+       440,
+       -560
+      ],
+      "place/helms-deep"
+     ],
+     "w": 6
+    },
+    {
+     "side": "ents",
+     "path": [
+      [
+       432,
+       -470
+      ],
+      [
+       405,
+       -478
+      ],
+      "place/isengard"
+     ],
+     "w": 5
+    }
+   ],
+   "marks": [
+    {
+     "kind": "death",
+     "side": "rohan",
+     "at": "place/fords-of-isen",
+     "label": {
+      "en": "Théodred falls at the Fords of Isen",
+      "fr": "Théodred tombe aux Gués de l'Isen"
+     }
+    },
+    {
+     "kind": "hold",
+     "side": "rohan",
+     "at": "place/helms-deep",
+     "label": {
+      "en": "Helm's Deep holds",
+      "fr": "Le Gouffre de Helm tient"
+     }
+    },
+    {
+     "kind": "taken",
+     "side": "ents",
+     "at": "place/isengard",
+     "label": {
+      "en": "The Ents break Isengard",
+      "fr": "Les Ents brisent Isengard"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     425,
+     -530
+    ],
+    "span": 200
+   }
+  },
+  {
+   "date": "TA 3019",
+   "title": {
+    "en": "The Pelennor Fields",
+    "fr": "Les Champs du Pelennor"
+   },
+   "caption": {
+    "en": "Sauron's great army pours out of Minas Morgul, takes Osgiliath and lays siege to Minas Tirith. Faramir is carried back wounded, and the Witch-king breaks the Great Gate. At that moment the horns of Rohan sound: Théoden has kept the Oath of Eorl and charges with six thousand Riders. Théoden falls, Éowyn and Merry slay the Witch-king, and Aragorn comes up the Anduin in the Corsairs' black ships, taken at Pelargir. By evening the field is won.",
+    "fr": "La grande armée de Sauron sort de Minas Morgul, prend Osgiliath et assiège Minas Tirith. Faramir est ramené blessé, et le Roi-Sorcier brise la Grande Porte. À ce moment, les cors du Rohan sonnent : Théoden a tenu le Serment d'Eorl et charge avec six mille Cavaliers. Théoden tombe, Éowyn et Merry tuent le Roi-Sorcier, et Aragorn remonte l'Anduin sur les navires noirs des Corsaires, pris à Pelargir. Le soir, la bataille est gagnée."
+   },
+   "sources": [
+    "RotK V-4",
+    "RotK V-5",
+    "RotK V-6",
+    "RotK V-9",
+    "LotR: Appendix B (TA 3019, March 9-15)"
+   ],
+   "realms": [
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien"
+     ]
+    },
+    {
+     "realm": "gondor",
+     "lands": [
+      "ithilien"
+     ],
+     "style": "contested",
+     "label": false
+    },
+    {
+     "realm": "rohan",
+     "lands": [
+      "calenardhon"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad",
+      "harondor"
+     ]
+    },
+    {
+     "realm": "corsairs",
+     "lands": [
+      "umbar",
+      "harad-coast"
+     ]
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "mordor",
+     "path": [
+      "place/minas-morgul",
+      [
+       760,
+       -600
+      ],
+      "place/osgiliath",
+      [
+       722,
+       -596
+      ]
+     ],
+     "w": 9
+    },
+    {
+     "side": "rohan",
+     "path": [
+      "place/edoras",
+      [
+       560,
+       -590
+      ],
+      [
+       650,
+       -578
+      ],
+      [
+       705,
+       -588
+      ]
+     ],
+     "w": 8
+    },
+    {
+     "side": "gondor",
+     "path": [
+      "place/pelargir",
+      [
+       742,
+       -690
+      ],
+      [
+       724,
+       -640
+      ],
+      "place/harlond"
+     ],
+     "w": 6
+    }
+   ],
+   "marks": [
+    {
+     "kind": "taken",
+     "side": "mordor",
+     "at": "place/osgiliath",
+     "label": {
+      "en": "Osgiliath falls",
+      "fr": "Osgiliath tombe"
+     }
+    },
+    {
+     "kind": "clash",
+     "side": "gondor",
+     "at": [
+      722,
+      -590
+     ],
+     "label": {
+      "en": "The Battle of the Pelennor Fields",
+      "fr": "La Bataille des Champs du Pelennor"
+     }
+    },
+    {
+     "kind": "death",
+     "side": "rohan",
+     "at": [
+      712,
+      -586
+     ],
+     "label": {
+      "en": "Théoden falls; the Witch-king is slain",
+      "fr": "Théoden tombe ; le Roi-Sorcier est tué"
+     }
+    },
+    {
+     "kind": "taken",
+     "side": "gondor",
+     "at": "place/pelargir",
+     "label": {
+      "en": "Aragorn takes the black ships",
+      "fr": "Aragorn prend les navires noirs"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     700,
+     -650
+    ],
+    "span": 260
+   }
+  },
+  {
+   "date": "TA 3019",
+   "title": {
+    "en": "Before the Black Gate",
+    "fr": "Devant la Porte Noire"
+   },
+   "caption": {
+    "en": "To draw Sauron's eye away from Frodo, Aragorn leads the last strength of Gondor and Rohan, some seven thousand, to the Black Gate. The Mouth of Sauron shows them Frodo's mithril coat, and the hosts of Mordor close round them. But far away, on Mount Doom, the Ring falls into the fire. The Dark Tower crumbles, the Eagles come, and Sauron's armies flee.",
+    "fr": "Pour détourner l'Œil de Sauron de Frodon, Aragorn mène les dernières forces du Gondor et du Rohan, quelque sept mille hommes, jusqu'à la Porte Noire. La Bouche de Sauron leur montre la cotte de mithril de Frodon, et les armées du Mordor les encerclent. Mais loin de là, sur la Montagne du Destin, l'Anneau tombe dans le feu. La Tour Sombre s'écroule, les Aigles arrivent, et les armées de Sauron s'enfuient."
+   },
+   "sources": [
+    "RotK V-10",
+    "RotK VI-3",
+    "RotK VI-4",
+    "LotR: Appendix B (TA 3019, March 18-25)"
+   ],
+   "realms": [
+    {
+     "realm": "gondor",
+     "lands": [
+      "gondor-south",
+      "anorien",
+      "ithilien"
+     ]
+    },
+    {
+     "realm": "rohan",
+     "lands": [
+      "calenardhon"
+     ]
+    },
+    {
+     "realm": "mordor",
+     "lands": [
+      "mordor",
+      "morgul-vale"
+     ]
+    }
+   ],
+   "arrows": [
+    {
+     "side": "gondor",
+     "path": [
+      "place/minas-tirith",
+      [
+       763,
+       -599
+      ],
+      "place/cross-roads",
+      [
+       772,
+       -520
+      ],
+      "place/morannon"
+     ],
+     "w": 7
+    }
+   ],
+   "marks": [
+    {
+     "kind": "clash",
+     "side": "gondor",
+     "at": "place/morannon",
+     "label": {
+      "en": "The last stand before the Black Gate",
+      "fr": "Le dernier combat devant la Porte Noire"
+     }
+    },
+    {
+     "kind": "fire",
+     "side": "hobbits",
+     "at": "place/mount-doom",
+     "label": {
+      "en": "The Ring is destroyed",
+      "fr": "L'Anneau est détruit"
+     }
+    },
+    {
+     "kind": "fall",
+     "side": "mordor",
+     "at": "place/barad-dur",
+     "label": {
+      "en": "Barad-dûr falls",
+      "fr": "Barad-dûr s'écroule"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     820,
+     -545
+    ],
+    "span": 280
+   }
+  },
+  {
+   "date": "TA 3019 – FoA 1",
+   "title": {
+    "en": "The Oath renewed",
+    "fr": "Le Serment renouvelé"
+   },
+   "caption": {
+    "en": "Aragorn is crowned King Elessar, and Faramir becomes Prince of Ithilien. King Elessar gives Calenardhon to Rohan for ever, and Éomer, now King of the Mark, swears again the Oath of Eorl. Gondor and Rohan, which nearly fell together, will stand together in the new Age.",
+    "fr": "Aragorn est couronné roi sous le nom d'Elessar, et Faramir devient prince d'Ithilien. Le roi Elessar donne le Calenardhon au Rohan pour toujours, et Éomer, désormais roi de la Marche, prête de nouveau le Serment d'Eorl. Le Gondor et le Rohan, qui ont failli tomber ensemble, se tiendront côte à côte dans le nouvel Âge."
+   },
+   "sources": [
+    "RotK VI-5",
+    "RotK VI-6",
+    "LotR: Appendix A II"
+   ],
+   "realms": [
+    {
+     "realm": "reunited",
+     "lands": [
+      "gondor-south",
+      "anorien"
+     ]
+    },
+    {
+     "realm": "ithilien",
+     "lands": [
+      "ithilien"
+     ]
+    },
+    {
+     "realm": "rohan",
+     "lands": [
+      "calenardhon"
+     ]
+    },
+    {
+     "realm": "ents",
+     "lands": [
+      "fangorn"
+     ]
+    },
+    {
+     "realm": "lorien",
+     "lands": [
+      "lorien"
+     ]
+    },
+    {
+     "realm": "nurn",
+     "lands": [
+      "nurn"
+     ]
+    },
+    {
+     "realm": "harad",
+     "lands": [
+      "harad"
+     ]
+    }
+   ],
+   "arrows": [],
+   "marks": [
+    {
+     "kind": "host",
+     "side": "gondor",
+     "at": "place/minas-tirith",
+     "label": {
+      "en": "King Elessar crowned",
+      "fr": "Le roi Elessar couronné"
+     }
+    },
+    {
+     "kind": "hold",
+     "side": "rohan",
+     "at": "place/edoras",
+     "label": {
+      "en": "Éomer swears the Oath of Eorl again",
+      "fr": "Éomer prête de nouveau le Serment d'Eorl"
+     }
+    },
+    {
+     "kind": "hold",
+     "side": "gondor",
+     "at": [
+      735,
+      -618
+     ],
+     "label": {
+      "en": "Faramir, Prince of Ithilien",
+      "fr": "Faramir, prince d'Ithilien"
+     }
+    }
+   ],
+   "view": {
+    "at": [
+     620,
+     -620
+    ],
+    "span": 480
+   }
+  }
+ ]
+}

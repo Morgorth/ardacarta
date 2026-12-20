@@ -16,6 +16,17 @@ Kingdoms (TA 2) to the Reunited Kingdom (the Fourth Age). In each moment:
 
 The map's own names of lands (Eriador, Gondor, Rhûn) step aside while it is open.
 
+An atlas may tell **several stories** on the same lands, one seal each in the Realms list. The Third Age has two:
+*The realms of the Third Age* (`third-age.json`) and *Gondor and Rohan* (`gondor-rohan.json`), twenty-two moments
+from the Ship-kings (TA 933) through the Kin-strife, the Plague, the Wainriders, the fall of Minas Ithil and the
+Stewards, the Field of Celebrant and the Oath of Eorl, Helm Hammerhand, the Crossings of Poros and Thorongil, to the
+War of the Ring and the Oath renewed in the Fourth Age. The files told on one atlas share their `realms`, `sides` and
+`lands` (an id given twice must be the same thing; `gondor-rohan.json` adds only Castamir's Gondor, the Balchoth and
+Castamir's rebels), their pieces are one list, and `order` sets the seals' order (the age's own history first).
+
+A moment is framed in the part of the screen the card leaves free: beside it on a wide screen, above it on a phone
+(under 700 px wide), where the card lies along the foot of the screen.
+
 ## The moments of the Third Age
 
 TA 2 the Two Kingdoms · 861 Arnor divided · 1050 Gondor at its height · 1409 the Witch-king of Angmar · 1448 the
@@ -25,7 +36,8 @@ Kingdom · 1975 the Battle of Fornost · 1980–2050 Morgul and the Stewards · 
 
 ## The data (`data/realms/*.json`)
 
-One file per age, with the `atlas` ids it is told on, and:
+One file per story, with the `atlas` ids it is told on, its `title` (and `subtitle`, `colour` and `order` for its
+seal), and:
 
 - `realms`: id → `name` (`{en, fr}`), `colour`, `people`. One realm may appear in a moment more than once (Angmar,
   and Rhudaur under it): no ink is drawn between its parts, and it is named once;
@@ -103,5 +115,5 @@ hangs pale over the slope. While the political map is open the pieces grow half 
 
 ## Next
 
-The Second Age (Númenor, the Faithful and the King's Men, Eregion and the war of the Elves and Sauron) and the First
+More stories on the Third Age's lands (the North: Arnor to the Dúnedain; the Dwarves of Durin), and the Second Age (Númenor, the Faithful and the King's Men, Eregion and the war of the Elves and Sauron) and the First
 Age (the kingdoms of Beleriand), in the same format.

@@ -74,7 +74,8 @@ def main(aid: str, out: Path | None, lands_only: bool) -> None:
         print(out / "lands.png")
         return
 
-    for n, m in enumerate(H["moments"]):
+    every = [(k, n, m) for k, st in enumerate(H["stories"]) for n, m in enumerate(st["moments"])]
+    for k_story, n, m in every:
         ids = np.zeros((h, w), np.int32)
         cols = [(0, 0, 0)]
         for k, r in enumerate(m["realms"], start=1):
@@ -128,7 +129,7 @@ def main(aid: str, out: Path | None, lands_only: bool) -> None:
             d.text((x + 5, y + 2), mk.get("label", {}).get("en", mk["kind"]), fill=(120, 10, 5), font=font)
         d.rectangle([0, 0, w, 24], fill=(245, 235, 210))
         d.text((8, 4), f"{n}: {m['date']} - {m['title']['en']}", fill=(20, 12, 8), font=big)
-        f = out / f"{n:02d}.png"
+        f = out / (f"{n:02d}.png" if k_story == 0 else f"s{k_story}-{n:02d}.png")
         im.save(f)
         print(f)
 
