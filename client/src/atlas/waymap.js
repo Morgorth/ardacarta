@@ -16,8 +16,8 @@ export function buildWayMap(atlas, onPick) {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const ctx = cv.getContext("2d");
   const base = document.createElement("canvas");
+  // (fetched at the first journey only: most visits walk none, and the opening already downloads the map's textures)
   const paint = new Image();
-  paint.src = `${atlas.base}/paint.png`;
   const { sizeX, sizeZ } = atlas;
   const res = atlas.meta.res_km;
 
@@ -61,6 +61,7 @@ export function buildWayMap(atlas, onPick) {
     }
   }
   paint.onload = () => { if (J) drawBase(); };
+  const loadPaint = () => { if (!paint.src) paint.src = `${atlas.base}/paint.png`; };
 
   /** A journey's legs (each a list of [x, z] km), its stops, and its colour. */
   function setJourney(legs, stops, colour) {
@@ -75,6 +76,7 @@ export function buildWayMap(atlas, onPick) {
     cv.style.height = `${h}px`;
     const k = Math.min(cv.width / sx, cv.height / sz), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     J = { legs, stops, colour, x0: cx - cv.width / k / 2, z0: cz - cv.height / k / 2, k };
+    loadPaint();
     drawBase();
   }
 

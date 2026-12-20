@@ -6,7 +6,8 @@
 //
 // Codecs: "gzip" (a gzipped copy); "delta16" (16-bit rows stored as differences along the row, low bytes then high
 // bytes, then gzipped: smooth terrain packs to under half of plain gzip); "grad16" (the same with each height
-// predicted from its west, north and north-west neighbours); "glbq" (a miniature, glbq.js).
+// predicted from its west, north and north-west neighbours); "glbq" (a miniature, glbq.js); "shuf32" (records of
+// `fields` 32-bit values stored column by column, each column's bytes by plane, then gzipped: the tree tokens).
 import { unpackGlb } from "./glbq.js";
 
 const manifest = fetch("/packed.json")
@@ -62,23 +63,35 @@ function ungrad16(buf, width) {
   return out.buffer;
 }
 
+/** Undo "shuf32": n records of `fields` 4-byte values, stored as [field][byte][record]. */
+function unshuf32(buf, fields) {
+  const b = new Uint8Array(buf), n = b.length / (4 * fields), out = new Uint8Array(b.length);
+  for (let f = 0; f < fields; f++) for (let k = 0; k < 4; k++) {
+    const src = (f * 4 + k) * n;
+    for (let i = 0; i < n; i++) out[(i * fields + f) * 4 + k] = b[src + i];
+  }
+  return out.buffer;
+}
+
 /** The file at `url` as an ArrayBuffer, fetched packed where the site has a packed copy. `fallback` fetches the
- * plain file when there is none (default: a plain fetch). Each url is fetched once: a prefetch is reused. */
-export function fetchBuffer(url, fallback = null) {
+ * plain file when there is none (default: a plain fetch). Each url is fetched once: a prefetch is reused. `init`
+ * goes to fetch() (the miniatures ask for { priority: "low" }: the land's own files first). */
+export function fetchBuffer(url, fallback = null, init = undefined) {
   const path = pathOf(url);
   if (!started.has(path)) {
     started.set(path, (async () => {
       const entry = canUnpack ? (await manifest)[path] : null;
       if (entry) {
-        const r = counted(await fetch(`${path}.pk`));
+        const r = counted(await fetch(`${path}.pk`, init));
         if (r.ok) {
           const buf = await gunzip(r);
-          if (entry.codec === "glbq") return unpackGlb(buf, (u) => fetchCounted(u).then((x) => x.arrayBuffer()));
-          return entry.codec === "delta16" ? undelta16(buf, entry.width) : entry.codec === "grad16" ? ungrad16(buf, entry.width) : buf;
+          if (entry.codec === "glbq") return unpackGlb(buf, (u) => fetchCounted(u, init).then((x) => x.arrayBuffer()));
+          return entry.codec === "delta16" ? undelta16(buf, entry.width) : entry.codec === "grad16" ? ungrad16(buf, entry.width)
+            : entry.codec === "shuf32" ? unshuf32(buf, entry.fields) : buf;
         }
       }
       if (fallback) return fallback();
-      const r = counted(await fetch(url));
+      const r = counted(await fetch(url, init));
       if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
       return r.arrayBuffer();
     })());

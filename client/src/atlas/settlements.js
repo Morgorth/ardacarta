@@ -469,12 +469,16 @@ function wantedModels(meta, catalog) {
   return want;
 }
 
+const LOW = { priority: "low" };
 /** Start fetching the models this map places, alongside the terrain and textures (they are reused when placed).
- * (Only those: every catalogue model was fetched before, the other age's pieces too, ~20 MB never used and kept.) */
+ * (Only those: every catalogue model was fetched before, the other age's pieces too, ~20 MB never used and kept.)
+ * At low priority: on the widest sheet they are some 10 MB in 50 files, and fetched at the browser's default they
+ * shared the line evenly with the terrain and the painted map, which the land waits for first; the pieces are placed
+ * only after the land is built, and can come down meanwhile. */
 export function prefetchModels(meta, catalog) {
   for (const id of Object.keys(wantedModels(meta, catalog))) {
     const e = catalog.byId[id];
-    if (e?.file) fetchBuffer(modelUrl(e)).catch(() => {});
+    if (e?.file) fetchBuffer(modelUrl(e), null, LOW).catch(() => {});
   }
 }
 
@@ -700,7 +704,7 @@ export async function buildSettlements(atlas, catalog) {
     const e = byId[id];
     if (!e) return;
     let gltf;
-    try { gltf = await loader.parseAsync(await fetchBuffer(modelUrl(e)), ""); forgetBuffer(modelUrl(e)); }
+    try { gltf = await loader.parseAsync(await fetchBuffer(modelUrl(e), null, LOW), ""); forgetBuffer(modelUrl(e)); }
     catch (err) { console.warn("[Ardacarta] could not load", id, err); return; }
     gltf.scene.traverse((o) => { if (o.isMesh) compactGeometry(o.geometry); });      // (normals and colours packed)
     const hero = opt.hero ?? !!e.hero_for;

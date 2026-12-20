@@ -34,23 +34,27 @@ export async function loadAtlas(atlasId, slug, padsFor = null, { terrainStride =
   const halfUrl = `${base}/terrain-half.u16`, fullUrl = `${base}/terrain.u16`;
   const halfReady = terrainStride === 2 ? packedEntry(halfUrl) : Promise.resolve(null);
   let fetchedHalf = false;
+  // (the terrain and the coast field are the largest files: their downloads start at once, not after meta.json, which
+  // on the widest sheet is half a megabyte and held them back by a second or more on a first visit)
   const [meta, terrainBuf, treesBuf, paintTex, sdfTex, masksTex, masks2Tex, biomePx] = await Promise.all([
     metaReady,
     // (packed on the site: about a third of its size; split into parts where a host caps file size)
-    Promise.all([metaReady, halfReady]).then(([m, half]) => {
+    halfReady.then((half) => {
       fetchedHalf = !!half;
-      return half ? fetchBuffer(halfUrl) : fetchBuffer(fullUrl, () => fetchMaybeSplit(base, "terrain.u16", m));
+      return half ? fetchBuffer(halfUrl) : fetchBuffer(fullUrl, () => metaReady.then((m) => fetchMaybeSplit(base, "terrain.u16", m)));
     }),
-    fetchCounted(`${base}/trees.bin`).then((r) => r.arrayBuffer()),
+    // (packed on the site, its columns' bytes shuffled: half its size)
+    fetchBuffer(`${base}/trees.bin`),
     tex(`${base}/paint.png`, true, false, halfMaps),
     // (a sheet as wide as Aman and Middle-earth together: the coast field too at half size on the "low" tier, 78 MB whole)
-    metaReady.then((m) => tex(`${base}/sdf.png`, false, false, halfMaps && m.width * m.height > 12e6)),
+    tex(`${base}/sdf.png`, false, false, halfMaps ? metaReady.then((m) => m.width * m.height > 12e6) : false),
     tex(`${base}/m7-masks.png`, false, false, halfMaps),
     tex(`${base}/m7-masks2.png`, false, false, halfMaps),
     redPixels(`${base}/m7-biome.png`),
   ]);
   lap("atlas fetched", true);
   forgetBuffer(fetchedHalf ? halfUrl : fullUrl);
+  forgetBuffer(`${base}/trees.bin`);
   step("land");
   await breathe();
   let T = meta.terrain;
@@ -326,10 +330,11 @@ export async function loadJSON(url, fallback = null) {
   } catch { return fallback; }
 }
 
+// (`half` may be a promise: the file is fetched at once, and decoded at the size it settles on)
 export async function tex(url, srgb = false, repeat = false, half = false) {
-  const blob = await fetchCounted(url).then((r) => r.blob());
+  const [blob, halved] = await Promise.all([fetchCounted(url).then((r) => r.blob()), half]);
   let bmp = await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-  if (half) {
+  if (halved) {
     // (decoded again from the file at half size: resizing the decoded bitmap could premultiply the alpha, and the
     // masks keep data in it)
     const w = bmp.width >> 1, h = bmp.height >> 1;

@@ -389,6 +389,37 @@ error, GPU error, lost device and (WebGL) shader that would not link, with a Cop
 On WebGL the opening can wait the full minute for one pipeline: three.js polls each compile once a frame until the
 driver is done.
 
+## Valinor's opening (20 December 2026)
+
+The Years of the Trees felt slow to open. Laptop, Chrome, Light, the staged site served locally (`?timing`):
+
+| Light | Data | Labels | First frame |
+|---|---|---|---|
+| Valinor, GPU driver's shader cache warm | 1.4 s | 3.5 s | 4.2 s |
+| Third Age, warm | 1.2 s | 3.2 s | 3.8 s |
+| Valinor, first run of a new build's shaders | 1.6 s | 3.8 s | 23.8 s |
+
+- **Once the shaders are compiled, Valinor opens like the Third Age.** The slow first visit is the GPU driver
+  compiling the pipelines (~20 s here, more on a phone), once per change to the shaders' text: Chrome keeps the
+  compiled shaders for every site, so a new origin is not a cold test; only a new build of the shaders is.
+- **What Valinor downloads on Light:** ~11 MB of map (half terrain 4.4 MB, paint 2.0, coast field 1.9, masks 1.6,
+  trees 0.7, meta 0.5) and ~10 MB of miniatures (53 pieces; the Two Trees alone 1 MB). On a phone's network this is
+  most of the wait before the shaders.
+
+Changed:
+
+- The terrain and the coast field start downloading at once: they waited for `meta.json` (half a megabyte) to learn
+  the sheet's size (`data.js`).
+- The trees' positions packed with `shuf32` (`packed.js`; stage-site): the float32 file's bytes regrouped by place
+  before gzip, 1,435 KB → 688 KB on Valinor.
+- The miniatures are fetched at `priority: "low"`, so the map's own data come first (`settlements.js`).
+- The journey's corner map (`waymap.js`) downloaded the painted map a second time at every opening, 2 MB on Valinor;
+  now only when a journey starts.
+
+**Still open:** the miniatures far from the opening view could be fetched after the map is open (they are a third
+of the bytes, but the merged copies, night lights, warm-up and labels expect them all at the start); a first visit
+still waits for the shader compile.
+
 ## Where it stood (3 December 2026)
 
 Laptop, Chrome, WebGPU; throughput in ms a frame at the overview / at 520 km / close over Rivendell.

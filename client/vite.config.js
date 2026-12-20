@@ -8,6 +8,8 @@ export default defineConfig({
   server: { port: 5173, host: "127.0.0.1", headers: { "Document-Policy": "js-profiling" }, watch: { ignored: ["**/assets/models/**", "**/assets/textures/**"] } },
   build: {
     target: "es2022",
+    // (build/ is the pipeline's whole output, ~6 GB: scripts/stage-site.mjs copies the part the site serves itself)
+    copyPublicDir: false,
     rollupOptions: { input: { region: fileURLToPath(new URL("region.html", import.meta.url)), atlas: fileURLToPath(new URL("atlas.html", import.meta.url)), earth: fileURLToPath(new URL("earth.html", import.meta.url)) } },
   },
 });
