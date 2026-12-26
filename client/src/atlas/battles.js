@@ -9,6 +9,8 @@ import { color, float, attribute, uniform, smoothstep, abs, fract, mix, time, si
 import { canSpeak, speak, stopSpeaking, isSpeaking } from "../speech.js";
 import { t, LANG } from "../i18n.js";
 import { peekOnPhone } from "./card-peek.js";
+import { askShare, shareButton } from "./share.js";
+import { findStory, slugOf } from "./story-slug.js";
 
 const L = (o) => (o && typeof o === "object" ? o[LANG] ?? o.en : o ?? "");
 const MI = 1.609344;           // km in a mile (the data's widths are in miles)
@@ -181,7 +183,7 @@ export function buildBattles(atlas, { rig }) {
   const list = atlas.meta.battles || [];
   const group = new THREE.Group();
   const host = document.querySelector(".cartouche-inner");
-  if (!list.length || !host) return { group, update() {}, stop() {} };
+  if (!list.length || !host) return { group, update() {}, stop() {}, now: () => null, open: () => false };
 
   const menu = document.createElement("div");
   menu.className = "journeys battles";
@@ -213,7 +215,7 @@ export function buildBattles(atlas, { rig }) {
   // (one story at a time: a journey started stops the battle, and a battle stops the journey)
   addEventListener("ardacarta:story", (e) => { if (e.detail !== "battle") stop(); });
 
-  function start(b) {
+  function start(b, from = 0) {
     stop();
     dispatchEvent(new CustomEvent("ardacarta:story", { detail: "battle" }));
     const arrows = b.phases.map((ph) => ph.arrows.map((a) => {
@@ -240,7 +242,7 @@ export function buildBattles(atlas, { rig }) {
     }));
     active = { b, i: 0, arrows, fires, marks, playing: true };
     menu.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.id === b.id)));
-    go(0);
+    go(from);
   }
 
   /** The field a phase is fought over: what it draws, framed from above (north up). */
@@ -300,6 +302,7 @@ export function buildBattles(atlas, { rig }) {
         <button data-a="play">${active.playing ? "❚❚" : "▶"}</button>
         <button data-a="next" ${i === b.phases.length - 1 ? "disabled" : ""}>▸</button>
         ${canSpeak ? `<button data-a="voice" aria-pressed="${voiceOn}" title="${voiceOn ? t("Stop reading aloud") : t("Read aloud")}">${voiceOn ? "🔊" : "🔈"}</button>` : ""}
+        ${shareButton()}
         <button data-a="stop" title="${t("End the battle")}">×</button>
       </div>`;
     bar.hidden = false;
@@ -312,6 +315,7 @@ export function buildBattles(atlas, { rig }) {
     else if (a === "next") go(active.i + 1);
     else if (a === "play") { active.playing = !active.playing; if (active.drawnAt) active.drawnAt = performance.now(); show(); }
     else if (a === "stop") stop();
+    else if (a === "share") askShare();
     else if (a === "voice") {
       voiceOn = !voiceOn;
       localStorage.setItem("ardacarta.voice", voiceOn ? "1" : "0");
@@ -377,5 +381,17 @@ export function buildBattles(atlas, { rig }) {
     }
   }
 
-  return { group, update, stop };
+  return { group, update, stop,
+    /** What a link to the present moment says, and its names (share.js). */
+    now: () => {
+      if (!active) return null;
+      const { b, i } = active, ph = b.phases[i];
+      return { params: { battle: slugOf(b), stop: i + 1 }, title: L(b.title), sub: `${L(ph.title)}${ph.date ? ` · ${ph.date.replace(/^FA /, `${t("FA")} `)}` : ""}` };
+    },
+    /** Start a battle from a link's words; false if this map has no such battle. */
+    open: (slug, stop) => {
+      const f = findStory(list, slug, stop, (b) => b.phases.length);
+      if (f) start(f.story, f.i);
+      return !!f;
+    } };
 }

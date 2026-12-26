@@ -69,9 +69,10 @@ three.js r187 with WebGPU:
 ### The website (ardacarta.com)
 
 `cd client && npm run deploy` builds the client, stages `client/site/` (`scripts/stage-site.mjs`) and uploads it to Cloudflare Pages.
-Staging also writes the site's own pages (`scripts/build-pages.mjs`): the home page and one page about each map, in English (`/`, `/maps/<atlas>/`) and French (`/fr/`, `/fr/cartes/<slug>/`). These pages are plain HTML for readers and search engines, with `sitemap.xml` and `robots.txt`. Their text is in `client/pages/content.mjs`; their lists of places, dates and journeys come from the maps' data.
-Their pictures (`client/pages/img/`, named and described in `PICTURES` and `FILM` in `content.mjs`: each map whole, close-ups of its best-known places, a still of the film) are taken from the running map with `node scripts/shoot-pages.mjs http://127.0.0.1:<port> [atlas | closeups | film | <place> ...]`. Retake them when a map changes a lot. The sitemap lists every page's pictures, and the film at `/earth`.
-The 3D map is at `/atlas` (`?atlas=first-age&when=fa-450&place=gondolin&lang=fr` opens a map, a date and a place's card), and the Lonely Mountain close-up is at `/region.html`.
+Staging also writes the site's own pages (`scripts/build-pages.mjs`): the home page, one page about Middle-earth itself (`/middle-earth/`, `/fr/terre-du-milieu/`: what most people search for) and one page about each map, in English (`/`, `/maps/<atlas>/`) and French (`/fr/`, `/fr/cartes/<slug>/`). These pages are plain HTML for readers and search engines, with `sitemap.xml` and `robots.txt`. Their text is in `client/pages/content.mjs`; their lists of places, dates and journeys come from the maps' data.
+Their pictures (`client/pages/img/`, named and described in `PICTURES` and `FILM` in `content.mjs`: each map whole, close-ups of its best-known places, a still of the film) are taken from the running map with `node scripts/shoot-pages.mjs http://127.0.0.1:<port> [atlas | hub | closeups | film | <place> ...]`. Retake them when a map changes a lot. The sitemap lists every page's pictures, and the film at `/earth`.
+The 3D map is at `/atlas` (`?atlas=first-age&when=fa-450&place=gondolin&lang=fr` opens a map, a date and a place's card; `&journey=`, `&battle=` or `&realms=<name>&stop=<n>` opens a story at one of its moments, `&stars=1` the night sky, `&view=...&hour=...&day=...` a view), and the Lonely Mountain close-up is at `/region.html`.
+The share button (`src/atlas/share.js`) makes these links for whatever is on the screen, with a postcard: the view in a parchment frame, drawn on the visitor's own device and sent nowhere until they share it.
 
 Every 3D model is generated procedurally in Blender, with no downloaded assets:
 

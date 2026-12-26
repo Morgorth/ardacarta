@@ -12,6 +12,8 @@ import { canopyAt, seeThrough } from "./forest.js";
 import { localDate } from "./sky-cycle.js";
 import { t, tName, FR } from "../i18n.js";
 import { peekOnPhone } from "./card-peek.js";
+import { askShare, shareButton } from "./share.js";
+import { findStory, slugOf } from "./story-slug.js";
 
 const DWELL = 9000;          // ms at each stop after arriving (auto-play)
 const SPEEDS = [1, 2, 4];    // travel speed steps
@@ -113,7 +115,7 @@ export function buildJourneys(atlas, { goTo, rig, effects }) {
   peekOnPhone(bar);
   bar.hidden = true;
   document.body.append(bar);
-  if (!list.length || !host) return { group, update() {}, stop() {} };
+  if (!list.length || !host) return { group, update() {}, stop() {}, now: () => null, open: () => false };
 
   const menu = document.createElement("div");
   menu.className = "journeys";
@@ -251,6 +253,7 @@ export function buildJourneys(atlas, { goTo, rig, effects }) {
         <button data-a="play">${active.playing ? "❚❚" : "▶"}</button>
         <button data-a="next" ${i === j.stops.length - 1 ? "disabled" : ""}>▸</button>
         ${canSpeak ? `<button data-a="voice" aria-pressed="${voiceOn}" title="${voiceOn ? t("Stop reading aloud") : t("Read aloud")}">${voiceOn ? "🔊" : "🔈"}</button>` : ""}
+        ${shareButton()}
         <button data-a="stop" title="${t("End the journey")}">×</button>
       </div>`;
     bar.hidden = false;
@@ -400,6 +403,7 @@ export function buildJourneys(atlas, { goTo, rig, effects }) {
     else if (a === "next") go(active.i + 1);
     else if (a === "play") { active.playing = !active.playing; if (!active.moving) active.arrivedAt = performance.now(); show(); }
     else if (a === "stop") stop();
+    else if (a === "share") askShare();
     else if (a === "speed") { speedK = (speedK + 1) % SPEEDS.length; show(); }
     else if (a === "slower" || a === "faster") {
       paceK = THREE.MathUtils.clamp(paceK + (a === "faster" ? 1 : -1), 0, PACES.length - 1);
@@ -423,15 +427,15 @@ export function buildJourneys(atlas, { goTo, rig, effects }) {
       show();
     }
   }
+  const begin = new Map();     // (each journey's start, from a stop: its seal's, and a link's)
   for (const j of list) {
     const b = document.createElement("button");
     b.className = "seal journey";
     b.style.setProperty("--jc", j.colour || "#8c2f1c");
     b.innerHTML = `<b>${j.title}</b><small>${j.subtitle || ""}</small>`;
-    b.onclick = () => {
-      const was = active?.j === j;
+    b.onclick = () => { if (active?.j === j) stop(); else begin.get(j)(0); };
+    begin.set(j, (from) => {
       stop();
-      if (was) return;
       dispatchEvent(new CustomEvent("ardacarta:story", { detail: "journey" }));      // (a battle under way ends: battles.js)
       mode = isTour(j) && wanted === "travel" ? "fly" : wanted;
       if (mode === "fly" && rig?.controls) rig.controls.minDistance = 7;
@@ -451,8 +455,8 @@ export function buildJourneys(atlas, { goTo, rig, effects }) {
         j.colour || "#8c2f1c");
       group.add(active.ribbon.mesh);
       b.setAttribute("aria-pressed", "true");
-      go(0);
-    };
+      go(from);
+    });
     menu.append(b);
   }
   addEventListener("keydown", (e) => {
@@ -841,6 +845,18 @@ export function buildJourneys(atlas, { goTo, rig, effects }) {
   // (the keyboard and the phone's motion move the view too: the company's camera waits for them as for the fingers,
   // and along the way the view leaves the reader's angle be)
   return { group, update, stop, company, get active() { return active; },
+    /** What a link to the present stop says, and its names (share.js). */
+    now: () => {
+      if (!active) return null;
+      const { j, i } = active, s = j.stops[i];
+      return { params: { journey: slugOf(j), stop: i + 1 }, title: byId[s.place]?.label || j.title, sub: `${j.title}${s.date ? ` · ${localDate(s.date)}` : ""}` };
+    },
+    /** Start a journey from a link's words; false if this map has no such journey. */
+    open: (slug, stop) => {
+      const f = findStory(list, slug, stop, (j) => j.stops.length);
+      if (f) begin.get(f.story)(f.i);
+      return !!f;
+    },
     /** How far along the leg to the next stop (0..1), while the company or the view is on the way; else null. */
     progress: () => {
       const leg = active && mode !== "fly" && active.moving ? active.legs[active.i + 1] : null;

@@ -103,10 +103,10 @@ export const MAPS = [
     path: { en: "/maps/third-age/", fr: "/fr/cartes/troisieme-age/" },
     en: {
       nav: "Third Age",
-      title: "Map of Middle-earth in 3D: the Third Age",
+      title: "The Lord of the Rings map in 3D: the Third Age",
       h1: "Middle-earth in the Third Age",
       tagline: "The Westlands at the time of The Hobbit and The Lord of the Rings",
-      description: "An interactive 3D map of Middle-earth in the Third Age, from the Shire to Mordor: follow Bilbo, Frodo and the Fellowship of the Ring past Rivendell, Moria, Rohan and Minas Tirith.",
+      description: "The map of The Lord of the Rings and The Hobbit in 3D, from the Shire to Mordor: follow Bilbo, Frodo and the Fellowship of the Ring past Rivendell, Moria, Rohan and Minas Tirith.",
       intro: [
         "The Westlands of Middle-earth are the lands of The Hobbit and The Lord of the Rings: from the Grey Havens and the Shire in the west, past Bree, Rivendell and the Misty Mountains, to Mirkwood, the Lonely Mountain, Rohan, Gondor and Mordor in the east and south.",
         "The map can be seen at two moments: in the year 2941, when Bilbo sets out with Thorin's company, Dale lies in ruins and the dragon Smaug sleeps in the Lonely Mountain; and in 3018, as Frodo leaves the Shire with the One Ring and the Dark Tower of Barad-dûr has risen again. The Lonely Mountain can also be explored up close, at its real size.",
@@ -115,10 +115,10 @@ export const MAPS = [
     },
     fr: {
       nav: "Troisième Âge",
-      title: "Carte de la Terre du Milieu en 3D : le Troisième Âge",
+      title: "Carte du Seigneur des Anneaux en 3D : le Troisième Âge",
       h1: "La Terre du Milieu au Troisième Âge",
       tagline: "Les Terres de l'Ouest au temps de Bilbo le Hobbit et du Seigneur des Anneaux",
-      description: "Une carte interactive en 3D de la Terre du Milieu au Troisième Âge, de la Comté au Mordor : suivez Bilbo, Frodon et la Communauté de l'Anneau par Fondcombe, la Moria, le Rohan et Minas Tirith.",
+      description: "La carte du Seigneur des Anneaux et de Bilbo le Hobbit en 3D, de la Comté au Mordor : suivez Bilbo, Frodon et la Communauté de l'Anneau par Fondcombe, la Moria, le Rohan et Minas Tirith.",
       intro: [
         "Les Terres de l'Ouest de la Terre du Milieu sont le pays de Bilbo le Hobbit et du Seigneur des Anneaux : des Havres Gris et de la Comté à l'ouest, par Bree, Fondcombe et les Monts Brumeux, jusqu'à la Forêt Noire, la Montagne Solitaire, le Rohan, le Gondor et le Mordor à l'est et au sud.",
         "La carte se voit à deux moments : en l'an 2941, quand Bilbo part avec la compagnie de Thorin, que Dale est en ruines et que le dragon Smaug dort dans la Montagne Solitaire ; et en 3018, quand Frodon quitte la Comté avec l'Anneau Unique et que la Tour Sombre de Barad-dûr s'est relevée. La Montagne Solitaire peut aussi être explorée de près, à sa vraie taille.",
@@ -156,6 +156,89 @@ export const MAPS = [
   },
 ];
 
+/** The page about Middle-earth itself, what most people look for ("middle earth map"): the land through its Ages, its
+ * countries, the stories to follow on the map, and the questions people ask. The pages about each map say more of one
+ * Age; the Third Age's is the map of the two books. `lands`: each country, and the place its link opens. */
+export const HUB = {
+  path: { en: "/middle-earth/", fr: "/fr/terre-du-milieu/" },
+  atlas: "third-age", slug: "ta-3018",            // (the map its button opens)
+  ages: ["third-age", "second-age", "first-age", "all-ages"],
+  stories: ["third-age", "first-age", "second-age"],
+  picture: {
+    en: { file: "middle-earth-map-interactive-3d", alt: "Interactive 3D map of Middle-earth, from the Shire and the Grey Havens to Mirkwood, Rohan, Gondor and Mordor" },
+    fr: { file: "carte-terre-du-milieu-interactive-3d", alt: "Carte interactive en 3D de la Terre du Milieu, de la Comté et des Havres Gris à la Forêt Noire, au Rohan, au Gondor et au Mordor" },
+  },
+  lands: ["hobbiton", "rivendell", "moria", "mirkwood", "erebor", "edoras", "minas-tirith", "mount-doom"],
+  en: {
+    nav: "Middle-earth",
+    title: "Middle-earth map: interactive and in 3D",
+    h1: "Map of Middle-earth",
+    tagline: "An interactive 3D map of Tolkien's Middle-earth, through all its Ages",
+    description: "A free, interactive 3D map of Middle-earth: fly over the Shire, Rivendell, Rohan, Gondor and Mordor, follow Bilbo and Frodo, and see the land in every Age.",
+    intro: [
+      "Middle-earth is the great continent where The Hobbit, The Lord of the Rings and most of The Silmarillion take place. On this map you can fly over it in 3D: zoom from the whole of the West down to the streets of Minas Tirith or the round doors of Hobbiton, tap a place to read about it, and turn day to night.",
+      "It is free, with nothing to install and no account, on a phone as on a computer. It is drawn from what Tolkien's books say of distances, directions and landscapes, not copied from a published map.",
+    ],
+    agesHeading: "Middle-earth through the Ages",
+    agesIntro: "The coasts and kingdoms of Middle-earth changed as the Ages passed: whole lands sank beneath the sea. Each map shows it at one time.",
+    landsHeading: "The lands of Middle-earth",
+    lands: [
+      ["The Shire", "The green country of the Hobbits in the north-west, forty leagues across. Bilbo and Frodo Baggins live there, at Bag End in Hobbiton."],
+      ["Eriador and Rivendell", "The wide, half-empty lands between the Blue Mountains and the Misty Mountains, once the kingdom of Arnor. The Great East Road crosses them, past Bree and Weathertop, to Elrond's house in Rivendell."],
+      ["The Misty Mountains and Moria", "The long range that divides the West, from the far north down to Isengard. Beneath it lies Moria, the lost city of the Dwarves."],
+      ["Rhovanion and Mirkwood", "Wilderland, east of the mountains: the river Anduin, the golden wood of Lothlórien, and the vast dark forest of Mirkwood, where the Wood-elves live."],
+      ["Erebor, the Lonely Mountain", "The Dwarves' kingdom under a solitary peak in the north-east, with the towns of Dale and Esgaroth at its feet. The dragon Smaug took it, and Thorin's company went to win it back."],
+      ["Rohan", "The grasslands of the horse-lords, north of the White Mountains. Its king holds court at Edoras, and its people take refuge in Helm's Deep."],
+      ["Gondor", "The great southern kingdom of Men, from the sea to the Anduin. Its capital is Minas Tirith, the white city of seven levels."],
+      ["Mordor", "Sauron's land in the south-east, walled by mountains on three sides. There stand the Dark Tower of Barad-dûr and Mount Doom, where the One Ring was made."],
+    ],
+    storiesHeading: "Follow the stories on the map",
+    storiesIntro: "Each one opens the 3D map and tells its story from place to place.",
+    questionsHeading: "Questions about Middle-earth",
+    questions: [
+      ["Where is Middle-earth?", "In Tolkien's mind Middle-earth is our own world, in an imaginary time long ago: the name is an old English word for the lands where people live. In a letter he wrote that Hobbiton and Rivendell were meant to lie at about the latitude of Oxford, and Minas Tirith, 600 miles further south, at about that of Florence (Letters, no. 294)."],
+      ["How big is Middle-earth?", "The map of The Lord of the Rings shows only its north-west. From Hobbiton to Minas Tirith it is about 600 miles from north to south (Letters, no. 294), and the Shire alone is forty leagues, 120 miles, from west to east (The Lord of the Rings, Prologue). The books never give the size of the whole continent, whose east and south are hardly described."],
+      ["What is the difference between Middle-earth and Arda?", "Arda is the whole world; Middle-earth is one of its lands. Across the Great Sea to the west lies Aman, the Undying Lands, and in the Second Age the island of Númenor stood between the two."],
+      ["Which Age are The Hobbit and The Lord of the Rings set in?", "Both take place at the end of the Third Age: Bilbo sets out in the year 2941, and Frodo leaves the Shire with the Ring in 3018. The Rings of Power and the fall of Númenor belong to the Second Age, thousands of years before; the tales of Beren and Lúthien and of Gondolin, to the First."],
+    ],
+    earth: ["To see Middle-earth laid over our own Earth, watch the film ", "."],
+  },
+  fr: {
+    nav: "Terre du Milieu",
+    title: "Carte de la Terre du Milieu interactive, en 3D",
+    h1: "Carte de la Terre du Milieu",
+    tagline: "Une carte interactive en 3D de la Terre du Milieu de Tolkien, à travers tous ses Âges",
+    description: "Une carte interactive et gratuite en 3D de la Terre du Milieu : survolez la Comté, Fondcombe, le Rohan, le Gondor et le Mordor, et suivez Bilbo et Frodon.",
+    intro: [
+      "La Terre du Milieu est le grand continent où se déroulent Bilbo le Hobbit, Le Seigneur des Anneaux et la plus grande partie du Silmarillion. Sur cette carte, on la survole en 3D : de tout l'Ouest d'un seul regard jusqu'aux rues de Minas Tirith ou aux portes rondes de Hobbitebourg. Touchez un lieu pour lire son histoire, et faites passer le jour à la nuit.",
+      "Elle est gratuite, sans rien à installer ni compte à créer, sur un téléphone comme sur un ordinateur. Elle est dessinée d'après ce que les livres de Tolkien disent des distances, des directions et des paysages, et non copiée d'une carte publiée.",
+    ],
+    agesHeading: "La Terre du Milieu à travers les Âges",
+    agesIntro: "Les côtes et les royaumes de la Terre du Milieu ont changé au fil des Âges : des pays entiers ont sombré sous la mer. Chaque carte la montre à une époque.",
+    landsHeading: "Les pays de la Terre du Milieu",
+    lands: [
+      ["La Comté", "Le pays verdoyant des Hobbits, au nord-ouest, large de quarante lieues. Bilbo et Frodon y habitent, à Cul-de-Sac, dans le village de Hobbitebourg."],
+      ["L'Eriador et Fondcombe", "Les vastes terres à demi désertes entre les Montagnes Bleues et les Monts Brumeux, autrefois le royaume d'Arnor. La Grande Route de l'Est les traverse, par Bree et le Mont Venteux, jusqu'à la maison d'Elrond à Fondcombe."],
+      ["Les Monts Brumeux et la Moria", "La longue chaîne qui partage l'Ouest, du grand Nord jusqu'à l'Isengard. Sous ses pics s'étend la Moria, la cité perdue des Nains."],
+      ["Le Rhovanion et la Forêt Noire", "Les Terres Sauvages, à l'est des montagnes : le fleuve Anduin, le bois doré de la Lothlórien et l'immense et sombre Forêt Noire, où vivent les Elfes des bois."],
+      ["Erebor, la Montagne Solitaire", "Le royaume des Nains sous un pic isolé, au nord-est, avec les villes de Dale et d'Esgaroth à ses pieds. Le dragon Smaug s'en empara, et la compagnie de Thorin partit le reconquérir."],
+      ["Le Rohan", "Les plaines des seigneurs des chevaux, au nord des Montagnes Blanches. Son roi tient sa cour à Edoras, et son peuple se réfugie au Gouffre de Helm."],
+      ["Le Gondor", "Le grand royaume des Hommes du Sud, de la mer à l'Anduin. Sa capitale est Minas Tirith, la cité blanche aux sept niveaux."],
+      ["Le Mordor", "Le pays de Sauron, au sud-est, fermé par des montagnes sur trois côtés. Là se dressent la Tour Sombre de Barad-dûr et la Montagne du Destin, où l'Anneau Unique fut forgé."],
+    ],
+    storiesHeading: "Suivre les récits sur la carte",
+    storiesIntro: "Chacun ouvre la carte en 3D et raconte son histoire de lieu en lieu.",
+    questionsHeading: "Questions sur la Terre du Milieu",
+    questions: [
+      ["Où se trouve la Terre du Milieu ?", "Pour Tolkien, la Terre du Milieu est notre propre monde, dans un temps imaginaire très ancien : son nom vient d'un vieux mot anglais qui désigne les terres où vivent les hommes. Dans une lettre, il écrit que Hobbitebourg et Fondcombe sont à peu près à la latitude d'Oxford, et Minas Tirith, 600 miles (près de 1 000 km) plus au sud, à celle de Florence (Lettres, n° 294)."],
+      ["Quelle est la taille de la Terre du Milieu ?", "La carte du Seigneur des Anneaux n'en montre que le nord-ouest. De Hobbitebourg à Minas Tirith, il y a environ 600 miles du nord au sud, près de 1 000 km (Lettres, n° 294), et la Comté à elle seule mesure quarante lieues d'ouest en est, soit environ 190 km (Le Seigneur des Anneaux, prologue). Les livres ne donnent jamais la taille du continent entier, dont l'est et le sud sont à peine décrits."],
+      ["Quelle est la différence entre la Terre du Milieu et Arda ?", "Arda est le monde entier ; la Terre du Milieu est l'une de ses terres. De l'autre côté de la Grande Mer, à l'ouest, se trouve Aman, les Terres Immortelles, et au Deuxième Âge l'île de Númenor se dressait entre les deux."],
+      ["À quel Âge se passent Bilbo le Hobbit et Le Seigneur des Anneaux ?", "Tous deux à la fin du Troisième Âge : Bilbo part en l'an 2941, et Frodon quitte la Comté avec l'Anneau en 3018. Les Anneaux de Pouvoir et la chute de Númenor appartiennent au Deuxième Âge, des milliers d'années plus tôt ; les récits de Beren et Lúthien et de Gondolin, au Premier."],
+    ],
+    earth: ["Pour voir la Terre du Milieu posée sur notre propre Terre, regardez le film ", "."],
+  },
+};
+
 /** The words shared by every page, in each language. */
 export const WORDS = {
   en: {
@@ -169,6 +252,7 @@ export const WORDS = {
       "Ardacarta is a free, interactive map of Arda, the world of The Hobbit, The Lord of the Rings and The Silmarillion. Fly over Middle-earth like a board game come to life: mountains and forests, rivers and roads, and small hand-made models of the cities, towers and villages of the stories.",
       "The map follows the story through time. Wander Valinor under the light of the Two Trees, Beleriand before it sank, the island of Númenor, and the Middle-earth of Bilbo and Frodo. Follow their journeys stop by stop, with each step read aloud, in English or in French.",
     ],
+    hubLine: ["New here? Start with the ", "map of Middle-earth", ": its lands, its stories, and where it lies."],
     ardaLine: ["The whole ", "map of Arda", " is on one sheet too: Aman, Beleriand, Númenor and Middle-earth, each land at the moment it is best known."],
     open: "Open the 3D map",
     openThis: "Open this map in 3D",
@@ -180,6 +264,9 @@ export const WORDS = {
       "Click a place or a model to open its card: a short description, the books it comes from, and a link to read more on Tolkien Gateway.",
       "Move through time with the seals at the top of the map, from the Years of the Trees to the end of the Third Age.",
       "Follow a journey: the map travels from stop to stop, and each stop is read aloud.",
+      "Watch the great battles of the First Age unfold, and the realms of the Third Age rise and fall, moment by moment.",
+      "Look up at the stars of Varda in the night sky, with the Elves' constellations.",
+      "Send a friend a postcard of what you see, with a link that opens the map on the same spot.",
       "Change the time of day and the weather: sunrise, starry nights, rain, snow and storms.",
       "Search for any place by its name, and hear the Music of the Ainur as the map opens.",
       "Use it in English or in French, on a computer, a tablet or a phone.",
@@ -188,6 +275,9 @@ export const WORDS = {
     dates: "Moments in the story",
     journeys: "Journeys to follow",
     journeysNone: "No journey on this map yet.",
+    battles: "Battles to watch",
+    realms: "The realms through time",
+    moments: (n) => `${n} moments`,
     stops: (n) => `${n} stops`,
     counts: (p, a) => `${p} places and ${a} named lands, hills and woods.`,
     featuredHeading: "Places to visit",
@@ -221,6 +311,7 @@ export const WORDS = {
       "Ardacarta est une carte interactive et gratuite d'Arda, le monde de Bilbo le Hobbit, du Seigneur des Anneaux et du Silmarillion. Survolez la Terre du Milieu comme un jeu de plateau devenu vivant : montagnes et forêts, rivières et routes, et de petites maquettes des cités, des tours et des villages des récits.",
       "La carte suit l'histoire à travers le temps. Promenez-vous en Valinor sous la lumière des Deux Arbres, dans le Beleriand avant qu'il ne sombre, sur l'île de Númenor et dans la Terre du Milieu de Bilbo et de Frodon. Suivez leurs voyages étape par étape, chaque étape étant lue à voix haute, en français ou en anglais.",
     ],
+    hubLine: ["Par où commencer ? Par la ", "carte de la Terre du Milieu", " : ses pays, ses récits, et où elle se trouve."],
     ardaLine: ["Toute la ", "carte d'Arda", " tient aussi sur une seule feuille : Aman, le Beleriand, Númenor et la Terre du Milieu, chaque terre au moment où on la connaît le mieux."],
     open: "Ouvrir la carte en 3D",
     openThis: "Ouvrir cette carte en 3D",
@@ -232,6 +323,9 @@ export const WORDS = {
       "Cliquer sur un lieu ou une maquette pour ouvrir sa fiche : une courte description, les livres d'où il vient, et un lien pour en savoir plus sur Tolkien Gateway.",
       "Voyager dans le temps grâce aux sceaux en haut de la carte, des Années des Arbres à la fin du Troisième Âge.",
       "Suivre un voyage : la carte va d'étape en étape, et chaque étape est lue à voix haute.",
+      "Voir se dérouler les grandes batailles du Premier Âge, et grandir puis tomber les royaumes du Troisième Âge, moment après moment.",
+      "Lever les yeux vers les étoiles de Varda dans le ciel nocturne, avec les constellations des Elfes.",
+      "Envoyer à un ami une carte postale de ce que vous voyez, avec un lien qui ouvre la carte au même endroit.",
       "Changer l'heure du jour et le temps qu'il fait : lever du soleil, nuits étoilées, pluie, neige et orages.",
       "Chercher n'importe quel lieu par son nom, et écouter la Musique des Ainur à l'ouverture de la carte.",
       "L'utiliser en français ou en anglais, sur un ordinateur, une tablette ou un téléphone.",
@@ -240,6 +334,9 @@ export const WORDS = {
     dates: "Moments de l'histoire",
     journeys: "Voyages à suivre",
     journeysNone: "Pas encore de voyage sur cette carte.",
+    battles: "Batailles à suivre",
+    realms: "Les royaumes à travers le temps",
+    moments: (n) => `${n} moments`,
     stops: (n) => `${n} étapes`,
     counts: (p, a) => `${p} lieux et ${a} terres, collines et bois nommés.`,
     featuredHeading: "Lieux à visiter",

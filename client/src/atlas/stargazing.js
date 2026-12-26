@@ -5,6 +5,7 @@
 import * as THREE from "three/webgpu";
 import { t, LANG } from "../i18n.js";
 import { peekOnPhone } from "./card-peek.js";
+import { askShare, shareButton } from "./share.js";
 import { canSpeak, speak, stopSpeaking } from "../speech.js";
 import { CONSTELLATIONS } from "./stars-of-varda.js";
 import { sunsetHour, latitudeAt, nightUniforms } from "./sky-cycle.js";
@@ -110,6 +111,7 @@ export function buildStargazing({ varda, cycle, rig, sky, trees }) {
       ${c ? `<div class="told"><h4>${L(c.name)}</h4><p class="gloss">${L(c.gloss)}</p><p class="gloss">${L(c.text)}</p><div class="jsrc">${c.sources.join(" · ")}</div></div>` : ""}
       <div class="jbtn">
         ${canSpeak ? `<button data-a="voice" aria-pressed="${voice()}" title="${voice() ? t("Stop reading aloud") : t("Read aloud")}">${voice() ? "🔊" : "🔈"}</button>` : ""}
+        ${shareButton()}
         <button data-a="stop" title="${t("Stop looking at the stars")}">×</button>
       </div>`;
     bar.hidden = false;
@@ -129,6 +131,7 @@ export function buildStargazing({ varda, cycle, rig, sky, trees }) {
 
   function act(a) {
     if (a === "stop") set(false);
+    else if (a === "share") askShare();
     else if (a === "voice") {
       const on = !voice();
       localStorage.setItem("ardacarta.voice", on ? "1" : "0");

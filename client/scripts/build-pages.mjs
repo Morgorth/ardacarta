@@ -2,6 +2,7 @@
 // plain pages say what Ardacarta is and what is on each map. Called by stage-site.mjs once site/ holds the maps' data.
 //
 //   /                         the home page (English)       /fr/                       (French)
+//   /middle-earth/            Middle-earth itself           /fr/terre-du-milieu/
 //   /maps/<atlas>/            a page about each map         /fr/cartes/<slug>/
 //   /sitemap.xml, /robots.txt, and the pages' stylesheet, fonts and pictures in /pages/
 //
@@ -11,7 +12,8 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, appendFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MAPS, WORDS, GROUP_OF, EN_SUMMARIES, SITE, PICTURES, FILM } from "../pages/content.mjs";
+import { MAPS, HUB, WORDS, GROUP_OF, EN_SUMMARIES, SITE, PICTURES, FILM } from "../pages/content.mjs";
+import { slugOf } from "../src/atlas/story-slug.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
@@ -21,8 +23,11 @@ const FR_SUMMARIES = json(join(root, "src/i18n/fr-summaries.json"));
 const LANGS = ["en", "fr"];
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** A page's heading: "Middle-earth" never broken at its hyphen, on a phone. */
+const title = (s) => esc(s).replace(/Middle-earth/g, '<span class="whole">$&</span>');
 const name = (s, lang) => (lang === "fr" ? FR_NAMES[s] ?? s : s);
 const text = (s, lang) => (lang === "fr" ? FR_TEXT[s] ?? FR_NAMES[s] ?? s : s);
+const colon = (lang) => (lang === "fr" ? " : " : ": ");
 const summary = (tg, lang) => (tg ? (lang === "fr" ? FR_SUMMARIES[tg] : EN_SUMMARIES[tg]) : null);
 const AGES = {
   en: { YT: "Years of the Trees", FA: "First Age", SA: "Second Age", TA: "Third Age" },
@@ -35,11 +40,13 @@ function when(w, lang) {
   if (age === "YT") return lang === "fr" ? `An ${year} des Arbres` : `Year of the Trees ${year}`;
   return `${AGES[lang][age] ?? age} ${year}`;
 }
-/** The 3D map's address: an atlas, a date, a place, in a language. */
-function mapUrl(atlas, lang, { slug, place } = {}) {
+/** The 3D map's address: an atlas, a date, a place or a story (`story`: ["journey" | "battle" | "realms", its short
+ * name], as share.js writes them), in a language. */
+function mapUrl(atlas, lang, { slug, place, story } = {}) {
   const q = new URLSearchParams({ atlas });
   if (slug) q.set("when", slug);
   if (place) q.set("place", place.replace(/^place\//, ""));
+  if (story) q.set(story[0], story[1]);
   q.set("lang", lang);
   return esc(`/atlas?${q}`);   // (ready for an href: & as &amp;)
 }
@@ -58,7 +65,7 @@ function readMap(site, atlas) {
   const dates = index.dates.map((d) => ({ ...d, meta: json(join(site, "atlas", atlas, d.slug, "meta.json")) }));
   // (the default date first: a place in several dates is linked to the one the map opens on)
   const order = [...dates].sort((a, b) => (b.when === index.default) - (a.when === index.default));
-  const places = new Map(), areas = new Set(), journeys = new Map(), featured = new Map();
+  const places = new Map(), areas = new Set(), journeys = new Map(), battles = new Map(), realms = new Map(), featured = new Map();
   for (const d of order) {
     for (const p of d.meta.places) {
       if (!places.has(p.id)) places.set(p.id, { ...p, slug: d.slug });
@@ -67,9 +74,11 @@ function readMap(site, atlas) {
     }
     for (const a of d.meta.areas || []) areas.add(a.id);
     for (const j of d.meta.journeys || []) if (!journeys.has(j.id)) journeys.set(j.id, { ...j, slug: d.slug });
+    for (const b of d.meta.battles || []) if (!battles.has(b.id)) battles.set(b.id, { ...b, slug: d.slug });
+    for (const s of d.meta.history?.stories || []) if (!realms.has(slugOf(s))) realms.set(slugOf(s), { ...s, slug: d.slug });
   }
   // (featured places in the order of the data, which runs west to east within each sheet)
-  return { index, dates, places: [...places.values()], areas: areas.size, journeys: [...journeys.values()], featured: [...featured.values()] };
+  return { index, dates, places: [...places.values()], areas: areas.size, journeys: [...journeys.values()], battles: [...battles.values()], realms: [...realms.values()], featured: [...featured.values()] };
 }
 
 // ------------------------------------------------------------------ page parts
@@ -109,7 +118,7 @@ ${path === "/" ? `<script>if (new URLSearchParams(location.search).has("region")
 function header(lang, alt, current) {
   const W = WORDS[lang];
   const home = lang === "en" ? "/" : "/fr/";
-  const links = MAPS.map((m) => `<a href="${m.path[lang]}"${m.atlas === current ? ' aria-current="page"' : ""}>${esc(m[lang].nav)}</a>`).join("")
+  const links = `<a href="${HUB.path[lang]}"${current === "hub" ? ' aria-current="page"' : ""}>${esc(HUB[lang].nav)}</a>` + MAPS.map((m) => `<a href="${m.path[lang]}"${m.atlas === current ? ' aria-current="page"' : ""}>${esc(m[lang].nav)}</a>`).join("")
     + `<a href="${FILM.path}${lang === "fr" ? "?lang=fr" : ""}">${esc(FILM[lang].nav)}</a>`;
   return `<header class="top">
   <a class="brand" href="${home}">Ardacarta</a>
@@ -128,6 +137,18 @@ function footer(lang) {
 </body>
 </html>
 `;
+}
+
+/** A map's stories, each a link that opens the 3D map on it: { journeys, battles, realms }, each a list or "". */
+function stories(lang, atlas, data) {
+  const W = WORDS[lang], L = (o) => (typeof o === "string" ? o : o?.[lang] ?? o?.en ?? "");
+  const li = (kind, s, title, sub, n) => `<li><a href="${mapUrl(atlas, lang, { slug: s.slug, story: [kind, slugOf(s)] })}" rel="nofollow">${esc(title)}</a>${sub ? `${colon(lang)}${esc(sub)}` : ""} <span class="small">(${esc(n)})</span></li>`;
+  const ul = (list) => (list.length ? `<ul>${list.join("")}</ul>` : "");
+  return {
+    journeys: ul(data.journeys.map((j) => li("journey", j, name(j.title, lang), j.subtitle && text(j.subtitle, lang), W.stops(j.stops.length)))),
+    battles: ul(data.battles.map((b) => li("battle", b, L(b.title), L(b.subtitle), W.moments(b.phases.length)))),
+    realms: ul(data.realms.map((s) => li("realms", s, L(s.title), L(s.subtitle), W.moments(s.moments.length)))),
+  };
 }
 
 const canDo = (lang) => `<section class="can-do">
@@ -152,11 +173,101 @@ function film(lang, path) {
 `;
 }
 
-const hero = (lang, atlas, alt, href, label) => `<figure class="hero">
-  <a href="${href}"><img src="${img(atlas, lang)}" width="1600" height="900" alt="${esc(alt)}" fetchpriority="high"></a>
+const hero = (lang, atlas, alt, href, label, src = img(atlas, lang)) => `<figure class="hero">
+  <a href="${href}"><img src="${src}" width="1600" height="900" alt="${esc(alt)}" fetchpriority="high"></a>
 </figure>
 <p class="cta"><a class="button" href="${href}">${esc(label)}</a></p>
 `;
+
+/** A map in a list of maps: its picture, its name, its words. */
+function mapCard(lang, m, data) {
+  const M = m[lang];
+  return `<li class="map-card">
+    <a href="${m.path[lang]}"><img src="${img(m.atlas, lang, true)}" width="640" height="360" loading="lazy" alt="${esc(altOf(m.atlas, lang))}"></a>
+    <h3><a href="${m.path[lang]}">${esc(M.h1)}</a></h3>
+    <p>${esc(M.tagline)}.</p>
+    <p class="small">${esc(WORDS[lang].counts(data.places.length, data.areas))}</p>
+  </li>`;
+}
+
+// ------------------------------------------------------------------ the page about Middle-earth
+function hubPage(lang, maps) {
+  const W = WORDS[lang], M = HUB[lang], path = HUB.path[lang], alt = HUB.path[W.other], P = HUB.picture[lang], home = lang === "en" ? "/" : "/fr/";
+  const byAtlas = Object.fromEntries(MAPS.map((m) => [m.atlas, m]));
+  const main = maps[HUB.atlas], open = mapUrl(HUB.atlas, lang, { slug: HUB.slug });
+  const closeups = PICTURES[HUB.atlas].closeups;
+  show(path, pic(P.file), ...HUB.ages.map((a) => img(a, lang)), ...closeups.map((c) => pic(c.file)));
+  const image = { "@type": "ImageObject", url: SITE + pic(P.file), width: 1600, height: 900, caption: P.alt };
+  const jsonld = { "@context": "https://schema.org", "@graph": [
+    { "@type": "WebPage", "@id": SITE + path, url: SITE + path, name: `${M.title} · Ardacarta`, description: M.description, inLanguage: lang,
+      isPartOf: { "@type": "WebSite", name: "Ardacarta", url: SITE + home }, primaryImageOfPage: image,
+      mainEntity: { "@type": "Map", name: M.h1, description: M.tagline, url: SITE + path, image: image.url, isAccessibleForFree: true, inLanguage: lang,
+        about: { "@type": "Place", name: M.nav, sameAs: "https://en.wikipedia.org/wiki/Middle-earth" } } },
+    { "@type": "BreadcrumbList", itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Ardacarta", item: SITE + home },
+      { "@type": "ListItem", position: 2, name: M.h1, item: SITE + path },
+    ] },
+  ] };
+  const lands = M.lands.map(([h, words], i) => {
+    const p = main.places.find((q) => q.id === `place/${HUB.lands[i]}`);
+    if (!p) throw new Error(`no place/${HUB.lands[i]} on ${HUB.atlas} (content.mjs, HUB.lands)`);
+    return `<li class="place">
+    <h3>${esc(h)}</h3>
+    <p>${esc(words)}</p>
+    <p class="small"><a href="${mapUrl(HUB.atlas, lang, { slug: HUB.slug, place: p.id })}" rel="nofollow">${esc(name(p.label, lang))} ▸</a></p>
+  </li>`;
+  }).join("\n  ");
+  const tales = HUB.stories.map((a) => {
+    const s = stories(lang, a, maps[a]), m = byAtlas[a];
+    return `<h3><a href="${m.path[lang]}">${esc(m[lang].nav)}</a></h3>\n  ${s.journeys}${s.battles}${s.realms}`;
+  }).join("\n  ");
+  const pictures = closeups.map((c) => `<li><figure>
+    <a href="${mapUrl(HUB.atlas, lang, { slug: HUB.slug, place: c.place })}" rel="nofollow"><img src="${pic(c.file, true)}" width="640" height="360" loading="lazy" alt="${esc(c[lang].alt)}"></a>
+    <figcaption>${esc(c[lang].caption)}</figcaption>
+  </figure></li>`).join("\n  ");
+  const filmLink = `<a href="${FILM.path}${lang === "fr" ? "?lang=fr" : ""}">${esc(FILM[lang].heading)}</a>`;
+  return head({ lang, title: `${M.title} · Ardacarta`, description: M.description, path, alt, image: pic(P.file), jsonld })
+    + header(lang, alt, "hub")
+    + `<main>
+<div class="intro">
+  <h1>${title(M.h1)}</h1>
+  <p class="lead">${esc(M.tagline)}</p>
+</div>
+${hero(lang, HUB.atlas, P.alt, open, W.open, pic(P.file))}
+${M.intro.map((p) => `<p>${esc(p)}</p>`).join("\n")}
+<section>
+  <h2>${esc(M.landsHeading)}</h2>
+  <ul class="places">
+  ${lands}
+  </ul>
+</section>
+<section>
+  <h2>${esc(M.agesHeading)}</h2>
+  <p>${esc(M.agesIntro)}</p>
+  <ul class="map-cards">
+  ${HUB.ages.map((a) => mapCard(lang, byAtlas[a], maps[a])).join("\n  ")}
+  </ul>
+</section>
+<section class="tales">
+  <h2>${esc(M.storiesHeading)}</h2>
+  <p>${esc(M.storiesIntro)}</p>
+  ${tales}
+</section>
+<section>
+  <h2>${esc(W.closeupsHeading)}</h2>
+  <ul class="gallery">
+  ${pictures}
+  </ul>
+</section>
+${canDo(lang)}<section class="faq">
+  <h2>${esc(M.questionsHeading)}</h2>
+  ${M.questions.map(([q, a]) => `<h3>${esc(q)}</h3>\n  <p>${esc(a)}</p>`).join("\n  ")}
+  <p>${esc(M.earth[0])}${filmLink}${esc(M.earth[1])}</p>
+</section>
+<p class="cta"><a class="button" href="${open}">${esc(W.open)}</a></p>
+</main>
+` + footer(lang);
+}
 
 // ------------------------------------------------------------------ the home page
 function homePage(lang, maps) {
@@ -164,17 +275,9 @@ function homePage(lang, maps) {
   const jsonld = { "@context": "https://schema.org", "@type": "WebSite", name: "Ardacarta", url: SITE + path, inLanguage: lang,
     description: W.homeDescription, image: SITE + img("third-age", lang), author: { "@type": "Person", name: "Nathan Rudman" },
     sameAs: ["https://github.com/Morgorth/ardacarta"] };
-  const cards = MAPS.map((m) => {
-    const M = m[lang], data = maps[m.atlas];
-    return `<li class="map-card">
-    <a href="${m.path[lang]}"><img src="${img(m.atlas, lang, true)}" width="640" height="360" loading="lazy" alt="${esc(altOf(m.atlas, lang))}"></a>
-    <h3><a href="${m.path[lang]}">${esc(M.h1)}</a></h3>
-    <p>${esc(M.tagline)}.</p>
-    <p class="small">${esc(W.counts(data.places.length, data.areas))}</p>
-  </li>`;
-  }).join("\n  ");
+  const cards = MAPS.map((m) => mapCard(lang, m, maps[m.atlas])).join("\n  ");
   show(path, img("third-age", lang), ...MAPS.map((m) => img(m.atlas, lang)));
-  const all = MAPS.find((m) => m.atlas === "all-ages").path[lang], [b4, word, after] = W.ardaLine;
+  const all = MAPS.find((m) => m.atlas === "all-ages").path[lang], [b4, word, after] = W.ardaLine, [h0, h1, h2] = W.hubLine;
   const faq = W.faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n  <p>${esc(a)}</p>`).join("\n  ");
   return head({ lang, title: W.homeTitle, description: W.homeDescription, path, alt, image: img("third-age", lang), jsonld })
     + header(lang, alt, null)
@@ -185,6 +288,7 @@ function homePage(lang, maps) {
 </div>
 ${hero(lang, "third-age", altOf("third-age", lang), mapUrl("third-age", lang), W.open)}
 ${W.homeIntro.map((p) => `<p>${esc(p)}</p>`).join("\n")}
+<p>${esc(h0)}<a href="${HUB.path[lang]}">${esc(h1)}</a>${esc(h2)}</p>
 <p>${esc(b4)}<a href="${all}">${esc(word)}</a>${esc(after)}</p>
 <section>
   <h2>${esc(W.mapsHeading)}</h2>
@@ -219,9 +323,9 @@ function mapPage(lang, m, data) {
     const w = when(d.when, lang);
     return `<li><a href="${mapUrl(m.atlas, lang, { slug: d.slug })}" rel="nofollow">${esc(name(d.era, lang))}</a>${w ? ` · ${esc(w)}` : ""}</li>`;
   }).join("");
-  const journeys = data.journeys.length
-    ? `<ul>${data.journeys.map((j) => `<li><b>${esc(name(j.title, lang))}</b>${j.subtitle ? `${lang === "fr" ? " : " : ": "}${esc(text(j.subtitle, lang))}` : ""} <span class="small">(${esc(W.stops(j.stops.length))})</span></li>`).join("")}</ul>`
-    : `<p>${esc(W.journeysNone)}</p>`;
+  const told = stories(lang, m.atlas, data);
+  const tales = [["journeys", W.journeys], ["battles", W.battles], ["realms", W.realms]].filter(([k]) => told[k])
+    .map(([k, h]) => `<h3>${esc(h)}</h3>${told[k]}`).join("\n    ") || `<h3>${esc(W.journeys)}</h3><p>${esc(W.journeysNone)}</p>`;
   const featured = data.featured.map((p) => {
     const s = summary(p.links?.tolkien_gateway, lang);
     return `<li class="place">
@@ -249,13 +353,13 @@ function mapPage(lang, m, data) {
     <figcaption><a href="${href}" rel="nofollow">${esc(c[lang].caption)}</a></figcaption>
   </figure></li>`;
   }).join("\n  ");
-  const others = MAPS.filter((o) => o !== m).map((o) => `<li><a href="${o.path[lang]}">${esc(o[lang].h1)}</a>: ${esc(o[lang].tagline)}.</li>`).join("");
+  const others = `<li><a href="${HUB.path[lang]}">${esc(HUB[lang].h1)}</a>${colon(lang)}${esc(HUB[lang].tagline)}.</li>` + MAPS.filter((o) => o !== m).map((o) => `<li><a href="${o.path[lang]}">${esc(o[lang].h1)}</a>: ${esc(o[lang].tagline)}.</li>`).join("");
   const open = mapUrl(m.atlas, lang);
   return head({ lang, title: `${M.title} · Ardacarta`, description: M.description, path, alt, image: img(m.atlas, lang), jsonld })
     + header(lang, alt, m.atlas)
     + `<main>
 <div class="intro">
-  <h1>${esc(M.h1)}</h1>
+  <h1>${title(M.h1)}</h1>
   <p class="lead">${esc(M.tagline)}</p>
 </div>
 ${hero(lang, m.atlas, altOf(m.atlas, lang), open, W.openThis)}
@@ -267,7 +371,7 @@ ${questions ? `<section class="questions">\n${questions}\n</section>\n` : ""}
   <p>${esc(W.counts(data.places.length, data.areas))}</p>
   <div class="cols">
     <div><h3>${esc(W.dates)}</h3><ul>${dates}</ul></div>
-    <div><h3>${esc(W.journeys)}</h3>${journeys}</div>
+    <div>${tales}</div>
   </div>
 </section>
 ${data.featured.length ? `<section>
@@ -308,6 +412,8 @@ export function buildPages(site) {
   for (const lang of LANGS) {
     write(lang === "en" ? "" : "fr", homePage(lang, maps));
     urls.push([lang === "en" ? "/" : "/fr/", lang === "en" ? "/fr/" : "/"]);
+    write(HUB.path[lang], hubPage(lang, maps));
+    urls.push([HUB.path[lang], HUB.path[WORDS[lang].other]]);
     for (const m of MAPS) {
       write(m.path[lang], mapPage(lang, m, maps[m.atlas]));
       urls.push([m.path[lang], m.path[WORDS[lang].other]]);
@@ -326,7 +432,7 @@ export function buildPages(site) {
   for (const m of MAPS) for (const lang of LANGS) for (const small of [false, true]) {
     if (!existsSync(join(site, img(m.atlas, lang, small)))) throw new Error(`missing picture ${img(m.atlas, lang, small)}: run scripts/shoot-pages.mjs`);
   }
-  for (const file of [FILM.file, ...MAPS.flatMap((m) => PICTURES[m.atlas].closeups.map((c) => c.file))]) for (const small of [false, true]) {
+  for (const file of [FILM.file, ...LANGS.map((l) => HUB.picture[l].file), ...MAPS.flatMap((m) => PICTURES[m.atlas].closeups.map((c) => c.file))]) for (const small of [false, true]) {
     if (!existsSync(join(site, pic(file, small)))) throw new Error(`missing picture ${pic(file, small)}: run scripts/shoot-pages.mjs`);
   }
 
@@ -357,5 +463,5 @@ Sitemap: ${SITE}/sitemap.xml
   appendFileSync(join(site, "_headers"), [
     "https://:project.pages.dev/*", "  X-Robots-Tag: noindex",
     "/pages/*", "  Cache-Control: public, max-age=86400", ""].join("\n"));
-  console.log(`pages: ${urls.length} written (home and ${MAPS.length} maps, in ${LANGS.join(" and ")})`);
+  console.log(`pages: ${urls.length} written (home, Middle-earth and ${MAPS.length} maps, in ${LANGS.join(" and ")})`);
 }

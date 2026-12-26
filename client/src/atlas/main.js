@@ -44,6 +44,7 @@ import { mapUniforms } from "./map-material.js";
 import { showPlace } from "../labels.js";
 import { buildStarsOfVarda } from "./stars-of-varda.js";
 import { buildStargazing } from "./stargazing.js";
+import { buildShare, askShare, SHARE_ICON } from "./share.js";
 import { buildSkyCycle, hourName, dateName, sunsetHour, latitudeAt, setFrameShift, setTreesLight, treeHourName, treeHours, treesLight } from "./sky-cycle.js";
 import { stopSky, storyWeather } from "./story-skies.js";
 import { buildWeather, weatherName, weatherUniforms, setSnowGround } from "./weather.js";
@@ -149,6 +150,7 @@ for (const ix of indexes.length ? indexes : [index]) {
       const u = new URL(location.href);
       u.searchParams.set("when", d.slug);
       u.searchParams.set("atlas", ix.id);
+      for (const k of ["place", "journey", "battle", "realms", "stop", "stars"]) u.searchParams.delete(k);     // (a link's story, told: not again)
       // The same spot of Arda in the other atlas's frame (x east, z south, km from its centre).
       const o0 = index.origin_km, o1 = ix.origin_km;
       const dx = ix.id === ATLAS ? 0 : o0 && o1 ? o0[0] - o1[0] : null;
@@ -562,6 +564,7 @@ lap("label elements", true);
   // The herds (creatures.js): found by their names, they fly to the nearest herd and tell of them.
   for (const f of creatures.finder) {
     const goHerd = () => {
+      placeShown = null;
       showPlace(f.card);
       // (to where the herd is now: it walks on slowly while the view flies)
       const h0 = f.nearest(controls.target.x, controls.target.z);
@@ -807,7 +810,7 @@ canvas.addEventListener("pointerup", (e) => {
   {
     const dist = camera.position.distanceTo(controls.target);
     const m = creatures.pickNear(e.clientX, e.clientY, camera, 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight);
-    if (m) { showPlace(m.card); flyTo(m.x, m.z, Math.min(dist, 14), 2200, null, 30); return; }
+    if (m) { placeShown = null; showPlace(m.card); flyTo(m.x, m.z, Math.min(dist, 14), 2200, null, 30); return; }
   }
   // ...or on a miniature itself: fly to it and open its place (a named land's piece just flies there)
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
@@ -1067,20 +1070,35 @@ const panelEl = document.getElementById("panel");      // (the place's card: see
 const FRAME_AT = { "place/erebor": "place/front-gate", "place/moria": "place/west-gate" };
 // Pieces framed closer than their plate's size would have it: the Back Door's little bay on the Mountain's flank.
 const FRAME_DIST = { "place/back-door": 8, "place/fangorn": 30, "place/two-trees": 30 };   // (Treebeard stands tall on his hill: framed whole)
+// ...and aimed elsewhere than at the place's point (km east, south): Elrond's house stands on the valley's side, off the
+// river the point is on, and on a phone's narrow screen it was half out of the view.
+const FRAME_SHIFT = { "place/rivendell": [0.2, 2.7] };
 function closeUp(pl, piece = false) {
   // (a journey stopping in a forest with a piece of its own, Mirkwood's spiders, closes in on the piece)
   if (["realm", "range", "forest", "water"].includes(pl.type) && !(piece && heroCatalog.heroFor[pl.id])) {
     return { pl, dist: Math.min(camera.position.distanceTo(controls.target), 420) };
   }
-  const at = meta.places.find((p) => p.id === FRAME_AT[pl.id]) || pl;
+  const at = meta.places.find((p) => p.id === FRAME_AT[pl.id]) || pl, [dx, dz] = FRAME_SHIFT[at.id] ?? [0, 0];
   const hero = heroCatalog.heroFor[at.id];
   const R = hero ? Math.max(...(heroCatalog.byId[hero].size_m || [400, 400])) / 2 * heroScale(at.id) : 3;
   const f = facingOf(at.id);
-  return { pl: at, dist: FRAME_DIST[at.id] ?? THREE.MathUtils.clamp(R * 3.6, 16, 75) * (FRAME_AT[pl.id] ? 1.8 : 1),
+  return { pl: dx || dz ? { ...at, x: at.x + dx, z: at.z + dz } : at, dist: FRAME_DIST[at.id] ?? THREE.MathUtils.clamp(R * 3.6, 16, 75) * (FRAME_AT[pl.id] ? 1.8 : 1),
     heading: f === null ? null : Math.PI - THREE.MathUtils.degToRad(f) };
 }
+let placeShown = null;         // (the place whose card is up, for a link to it: share.js; a beast's card has none)
 async function openPlace(pl) {
-  await showPlace(pl);
+  placeShown = pl;
+  const card = showPlace(pl);
+  {
+    const b = document.createElement("button");
+    b.className = "say share-btn";
+    b.title = t("Share");
+    b.setAttribute("aria-label", t("Share"));
+    b.innerHTML = SHARE_ICON;
+    b.onclick = askShare;
+    document.getElementById("panel-body").querySelector("h2").append(" ", b);
+  }
+  await card;
   const pt = portalAt[pl.id];
   if (pt) {
     // The real-scale region stays available, but the atlas close-up is the main view.
@@ -1223,6 +1241,30 @@ const gaze = buildStargazing({
   rig: { camera, controls, canvas, flyTo: (...a) => flyTo(...a), flying: () => !!flight, onFov: () => { if (csm?.camera) csm.updateFrustums(); } },
   sky: { get: () => (weather.enabled ? weather.mode : "off"), set: (m) => { weather.enabled = m !== "off"; if (m !== "off") weather.mode = m; } },
 });
+// Sharing what is on the screen (share.js): the place whose card is up, the story under way, the stars, or the view.
+buildShare({ atlas: ATLAS, when: slug, take: takeShot, what: () => {
+  const year = ALL_AGES ? "" : `${bare(ageName)} ${meta.when.split(" ")[1]}`;
+  const land = cap(meta.label), on = [ALL_AGES ? `${land} ${meta.subtitle}` : land, year].filter(Boolean).join(" · ");
+  const p = controls.target.clone().project(camera), mid = [(p.x + 1) / 2, (1 - p.y) / 2];
+  // (the middle of what the story's card leaves free, where the battles and the realms are framed)
+  const card = document.querySelector(".journey-bar:not([hidden])")?.getBoundingClientRect();
+  const free = !card ? [0.5, 0.5] : innerWidth < 700 ? [0.5, card.top / 2 / innerHeight] : [(card.right + innerWidth) / 2 / innerWidth, 0.5];
+  // (the view itself, with its hour and its season)
+  const view = { view: [...camera.position.toArray(), ...controls.target.toArray()].map((v) => v.toFixed(1)).join(","),
+    hour: (cycle.clock.hour % 24).toFixed(1), day: Math.floor(cycle.clock.day % 365) };
+  if (gaze.on) return { params: { ...view, stars: 1 }, title: t("The stars of Varda"), sub: on, centre: [0.5, 0.5] };
+  const journey = journeys.now(), told = battles.now() || realms.now();
+  if (journey) return { ...journey, centre: mid };
+  if (told) return { ...told, centre: free, names: true };
+  if (placeShown && !panelEl.hidden) {
+    return { params: { place: placeShown.id.replace(/^place\//, "") }, title: cap(placeShown.label), sub: on, centre: mid };
+  }
+  // (named for the place the view is on, close in)
+  const d = camera.position.distanceTo(controls.target);
+  const off = (q) => Math.hypot(q.x - controls.target.x, q.z - controls.target.z);
+  const near = d < 150 ? meta.places.filter((q) => off(q) < d * 0.3).sort((a, b) => off(a) - off(b))[0] : null;
+  return { params: view, title: near ? cap(near.label) : land, sub: near ? on : year || meta.subtitle, centre: [0.5, 0.5] };
+} });
 // (dev: ?dev puts the sky's handles on window.__sky, for testing from the console)
 if (params.has("dev")) window.__sky = { cycle, weather, setWatch, gaze, varda, camera, controls, sky, renderer, scene, flyTo: (...a) => flyTo(...a) };
 for (const ev of ["pointerdown", "wheel"]) canvas.addEventListener(ev, () => { if (watch.on && !flight) setWatch(false); }, { passive: true });
@@ -1334,7 +1376,29 @@ const pace = (() => {
     get frameMs() { return ema; },
   };
 })();
+// A picture of the view for a postcard (share.js), at more than the screen's resolution on a phone: the next frame is
+// drawn at ~2 to 3 million pixels, copied off the canvas before the browser shows it (a WebGPU canvas is empty after),
+// and the one after is back at the screen's own.
+let shot = null;
+const PR_SHOT = () => THREE.MathUtils.clamp(Math.sqrt((Q.tier === "low" ? 2.1e6 : 3.2e6) / (innerWidth * innerHeight)), PR_FULL, 2);
+function takeShot(readNames) {
+  wokeAt = performance.now();
+  return new Promise((ok) => {
+    const mine = shot = { readNames, ok };
+    setTimeout(() => { if (shot === mine) { shot = null; ok(null); } }, 5000);        // (no frame came: the link alone)
+  });
+}
+function developShot() {
+  const { readNames, ok } = shot;
+  shot = null;
+  const c = document.createElement("canvas");
+  c.width = canvas.width;
+  c.height = canvas.height;
+  try { c.getContext("2d").drawImage(canvas, 0, 0); } catch (e) { console.warn("[Ardacarta] postcard", e); ok(null); return; }
+  ok({ canvas: c, scale: c.width / innerWidth, names: readNames() });
+}
 function adaptResolution(dt) {
+  if (shot) { const pr = PR_SHOT(); if (prNow !== pr) { prNow = pr; renderer.setPixelRatio(pr); } return; }
   if (window.__sheetBusy) { if (prNow !== PR_FULL) { prNow = PR_FULL; renderer.setPixelRatio(PR_FULL); } return; }   // (dev contact sheets)
   const d = camera.position.distanceTo(controls.target);
   const moving = camera.position.distanceTo(lastPos) > d * 2e-4 || 1 - Math.abs(camera.quaternion.dot(lastQuat)) > 1e-7;
@@ -1588,6 +1652,7 @@ renderer.setAnimationLoop(() => {
   pace.work(performance.now() - loopT0);
   updateViewOffset(dt);
   prof("render", () => pipeline.render());
+  if (shot) developShot();
   if (!opened) requestAnimationFrame(onFirstFrame);
   const gpuT = window.__gpuT;
   if (gpuT && renderer.backend.trackTimestamp) {
@@ -1703,6 +1768,15 @@ function pipelineFailed(renderObject) {
   if (inPieces) settlements.fallBack(m);
 }
 
+/** The story a link asks for (share.js, and the website's pages): ?journey=, ?battle= or ?realms=<name>&stop=<from 1>,
+ * or ?stars. One this map does not have is let be: the map opens as it would. */
+function openStory() {
+  for (const [k, stories] of [["journey", journeys], ["battle", battles], ["realms", realms]]) {
+    if (params.get(k) && stories.open(params.get(k), params.get("stop"))) return;
+  }
+  if (params.has("stars")) gaze.set(true);
+}
+
 function onFirstFrame() {
   if (opened) return;
   // (two frames drawn with nothing essential pending: the land and sea are all there; a minute at most)
@@ -1714,6 +1788,7 @@ function onFirstFrame() {
   // (?place=minas-tirith: the map opens on that place and its card, as the site's pages about each map link to it)
   const asked = params.get("place") && meta.places.find((p) => p.id === `place/${params.get("place")}`);
   if (asked) setTimeout(() => openPlace(asked), 500);
+  else setTimeout(openStory, 500);
   console.info(`[Ardacarta] map open: ${lapsLine()}`);
   // (the whole ground and water first: they are what the eye misses; the rest of the warm-up alongside them)
   setTimeout(warmUp, 400);

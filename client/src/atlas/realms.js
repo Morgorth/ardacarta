@@ -13,6 +13,8 @@ import { quality } from "./quality.js";
 import { canSpeak, speak, stopSpeaking, isSpeaking } from "../speech.js";
 import { t, LANG } from "../i18n.js";
 import { peekOnPhone } from "./card-peek.js";
+import { askShare, shareButton } from "./share.js";
+import { findStory, slugOf } from "./story-slug.js";
 import { momentYears } from "./period.js";
 
 const L = (o) => (o && typeof o === "object" ? o[LANG] ?? o.en : o ?? "");
@@ -159,7 +161,7 @@ export function buildRealms(atlas, P, { rig }) {
   const H = atlas.meta.history;
   const group = new THREE.Group();
   const host = document.querySelector(".cartouche-inner");
-  if (!H?.stories?.length || !P || !host) return { group, update() {}, stop() {} };
+  if (!H?.stories?.length || !P || !host) return { group, update() {}, stop() {}, now: () => null, open: () => false };
   P.size = atlas.meta.size_km;
   const cache = new Map();
   const landSpans = (lid) => { if (!cache.has(lid)) cache.set(lid, spans(H.lands[lid] || [], P)); return cache.get(lid); };
@@ -336,6 +338,7 @@ export function buildRealms(atlas, P, { rig }) {
         <button data-a="play">${active.playing ? "❚❚" : "▶"}</button>
         <button data-a="next" ${i === S.moments.length - 1 ? "disabled" : ""}>▸</button>
         ${canSpeak ? `<button data-a="voice" aria-pressed="${voiceOn}" title="${voiceOn ? t("Stop reading aloud") : t("Read aloud")}">${voiceOn ? "🔊" : "🔈"}</button>` : ""}
+        ${shareButton()}
         <button data-a="stop" title="${t("Close the map of the realms")}">×</button>
       </div>`;
     bar.hidden = false;
@@ -353,6 +356,7 @@ export function buildRealms(atlas, P, { rig }) {
       else { if (active.drawnAt) active.drawnAt = performance.now(); show(); }
     }
     else if (a === "stop") stop();
+    else if (a === "share") askShare();
     else if (a === "voice") {
       voiceOn = !voiceOn;
       localStorage.setItem("ardacarta.voice", voiceOn ? "1" : "0");
@@ -428,6 +432,18 @@ export function buildRealms(atlas, P, { rig }) {
   }
 
   // (`period`: set by main.js once the pieces are placed, period.js)
-  const api = { group, update, stop, period: null };
+  const api = { group, update, stop, period: null,
+    /** What a link to the present moment says, and its names (share.js). */
+    now: () => {
+      if (!active) return null;
+      const m = S.moments[active.i];
+      return { params: { realms: slugOf(S), stop: active.i + 1 }, title: L(m.title), sub: `${L(S.title)} · ${date(m.date)}` };
+    },
+    /** Open a story of the realms from a link's words; false if this map has no such story. */
+    open: (slug, stop) => {
+      const f = findStory(H.stories, slug, stop, (s) => s.moments.length);
+      if (f) start(f.i, f.k);
+      return !!f;
+    } };
   return api;
 }

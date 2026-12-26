@@ -6,7 +6,7 @@
 //   - a still of the "Arda and our Earth" film (earth.html), words hidden: <name>.jpg and <name>-small.jpg.
 //
 //   npx vite --port 5205 --strictPort          (in client/, in another terminal)
-//   node scripts/shoot-pages.mjs [http://127.0.0.1:5205] [atlas | closeups | film | <place> ...]
+//   node scripts/shoot-pages.mjs [http://127.0.0.1:5205] [atlas | hub | closeups | film | <place> ...]
 //
 // Chrome is driven through its DevTools protocol (Node's own WebSocket), with a fresh profile in the temp folder.
 import { spawn } from "node:child_process";
@@ -14,7 +14,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MAPS, PICTURES, FILM } from "../pages/content.mjs";
+import { MAPS, HUB, PICTURES, FILM } from "../pages/content.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const out = join(root, "pages", "img");
@@ -26,6 +26,7 @@ const PORT = 9333, W = 1600, H = 900;
 const VIEWS = {
   "second-age": "-1440,1050,1290,-1440,0,380",     // (Númenor, not the sea between)
 };
+const HUB_VIEW = process.env.HUB_VIEW || "0,2250,1500,0,0,80";      // (the page about Middle-earth: the whole of the West, names and all)
 const FILM_AT = Number(process.env.FILM_AT) || 22;          // (seconds into the film: the flat world under the Two Lamps; nothing of the reveal)
 // (everything over the map's canvas: the cartouche, the cards, the buttons, the names)
 const HIDE_WORDS = `(() => { const s = document.createElement("style");
@@ -58,6 +59,10 @@ for (const m of MAPS) {
     jobs.push({ kind: "closeups", tags: [m.atlas, c.place], file: c.file, wait: "map", hide: true,
       url: `${base}/atlas.html?atlas=${m.atlas}&when=${p.slug}&lang=en&weather=clear&view=${view}` });
   }
+}
+for (const lang of ["en", "fr"]) {
+  jobs.push({ kind: "hub", tags: [], file: HUB.picture[lang].file, wait: "map",
+    url: `${base}/atlas.html?atlas=${HUB.atlas}&when=${HUB.slug}&lang=${lang}&weather=clear&view=${HUB_VIEW}` });
 }
 jobs.push({ kind: "film", tags: [], file: FILM.file, wait: 45000, hide: true, url: `${base}/earth.html?t=${FILM_AT}&lang=en` });
 

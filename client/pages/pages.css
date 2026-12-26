@@ -13,6 +13,7 @@ h1, h2, h3, .brand { font-family: Cinzel, Georgia, serif; font-weight: 600; line
 h1 { font-size: clamp(2rem, 5vw, 3.1rem); margin: .2em 0 .1em; }
 h2 { font-size: 1.45rem; margin: 2.2em 0 .7em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
 h3 { font-size: 1.05rem; margin: 1.2em 0 .3em; }
+.whole { white-space: nowrap; }
 .small { font-size: .9rem; color: var(--soft); }
 
 /* the bar along the top: the name, the maps, the other language */
@@ -52,6 +53,10 @@ main > p { max-width: 46rem; }
 .cols h3 { margin-top: 0; }
 .cols ul { padding-left: 1.1rem; margin: 0; }
 .cols li { margin: .3em 0; }
+
+.tales ul { padding-left: 1.2rem; margin: .3em 0; }
+.tales li { margin: .3em 0; }
+.cols h3 ~ h3 { margin-top: 1.2em; }
 
 /* the places to visit */
 .places { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1rem 1.6rem; }
