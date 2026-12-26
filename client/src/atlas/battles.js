@@ -11,10 +11,13 @@ import { t, LANG } from "../i18n.js";
 import { peekOnPhone } from "./card-peek.js";
 import { askShare, shareButton } from "./share.js";
 import { findStory, slugOf } from "./story-slug.js";
+import { localDate } from "./sky-cycle.js";
 
 const L = (o) => (o && typeof o === "object" ? o[LANG] ?? o.en : o ?? "");
 const MI = 1.609344;           // km in a mile (the data's widths are in miles)
 const LIFT = 1.4;              // km over the land: the arrows lie over the relief (drawn on top of it in any case)
+/** How high over the land an arrow lies: a narrow one, for a field a few miles over, is seen from close by and keeps near it. */
+const liftFor = (w) => LIFT * THREE.MathUtils.clamp(w / 8, 0.12, 1);
 const GROW = 2600;             // ms for an arrow to be drawn, from its tail to its head
 const STAGGER = 700;           // ms between one arrow and the next in a phase
 const DWELL = 14000;           // ms a phase is held, at least, once drawn (playing)
@@ -59,22 +62,30 @@ function resample(pts, step) {
  * falling back or fleeing), "front" (a held line: no head, dashed), or an advance (the default).
  */
 export function arrowMesh(atlas, a, side) {
-  const w = (a.w ?? 6) * MI;
-  const { pts, len } = resample(smoothLine(a.path), Math.max(0.8, w * 0.25));
+  const w = (a.w ?? 6) * MI, lift = liftFor(w);
+  const { pts, len } = resample(smoothLine(a.path), Math.max(Math.min(0.8, w * 0.3), w * 0.25));
   const head = a.kind === "front" ? 0 : Math.min(w * 2.6, len * 0.4), headW = w * 1.2;
   const pos = [], acr = [], alg = [], sd = [], idx = [];
+  let level = null, at0 = 0;
   const ring = (x, z, nx, nz, hw, s) => {
     const n = pos.length / 3;
     for (const sgn of [-1, 1]) {
       const px = x + nx * hw * sgn, pz = z + nz * hw * sgn;
-      pos.push(px, atlas.heightAt(px, pz) + LIFT, pz);
+      pos.push(px, (level ? level[at0] : atlas.heightAt(px, pz)) + lift, pz);
       acr.push(sgn); alg.push(s); sd.push(nx * hw * sgn, nz * hw * sgn);
     }
     return n;
   };
+  // A narrow arrow (a field a few miles over) lies level across its width on the ground's height evened out along it:
+  // draped point by point it broke into shards on a mountain's spurs.
+  if (w < 5) {
+    const h = pts.map(([x, z]) => atlas.heightAt(x, z)), n = Math.max(2, Math.round(pts.length / 14));
+    level = h.map((_, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - n); j <= Math.min(h.length - 1, i + n); j++) { s += h[j]; c++; } return Math.max(s / c, h[i] * 0.5 + (s / c) * 0.5); });
+  }
   let prev = -1;
   for (let i = 0; i < pts.length; i++) {
     const [x, z, s] = pts[i];
+    at0 = i;
     const [bx, bz] = pts[Math.min(i + 1, pts.length - 1)], [fx, fz] = pts[Math.max(i - 1, 0)];
     let tx = bx - fx, tz = bz - fz;
     const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
@@ -109,7 +120,7 @@ export function arrowMesh(atlas, a, side) {
   m.colorNode = mix(mix(fill, color(0xfff6e0), run), edgeC, ink);
   const drawn = float(1).sub(smoothstep(grow.mul(len).sub(w * 0.6), grow.mul(len), along));
   const dashed = a.kind === "retreat" || a.kind === "front"
-    ? smoothstep(0.1, 0.2, fract(along.div(w * 1.6))).mul(float(1).sub(smoothstep(0.62, 0.72, fract(along.div(w * 1.6))))).max(ink.mul(0.6)).max(smoothstep(len - head - 1, len - head, along))
+    ? smoothstep(0.1, 0.2, fract(along.div(w * 1.6))).mul(float(1).sub(smoothstep(0.62, 0.72, fract(along.div(w * 1.6))))).max(ink.mul(0.6)).max(smoothstep(len - head - Math.min(1, w * 0.5), len - head, along))
     : float(1);
   m.opacityNode = float(1).sub(smoothstep(0.93, 1, edge)).mul(drawn).mul(dashed).mul(alpha).mul(0.92);
   const mesh = new THREE.Mesh(geo, m);
@@ -121,8 +132,10 @@ export function arrowMesh(atlas, a, side) {
 /** Land set on fire (the Bragollach's rivers of flame over Ard-galen): a draped sheet that flickers, then lies as ash. */
 function fireMesh(atlas, ring) {
   const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
-  const x0 = Math.min(...xs) - 6, x1 = Math.max(...xs) + 6, z0 = Math.min(...zs) - 6, z1 = Math.max(...zs) + 6;
-  const step = Math.max(1.5, Math.max(x1 - x0, z1 - z0) / 110);
+  // (k: the fire's grain, for a field some 150 km over; a besieged city's trenches are drawn finer)
+  const k = THREE.MathUtils.clamp(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 150, 0.06, 1);
+  const x0 = Math.min(...xs) - 6 * k, x1 = Math.max(...xs) + 6 * k, z0 = Math.min(...zs) - 6 * k, z1 = Math.max(...zs) + 6 * k;
+  const step = Math.max(1.5 * k, Math.max(x1 - x0, z1 - z0) / 110);
   const nx = Math.ceil((x1 - x0) / step) + 1, nz = Math.ceil((z1 - z0) / step) + 1;
   // signed distance to the ring (km, positive inside), for a ragged soft edge
   const inside = (x, z) => {
@@ -139,9 +152,9 @@ function fireMesh(atlas, ring) {
   const pos = [], ins = [], idx = [];
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = x0 + i * step, z = z0 + j * step;
-    pos.push(x, atlas.heightAt(x, z) + 0.35, z);
-    const wob = 3 * Math.sin(x * 0.21 + z * 0.13) + 2 * Math.sin(z * 0.37 - x * 0.11);
-    ins.push(THREE.MathUtils.smoothstep(inside(x, z) + wob, -2, 6));
+    pos.push(x, atlas.heightAt(x, z) + 0.35 * k, z);
+    const wob = 3 * Math.sin((x * 0.21 + z * 0.13) / k) + 2 * Math.sin((z * 0.37 - x * 0.11) / k);
+    ins.push(THREE.MathUtils.smoothstep(inside(x, z) / k + wob, -2, 6));
     if (i && j) { const a = j * nx + i; idx.push(a - nx - 1, a - 1, a - nx, a - nx, a - 1, a); }
   }
   const geo = new THREE.BufferGeometry();
@@ -150,7 +163,7 @@ function fireMesh(atlas, ring) {
   geo.setIndex(idx);
   const burn = uniform(1), alpha = uniform(0);
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
-  const p = positionWorld;
+  const p = positionWorld.div(k);
   // (cheap flames: smouldering ground cut by a net of glowing cracks that wander and flicker, from crossed sines)
   const wa = sin(p.x.mul(0.083).add(sin(p.z.mul(0.051)).mul(3.1)).add(time.mul(0.35)));
   const wb = sin(p.z.mul(0.097).sub(sin(p.x.mul(0.064).add(1.3)).mul(2.7)).sub(time.mul(0.28)));
@@ -179,11 +192,11 @@ export const ICON = {
   fire: '<path d="M10 1.5c1 3.4 5.4 5.6 5.4 10.2a5.4 5.4 0 01-10.8 0c0-2.4 1.4-3.8 2.4-5 .2 1.6.8 2.6 1.8 3.2C8.6 7 9.4 4.2 10 1.5z"/>',
 };
 
-export function buildBattles(atlas, { rig }) {
+export function buildBattles(atlas, { rig, effects }) {
   const list = atlas.meta.battles || [];
   const group = new THREE.Group();
   const host = document.querySelector(".cartouche-inner");
-  if (!list.length || !host) return { group, update() {}, stop() {}, now: () => null, open: () => false };
+  if (!list.length || !host) return { group, update() {}, stop() {}, now: () => null, open: () => false, sky: () => null };
 
   const menu = document.createElement("div");
   menu.className = "journeys battles";
@@ -206,6 +219,7 @@ export function buildBattles(atlas, { rig }) {
     if (active) {
       for (const ph of active.arrows) for (const a of ph) { group.remove(a.mesh); a.mesh.geometry.dispose(); a.mesh.material.dispose(); }
       for (const f of active.fires) { group.remove(f.mesh); f.mesh.geometry.dispose(); f.mesh.material.dispose(); }
+      for (const m of active.b.hide || []) effects?.hide(m, false);
     }
     layer.replaceChildren();
     active = null;
@@ -238,9 +252,10 @@ export function buildBattles(atlas, { rig }) {
       el.innerHTML = `<svg viewBox="0 0 20 20" width="20" height="20" fill="${s.colour}" stroke="${s.edge}" stroke-width="1.2">${ICON[m.kind] || ICON.host}</svg><span>${L(m.label)}</span>`;
       el.style.setProperty("--bc", s.colour);
       layer.append(el);
-      return { el, at: m.at, y: atlas.heightAt(m.at[0], m.at[1]) + LIFT };
+      return { el, at: m.at, y: atlas.heightAt(m.at[0], m.at[1]) + liftFor(Math.min(...ph.arrows.map((a) => a.w ?? 6), 6) * MI) };
     }));
     active = { b, i: 0, arrows, fires, marks, playing: true };
+    for (const m of b.hide || []) effects?.hide(m, true);              // (Smaug is dead by the Battle of Five Armies)
     menu.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.id === b.id)));
     go(from);
   }
@@ -253,10 +268,15 @@ export function buildBattles(atlas, { rig }) {
     const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
     // (the card covers the screen's lower left: the field is framed in what is left, a little to the right of the
     // middle; the land beyond the field, toward the top of the view, is foreshortened, so its middle sits north)
-    const card = Math.min(0.3, (bar.offsetWidth || 360) / innerWidth + 0.02);
+    // (on a phone the card lies along the foot of the screen: the field is framed in the middle, above it)
+    const foot = innerWidth < innerHeight && (bar.offsetWidth || 360) > innerWidth * 0.6;
+    const card = foot ? 0 : Math.min(0.3, (bar.offsetWidth || 360) / innerWidth + 0.02);
     const aspect = innerWidth * (1 - card) / innerHeight;
-    const span = Math.max(z1 - z0, (x1 - x0) / aspect) * 1.22 + 80;
-    return { x: (x0 + x1) / 2 - span * (innerWidth / innerHeight) * card * 0.5, z: (z0 + z1) / 2 - (z1 - z0) * 0.04, span };
+    // (a field a few miles over has a margin of its own measure, not eighty kilometres)
+    const wide = Math.max(z1 - z0, (x1 - x0) / aspect), span = wide * 1.22 + Math.min(80, wide * 0.45);
+    // (seen from the north, up the Deeping-coomb to Helm's Deep, the screen's left is the east)
+    const s = active?.b.heading === 180 ? -1 : 1;
+    return { x: (x0 + x1) / 2 - s * span * (innerWidth / innerHeight) * card * 0.5, z: (z0 + z1) / 2 - s * ((z1 - z0) * 0.04 - (foot ? span * 0.12 : 0)), span };
   }
 
   function go(i) {
@@ -265,8 +285,10 @@ export function buildBattles(atlas, { rig }) {
     active.i = i = THREE.MathUtils.clamp(i, 0, b.phases.length - 1);
     const ph = b.phases[i];
     // the arrows: earlier phases' stay, faded; this phase's are drawn in turn once the view is over the field
-    active.arrows.forEach((as, k) => as.forEach((a) => {
-      a.mesh.visible = k <= i;
+    // (told close in, the wide phases before it would lie over the field like roads: only arrows of its own measure stay)
+    const own = Math.max(...ph.arrows.map((a) => a.w ?? 6), 0.5);
+    active.arrows.forEach((as, k) => as.forEach((a, n) => {
+      a.mesh.visible = k === i || (k < i && (own >= 3 || (b.phases[k].arrows[n].w ?? 6) <= own * 1.3));
       a.alpha.value = k < i ? 0.3 : 1;
       a.grow.value = k < i ? 1 : 0;
     }));
@@ -276,7 +298,7 @@ export function buildBattles(atlas, { rig }) {
     active.drawnAt = null;
     const f = frame(ph);
     const dist = f.span / 2 / Math.tan(THREE.MathUtils.degToRad(rig.camera.fov / 2)) * 1.05;
-    rig.flyTo(f.x, f.z, THREE.MathUtils.clamp(dist, 60, rig.controls.maxDistance * 0.95), 2400, () => { if (active?.i === i) active.t0 = performance.now(); }, PITCH, 0, 0);
+    rig.flyTo(f.x, f.z, THREE.MathUtils.clamp(dist, 22, rig.controls.maxDistance * 0.95), 2400, () => { if (active?.i === i) active.t0 = performance.now(); }, PITCH, 0, THREE.MathUtils.degToRad(b.heading || 0));
     show();
     say();
   }
@@ -292,7 +314,7 @@ export function buildBattles(atlas, { rig }) {
     const ph = b.phases[i];
     const used = [...new Set([...ph.arrows.map((a) => a.side), ...ph.marks.map((m) => m.side)])].filter((s) => b.sides[s]);
     bar.innerHTML = `
-      <div class="jt"><b>${L(b.title)}</b><span>${i + 1} / ${b.phases.length}${ph.date ? " · " + ph.date.replace(/^FA /, t("FA") + " ") : ""}</span></div>
+      <div class="jt"><b>${L(b.title)}</b><span>${i + 1} / ${b.phases.length}${ph.date ? " · " + localDate(ph.date) : ""}</span></div>
       <h4>${L(ph.title)}</h4>
       <p>${L(ph.caption)}</p>
       <div class="blegend">${used.map((s) => `<span><i style="background:${b.sides[s].colour};border-color:${b.sides[s].edge}"></i>${L(b.sides[s].name)}</span>`).join("")}</div>
@@ -375,18 +397,24 @@ export function buildBattles(atlas, { rig }) {
       const x = (v.x + 1) / 2 * W;
       let y = (1 - v.y) / 2 * H;
       m.w ??= m.el.offsetWidth || 120;
-      for (let k = 0; k < 6 && placed.some((q) => x < q.x + q.w && q.x < x + m.w && Math.abs(q.y - y) < 22); k++) y += 23;
-      placed.push({ x, y, w: m.w });
+      // (a label that would run off the screen's right edge is written on the sign's left)
+      const left = x + m.w > W - 8 && x > m.w * 0.8;
+      if (left !== !!m.left) { m.left = left; m.el.classList.toggle("left", left); }
+      const from = left ? x - m.w + 20 : x;
+      for (let k = 0; k < 6 && placed.some((q) => from < q.x + q.w && q.x < from + m.w && Math.abs(q.y - y) < 22); k++) y += 23;
+      placed.push({ x: from, y, w: m.w });
       m.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     }
   }
 
   return { group, update, stop,
+    /** The hour and the weather the phase told gives ({ key, date, day, hour, weather }), or null (main.js). */
+    sky: () => (active ? { key: `${active.b.id}:${active.i}`, date: active.b.phases[active.i].date, ...active.b.phases[active.i].sky } : null),
     /** What a link to the present moment says, and its names (share.js). */
     now: () => {
       if (!active) return null;
       const { b, i } = active, ph = b.phases[i];
-      return { params: { battle: slugOf(b), stop: i + 1 }, title: L(b.title), sub: `${L(ph.title)}${ph.date ? ` · ${ph.date.replace(/^FA /, `${t("FA")} `)}` : ""}` };
+      return { params: { battle: slugOf(b), stop: i + 1 }, title: L(b.title), sub: `${L(ph.title)}${ph.date ? ` · ${localDate(ph.date)}` : ""}` };
     },
     /** Start a battle from a link's words; false if this map has no such battle. */
     open: (slug, stop) => {

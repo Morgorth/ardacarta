@@ -82,6 +82,7 @@ function givenHour(journey, k) {
 const STORY_WEATHER = {
   storm: { cloud: 1, rain: 1, snow: 0, storm: 1, mist: 0.1, reek: 0, name: t("Thunderstorm") },
   snowstorm: { cloud: 1, rain: 0, snow: 1, storm: 0.8, mist: 0.2, reek: 0, name: t("Snowstorm") },
+  clear: { cloud: 0.12, rain: 0, snow: 0, storm: 0, mist: 0, reek: 0, name: t("Clear") },     // (the wind from the Sea clears the sky: RotK V-5)
   dark: { cloud: 1, rain: 0, snow: 0, storm: 0, mist: 0, reek: 0.9, name: t("The Darkness out of Mordor") },
 };
 

@@ -357,6 +357,7 @@ body.night .al { text-shadow: 0 0 3px rgba(239, 226, 196, .75), 0 0 7px rgba(239
 .bmark { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 3px; margin: -11px 0 0 -11px; white-space: nowrap;
   opacity: 0; transition: opacity .5s; filter: drop-shadow(0 1px 1.5px rgba(30, 20, 10, .55)); }
 .bmark.on { opacity: 1; }
+.bmark.left { flex-direction: row-reverse; margin-left: 0; translate: calc(-100% + 11px) 0; }
 .bmark svg { flex: none; }
 .bmark span { font-family: "IM Fell English", serif; font-size: 13px; font-style: italic; color: #2a1e12; padding: 1px 6px 1px 5px;
   background: rgba(251, 238, 221, .9); border: 1px solid rgba(90, 60, 30, .5); border-left: 3px solid var(--bc); border-radius: 3px; }
@@ -408,3 +409,124 @@ body.stars-look canvas { cursor: grab; }
   body.cards-open .journey-bar { max-height: 70dvh; overflow-y: auto; }
   .journey-bar.folded .peek-tog { display: none; }
 }
+
+/* ---- Things to play and make (play/): the menu's block, the cards, the slip of this day, the game, the measure, the
+   children's map, the film. The cards are the stories' (.journey-bar). */
+.play-items { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.play-items .seal.journey { padding: 7px 9px; min-width: 0; }
+.play-items .seal b { font-size: 13px; letter-spacing: .4px; }
+.play-items .seal small { font-size: 12px; line-height: 1.15; display: block; }
+.play-items .today-item { grid-column: 1 / -1; }
+
+.play-bar button { min-height: 30px; }
+.play-bar .g-main { background: var(--red); color: #fbeedd; border-color: var(--red); padding: 0 14px; }
+.play-bar .g-main:hover:not(:disabled) { filter: brightness(1.12); }
+.play-bar p { font-size: 15.5px; }
+
+.today-slip { position: fixed; left: 50%; top: 18px; width: min(430px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px 16px 14px; z-index: 7;
+  background: linear-gradient(var(--paper), var(--paper-2)); border: 1.5px solid var(--ink-soft); border-radius: 6px; box-shadow: 0 6px 22px rgba(60, 40, 15, .35);
+  transform: translate(-50%, -140%); transition: transform .5s ease; }
+.today-slip.on { transform: translate(-50%, 0); }
+.today-slip > b { display: block; font-family: Cinzel, serif; font-size: 17px; color: var(--red); margin-top: 3px; }
+.today-slip p { margin: 4px 0 10px; font-size: 16px; line-height: 1.35; }
+.today-slip .go { font-family: Cinzel, serif; font-size: 13.5px; height: 36px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+  background: var(--red); border: 1.2px solid var(--red); color: #fbeedd; }
+
+/* "Where am I?": nothing on the screen may tell the place's name */
+body.playing :is(#labels, .cartouche, .scale, .hud, .waymap, .motion-toggle, .motion-hint, .today-slip) { display: none !important; }
+.play-fog { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s ease;
+  background: radial-gradient(circle at 50% 45%, #efe6d2, #cdbf9f); }
+.play-fog.on { opacity: 1; }
+.g-names { display: grid; gap: 6px; margin: 8px 0 2px; }
+.play-bar .g-names button { height: auto; min-height: 38px; font-size: 14px; border-radius: 8px; padding: 6px 10px; line-height: 1.2; }
+.play-bar .g-names button:disabled { text-decoration: line-through; }
+.g-answer { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.g-answer b { font-family: Cinzel, serif; font-size: 19px; color: var(--ink); }
+.g-answer span { font-style: italic; white-space: nowrap; }
+.g-score { display: flex; align-items: baseline; gap: 12px; }
+.g-score b { font-family: Cinzel, serif; font-size: 26px; color: var(--red); white-space: nowrap; }
+.play-bar .g-grid { font-size: 24px; letter-spacing: 4px; margin: 2px 0; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.play-bar .g-note { font-size: 14px; font-style: italic; }
+.guess-map { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; padding: 10px;
+  background: linear-gradient(var(--paper), var(--paper-2)); border: 1.5px solid var(--ink-soft); border-radius: 8px; box-shadow: 0 10px 40px rgba(40, 26, 10, .5); }
+.guess-map canvas { display: block; cursor: crosshair; border: 1px solid var(--ink-soft); }
+.guess-map .jbtn { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.guess-map button { font-family: Cinzel, serif; font-size: 13.5px; height: 38px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+  background: transparent; border: 1.2px solid var(--ink-soft); color: var(--ink); }
+.guess-map .g-main { background: var(--red); border-color: var(--red); color: #fbeedd; }
+.guess-map button:disabled { opacity: .4; cursor: default; }
+
+/* "How far is it?" */
+.m-ends { display: grid; gap: 5px; margin: 7px 0 4px; }
+.m-ends label { display: flex; align-items: center; gap: 8px; }
+.m-ends label span { flex: 0 0 34px; font-style: italic; font-size: 14px; color: var(--ink-soft); }
+.m-ends input { flex: 1; min-width: 0; font: 16px "IM Fell English", serif; color: var(--ink); height: 32px; padding: 0 9px; box-sizing: border-box;
+  background: rgba(255, 250, 238, .7); border: 1.2px solid var(--ink-soft); border-radius: 6px; }
+.m-ends input:focus { outline: 2px solid var(--red); outline-offset: -1px; }
+.m-out ul { list-style: none; margin: 5px 0 3px; padding: 0; }
+.m-out li { display: flex; align-items: baseline; gap: 8px; font-size: 15px; line-height: 1.5; }
+.m-out li i { font-style: normal; font-size: 15px; width: 20px; text-align: center; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.m-out li span { flex: 1; }
+.m-out li b { white-space: nowrap; color: var(--red); }
+.m-far b { font-size: 16.5px; }
+.m-far span { font-style: italic; color: var(--ink-soft); font-size: 14px; }
+.m-mark i { width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid #fbeedd; background: #3f6f5a; margin: 0 4px; }
+.m-mark i.b { background: var(--red); }
+.m-mark span { font-size: 15px; font-style: normal; border-left-width: 1px; }
+
+/* The film: its frame on the screen, its choices */
+.film-frame { position: fixed; pointer-events: none; box-sizing: border-box; border: 2px dashed rgba(251, 238, 221, .9); box-shadow: 0 0 0 9999px rgba(30, 20, 8, .28); }
+.film-frame[hidden] { display: none; }
+.film-bar { z-index: 7; }
+.f-row { display: flex; align-items: baseline; gap: 8px; margin: 5px 0; }
+.f-row > span { flex: 0 0 62px; font-style: italic; font-size: 14px; color: var(--ink-soft); }
+.f-row > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.play-bar .f-row button { font-size: 12.5px; }
+.play-bar .f-row button[aria-pressed="true"] { background: var(--ink); color: #fbeedd; border-color: var(--ink); }
+.film-bar video { display: block; max-width: 100%; max-height: min(46dvh, 420px); margin: 8px auto; border-radius: 4px; background: #000; }
+.f-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #d02a1a; animation: f-dot 1s infinite alternate; }
+@keyframes f-dot { to { opacity: .25; } }
+body.filming :is(#labels, .scale, .hud, .cartouche) { opacity: 0; pointer-events: none; }
+
+/* The children's map: a row of pictures, big buttons, nothing else */
+body.kids :is(#labels, .cartouche, .scale, .hud, .waymap, .motion-toggle, .motion-hint, .tilt-ctl, .today-slip) { display: none !important; }
+.journey-bar.kids-bar { left: 50%; right: auto; bottom: 12px; transform: translateX(-50%); width: min(1080px, calc(100vw - 24px)); box-sizing: border-box; padding: 10px 12px; border-radius: 16px; }
+.k-told b { font-family: Cinzel, serif; font-size: 21px; color: var(--red); }
+.journey-bar.kids-bar .k-told p { font-size: 18px; line-height: 1.35; margin: 2px 0 8px; min-height: 2.7em; }
+.k-tiles { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; scrollbar-color: var(--ink-soft) transparent; position: relative; }
+.journey-bar.kids-bar .k-tiles button { flex: 0 0 112px; height: auto; min-height: 0; padding: 0 0 5px; border-radius: 12px; border: 2.5px solid var(--ink-soft); overflow: hidden;
+  background: var(--paper); font-size: 12.5px; line-height: 1.15; display: flex; flex-direction: column; color: var(--ink); }
+.k-tiles img { width: 100%; aspect-ratio: 1.25; object-fit: cover; display: block; }
+.k-tiles button span { margin: auto; padding: 5px 5px 0; }
+.journey-bar.kids-bar .k-tiles button[aria-pressed="true"], .journey-bar.kids-bar .k-tiles button:hover { border-color: var(--red); background: #fff6e2; color: var(--red); }
+.k-row { display: flex; gap: 8px; justify-content: center; }
+.journey-bar.kids-bar .k-row button { flex: 1 1 0; max-width: 150px; min-width: 0; height: 54px; border-radius: 14px; font-size: 12px; padding: 3px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.k-row svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.journey-bar.kids-bar .k-row button[aria-pressed="true"] { background: var(--ink); color: #fbeedd; border-color: var(--ink); }
+
+@media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
+  .today-slip { top: 60px; width: calc(100vw - 24px); }
+  .play-bar button { min-height: 36px; }
+  .play-bar .jbtn .g-main { min-height: 40px; padding: 0 18px; }
+  .game-bar .g-names { grid-template-columns: 1fr 1fr; }
+  .play-bar .g-names button { min-height: 44px; }
+  .m-ends input { height: 38px; }
+  .m-out li { line-height: 1.4; font-size: 14.5px; }
+  .film-bar video { max-height: 48dvh; }
+  .film-bar > p { display: none; }                        /* (the frame says it; the card must leave it seen) */
+  .f-row { margin: 3px 0; align-items: center; }
+  .f-row > div { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -10px; padding-right: 10px; }
+  .play-bar .f-row button { flex: none; min-height: 32px; }
+  .journey-bar.kids-bar { width: calc(100vw - 12px); bottom: 6px; padding: 8px 8px 7px; }
+  .k-told b { font-size: 18px; }
+  .journey-bar.kids-bar .k-told p { font-size: 16px; margin-bottom: 6px; }
+  .journey-bar.kids-bar .k-tiles button { flex-basis: 96px; font-size: 12px; }
+  .k-tiles { scrollbar-width: none; }
+  .k-row { gap: 4px; }
+  .journey-bar.kids-bar .k-row button { font-size: 9.5px; letter-spacing: 0; height: 50px; }
+}
+@media (max-height: 520px) {
+  .k-tiles img { aspect-ratio: 2; }
+  .journey-bar.kids-bar .k-told p { min-height: 0; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .today-slip, .play-fog { transition: none; } .f-dot { animation: none; } }

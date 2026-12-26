@@ -1,0 +1,148 @@
+{
+ "comment": "The hunt for Gollum (The Lord of the Rings I-2, II-2, IV-1 and Appendix B; Unfinished Tales, part 3, ch. IV), told on the map of TA 3018. Captions in our own words. The places and their order are the texts'; the bends of the way between them (`via`) follow the roads the texts name (Aragorn's by Sarn Gebir, the skirts of Fangorn, Lórien's eaves, the Gladden and the Carrock), the rest are ours. The French is in client/src/i18n.",
+ "journeys": [
+  {
+   "id": "journey/the-hunt-for-gollum",
+   "title": "The Hunt for Gollum",
+   "subtitle": "Gollum's wanderings, and Aragorn's long search for him",
+   "when": [
+    "TA 3018"
+   ],
+   "colour": "#6f7a4a",
+   "stops": [
+    {
+     "place": "place/front-porch",
+     "date": "TA 2944",
+     "who": "gollum",
+     "caption": "Under the Misty Mountains Gollum has lost his Ring to Bilbo the hobbit. For three years he dares not leave the dark. Then his longing grows stronger than his fear of the light, and he creeps out to hunt the thief.",
+     "sources": [
+      "Hobbit: ch. 5",
+      "FR I-2",
+      "RotK Appendix B"
+     ]
+    },
+    {
+     "place": "place/mirkwood",
+     "by": "wild",
+     "who": "gollum",
+     "caption": "He follows the old trail into Mirkwood. The woodmen whisper about a new ghost in the forest, that climbs the trees at night to rob the nests.",
+     "sources": [
+      "FR I-2"
+     ]
+    },
+    {
+     "place": "place/dale",
+     "by": "wild",
+     "who": "gollum",
+     "caption": "Listening in the shadows of Dale, he learns the thief's name and the name of his country. He turns west to look for it, but something stronger draws him away south, toward Mordor.",
+     "sources": [
+      "FR I-2"
+     ]
+    },
+    {
+     "place": "place/shelobs-lair",
+     "date": "TA 2980",
+     "by": "wild",
+     "who": "gollum",
+     "via": [
+      [640, 60],
+      [560, 30],
+      [560, -300],
+      [690, -520],
+      [770, -585]
+     ],
+     "caption": "On the borders of Mordor he comes to the tunnel of Shelob, the giant spider. He bows down before her, and she lets him live: one day he will bring her food.",
+     "sources": [
+      "TT IV-9",
+      "RotK Appendix B"
+     ]
+    },
+    {
+     "place": "place/barad-dur",
+     "by": "wild",
+     "who": "gollum",
+     "caption": "Sauron's servants catch him and bring him to the Dark Tower. There Sauron learns that his Ring has been found, and two words with it: Shire and Baggins. Then he lets Gollum go, hoping he will do more harm.",
+     "sources": [
+      "FR I-2",
+      "FR II-2",
+      "RotK Appendix B"
+     ]
+    },
+    {
+     "place": "place/dead-marshes",
+     "date": "TA 3017, 1 February",
+     "by": "wild",
+     "who": "gollum",
+     "caption": "Gandalf and Aragorn have searched for him for years. Aragorn is about to give up when he sees fresh footprints beside a muddy pool, at the edge of the Dead Marshes. He creeps up in the dusk and catches Gollum, who bites him.",
+     "sources": [
+      "FR II-2",
+      "UT 3.IV",
+      "RotK Appendix B"
+     ]
+    },
+    {
+     "place": "place/elvenking-halls",
+     "date": "TA 3017, 21 March",
+     "by": "wild",
+     "who": "aragorn-gollum",
+     "via": [
+      [572, -468],
+      [505, -385],
+      [492, -240],
+      [500, -120],
+      [524, 14],
+      [600, 60]
+     ],
+     "caption": "With a rope round Gollum's neck, Aragorn makes him walk before him for fifty days, all the way to the Elvenking in Mirkwood. Gandalf comes to question the prisoner, and learns the truth he feared: Frodo's ring is the One Ring.",
+     "sources": [
+      "FR I-2",
+      "FR II-2",
+      "UT 3.IV"
+     ]
+    },
+    {
+     "place": "place/east-gate",
+     "by": "wild",
+     "who": "gollum",
+     "via": [
+      [600, 50],
+      [522, -30],
+      [480, -140]
+     ],
+     "caption": "The Elves let him climb a tree to cheer him up. One June night he will not come down, Orcs attack, and he escapes. Hunted by both sides, he hides in the mines of Moria. Then nine walkers come through the dark, and one of them carries the Ring.",
+     "sources": [
+      "FR II-2",
+      "UT 3.IV",
+      "RotK Appendix B"
+     ]
+    },
+    {
+     "place": "place/sarn-gebir",
+     "by": "wild",
+     "who": "gollum",
+     "via": [
+      [498, -204],
+      [528, -236],
+      [548, -330]
+     ],
+     "caption": "He follows the Fellowship to the borders of Lothlórien, then down the Great River, lying on a log and paddling with his hands. At night Sam sees two pale eyes shining on the water.",
+     "sources": [
+      "FR II-6",
+      "FR II-9"
+     ]
+    },
+    {
+     "place": "relief/emyn-muil",
+     "date": "TA 3019, 29 February",
+     "by": "wild",
+     "who": "gollum",
+     "caption": "In the sharp hills of the Emyn Muil he climbs down a cliff head first after Frodo and Sam, and this time it is they who catch him. He swears on the Ring to guide them. The hunt is over, and the road to Mount Doom begins.",
+     "sources": [
+      "TT IV-1",
+      "RotK Appendix B"
+     ]
+    }
+   ]
+  }
+ ]
+}

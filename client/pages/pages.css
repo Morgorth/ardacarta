@@ -91,3 +91,22 @@ main > p { max-width: 46rem; }
   .cols, .film { grid-template-columns: 1fr; gap: .5rem; }
   h2 { font-size: 1.25rem; }
 }
+
+/* the page of the stories: each with its stops in a line, and the year's days */
+.kind { font-style: italic; color: var(--soft); margin: 1.2em 0 .4em; }
+.tale-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 27rem), 1fr)); gap: .4rem 2rem; }
+.tale { border-left: 3px solid var(--line); padding: 0 0 .3rem .9rem; scroll-margin-top: 4rem; min-width: 0; }
+.tale h3 { margin: .3em 0 .1em; }
+.tale p { margin: .1em 0 .3em; }
+.stops { list-style: none; padding: 0; margin: .2em 0 .5em; font-size: .92rem; line-height: 1.75; }
+.stops li { display: inline; }
+.stops li + li::before { content: "› "; color: var(--soft); }
+.stops li::after { content: " "; }
+.stops a { color: var(--ink); text-decoration-color: var(--line); }
+.stops a:hover { color: var(--red); }
+.year { list-style: none; padding: 0; margin: 1rem 0; }
+.year li { display: grid; grid-template-columns: 9.5rem 1fr; gap: 0 1.2rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+.year h3, .year p { margin: 0; }
+.year .day { font-family: "IM Fell English", Georgia, serif; font-style: italic; color: var(--red); }
+.year .day span { display: block; font-size: .85rem; color: var(--soft); }
+@media (max-width: 40rem) { .year li { grid-template-columns: 1fr; } .year .day span { display: inline; } }

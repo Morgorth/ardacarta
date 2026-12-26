@@ -72,12 +72,12 @@ Next, by visual impact:
 - [ ] **ML detail**: Terrain Diffusion conditioned on our coarse heightmap, temperature and precipitation. Outputs committed as sources.
 - [ ] **Hosting**: PMTiles on Cloudflare R2, viewer on GitHub Pages, built by GitHub Actions.
 - [ ] **A continuous time slider**: vector layers filtered by date, raster snapshots at key dates.
-- [ ] Kid mode: big friendly cards, "fly me to…" buttons, simpler words (CC BY-SA adaptations of Tolkien Gateway, attributed).
+- [x] Kid mode (docs/PLAY.md): big friendly cards, "fly me to…" buttons, simpler words (CC BY-SA adaptations of Tolkien Gateway, attributed).
 
 ## v2: inside the map
 
 - [ ] **3D models**: glTF 2.0 with a placement JSON (position, heading, ages, sources, licence) per model, rendered in the viewer.
 - [ ] **Walk mode**: step from the map into a three.js scene (3DTilesRendererJS) with the same terrain and models.
-- [ ] **Events and journeys**: the Fellowship's route, battles and voyages on the map, through time. Journeys done (docs/JOURNEYS.md); the First Age's four great battles told as a military map (docs/BATTLES.md); the Third Age's battles next.
+- [ ] **Events and journeys**: the Fellowship's route, battles and voyages on the map, through time. Journeys done (docs/JOURNEYS.md); the First Age's four great battles and the Third Age's three told as a military map (docs/BATTLES.md).
 - [ ] **Political maps**: the realms through an age, moment by moment, washed over the land. The Third Age done, TA 2 to the Fourth Age, and the story of Gondor and Rohan in 22 moments (docs/REALMS.md); the Second and First Ages next.
 - [x] **The stars of Varda**: the brightest stars in their true places, turning with the hour, the season and the latitude, and the Elves' constellations (Valacirca, Menelvagor, Remmirath, Borgil, Helluin, Wilwarin, Eärendil) named and told from the sky card's star seal (client/src/atlas/stars-of-varda.js, stargazing.js).

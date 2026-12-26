@@ -28,8 +28,9 @@ import { buildJourneys, journeyUniforms } from "./journeys.js";
 import { buildBattles } from "./battles.js";
 import { buildRealms, politicalTexture } from "./realms.js";
 import { buildPeriod, periodPads } from "./period.js";
-import { loadHeroCatalog, datedHeroes, heroPads, areaGround, rangeGround, placeLandforms, extraRoutes, extraJourneys, extraPoints, clearings, riverCuts,
+import { loadHeroCatalog, datedHeroes, heroPads, areaGround, rangeGround, placeLandforms, extraRoutes, extraPoints, clearings, riverCuts,
   snapToRivers, roadCuts } from "./heroes.js";
+import { extraJourneys } from "./more-journeys.js";
 import { buildRivers, riverUniforms } from "./rivers.js";
 import { tarnTexture } from "./tarns.js";
 import { waterUniforms } from "./water-look.js";
@@ -45,7 +46,8 @@ import { showPlace } from "../labels.js";
 import { buildStarsOfVarda } from "./stars-of-varda.js";
 import { buildStargazing } from "./stargazing.js";
 import { buildShare, askShare, SHARE_ICON } from "./share.js";
-import { buildSkyCycle, hourName, dateName, sunsetHour, latitudeAt, setFrameShift, setTreesLight, treeHourName, treeHours, treesLight } from "./sky-cycle.js";
+import { buildPlay } from "./play/index.js";
+import { buildSkyCycle, hourName, dateName, sunsetHour, latitudeAt, setFrameShift, setTreesLight, treeHourName, treeHours, treesLight, parseDate } from "./sky-cycle.js";
 import { stopSky, storyWeather } from "./story-skies.js";
 import { buildWeather, weatherName, weatherUniforms, setSnowGround } from "./weather.js";
 import { buildSkyCompass, WEATHERS } from "./sky-compass.js";
@@ -150,7 +152,7 @@ for (const ix of indexes.length ? indexes : [index]) {
       const u = new URL(location.href);
       u.searchParams.set("when", d.slug);
       u.searchParams.set("atlas", ix.id);
-      for (const k of ["place", "journey", "battle", "realms", "stop", "stars"]) u.searchParams.delete(k);     // (a link's story, told: not again)
+      for (const k of ["place", "journey", "battle", "realms", "stop", "stars", "game", "from", "to", "kids", "film", "today"]) u.searchParams.delete(k);     // (a link's story, told: not again)
       // The same spot of Arda in the other atlas's frame (x east, z south, km from its centre).
       const o0 = index.origin_km, o1 = ix.origin_km;
       const dx = ix.id === ATLAS ? 0 : o0 && o1 ? o0[0] - o1[0] : null;
@@ -380,8 +382,8 @@ rig: { canvas, get camera() { return camera; }, get controls() { return controls
   // (how far off a place's miniature is framed whole, km: as a click on it frames it)
   frameDist: (pl) => closeUp(pl, true).dist }, effects });
 scene.add(journeys.group);
-// The great battles as a military map (the First Age's): phases of inked arrows, marks and burning land.
-const battles = buildBattles(atlas, { rig: { canvas, get camera() { return camera; }, get controls() { return controls; }, flyTo: (...a) => flyTo(...a) } });
+// The great battles as a military map (the First Age's and the Third's): phases of inked arrows, marks and burning land.
+const battles = buildBattles(atlas, { effects, rig: { canvas, get camera() { return camera; }, get controls() { return controls; }, flyTo: (...a) => flyTo(...a) } });
 scene.add(battles.group);
 // The realms through the age as a political map (the Third Age's): moment by moment, washed over the land.
 const realms = buildRealms(atlas, political, { rig: { canvas, get camera() { return camera; }, get controls() { return controls; }, flyTo: (...a) => flyTo(...a) } });
@@ -804,6 +806,7 @@ canvas.addEventListener("pointerup", (e) => {
   if (pointer) pointer.down = false;
   const touch = e.pointerType === "touch";
   if (!p || p.id !== e.pointerId || e.button > 0 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > (touch ? 12 : 6)) return;
+  if (play.tap(e.clientX, e.clientY)) return;          // (the game, the measure: play/index.js)
   const L = labelAt(e.clientX, e.clientY, touch ? 12 : 3);
   if (L) { L.el.onclick(); return; }
   // ...or on a beast (a mûmak, a horse): fly to the herd and tell of them
@@ -821,6 +824,12 @@ canvas.addEventListener("pointerup", (e) => {
   if (pl) openPlace(pl);
   else { const ar = (meta.areas || []).find((q) => q.id === id); if (ar) flyTo(ar.x, ar.z, 22, 2000, null, 32); }
 });
+/** The id of the miniature under a screen position (null: none). */
+function pieceAt(x, y) {
+  ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  return settlements.pickAt(ray);
+}
 canvas.addEventListener("pointermove", (e) => { pointer = e.pointerType === "touch" ? null : { x: e.clientX, y: e.clientY, down: !!e.buttons }; });
 canvas.addEventListener("pointerleave", () => { pointer = null; });
 /** Each frame: the name under the mouse (the names move under a still pointer as the view moves); and, every few
@@ -1087,6 +1096,7 @@ function closeUp(pl, piece = false) {
 }
 let placeShown = null;         // (the place whose card is up, for a link to it: share.js; a beast's card has none)
 async function openPlace(pl) {
+  if (play.pick(pl)) return;
   placeShown = pl;
   const card = showPlace(pl);
   {
@@ -1242,7 +1252,7 @@ const gaze = buildStargazing({
   sky: { get: () => (weather.enabled ? weather.mode : "off"), set: (m) => { weather.enabled = m !== "off"; if (m !== "off") weather.mode = m; } },
 });
 // Sharing what is on the screen (share.js): the place whose card is up, the story under way, the stars, or the view.
-buildShare({ atlas: ATLAS, when: slug, take: takeShot, what: () => {
+const onScreen = () => {
   const year = ALL_AGES ? "" : `${bare(ageName)} ${meta.when.split(" ")[1]}`;
   const land = cap(meta.label), on = [ALL_AGES ? `${land} ${meta.subtitle}` : land, year].filter(Boolean).join(" · ");
   const p = controls.target.clone().project(camera), mid = [(p.x + 1) / 2, (1 - p.y) / 2];
@@ -1253,6 +1263,8 @@ buildShare({ atlas: ATLAS, when: slug, take: takeShot, what: () => {
   const view = { view: [...camera.position.toArray(), ...controls.target.toArray()].map((v) => v.toFixed(1)).join(","),
     hour: (cycle.clock.hour % 24).toFixed(1), day: Math.floor(cycle.clock.day % 365) };
   if (gaze.on) return { params: { ...view, stars: 1 }, title: t("The stars of Varda"), sub: on, centre: [0.5, 0.5] };
+  const played = play.now();
+  if (played) return { ...played, centre: mid };
   const journey = journeys.now(), told = battles.now() || realms.now();
   if (journey) return { ...journey, centre: mid };
   if (told) return { ...told, centre: free, names: true };
@@ -1264,7 +1276,15 @@ buildShare({ atlas: ATLAS, when: slug, take: takeShot, what: () => {
   const off = (q) => Math.hypot(q.x - controls.target.x, q.z - controls.target.z);
   const near = d < 150 ? meta.places.filter((q) => off(q) < d * 0.3).sort((a, b) => off(a) - off(b))[0] : null;
   return { params: view, title: near ? cap(near.label) : land, sub: near ? on : year || meta.subtitle, centre: [0.5, 0.5] };
-} });
+};
+const share = buildShare({ atlas: ATLAS, when: slug, take: takeShot, what: onScreen });
+// Things to play and make: the game, how far it is, the map for children, short films, this day (play/index.js).
+const play = buildPlay({ params, ATLAS, slug, meta, atlas, controls, canvas, scene, renderer, cycle, weather, sounds, settlements, heroCatalog,
+  get camera() { return camera; }, flyTo: (...a) => flyTo(...a), flying: () => !!flight, closeUp, groundUnder,
+  labelAt: (x, y) => labelAt(x, y, matchMedia("(pointer: coarse)").matches ? 12 : 3), pieceAt,
+  named: (id) => labels.some((L) => L.pl.id === id && L.shown), link: (p) => share.linkTo(p), what: onScreen, story: () => journeys.now() || battles.now() || realms.now(),
+  openHere: (q) => (q.place ? openPlaceNamed(q.place) : openStory(q)) });
+if (params.has("dev")) window.__play = play;
 // (dev: ?dev puts the sky's handles on window.__sky, for testing from the console)
 if (params.has("dev")) window.__sky = { cycle, weather, setWatch, gaze, varda, camera, controls, sky, renderer, scene, flyTo: (...a) => flyTo(...a) };
 for (const ev of ["pointerdown", "wheel"]) canvas.addEventListener(ev, () => { if (watch.on && !flight) setWatch(false); }, { passive: true });
@@ -1399,6 +1419,8 @@ function developShot() {
 }
 function adaptResolution(dt) {
   if (shot) { const pr = PR_SHOT(); if (prNow !== pr) { prNow = pr; renderer.setPixelRatio(pr); } return; }
+  // (a film being recorded: sharp enough for its frame, and one size from its start to its end)
+  if (play.sharp) { const pr = Math.max(PR_FULL, play.sharp); if (prNow !== pr) { prNow = pr; renderer.setPixelRatio(pr); } return; }
   if (window.__sheetBusy) { if (prNow !== PR_FULL) { prNow = PR_FULL; renderer.setPixelRatio(PR_FULL); } return; }   // (dev contact sheets)
   const d = camera.position.distanceTo(controls.target);
   const moving = camera.position.distanceTo(lastPos) > d * 2e-4 || 1 - Math.abs(camera.quaternion.dot(lastQuat)) > 1e-7;
@@ -1420,8 +1442,9 @@ function adaptResolution(dt) {
 const viewShift = { x: 0, y: 0 };
 function updateViewOffset(dt) {
   let gx = 0, gy = 0;
-  if (!panelEl.hidden) {
-    const r = panelEl.getBoundingClientRect();
+  const cover = !panelEl.hidden ? panelEl : document.querySelector(".kids-bar, .game-bar:not([hidden])");
+  if (cover) {
+    const r = cover.getBoundingClientRect();
     if (r.width > innerWidth * 0.85 && r.top > innerHeight * 0.25) gy = (innerHeight - r.top) / 2;      // a bottom sheet
     else if (r.left > innerWidth * 0.4) gx = (innerWidth - r.left) / 2;                                  // a side panel
   }
@@ -1535,8 +1558,8 @@ renderer.setAnimationLoop(() => {
   treesLight.wide = THREE.MathUtils.smoothstep(dist, 180, 650) * (1 - THREE.MathUtils.smoothstep(controls.target.x - treesLight.passX, 900, 1900));
   const L = cycle.update(dt, controls.target, 1 - THREE.MathUtils.smoothstep(dist, 1400, 2700));
   // the story's skies: the date, hour and weather of the journey's stop, and weather the books tie to places and dates
-  const ja = journeys.active;
-  const stopKey = ja ? `${ja.j.id}:${ja.i}` : "";
+  const ja = journeys.active, fought = ja ? null : battles.sky();
+  const stopKey = ja ? `${ja.j.id}:${ja.i}` : fought ? fought.key : "";
   if (stopKey !== lastStop) {
     lastStop = stopKey;
     stopWeather = null;
@@ -1548,6 +1571,13 @@ renderer.setAnimationLoop(() => {
       if (st.hour === "sunset") cycle.clock.hour = sunsetHour(cycle.clock.day, latitudeAt(pl ? pl.z : controls.target.z)) - 0.2;
       else if (typeof st.hour === "number") cycle.clock.hour = st.hour;
       stopWeather = st.weather ? { id: st.weather, w: 1 } : null;
+    } else if (fought) {
+      // (a battle's phase: its date, and the hour and the weather its chapter gives)
+      const d = parseDate(fought.date) || (fought.day !== undefined ? { day: fought.day } : null);
+      if (d) { cycle.clock.day = d.day; cycle.clock.year = d.year ?? cycle.clock.year; }
+      if (fought.hour === "sunset") cycle.clock.hour = sunsetHour(cycle.clock.day, latitudeAt(controls.target.z)) - 0.4;
+      else if (typeof fought.hour === "number") cycle.clock.hour = fought.hour;
+      stopWeather = fought.weather ? { id: fought.weather, w: 1 } : null;
     }
   }
   // On the way between two stops the sky goes with them: the hour runs on from the one stop's to the next's (through
@@ -1581,12 +1611,14 @@ renderer.setAnimationLoop(() => {
   { const dd = cycle.clock.day; weatherUniforms.winter.value = Math.max(THREE.MathUtils.smoothstep(dd, 318, 345), 1 - THREE.MathUtils.smoothstep(dd, 70, 110)); }
   const wx = weather.update(dt, { focus: controls.target, near: 1 - THREE.MathUtils.smoothstep(dist, 160, 480), dist, camera, clock: cycle.clock, state: L,
     story: storyWeather(meta, controls.target, cycle.clock, stopWeather) });
+  if (fought) L.exposure *= 1 + 0.5 * wx.cloudCover;                      // (nor may the dark out of Mordor hide the hosts)
   // On a journey the night is a storybook's: moonlit enough to see the company and what befalls them (the Riders at
   // Weathertop, the Hornburg's night), even under cloud; the map's own nights, looked about at leisure, stay dark.
-  if (journeys.active && journeys.active.j && L.night > 0) {
+  if (((journeys.active && journeys.active.j) || fought) && L.night > 0) {
     const n = L.night * L.live;
-    L.hemiI *= 1 + 0.9 * n;
-    L.exposure *= 1 + 0.35 * n;
+    // (a battle is read as a map: lighter still, its sides' colours to be told apart)
+    L.hemiI *= 1 + (fought ? 1.6 : 0.9) * n;
+    L.exposure *= 1 + (fought ? 0.7 : 0.35) * n;
     if (L.lightDir.y > 0) L.lightI = Math.max(L.lightI, 0.85 * n);
   }
   cycle.apply(camera);
@@ -1620,9 +1652,9 @@ renderer.setAnimationLoop(() => {
     const warm = THREE.MathUtils.smoothstep(weather.W.tempC ?? 0, 9, 14), dry = 1 - Math.min(1, (weather.W.rain + weather.W.snow + weather.W.storm) * 4);
     fireflies.update(L.night * L.live * summer * warm * dry * (1 - THREE.MathUtils.smoothstep(dist, 25, 90)), controls.target, dist);
   }
-  postUniforms.night.value = L.night * L.live;
+  postUniforms.night.value = L.night * L.live * (fought ? 0.35 : 1);
   shine.star.value = treesLight.on ? THREE.MathUtils.smoothstep(L.night, 0.45, 0.95) * L.live : 0;   // (tree-shine.js: starLift)
-  postUniforms.gloom.value = wx.gloom;
+  postUniforms.gloom.value = wx.gloom * (fought ? 0.4 : 1);
   skyCol.copy(L.fog);
   scene.fog.color.copy(skyCol).lerp(PAPER, far);
   // Haze is for looking across the land; looking down from high up the air is clear.
@@ -1641,6 +1673,7 @@ renderer.setAnimationLoop(() => {
   journeys.update();
   battles.update();
   realms.update();
+  play.update(dt);
   settlements.group.visible = far < 0.6;
   walls.group.visible = dist < 900;
   prof("settlements", () => settlements.update(dist, kmPerPx, controls.target, terrain.surfaceAt, camera.position));
@@ -1653,6 +1686,7 @@ renderer.setAnimationLoop(() => {
   updateViewOffset(dt);
   prof("render", () => pipeline.render());
   if (shot) developShot();
+  play.frame();
   if (!opened) requestAnimationFrame(onFirstFrame);
   const gpuT = window.__gpuT;
   if (gpuT && renderer.backend.trackTimestamp) {
@@ -1770,11 +1804,18 @@ function pipelineFailed(renderObject) {
 
 /** The story a link asks for (share.js, and the website's pages): ?journey=, ?battle= or ?realms=<name>&stop=<from 1>,
  * or ?stars. One this map does not have is let be: the map opens as it would. */
-function openStory() {
+function openStory(q = Object.fromEntries(params)) {
   for (const [k, stories] of [["journey", journeys], ["battle", battles], ["realms", realms]]) {
-    if (params.get(k) && stories.open(params.get(k), params.get("stop"))) return;
+    if (q[k] && stories.open(q[k], q.stop)) return true;
   }
-  if (params.has("stars")) gaze.set(true);
+  if (q.stars === undefined) return false;
+  gaze.set(true);
+  return true;
+}
+function openPlaceNamed(name) {
+  const pl = meta.places.find((p) => p.id === `place/${name}`);
+  if (pl) openPlace(pl);
+  return !!pl;
 }
 
 function onFirstFrame() {
@@ -1786,9 +1827,11 @@ function onFirstFrame() {
   lap("first frame");
   finish();
   // (?place=minas-tirith: the map opens on that place and its card, as the site's pages about each map link to it)
-  const asked = params.get("place") && meta.places.find((p) => p.id === `place/${params.get("place")}`);
-  if (asked) setTimeout(() => openPlace(asked), 500);
-  else setTimeout(openStory, 500);
+  setTimeout(() => {
+    if (params.get("place") && openPlaceNamed(params.get("place"))) return;
+    if (openStory() || play.fromLink()) return;
+    if (!params.has("view")) play.greet();               // (nothing asked for: what happened on this day)
+  }, 500);
   console.info(`[Ardacarta] map open: ${lapsLine()}`);
   // (the whole ground and water first: they are what the eye misses; the rest of the warm-up alongside them)
   setTimeout(warmUp, 400);

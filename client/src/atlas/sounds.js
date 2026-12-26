@@ -288,6 +288,13 @@ export function buildSounds() {
     get state() { return ctx ? ctx.state : "not started"; },   // (dev)
     /** (dev) the loudness now, RMS of the mix */
     level() { if (!analyser) return 0; const a = new Float32Array(analyser.fftSize); analyser.getFloatTimeDomainData(a); return Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length); },
+    /** What is heard, as a stream to record with a film (play/clip.js); null while the sound is off. `stop()` when done. */
+    tap() {
+      if (!ctx || !on) return null;
+      const d = ctx.createMediaStreamDestination();
+      master.connect(d);
+      return { stream: d.stream, stop: () => master.disconnect(d) };
+    },
     toggle() {
       on = !on;
       localStorage.setItem(KEY, on ? "on" : "off");

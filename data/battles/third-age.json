@@ -1,0 +1,373 @@
+{
+ "comment": "The great battles of the end of the Third Age as a military map (docs/BATTLES.md, pipeline/battles.py, client/src/atlas/battles.js), in the format of first-age.json. `dates`: the maps a battle is told on. Where a host went and who fell is from the chapters cited; the arrows' exact lines across the land, where a mark stands within the place the text names, and the side colours are ours (the Southrons' scarlet and gold, Rohan's green and the Eagles' are the text's or close to it). At Helm's Deep Gandalf's side of the valley and where the Huorns stood by it are ours; at the Mountain the Elves are on the southern spur and the Men and Dwarves on the eastern one, as in The Hobbit ch. 17.",
+ "sides": {
+  "saruman": {"colour": "#2e2b30", "edge": "#f2eee2", "name": {"en": "Saruman's army", "fr": "L'armée de Saroumane"}},
+  "rohan": {"colour": "#3f8a3c", "edge": "#12300f", "name": {"en": "The Riders of Rohan", "fr": "Les Cavaliers du Rohan"}},
+  "gandalf": {"colour": "#fbf9f2", "edge": "#6a6a74", "name": {"en": "Gandalf and those he brings", "fr": "Gandalf et ceux qu'il amène"}},
+  "huorns": {"colour": "#7a9a2e", "edge": "#2a3a0e", "name": {"en": "The Huorns, trees that walk", "fr": "Les Huorns, des arbres qui marchent"}},
+  "mordor": {"colour": "#231c26", "edge": "#e0482a", "name": {"en": "Mordor", "fr": "Le Mordor"}},
+  "flame": {"colour": "#ff8a1e", "edge": "#9a1e0c", "name": {"en": "Trenches of fire", "fr": "Les tranchées de feu"}},
+  "harad": {"colour": "#b8322a", "edge": "#f0c040", "name": {"en": "The Southrons of Harad", "fr": "Les Suderons du Harad"}},
+  "gondor": {"colour": "#dfe6ee", "edge": "#1f2e4a", "name": {"en": "Gondor", "fr": "Le Gondor"}},
+  "aragorn": {"colour": "#2a5a8a", "edge": "#e8edf4", "name": {"en": "Aragorn and the men of the South", "fr": "Aragorn et les hommes du Sud"}},
+  "elves": {"colour": "#4aa86a", "edge": "#0f3a20", "name": {"en": "The Elves of Mirkwood", "fr": "Les Elfes de la Forêt Noire"}},
+  "lakemen": {"colour": "#3a7ab8", "edge": "#10284a", "name": {"en": "The Men of the Lake", "fr": "Les Hommes du Lac"}},
+  "dwarves": {"colour": "#b07a34", "edge": "#3a2008", "name": {"en": "The Dwarves", "fr": "Les Nains"}},
+  "goblins": {"colour": "#2c2320", "edge": "#d8402a", "name": {"en": "Goblins and Wild Wolves", "fr": "Les Gobelins et les Loups sauvages"}},
+  "eagles": {"colour": "#e8cf96", "edge": "#5a4420", "name": {"en": "The Eagles", "fr": "Les Aigles"}},
+  "beorn": {"colour": "#6a4424", "edge": "#1e1208", "name": {"en": "Beorn", "fr": "Beorn"}}
+ },
+ "battles": [
+  {
+   "id": "battle/five-armies",
+   "atlas": ["third-age"],
+   "dates": ["TA 2941"],
+   "hide": ["smaug"],
+   "title": {"en": "The Battle of Five Armies", "fr": "La Bataille des Cinq Armées"},
+   "subtitle": {"en": "The end of Bilbo's adventure, under the Lonely Mountain", "fr": "La fin de l'aventure de Bilbo, au pied de la Montagne Solitaire"},
+   "when": {"en": "Late in the year 2941", "fr": "À la fin de l'année 2941"},
+   "colour": "#b07a34",
+   "sources": ["Hobbit: ch. 15", "Hobbit: ch. 16", "Hobbit: ch. 17", "Hobbit: ch. 18"],
+   "phases": [
+    {
+     "title": {"en": "The wall of stones", "fr": "Le mur de pierres"},
+     "date": "TA 2941",
+     "caption": {
+      "en": "Smaug is dead, and everyone thinks of his gold. Thorin and his company have walled up the Front Gate and will share nothing. Bard comes with the Men of the Lake, whose town the dragon burned, and the Elvenking with his Elves. Bilbo slips out at night to give them the Arkenstone, hoping it will bring peace.",
+      "fr": "Smaug est mort, et tous pensent à son or. Thorin et sa compagnie ont muré la Grande Porte et ne veulent rien partager. Bard vient avec les Hommes du Lac, dont le dragon a brûlé la ville, et le roi des Elfes avec les siens. Bilbo se glisse dehors la nuit pour leur donner l'Arkenstone, en espérant ramener la paix."
+     },
+     "sources": ["Hobbit: ch. 15", "Hobbit: ch. 16"],
+     "sky": {"day": 320, "hour": 14},
+     "arrows": [
+      {"side": "elves", "path": ["place/elvenking-halls", [735, 178], [765, 186], [783, 190]], "w": 3.4},
+      {"side": "elves", "path": [[785, 193], [788, 203], [794, 213]], "w": 2.4},
+      {"side": "lakemen", "path": ["place/lake-town", [791, 198], [798, 212]], "w": 2.4}
+     ],
+     "marks": [
+      {"kind": "hold", "side": "dwarves", "at": "place/front-gate", "label": {"en": "Thorin behind his wall", "fr": "Thorin derrière son mur"}},
+      {"kind": "host", "side": "lakemen", "at": [798.5, 214], "label": {"en": "Bard", "fr": "Bard"}},
+      {"kind": "host", "side": "elves", "at": [790.5, 207], "label": {"en": "The Elvenking", "fr": "Le roi des Elfes"}}
+     ]
+    },
+    {
+     "title": {"en": "Then there were five", "fr": "Et ils furent cinq"},
+     "date": "TA 2941",
+     "caption": {
+      "en": "Thorin's cousin Dáin arrives from the Iron Hills with five hundred dwarves in mail, and a war for the gold is about to begin. Suddenly the sky goes dark with bats. Gandalf steps between the armies: the Goblins are coming, with Bolg at their head and the Wild Wolves beside them. Dwarves, Elves and Men forget their quarrel and stand together.",
+      "fr": "Dáin, le cousin de Thorin, arrive des Monts du Fer avec cinq cents nains en cottes de mailles, et une guerre pour l'or va commencer. Soudain, une nuée de chauves-souris obscurcit le ciel. Gandalf s'avance entre les armées : les Gobelins arrivent, menés par Bolg, avec les Loups sauvages. Nains, Elfes et Hommes oublient leur querelle et s'unissent."
+     },
+     "sources": ["Hobbit: ch. 17"],
+     "sky": {"day": 326, "hour": 10},
+     "arrows": [
+      {"side": "dwarves", "path": ["place/iron-hills", [890, 240], [840, 222], [803, 217]], "w": 7},
+      {"side": "goblins", "path": ["place/gundabad", [540, 346], [640, 342], [730, 300], [790, 246]], "w": 9}
+     ],
+     "marks": [
+      {"kind": "host", "side": "dwarves", "at": [868, 232], "label": {"en": "Dáin's dwarves", "fr": "Les Nains de Dáin"}},
+      {"kind": "host", "side": "goblins", "at": [640, 342], "label": {"en": "Bolg, the Goblins and the Wolves", "fr": "Bolg, les Gobelins et les Loups"}},
+      {"kind": "hold", "side": "elves", "at": "place/ravenhill", "label": {"en": "Elves, Men and Dwarves", "fr": "Elfes, Hommes et Nains"}}
+     ]
+    },
+    {
+     "title": {"en": "The trap in the valley", "fr": "Le piège dans la vallée"},
+     "date": "TA 2941",
+     "caption": {
+      "en": "Two arms of the Mountain hold the valley of Dale between them. The Elves wait on the southern arm, the Men and the Dwarves on the eastern one. The Goblins pour round the end of the ridge into the valley, and the Elves are the first to charge, then the others from the far side. Bilbo puts on his ring and stays on Ravenhill, near Gandalf.",
+      "fr": "Deux bras de la Montagne enserrent la vallée de Dale. Les Elfes attendent sur le bras du sud, les Hommes et les Nains sur celui de l'est. Les Gobelins contournent la crête et se jettent dans la vallée ; les Elfes chargent les premiers, puis les autres de l'autre côté. Bilbo met son anneau et reste sur la Colline du Corbeau, près de Gandalf."
+     },
+     "sources": ["Hobbit: ch. 17"],
+     "sky": {"day": 326, "hour": 11},
+     "arrows": [
+      {"side": "goblins", "path": [[806.1, 234.6], [805.5, 227.1], [803.2, 220.6], [799.6, 219.9], [796.4, 222.4]], "w": 1.7},
+      {"side": "elves", "path": [[792.0, 219.0], [793.4, 220.3], [795.0, 221.5]], "w": 1.3},
+      {"side": "lakemen", "path": [[801.1, 223.9], [799.6, 223.4], [798.0, 222.6]], "w": 0.9},
+      {"side": "dwarves", "path": [[800.9, 226.1], [799.3, 225.5], [797.4, 224.2]], "w": 0.9}
+     ],
+     "marks": [
+      {"kind": "host", "side": "elves", "at": [791.9, 220.0], "label": {"en": "The Elves", "fr": "Les Elfes"}},
+      {"kind": "host", "side": "lakemen", "at": [801.4, 223.6], "label": {"en": "Bard and Dáin", "fr": "Bard et Dáin"}},
+      {"kind": "host", "side": "elves", "at": "place/ravenhill", "label": {"en": "Bilbo and Gandalf", "fr": "Bilbo et Gandalf"}},
+      {"kind": "clash", "side": "goblins", "at": [796.6, 221.5], "label": {"en": "The Goblins caught", "fr": "Les Gobelins pris au piège"}}
+     ]
+    },
+    {
+     "title": {"en": "Thorin comes out", "fr": "Thorin sort"},
+     "date": "TA 2941",
+     "caption": {
+      "en": "The Goblins have climbed the Mountain from behind, and now they rush down on the defenders from above. All seems lost. Then the wall across the Gate falls outward and Thorin leaps out with his companions, gleaming like gold in the gloom. Elves, Men and Dwarves rally to him, but he cannot break through Bolg's bodyguard, and is surrounded.",
+      "fr": "Les Gobelins ont escaladé la Montagne par-derrière et se ruent d'en haut sur les défenseurs. Tout semble perdu. Alors le mur de la Porte s'écroule et Thorin bondit au-dehors avec ses compagnons, brillant comme l'or dans la pénombre. Elfes, Hommes et Nains le rejoignent, mais il ne peut percer la garde de Bolg, et il est encerclé."
+     },
+     "sources": ["Hobbit: ch. 17"],
+     "sky": {"day": 326, "hour": 13.4},
+     "arrows": [
+      {"side": "goblins", "path": [[793.0, 235.8], [792.2, 230.2], [792.4, 224.6], [792.7, 221.5]], "w": 1.1},
+      {"side": "goblins", "path": [[799.0, 236.4], [800.1, 231.4], [800.6, 227.1]], "w": 1.1},
+      {"side": "dwarves", "path": [[795.5, 226.8], [795.9, 224.6], [796.8, 222.1]], "w": 1.4}
+     ],
+     "marks": [
+      {"kind": "host", "side": "dwarves", "at": [796.0, 224.4], "label": {"en": "Thorin charges", "fr": "Thorin charge"}},
+      {"kind": "host", "side": "goblins", "at": [797.1, 221.0], "label": {"en": "Bolg", "fr": "Bolg"}},
+      {"kind": "hold", "side": "elves", "at": "place/ravenhill", "label": {"en": "The Elvenking and Gandalf", "fr": "Le roi des Elfes et Gandalf"}}
+     ]
+    },
+    {
+     "title": {"en": "The Eagles and the bear", "fr": "Les Aigles et l'ours"},
+     "date": "TA 2941",
+     "caption": {
+      "en": "The clouds are torn by the sunset, and Bilbo cries out: the Eagles are coming! They sweep the Goblins off the heights. Then Beorn arrives as a giant bear, carries the wounded Thorin out of the fight and crushes Bolg, and the Goblins flee. The battle is won. Before he dies, Thorin makes his peace with Bilbo. Fíli and Kíli have fallen beside him.",
+      "fr": "Le couchant déchire les nuages, et Bilbo s'écrie : les Aigles arrivent ! Ils balaient les Gobelins des hauteurs. Puis Beorn surgit sous la forme d'un ours géant, emporte Thorin blessé hors de la mêlée et écrase Bolg, et les Gobelins s'enfuient. La bataille est gagnée. Avant de mourir, Thorin se réconcilie avec Bilbo. Fíli et Kíli sont tombés à ses côtés."
+     },
+     "sources": ["Hobbit: ch. 17", "Hobbit: ch. 18"],
+     "sky": {"day": 326, "hour": "sunset"},
+     "arrows": [
+      {"side": "eagles", "path": [[781.9, 223.4], [786.8, 226.5], [792.4, 227.1]], "w": 1.6},
+      {"side": "eagles", "path": [[783.1, 232.1], [790.6, 233.9], [798.6, 230.8]], "w": 1.6},
+      {"side": "beorn", "path": [[786.8, 217.2], [791.8, 218.0], [796.4, 220.9]], "w": 1.1},
+      {"side": "goblins", "path": [[798.0, 220.3], [801.1, 218.4], [805.5, 214.7]], "w": 1.4, "kind": "retreat"},
+      {"side": "goblins", "path": [[795.5, 219.3], [794.9, 215.9], [793.0, 211.6]], "w": 1.2, "kind": "retreat"}
+     ],
+     "marks": [
+      {"kind": "host", "side": "eagles", "at": [789.3, 226.7], "label": {"en": "The Eagles", "fr": "Les Aigles"}},
+      {"kind": "host", "side": "beorn", "at": [793.3, 218.8], "label": {"en": "Beorn", "fr": "Beorn"}},
+      {"kind": "death", "side": "dwarves", "at": [796.4, 223.1], "label": {"en": "Thorin, Fíli and Kíli", "fr": "Thorin, Fíli et Kíli"}},
+      {"kind": "death", "side": "goblins", "at": [797.6, 220.9], "label": {"en": "Bolg", "fr": "Bolg"}}
+     ]
+    }
+   ]
+  },
+  {
+   "id": "battle/hornburg",
+   "atlas": ["third-age"],
+   "dates": ["TA 3018"],
+   "heading": 180,
+   "title": {"en": "The Battle of Helm's Deep", "fr": "La Bataille du Gouffre de Helm"},
+   "subtitle": {"en": "The night at the Hornburg: Rohan against Saruman", "fr": "La nuit de Fort-le-Cor : le Rohan contre Saroumane"},
+   "when": {"en": "3 and 4 March 3019", "fr": "3 et 4 mars 3019"},
+   "colour": "#3f8a3c",
+   "sources": ["TT III-7", "TT III-8", "RotK Appendix B"],
+   "phases": [
+    {
+     "title": {"en": "The Fords are lost", "fr": "Les Gués sont perdus"},
+     "date": "TA 3019, 2 March",
+     "caption": {
+      "en": "Saruman's army pours out of Isengard and breaks the Riders of Rohan at the Fords of Isen. Old King Théoden, whom Gandalf has just woken from his long sadness, rides out from Edoras to their help. Aragorn, Legolas and Gimli go with him.",
+      "fr": "L'armée de Saroumane sort d'Isengard et écrase les Cavaliers du Rohan aux Gués de l'Isen. Le vieux roi Théoden, que Gandalf vient de tirer de sa longue tristesse, part d'Edoras à leur secours. Aragorn, Legolas et Gimli l'accompagnent."
+     },
+     "sources": ["TT III-6", "TT III-7", "RotK Appendix B"],
+     "arrows": [
+      {"side": "saruman", "path": ["place/isengard", [381.5, -497], "place/fords-of-isen"], "w": 4},
+      {"side": "rohan", "path": ["place/edoras", [462, -580], [436, -556], [416, -535]], "w": 4}
+     ],
+     "marks": [
+      {"kind": "clash", "side": "saruman", "at": "place/fords-of-isen", "label": {"en": "The Fords of Isen", "fr": "Les Gués de l'Isen"}},
+      {"kind": "host", "side": "rohan", "at": [416, -535], "label": {"en": "King Théoden", "fr": "Le roi Théoden"}}
+     ]
+    },
+    {
+     "title": {"en": "To Helm's Deep", "fr": "Vers le Gouffre de Helm"},
+     "date": "TA 3019, 3 March",
+     "caption": {
+      "en": "The enemy is too many to meet on the open plain. Gandalf tells the king to make for Helm's Deep, a gorge closed by a great wall, with the fortress of the Hornburg beside it. Then he gallops away alone and does not say why. Behind the king come ten thousand foes, burning the farms as they march.",
+      "fr": "L'ennemi est trop nombreux pour l'affronter dans la plaine. Gandalf conseille au roi de gagner le Gouffre de Helm, une gorge fermée par un grand mur, sous la forteresse de Fort-le-Cor. Puis il part seul au galop, sans dire pourquoi. Derrière le roi viennent dix mille ennemis, qui brûlent les fermes sur leur passage."
+     },
+     "sources": ["TT III-7"],
+     "arrows": [
+      {"side": "rohan", "path": [[416, -535], [404, -522], [395, -514], [393.4, -521]], "w": 1.6},
+      {"side": "saruman", "path": ["place/fords-of-isen", [386, -512], [389, -513], [392.6, -519]], "w": 2.2},
+      {"side": "gandalf", "path": [[411, -529], [402, -514], [392, -505]], "w": 0.9}
+     ],
+     "marks": [{"kind": "host", "side": "gandalf", "at": [392, -505], "label": {"en": "Gandalf rides away", "fr": "Gandalf s'en va"}}]
+    },
+    {
+     "title": {"en": "The wall in the storm", "fr": "Le mur sous l'orage"},
+     "date": "TA 3019, 3 March",
+     "caption": {
+      "en": "At midnight, in thunder and rain, Saruman's Orcs and the wild men of Dunland rush at the wall with ladders and a battering-ram. Aragorn and Éomer leap out with drawn swords to save the gate. On the wall Legolas and Gimli keep count of the foes they bring down, to see who will win.",
+      "fr": "À minuit, sous le tonnerre et la pluie, les Orques de Saroumane et les hommes sauvages du Pays de Dun se jettent sur le mur avec des échelles et un bélier. Aragorn et Éomer bondissent dehors, l'épée à la main, pour sauver la porte. Sur le mur, Legolas et Gimli comptent les ennemis qu'ils abattent, pour voir qui gagnera."
+     },
+     "sources": ["TT III-7"],
+     "sky": {"hour": 23.5, "weather": "storm"},
+     "arrows": [
+      {"side": "saruman", "path": [[392.5, -519.2], [392.7, -521.3], [392.4, -523.8]], "w": 0.62},
+      {"side": "saruman", "path": [[393.9, -519.2], [393.7, -521.3], [393.3, -524.1]], "w": 0.62}
+     ],
+     "marks": [
+      {"kind": "hold", "side": "rohan", "at": [392.1, -524.9], "label": {"en": "The Hornburg: Théoden", "fr": "Fort-le-Cor : Théoden"}},
+      {"kind": "clash", "side": "rohan", "at": [393.4, -524.5], "label": {"en": "The wall: Legolas and Gimli", "fr": "Le mur : Legolas et Gimli"}}
+     ]
+    },
+    {
+     "title": {"en": "The wall is broken", "fr": "Le mur est brisé"},
+     "date": "TA 3019, 4 March",
+     "caption": {
+      "en": "A stream runs out through a low arch under the wall. The Orcs creep in there, and Saruman's fire blows a great hole in the stones. The defenders are split: Aragorn climbs back to the king in the Hornburg, while Éomer and Gimli hold the caves deep in the gorge.",
+      "fr": "Un ruisseau sort par une voûte basse sous le mur. Les Orques s'y glissent, et le feu de Saroumane ouvre un grand trou dans la pierre. Les défenseurs sont séparés : Aragorn remonte auprès du roi dans Fort-le-Cor, tandis qu'Éomer et Gimli tiennent les cavernes au fond de la gorge."
+     },
+     "sources": ["TT III-7"],
+     "sky": {"hour": 4, "weather": "storm"},
+     "arrows": [
+      {"side": "saruman", "path": [[393.6, -522.9], [393.4, -524.1], [393.4, -525.1]], "w": 0.5},
+      {"side": "rohan", "path": [[393.3, -524.8], [393.3, -525.3], [393.1, -525.8]], "w": 0.35, "kind": "retreat"}
+     ],
+     "marks": [
+      {"kind": "fall", "side": "saruman", "at": [393.4, -524.7], "label": {"en": "The wall is blown open", "fr": "Le mur vole en éclats"}},
+      {"kind": "hold", "side": "rohan", "at": [392.1, -524.9], "label": {"en": "The king and Aragorn", "fr": "Le roi et Aragorn"}},
+      {"kind": "hold", "side": "rohan", "at": [393.1, -525.9], "label": {"en": "The caves: Éomer and Gimli", "fr": "Les cavernes : Éomer et Gimli"}}
+     ]
+    },
+    {
+     "title": {"en": "The horn at dawn", "fr": "Le cor à l'aube"},
+     "date": "TA 3019, 4 March",
+     "caption": {
+      "en": "At sunrise the great horn of Helm sounds, and King Théoden charges out with Aragorn at his side. Then the enemy sees a wood standing where there was only grass the day before: the Huorns have come from Fangorn. Down the hill rides Gandalf, all in white, with Erkenbrand and a thousand men. The Orcs flee into the dark trees, and not one comes out again.",
+      "fr": "Au lever du soleil, le grand cor de Helm retentit, et le roi Théoden charge, Aragorn à ses côtés. L'ennemi découvre alors un bois là où, la veille, il n'y avait que de l'herbe : les Huorns sont venus de Fangorn. Du haut de la colline descend Gandalf, tout en blanc, avec Erkenbrand et mille hommes. Les Orques s'enfuient sous les arbres sombres, et aucun n'en ressort."
+     },
+     "sources": ["TT III-7", "TT III-8"],
+     "sky": {"hour": 7.6, "weather": "clear"},
+     "arrows": [
+      {"side": "rohan", "path": [[392.6, -524.4], [392.8, -522.6], [392.9, -520.9]], "w": 0.7},
+      {"side": "gandalf", "path": [[387.3, -519.2], [389.4, -519.8], [391.6, -520.2]], "w": 0.7},
+      {"side": "huorns", "path": [[396.6, -514.2], [395.1, -516.1], [393.5, -517.7]], "w": 1.1},
+      {"side": "saruman", "path": [[393.3, -520.7], [393.7, -519.4], [394.6, -517.8]], "w": 0.6, "kind": "retreat"}
+     ],
+     "marks": [
+      {"kind": "host", "side": "rohan", "at": [392.8, -522.5], "label": {"en": "Théoden and Aragorn", "fr": "Théoden et Aragorn"}},
+      {"kind": "host", "side": "gandalf", "at": [389.2, -519.7], "label": {"en": "Gandalf and Erkenbrand", "fr": "Gandalf et Erkenbrand"}},
+      {"kind": "host", "side": "huorns", "at": [395.6, -515.4], "label": {"en": "A wood that walked", "fr": "Un bois qui a marché"}}
+     ]
+    }
+   ]
+  },
+  {
+   "id": "battle/pelennor-fields",
+   "atlas": ["third-age"],
+   "dates": ["TA 3018"],
+   "title": {"en": "The Battle of the Pelennor Fields", "fr": "La Bataille des Champs du Pelennor"},
+   "subtitle": {"en": "The siege of Minas Tirith and the ride of the Rohirrim", "fr": "Le siège de Minas Tirith et la chevauchée des Rohirrim"},
+   "when": {"en": "13 to 15 March 3019", "fr": "Du 13 au 15 mars 3019"},
+   "colour": "#8a93a4",
+   "sources": ["RotK V-4", "RotK V-5", "RotK V-6", "RotK Appendix B"],
+   "phases": [
+    {
+     "title": {"en": "The river is crossed", "fr": "Le fleuve est franchi"},
+     "date": "TA 3019, 13 March",
+     "caption": {
+      "en": "Under a sky darkened by Sauron, the Witch-king leads the army of Mordor over the Anduin at Osgiliath. Faramir and his few men fall back across the fields. Prince Imrahil's knights ride out of the City with Gandalf to bring them home, and Faramir is carried in, badly wounded.",
+      "fr": "Sous un ciel assombri par Sauron, le Roi-Sorcier fait traverser l'Anduin à l'armée du Mordor, à Osgiliath. Faramir et ses quelques hommes reculent à travers les champs. Les chevaliers du prince Imrahil sortent de la Cité avec Gandalf pour les ramener, et Faramir est rapporté gravement blessé."
+     },
+     "sources": ["RotK V-4", "RotK Appendix B"],
+     "sky": {"hour": 15},
+     "arrows": [
+      {"side": "mordor", "path": [[737.1, -598.4], [733.4, -596.2], [729.4, -595.4], [725.6, -596.2]], "w": 1.6},
+      {"side": "gondor", "path": [[725.1, -597.5], [722.5, -598.5], [720.1, -598.7]], "w": 0.8, "kind": "retreat"},
+      {"side": "gondor", "path": [[719.5, -597.2], [721.6, -596.3], [723.7, -595.6]], "w": 0.9}
+     ],
+     "marks": [
+      {"kind": "clash", "side": "mordor", "at": "place/causeway-forts", "label": {"en": "The Causeway Forts", "fr": "Les Forts de la Chaussée"}},
+      {"kind": "host", "side": "gondor", "at": [722.2, -596.2], "label": {"en": "Imrahil's knights", "fr": "Les chevaliers d'Imrahil"}}
+     ]
+    },
+    {
+     "title": {"en": "The city besieged", "fr": "La cité assiégée"},
+     "date": "TA 3019, 14 March",
+     "caption": {
+      "en": "The great host closes round the walls. Orcs dig trenches and fill them with fire, and the Nazgûl wheel overhead on their winged beasts, crying out until brave men lose heart. High in the Citadel, Denethor the Steward thinks all is lost.",
+      "fr": "L'immense armée se referme autour des murs. Les Orques creusent des tranchées et les remplissent de feu, et les Nazgûl tournoient dans le ciel sur leurs montures ailées, avec des cris qui ôtent le courage aux plus braves. En haut de la Citadelle, l'intendant Denethor croit que tout est perdu."
+     },
+     "sources": ["RotK V-4"],
+     "fires": [
+      {"ring": [[715.2, -591.9], [718.2, -592.5], [720.6, -594.6], [721.5, -597.2], [721.5, -599.7], [720.2, -602.1], [717.6, -604.2], [716.9, -603.6], [719.0, -601.4], [720.2, -599.1], [720.2, -597.2], [719.3, -595.1], [717.5, -593.5], [715.2, -592.9]]}
+     ],
+     "sky": {"hour": 19},
+     "arrows": [
+      {"side": "mordor", "path": [[725.3, -595.4], [721.0, -592.2], [716.9, -592.2]], "w": 1.3},
+      {"side": "mordor", "path": [[725.7, -597.2], [723.4, -597.8], [721.2, -598.3]], "w": 1.3},
+      {"side": "harad", "path": [[725.9, -599.7], [723.1, -601.6], [720.1, -601.9]], "w": 1.2}
+     ],
+     "marks": [
+      {"kind": "host", "side": "mordor", "at": [723.2, -594.0], "label": {"en": "The Witch-king", "fr": "Le Roi-Sorcier"}},
+      {"kind": "fire", "side": "flame", "at": [720.7, -600.2], "label": {"en": "Trenches of fire", "fr": "Les tranchées de feu"}}
+     ]
+    },
+    {
+     "title": {"en": "The forgotten road", "fr": "La route oubliée"},
+     "date": "TA 3019, 14 March",
+     "caption": {
+      "en": "Far to the west, six thousand Riders of Rohan are hurrying to the City, but an army of Mordor bars the great road. The Wild Men of the Drúadan Forest, small and shy people who know every path, lead them past it by a forgotten road through the Stonewain Valley.",
+      "fr": "Loin à l'ouest, six mille Cavaliers du Rohan se hâtent vers la Cité, mais une armée du Mordor barre la grande route. Les Hommes Sauvages de la forêt de Drúadan, un peuple petit et farouche qui connaît tous les sentiers, les mènent derrière elle par une route oubliée, la Vallée des Chariots de Pierre."
+     },
+     "sources": ["RotK V-5", "RotK Appendix B"],
+     "sky": {"hour": 20},
+     "arrows": [
+      {"side": "rohan", "path": ["place/dunharrow", [500, -604], [545, -590], [600, -584], [650, -582], [668, -586]], "w": 5},
+      {"side": "rohan", "path": [[668, -586], [680, -590], [692, -585], [701, -583]], "w": 3},
+      {"side": "mordor", "path": ["place/morannon", [752, -508], [712, -545], "place/cair-andros", [684, -572]], "w": 5}
+     ],
+     "marks": [
+      {"kind": "host", "side": "rohan", "at": [640, -580], "label": {"en": "The Rohirrim", "fr": "Les Rohirrim"}},
+      {"kind": "host", "side": "rohan", "at": "relief/eilenach", "label": {"en": "The Wild Men", "fr": "Les Hommes Sauvages"}},
+      {"kind": "host", "side": "mordor", "at": [690, -566], "label": {"en": "The road is barred", "fr": "La route est barrée"}}
+     ]
+    },
+    {
+     "title": {"en": "The Gate is broken", "fr": "La Porte est brisée"},
+     "date": "TA 3019, 15 March",
+     "caption": {
+      "en": "Before dawn, a huge ram named Grond, with a head like a wolf's, smashes the Great Gate. The Witch-king rides in under the arch, where no enemy has ever passed, and everyone flees. Only Gandalf, sitting still on Shadowfax, bars the way. Then a cock crows, and far off horns answer: Rohan has come.",
+      "fr": "Avant l'aube, un bélier énorme nommé Grond, à la tête de loup, fracasse la Grande Porte. Le Roi-Sorcier passe sous la voûte qu'aucun ennemi n'avait franchie, et tous s'enfuient. Seul Gandalf, immobile sur Gripoil, lui barre le passage. Alors un coq chante, et au loin des cors lui répondent : le Rohan est arrivé."
+     },
+     "sources": ["RotK V-4", "RotK Appendix B"],
+     "sky": {"hour": 5},
+     "arrows": [{"side": "mordor", "path": [[725.9, -596.3], [723.4, -597.5], [721.6, -598.1], [719.7, -598.6]], "w": 1.8}],
+     "marks": [
+      {"kind": "fall", "side": "mordor", "at": [719.5, -598.7], "label": {"en": "Grond breaks the Gate", "fr": "Grond brise la Porte"}},
+      {"kind": "hold", "side": "gandalf", "at": [718.0, -598.3], "label": {"en": "Gandalf", "fr": "Gandalf"}},
+      {"kind": "host", "side": "rohan", "at": [709.5, -590.0], "label": {"en": "Horns in the north", "fr": "Des cors au nord"}}
+     ]
+    },
+    {
+     "title": {"en": "The ride of the Rohirrim", "fr": "La chevauchée des Rohirrim"},
+     "date": "TA 3019, 15 March",
+     "caption": {
+      "en": "The Riders come through the northern wall and sweep over the fields like a wave, singing. King Théoden overthrows the lord of the Southrons, but the Witch-king swoops down on him, and the king is crushed under his horse. Then Éowyn, who has ridden here disguised as a man, and Merry the hobbit face the Witch-king together, and bring him to his end.",
+      "fr": "Les Cavaliers franchissent le mur du nord et déferlent sur les champs comme une vague, en chantant. Le roi Théoden abat le chef des Suderons, mais le Roi-Sorcier fond sur lui, et le roi est écrasé sous son cheval. Alors Éowyn, venue déguisée en homme, et Merry le hobbit affrontent ensemble le Roi-Sorcier, et ils en viennent à bout."
+     },
+     "sources": ["RotK V-5", "RotK V-6"],
+     "sky": {"hour": 7.6, "weather": "clear"},
+     "arrows": [
+      {"side": "rohan", "path": [[709.2, -588.1], [711.6, -591.0], [716.0, -592.6], [719.6, -594.7], [721.3, -597.7]], "w": 1.7},
+      {"side": "rohan", "path": [[714.1, -591.5], [718.5, -592.1], [722.2, -594.0]], "w": 1.1},
+      {"side": "harad", "path": [[723.4, -601.6], [722.6, -599.9], [721.8, -598.6]], "w": 1.1}
+     ],
+     "marks": [
+      {"kind": "death", "side": "rohan", "at": [721.8, -597.0], "label": {"en": "Théoden falls", "fr": "Théoden tombe"}},
+      {"kind": "death", "side": "mordor", "at": [721.2, -599.0], "label": {"en": "The Witch-king: Éowyn and Merry", "fr": "Le Roi-Sorcier : Éowyn et Merry"}},
+      {"kind": "host", "side": "rohan", "at": [722.2, -594.0], "label": {"en": "Éomer", "fr": "Éomer"}}
+     ]
+    },
+    {
+     "title": {"en": "The black ships", "fr": "Les navires noirs"},
+     "date": "TA 3019, 15 March",
+     "caption": {
+      "en": "Black sails come up the river, the ships of the pirates of Umbar, and the City despairs. But on the first ship a banner opens, with a white tree and seven stars: it is Aragorn, who has taken the fleet and filled it with men of the South. Aragorn, Éomer and Imrahil meet in the middle of the battle, and by sunset the army of Mordor is destroyed.",
+      "fr": "Des voiles noires remontent le fleuve, celles des pirates d'Umbar, et la Cité désespère. Mais sur le premier navire se déploie une bannière, avec un arbre blanc et sept étoiles : c'est Aragorn, qui s'est emparé de la flotte et l'a remplie d'hommes du Sud. Aragorn, Éomer et Imrahil se rejoignent au milieu de la bataille et, au coucher du soleil, l'armée du Mordor est détruite."
+     },
+     "sources": ["RotK V-6", "RotK Appendix B"],
+     "sky": {"hour": 10.5, "weather": "clear"},
+     "arrows": [
+      {"side": "aragorn", "path": [[717.6, -608.6], [717.6, -605.9], [717.9, -603.6], [719.3, -603.2]], "w": 1.2},
+      {"side": "aragorn", "path": [[719.7, -602.4], [721.3, -600.8], [722.6, -598.7]], "w": 1.3},
+      {"side": "gondor", "path": [[719.7, -598.5], [721.0, -598.1], [722.2, -597.8]], "w": 1.1},
+      {"side": "rohan", "path": [[722.0, -594.0], [722.8, -595.4], [723.1, -596.8]], "w": 1.2},
+      {"side": "mordor", "path": [[724.1, -597.8], [726.2, -596.6], [729.0, -595.6], [732.8, -596.2]], "w": 1.2, "kind": "retreat"}
+     ],
+     "marks": [
+      {"kind": "host", "side": "aragorn", "at": "place/harlond", "label": {"en": "Aragorn lands", "fr": "Aragorn débarque"}},
+      {"kind": "host", "side": "rohan", "at": [722.8, -595.2], "label": {"en": "Éomer", "fr": "Éomer"}},
+      {"kind": "host", "side": "gondor", "at": [720.7, -597.3], "label": {"en": "Imrahil", "fr": "Imrahil"}}
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -151,6 +151,9 @@ export const COMPANIES = {
     k === 0 ? { name: "Théoden", coat: 0x3f6a32, p: ["sword"], crown: true } : { p: k % 3 ? ["spear"] : ["sword", "shield"], shield: 0x3f6a32 })),
   "frodo-sam": [cloaked(FRODO), cloaked(SAM), M("gollum", 0x7f8a6a, 0x7f8a6a, { name: "Gollum" })],
   "frodo-sam-two": [cloaked(FRODO), cloaked(SAM)],
+  // (the hunt for Gollum, data/journeys/gollum.json: alone, then driven before Aragorn: FR II-2)
+  gollum: [M("gollum", 0x7f8a6a, 0x7f8a6a, { name: "Gollum" })],
+  "aragorn-gollum": [M("gollum", 0x7f8a6a, 0x7f8a6a, { name: "Gollum" }), ARAGORN],
   sam: [cloaked(SAM)],
   // the Captains of the West (RotK V-10): Gandalf, Aragorn, Legolas, Gimli, Pippin in the Tower's black and silver,
   // Éomer in the Mark's green, Imrahil in the blue and silver of Dol Amroth

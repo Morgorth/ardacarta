@@ -31,6 +31,7 @@ from .arda.sources import SOURCES, at, load_layer, of_kind
 from .arda.composite import is_all, shown_when
 from .arda.timeline import exists_at
 from .battles import battles_for
+from .journeys import journeys_for
 from .realms import realms_for
 from .build import BUILD, build_snapshot, slug, snapshot_current
 
@@ -310,33 +311,9 @@ def build_atlas(aid: str, only: str | None = None) -> None:
                 roads_out.append({"id": f["properties"]["id"], "name": f["properties"].get("name"),
                                   "points": [local(*c[:2]) for c in coords]})
         # Journeys through the stories (data/journeys): stops that exist on this date's map.
-        journeys_out = []
-        ids = {p["id"] for p in places} | {a["id"] for a in areas}      # (a stop may be a named land: the Emyn Muil)
-        for jf in sorted((SOURCES.parent / "journeys").glob("*.json")):
-            for j in json.loads(jf.read_text(encoding="utf-8")).get("journeys", []):
-                if when not in j.get("when", []) and not is_all(when):     # (all the Ages: every journey told)
-                    continue
-                # A stop is a place, or a point on the road that has no name (`at`: miles from Hobbiton, with a
-                # `label`); `via` (miles) bends the way to it round a sea or a forest.
-                def mi(q):
-                    return [round(v, 2) for v in ((HOBBITON[0] + q[0] * MI - cx) / 1000, (cy - (HOBBITON[1] + q[1] * MI)) / 1000)]
-                stops = []
-                for n, s in enumerate(j["stops"]):
-                    s = dict(s)
-                    if "at" in s:
-                        x, z = mi(s.pop("at"))
-                        if abs(x) > W * km / 2 or abs(z) > H * km / 2:
-                            continue
-                        s.update(place=f"way/{j['id'].split('/')[-1]}/{n}", x=x, z=z)
-                    elif s["place"] not in ids:
-                        continue
-                    if "via" in s:
-                        s["via"] = [mi(q) for q in s["via"]]
-                    stops.append(s)
-                if len(stops) >= 2:
-                    journeys_out.append({**{k: j[k] for k in ("id", "title", "subtitle", "colour") if k in j}, "stops": stops})
+        journeys_out = journeys_for(when, is_all(when), places, areas, cx, cy, W * km, H * km)
         # The great battles as a military map (data/battles): phases of arrows, marks and burning land.
-        battles_out = battles_for(aid, is_all(when), places, cx, cy)
+        battles_out = battles_for(aid, is_all(when), places + areas, cx, cy, when)
         # The realms through the age as a political map (data/realms): moments of realms, arrows and marks.
         history = None if is_all(when) else realms_for(aid, cx, cy)
         meta = {"id": aid, "label": spec["label"], "subtitle": spec.get("subtitle", "of Middle-earth"),

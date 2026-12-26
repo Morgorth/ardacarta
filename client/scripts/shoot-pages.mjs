@@ -3,10 +3,11 @@
 //     to the page shows when it is shared, and <name>-small.jpg, 640 x 360, for the home page's list of maps;
 //   - close-ups of the places people look for pictures of, with the map's words hidden (one picture for both
 //     languages): <name>.jpg, 1600 x 900, and <name>-small.jpg;
+//   - moments of the stories, for their page (a battle's arrows on the field, a company on its road), words hidden;
 //   - a still of the "Arda and our Earth" film (earth.html), words hidden: <name>.jpg and <name>-small.jpg.
 //
 //   npx vite --port 5205 --strictPort          (in client/, in another terminal)
-//   node scripts/shoot-pages.mjs [http://127.0.0.1:5205] [atlas | hub | closeups | film | <place> ...]
+//   node scripts/shoot-pages.mjs [http://127.0.0.1:5205] [atlas | hub | stories | closeups | film | <place> ...]
 //
 // Chrome is driven through its DevTools protocol (Node's own WebSocket), with a fresh profile in the temp folder.
 import { spawn } from "node:child_process";
@@ -14,7 +15,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MAPS, HUB, PICTURES, FILM } from "../pages/content.mjs";
+import { MAPS, HUB, STORIES, PICTURES, FILM } from "../pages/content.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const out = join(root, "pages", "img");
@@ -63,6 +64,11 @@ for (const m of MAPS) {
 for (const lang of ["en", "fr"]) {
   jobs.push({ kind: "hub", tags: [], file: HUB.picture[lang].file, wait: "map",
     url: `${base}/atlas.html?atlas=${HUB.atlas}&when=${HUB.slug}&lang=${lang}&weather=clear&view=${HUB_VIEW}` });
+}
+for (const c of [STORIES.picture, ...STORIES.pictures]) {
+  const [kind, [atlas, slug, story, stop]] = c.battle ? ["battle", c.battle] : ["journey", c.journey];
+  jobs.push({ kind: "stories", tags: [], file: c.file, wait: "map", hide: true,
+    url: `${base}/atlas.html?atlas=${atlas}&when=${slug}&lang=en&weather=clear&dev&${kind}=${story}&stop=${stop}`, view: c.view, still: true });
 }
 jobs.push({ kind: "film", tags: [], file: FILM.file, wait: 45000, hide: true, url: `${base}/earth.html?t=${FILM_AT}&lang=en` });
 
@@ -115,8 +121,15 @@ for (const job of jobs.filter(wanted)) {
     while (!opened && Date.now() - t0 < 180000) await sleep(500);
     listeners.splice(listeners.indexOf(seen), 1);
     if (!opened) { console.log(`${job.file}: the map did not open in 3 minutes`); continue; }
+    // (a story is held at its stop once its arrows are drawn: it would go on to the next)
+    if (job.still) { await sleep(6000); await send("Runtime.evaluate", { expression: `document.querySelector('.journey-bar:not([hidden]) [data-a="play"]')?.click()` }); }
     // (the whole ground, the trees and the miniatures come in after the opening frame)
-    await sleep(20000);
+    await sleep(job.still ? 12000 : 20000);
+    if (job.view) {
+      const [x, z, dist, tilt, heading] = job.view;
+      await send("Runtime.evaluate", { expression: `__sky.flyTo(${x ?? "__sky.controls.target.x"}, ${z ?? "__sky.controls.target.z"}, ${dist}, 1, null, ${tilt}, 0, ${heading})` });
+      await sleep(3000);
+    }
   } else {
     await send("Page.navigate", { url: job.url });
     await sleep(job.wait);

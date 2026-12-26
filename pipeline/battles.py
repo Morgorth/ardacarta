@@ -19,8 +19,9 @@ HOBBITON = (-300_000.0, 1_000_000.0)
 MI = 1609.344
 
 
-def battles_for(aid: str, all_ages: bool, places: list[dict], cx: float, cy: float) -> list[dict]:
-    """The battles told on atlas `aid` (or on the all-ages map), their points in the atlas's km (x east, z south)."""
+def battles_for(aid: str, all_ages: bool, places: list[dict], cx: float, cy: float, when: str | None = None) -> list[dict]:
+    """The battles told on atlas `aid` at the date `when` (or on the all-ages map), their points in the atlas's km
+    (x east, z south). A battle with `dates` is told on those dates' maps only."""
     where = {p["id"]: [p["x"], p["z"]] for p in places if "x" in p}
 
     def mi(q):
@@ -40,6 +41,8 @@ def battles_for(aid: str, all_ages: bool, places: list[dict], cx: float, cy: flo
         for b in doc.get("battles", []):
             if aid not in b.get("atlas", []) and not (all_ages and b.get("all_ages", True)):
                 continue
+            if not all_ages and when and b.get("dates") and when not in b["dates"]:
+                continue
             used = {a["side"] for ph in b["phases"] for a in ph.get("arrows", [])}
             used |= {m["side"] for ph in b["phases"] for m in ph.get("marks", []) if "side" in m}
             if used - set(sides):
@@ -49,13 +52,13 @@ def battles_for(aid: str, all_ages: bool, places: list[dict], cx: float, cy: flo
             except KeyError as e:                       # (a battle whose places this map lacks is left out, said so)
                 print(f"[battles] {b['id']} left out on {aid}: {e}")
                 continue
-            out.append({**{k: b[k] for k in ("id", "title", "subtitle", "when", "colour", "sources") if k in b},
+            out.append({**{k: b[k] for k in ("id", "title", "subtitle", "when", "colour", "sources", "heading", "hide") if k in b},
                         "sides": {s: sides[s] for s in sides if s in used}, "phases": phases})
     return out
 
 
 def phase(ph: dict, pt) -> dict:
-    p = {k: ph[k] for k in ("title", "date", "caption", "sources") if k in ph}
+    p = {k: ph[k] for k in ("title", "date", "caption", "sources", "sky") if k in ph}
     p["arrows"] = [{**{k: a[k] for k in a if k != "path"}, "path": [pt(q) for q in a["path"]]} for a in ph.get("arrows", [])]
     p["marks"] = [{**{k: m[k] for k in m if k != "at"}, "at": pt(m["at"])} for m in ph.get("marks", [])]
     p["fires"] = [{**{k: r[k] for k in r if k != "ring"}, "ring": [pt(q) for q in r["ring"]]} for r in ph.get("fires", [])]
@@ -71,7 +74,7 @@ def refresh(aid: str) -> None:
     for meta_path in sorted(root.glob("*/meta.json")):
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
         cx, cy = meta["origin_km"][0] * 1000, meta["origin_km"][1] * 1000
-        meta["battles"] = battles_for(aid, is_all(meta["when"]), meta["places"], cx, cy)
+        meta["battles"] = battles_for(aid, is_all(meta["when"]), meta["places"] + meta["areas"], cx, cy, meta["when"])
         meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"[battles {aid} @ {meta['when']}] {len(meta['battles'])} battles")
 

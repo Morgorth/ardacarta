@@ -157,7 +157,7 @@ travelled (the Light of Valinor goes from the Trees to Taniquetil's summit and o
 follows the tale from Formenos to Avathar and back). A tour has no "Company" way of following it: it is flown over,
 or gone along alone, and the reader's remembered choice is kept for the other journeys.
 
-**Journeys on the older maps** (`JOURNEYS` in `heroes.js`, by the map's date: `when` is the start of it):
+**Journeys on the older maps** (`JOURNEYS` in `more-journeys.js`, by the map's date: `when` is the start of it):
 
 - **Beren and Lúthien** (Silm ch. 19, 22; the First Age map, FA 450): Dorthonion, over the Ered Gorgoroth and
   through Nan Dungortheb to Menegroth, Nargothrond, Tol Sirion with Finrod and his elves, Angband (the two of them),
@@ -190,6 +190,16 @@ takes 45 seconds at most at the first speed, however long.
 
 A member of a company may be `tall` (a lord, a Vala) and may have a `mount` while the rest walk: Oromë on Nahar rides
 before the first two hosts as far as the shores of Beleriand.
+
+## The Hunt for Gollum (`data/journeys/gollum.json`)
+
+Gollum's wanderings after he lost the Ring, and Aragorn's search for him (FR I-2, II-2; Appendix B), in ten stops on
+the map of TA 3018. A journey in this format is written for one map: `pipeline/journeys.py` puts it in the
+`meta.json` of the dates that hold it, and `python -m pipeline.journeys <atlas>` refreshes the built maps in a second.
+Its French is in `fr-names.json` (the title) and `fr-text.json` (the captions).
+
+`more-journeys.js` holds the journeys and edits the client adds itself. It imports nothing, so the website's page of
+the stories (`scripts/build-pages.mjs`) lists the same journeys and stops as the map.
 
 ## Close-in details that make it work
 

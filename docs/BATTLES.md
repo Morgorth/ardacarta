@@ -20,6 +20,16 @@ The First Age has four battles, in the menu's **Battles** list (`?atlas=first-ag
 - the Battle of Sudden Flame (Dagor Bragollach);
 - the Unnumbered Tears (Nirnaeth Arnoediad).
 
+The Third Age has three (`data/battles/third-age.json`), each on the map of its own date:
+
+- the Battle of Five Armies (TA 2941);
+- the Battle of Helm's Deep, by its place id the Hornburg (TA 3018's map, 2 to 4 March 3019);
+- the Battle of the Pelennor Fields (TA 3018's map, 10 to 15 March 3019).
+
+These fields are a few miles wide where Beleriand's were hundreds: arrows narrower than 5 km lie level across their
+width, on the ground's height evened out along them, and a wide arrow of an earlier phase is hidden once the view is
+close in (it would cover the field).
+
 ## The data (`data/battles/*.json`)
 
 Each file has `sides` (colour, ink edge and name per side) and `battles`. Each battle has an `id`, the `atlas`
@@ -33,7 +43,14 @@ ids it is told on (the all-ages map tells every battle whose places it holds), a
   `front` (a held line: dashed, no head). Leave `kind` out for an advance;
 - `marks`: `{ kind, side, at, label }`, kind one of `host`, `clash`, `hold`, `fall`, `taken`, `death`, `fire`;
 - `fires`: `{ ring }`, a polygon of land burning in this phase;
+- optional `sky`: `{ day, hour, weather }`, the light of the phase: `hour` a number or `"sunset"`, `weather` as in the sky's menu (Helm's Deep in its storm, the horns at dawn). Nights are lifted so the arrows can be read;
 - optional `view`: `{ at, span }` (span in miles) to frame the phase by hand instead of by what it draws.
+
+A battle may also have:
+
+- `dates`: the dates of the atlas it is told on (`["TA 2941"]`); left out, all of them;
+- `heading`: the degrees the view looks toward, when north up would look into a cliff (Helm's Deep, 180);
+- `hide`: flyers of the map put away while it is told (`["smaug"]`: he is dead by then).
 
 A point is a place id (`"place/himring"`) or `[x, y]` in miles from Hobbiton, x east, y north, like a journey's
 `at` stop. Where a host went is from the text; the arrows' exact lines across the land, where a mark stands
@@ -52,8 +69,3 @@ with a line saying so.
 - the fire is a draped sheet of glowing cracks over smouldering ground.
 
 `?dev` gives `__battle(id, phase)`.
-
-## Next
-
-The Third Age's battles (the Pelennor Fields, the Hornburg, the Five Armies) in the same format, on
-`data/battles/third-age.json`.

@@ -1,0 +1,108 @@
+// A year in Middle-earth: what happened on this day in the stories, for the map's "On this day" (today.js) and the
+// website's Stories page (scripts/build-pages.mjs). Dates from The Lord of the Rings, Appendix B (The Tale of Years),
+// taken as our own calendar's (the Shire's reckoning is some days off it); words ours, in both languages. No imports:
+// it runs in Node too.
+//
+// `open`: what the map shows: { place } or { journey, stop } or { battle, stop } (stops from 1), on the date `when`.
+const LOTR = "ta-3018", HOBBIT = "ta-2941";
+const E = (m, d, year, en, fr, open, src, when = LOTR) => ({ m, d, year, en, fr, open, src, when, atlas: "third-age" });
+
+export const CALENDAR = [
+  E(1, 3, null, ["Tolkien's birthday", "J.R.R. Tolkien was born on 3 January 1892. Readers all over the world raise a glass to him this evening."],
+    ["L'anniversaire de Tolkien", "J.R.R. Tolkien est né le 3 janvier 1892. Ce soir, des lecteurs du monde entier lèvent leur verre à sa santé."],
+    { place: "hobbiton" }, null),
+  E(1, 13, 3019, ["At the doors of Moria", "The Fellowship reaches the West-gate of Moria at nightfall. A riddle opens the doors, and something stirs in the water."],
+    ["Aux portes de la Moria", "La Communauté atteint la Porte Ouest de la Moria à la tombée de la nuit. Une énigme ouvre les portes, et quelque chose remue dans l'eau."],
+    { place: "west-gate" }, "FR II-4"),
+  E(1, 15, 3019, ["Gandalf falls", "On the Bridge of Khazad-dûm Gandalf bars the way to the Balrog, and falls with it into the dark."],
+    ["La chute de Gandalf", "Sur le Pont de Khazad-dûm, Gandalf barre la route au Balrog et tombe avec lui dans les ténèbres."],
+    { place: "east-gate" }, "FR II-5"),
+  E(2, 14, 3019, ["The Mirror of Galadriel", "In Lothlórien, Frodo and Sam look into the Lady's mirror. Far away, on a mountain top, Gandalf comes back to life."],
+    ["Le Miroir de Galadriel", "En Lothlórien, Frodon et Sam regardent dans le miroir de la Dame. Au loin, au sommet d'une montagne, Gandalf revient à la vie."],
+    { place: "caras-galadhon" }, "FR II-7"),
+  E(2, 16, 3019, ["Farewell to Lórien", "The Fellowship leaves the golden wood in elven boats, with Galadriel's gifts."],
+    ["L'adieu à la Lórien", "La Communauté quitte le bois doré dans des bateaux elfiques, avec les présents de Galadriel."],
+    { place: "lothlorien" }, "FR II-8"),
+  E(2, 26, 3019, ["The Fellowship breaks", "Above the falls of Rauros Boromir dies defending Merry and Pippin, and Frodo goes on alone with Sam."],
+    ["La Communauté se brise", "Au-dessus des chutes du Rauros, Boromir meurt en défendant Merry et Pippin, et Frodon part seul avec Sam."],
+    { place: "rauros" }, "FR II-10, TT III-1"),
+  E(3, 1, 3019, ["The White Rider", "In the forest of Fangorn Aragorn, Legolas and Gimli find a friend they thought was dead: Gandalf, all in white."],
+    ["Le Cavalier Blanc", "Dans la forêt de Fangorn, Aragorn, Legolas et Gimli retrouvent un ami qu'ils croyaient mort : Gandalf, tout de blanc vêtu."],
+    { place: "fangorn" }, "TT III-5"),
+  E(3, 3, 3019, ["The night at Helm's Deep", "In a storm, Saruman's army falls on the Hornburg. The people of Rohan must hold until dawn."],
+    ["La nuit du Gouffre de Helm", "Sous l'orage, l'armée de Saroumane se jette sur Fort-le-Cor. Le peuple du Rohan doit tenir jusqu'à l'aube."],
+    { battle: "hornburg", stop: 3 }, "TT III-7"),
+  E(3, 5, 3019, ["The voice of Saruman", "Before the tower of Orthanc, in drowned Isengard, Gandalf breaks Saruman's staff."],
+    ["La voix de Saroumane", "Devant la tour d'Orthanc, dans l'Isengard inondé, Gandalf brise le bâton de Saroumane."],
+    { place: "isengard" }, "TT III-10"),
+  E(3, 8, 3019, ["The Paths of the Dead", "Aragorn passes under the haunted mountain, and at midnight the Dead gather to him at the Stone of Erech."],
+    ["Les Chemins des Morts", "Aragorn passe sous la montagne hantée et, à minuit, les Morts se rassemblent autour de lui à la Pierre d'Erech."],
+    { journey: "paths-of-the-dead", stop: 3 }, "RotK V-2"),
+  E(3, 12, 3019, ["Shelob's lair", "Gollum leads Frodo and Sam into the tunnel of the giant spider."],
+    ["L'antre d'Arachne", "Gollum entraîne Frodon et Sam dans le tunnel de l'araignée géante."],
+    { place: "shelobs-lair" }, "TT IV-9"),
+  E(3, 15, 3019, ["The ride of the Rohirrim", "At dawn the horns of Rohan sound before Minas Tirith: the Battle of the Pelennor Fields."],
+    ["La chevauchée des Rohirrim", "À l'aube, les cors du Rohan retentissent devant Minas Tirith : c'est la Bataille des Champs du Pelennor."],
+    { battle: "pelennor-fields", stop: 5 }, "RotK V-5"),
+  E(3, 25, 3019, ["The Ring is destroyed", "On Mount Doom the One Ring goes into the fire, and Sauron falls. In its honour, 25 March is Tolkien Reading Day."],
+    ["L'Anneau est détruit", "Sur la Montagne du Destin, l'Anneau Unique tombe dans le feu, et Sauron est vaincu. En son honneur, le 25 mars est la Journée de lecture de Tolkien."],
+    { journey: "road-to-mount-doom", stop: 11 }, "RotK VI-3"),
+  E(4, 8, 3019, ["The Field of Cormallen", "Frodo and Sam wake among friends, and a whole army bows to two hobbits."],
+    ["Le Champ de Cormallen", "Frodon et Sam se réveillent parmi leurs amis, et toute une armée s'incline devant deux hobbits."],
+    { place: "field-of-cormallen" }, "RotK VI-4"),
+  E(5, 1, 3019, ["The King is crowned", "Before the gates of Minas Tirith Aragorn is crowned King Elessar."],
+    ["Le Roi est couronné", "Devant les portes de Minas Tirith, Aragorn est couronné roi sous le nom d'Elessar."],
+    { place: "minas-tirith" }, "RotK VI-5"),
+  E(6, 20, 3018, ["Gollum escapes", "Orcs attack the Elves of Mirkwood, and their prisoner Gollum slips away into the trees."],
+    ["Gollum s'échappe", "Des Orques attaquent les Elfes de la Forêt Noire, et leur prisonnier Gollum disparaît dans les arbres."],
+    { place: "elvenking-halls" }, "FR II-2"),
+  E(6, 22, 2942, ["Bilbo comes home", "After more than a year away, Bilbo reaches Bag End, and finds his furniture being sold."],
+    ["Bilbo rentre chez lui", "Après plus d'un an d'absence, Bilbo arrive à Cul-de-Sac, et trouve ses meubles en train d'être vendus."],
+    { place: "hobbiton" }, "Hobbit: ch. 19", HOBBIT),
+  E(7, 10, 3018, ["Gandalf is a prisoner", "Saruman shuts Gandalf up on the top of the tower of Orthanc."],
+    ["Gandalf est prisonnier", "Saroumane enferme Gandalf au sommet de la tour d'Orthanc."],
+    { place: "isengard" }, "FR II-2"),
+  E(8, 22, 3019, ["The companions part", "Near Isengard, at sunset, the friends of the Fellowship say farewell to King Aragorn."],
+    ["Les compagnons se séparent", "Près de l'Isengard, au coucher du soleil, les amis de la Communauté disent adieu au roi Aragorn."],
+    { place: "isengard" }, "RotK VI-6"),
+  E(9, 18, 3018, ["Gandalf flies away", "The eagle Gwaihir carries Gandalf off the tower of Orthanc by night."],
+    ["Gandalf s'envole", "En pleine nuit, l'aigle Gwaihir emporte Gandalf du haut de la tour d'Orthanc."],
+    { place: "isengard" }, "FR II-2"),
+  E(9, 22, 3001, ["Bilbo's and Frodo's birthday", "Bilbo turns a hundred and eleven, gives a great party, and vanishes in the middle of his speech."],
+    ["L'anniversaire de Bilbo et de Frodon", "Bilbo a cent onze ans, donne une grande fête, et disparaît au beau milieu de son discours."],
+    { place: "hobbiton" }, "FR I-1"),
+  E(9, 23, 3018, ["Frodo leaves home", "Frodo shuts the door of Bag End and sets out with the Ring in his pocket."],
+    ["Frodon quitte sa maison", "Frodon ferme la porte de Cul-de-Sac et se met en route, l'Anneau dans sa poche."],
+    { journey: "the-ring-goes-south", stop: 1 }, "FR I-3"),
+  E(9, 26, 3018, ["Into the Old Forest", "The hobbits lose their way among the trees, and Tom Bombadil sings them free of Old Man Willow."],
+    ["Dans la Vieille Forêt", "Les hobbits s'égarent parmi les arbres, et la chanson de Tom Bombadil les délivre du vieil homme-saule."],
+    { place: "old-forest" }, "FR I-6"),
+  E(9, 29, 3021, ["The last ship", "At the Grey Havens Frodo and Bilbo go aboard the white ship with Gandalf and the Elves, and sail into the West."],
+    ["Le dernier navire", "Aux Havres Gris, Frodon et Bilbo montent sur le navire blanc avec Gandalf et les Elfes, et partent vers l'Ouest."],
+    { place: "grey-havens" }, "RotK VI-9"),
+  E(10, 6, 3018, ["The attack on Weathertop", "By night five Black Riders climb the hill, and Frodo is wounded."],
+    ["L'attaque du Mont Venteux", "Dans la nuit, cinq Cavaliers Noirs gravissent la colline, et Frodon est blessé."],
+    { journey: "the-ring-goes-south", stop: 3 }, "FR I-11"),
+  E(10, 20, 3018, ["The Ford of Bruinen", "Frodo crosses the ford just ahead of the Black Riders, and the river rises against them."],
+    ["Le Gué de Bruinen", "Frodon passe le gué juste devant les Cavaliers Noirs, et la rivière se dresse contre eux."],
+    { place: "ford-of-bruinen" }, "FR I-12"),
+  E(10, 25, 3018, ["The Council of Elrond", "In Rivendell a small hobbit says he will take the Ring to Mordor, though he does not know the way."],
+    ["Le Conseil d'Elrond", "À Fondcombe, un petit hobbit dit qu'il portera l'Anneau en Mordor, même s'il ne connaît pas le chemin."],
+    { place: "rivendell" }, "FR II-2"),
+  E(11, 3, 3019, ["The Battle of Bywater", "The hobbits of the Shire rise up and drive out the ruffians. It is the last battle of the War of the Ring."],
+    ["La Bataille de Lèzeau", "Les hobbits de la Comté se soulèvent et chassent les bandits. C'est la dernière bataille de la Guerre de l'Anneau."],
+    { place: "bywater" }, "RotK VI-8"),
+  E(12, 25, 3018, ["The Fellowship sets out", "Nine companions leave Rivendell at dusk, on a cold grey day."],
+    ["La Communauté se met en route", "Neuf compagnons quittent Fondcombe au crépuscule, par une froide journée grise."],
+    { place: "rivendell" }, "FR II-3"),
+];
+
+/** What happened on a day (month 1-12), or null. */
+export const onDay = (m, d) => CALENDAR.find((e) => e.m === m && e.d === d) || null;
+/** The next day of the calendar after a date, going round the year. */
+export function nextDay(m, d) {
+  const n = (e) => e.m * 100 + e.d;
+  return CALENDAR.find((e) => n(e) > m * 100 + d) || CALENDAR[0];
+}
+/** The words of a map's address that open an entry. */
+export const openParams = (e) => ({ atlas: e.atlas, when: e.when, ...e.open });
