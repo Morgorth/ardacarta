@@ -1672,7 +1672,7 @@ renderer.setAnimationLoop(() => {
   if (far > 0.5) hills.group.visible = false;
   effects.group.visible = far < 0.3;
   // Smoke and flyers grow with the models, and keep growing from afar so Mount Doom's plume reads.
-  prof("effects", () => effects.update(1 + 1.4 * THREE.MathUtils.smoothstep(dist, 150, 700) + Math.max(0, kmPerPx - 0.45) * 2.6));
+  prof("effects", () => effects.update(1 + 1.4 * THREE.MathUtils.smoothstep(dist, 150, 700) + Math.max(0, kmPerPx - 0.45) * 2.6, settlements));
   journeys.update();
   battles.update();
   realms.update();

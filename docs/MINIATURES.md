@@ -230,7 +230,7 @@ shoulder to shoulder along streets, windows, roofs of several colours, and walls
   Fords of Isen and the Dwarves at the Back Door are pieces of their own (`<place>-muster` and so on, `hero_for` null), and `DATED` in
   `heroes.js` swaps them in for their dates only; the same function draws both (`scene=True`).
   `dwarf_halls.Onto` lets the kit build on the older shadow set's builder.
-- **Budget**: the greatest city up to some 80,000 triangles, most under 50,000, a kit under 25,000. At most four materials (asserted).
+- **Budget**: the greatest city up to some 80,000 triangles (Tirion alone, the showpiece, 96,000), most under 50,000, a kit under 25,000. At most four materials (asserted).
 
 What the round taught:
 
@@ -409,11 +409,19 @@ The Two Trees (`tools/blender/aman_trees.py`) are the first pieces that shine. L
   the lights follow.
 - **The Light tier** has no bloom and fewer motes (no sparks): the piece must look lit by its emissive faces alone.
   Check it with `?quality=low`.
-- **Tirion** (`aman_eldar.py`, `tirion`): Túna is a steep faceted green hill (its brow 128 m up, its foot at 350 m),
-  the city crowning it in three white walled terraces stepping 18 m each to the great square at 206 m, the crystal
-  stair climbing a spur on the seaward side (+Z) and flights up each terrace wall. The Mindon's lamp is in the glow
-  material, and so are the tips of the crystal spires along the stair. A flat ring-city on a wide disc read as no
-  hill at all: the houses are kept low so each terrace's white wall shows over the roofs below it.
+- **Tirion** (`tirion_city.py`, `tirion`; the showpiece, a builder of its own apart from the city kit; the why and the
+  sources are in `docs/research/2026-12-tirion.md`): Túna is a hill with a profile (its brow 96 m up, its foot at some
+  316 m, folds and gullies; toward the foot its normals turn up and its colour goes to the plain's, so no seam shows),
+  the city crowning it in five white terraces, the crystal stair climbing a spur on the seaward side (+Z) in six tiers,
+  the road to Valmar going down the west side, gardens hung on the slopes on white walls, groves, the Shadowmere at the
+  foot. Its three materials are known to `settlements.js` by name: `tirion_marble` (a glow where the light grazes, the
+  sky's cool in the shade, glints on the paving), `tirion_crystal` (a light within; and every lamp, which is crystal in
+  a colour whose red is 0.9 or more, so it shines whichever Tree wakes: the glow material goes dark with its Tree),
+  `tirion_meadow_paint` (the slopes, tinted per atlas to the ground's green). `fn.extra` carries `lamp` (the Mindon's
+  lamp: `mindonLamp` in `effects.js`, a halo near and a four-rayed star from afar) and `lights` (every lamp and lit
+  spire: `tirionLights`, one instanced sprite). Traps: a flat blue face in the paint material is drawn as water, so
+  slate roofs keep a pitch of 28° or more; marble painted for the Trees' light burns out under the Sun, so the map of
+  all the Ages tints it down; a flat ring-city on a wide disc reads as no hill at all.
 - **Ungoliant's ravine** (`ungoliants_ravine`): the spider herself is the piece. She straddles the cleft's head over
   her pit, legs planted on the crags (three jointed lengths each, the knees high, violet bands at the joints), her
   eyes in the glow material. A black body on dark rock lost its shape: `_sheen` lights the faces that look up in a

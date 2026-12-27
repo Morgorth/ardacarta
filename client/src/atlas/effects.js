@@ -5,10 +5,13 @@ import * as THREE from "three/webgpu";
 import {
   instanceIndex, hash, time, fract, vec3, float, mix, smoothstep, uniform, sin, cos, color, uv, length,
   positionLocal, positionGeometry, abs, mx_noise_float, vec2, attribute, max, select, sign, normalView,
+  instancedBufferAttribute, cameraPosition,
 } from "three/tsl";
 import { loadModel } from "./creatures.js";
 import { shine, glowUniforms } from "./tree-shine.js";
 import { heroScale, yearsOf } from "./heroes.js";
+import { facingOf } from "./settlements.js";
+import { lampUniforms } from "./night-lights.js";
 
 const PLUMES = [
   // place, from YS-date text, colour, height (scene units), width, rate, count
@@ -290,6 +293,90 @@ function treeLights(extra, base, s, low) {
   } };
 }
 
+// The lamps of Tirion: a soft silver glow on every light of crystal the piece carries (its catalogue lists them,
+// extra.lights: x, y, z in the model's metres and a size in tenths, one after another): the lamps along its ways, the
+// lights in its belvederes and on its towers' points. Faint while Laurelin blazes, bright in Telperion's hours; one
+// draw for them all, and on a phone (no bloom there) they are what makes the city's lamps shine.
+function tirionLights(list, s, bearing) {
+  const n = Math.floor(list.length / 4);
+  const b = THREE.MathUtils.degToRad(bearing ?? 180), cb = Math.cos(b), sb = Math.sin(b);
+  const off = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+  for (let i = 0; i < n; i++) {
+    const lx = list[i * 4], ly = list[i * 4 + 1], lz = list[i * 4 + 2];
+    off.setXYZW(i, -cb * lx + sb * lz, ly, -sb * lx - cb * lz, list[i * 4 + 3] / 10);
+  }
+  const O = instancedBufferAttribute(off);
+  const at = uniform(new THREE.Vector3()), k = uniform(1), tall = uniform(1), lit = uniform(0);
+  const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  m.fog = false;
+  const P = at.add(vec3(O.x.mul(k), O.y.mul(k).mul(tall), O.z.mul(k)));
+  m.positionNode = P;
+  // (never under a couple of pixels: from afar the city is a cluster of small lights)
+  m.scaleNode = vec2(max(O.w.mul(k).mul(8.0), length(P.sub(cameraPosition)).mul(lampUniforms.pxK).mul(2.4)));
+  const d = length(uv().sub(0.5)).mul(2);
+  const core = smoothstep(0.4, 0.0, d), halo = smoothstep(1.0, 0.0, d).pow(2.4);
+  const twinkle = sin(time.mul(1.3).add(hash(instanceIndex).mul(40))).mul(0.1).add(0.9);
+  const strength = effectUniforms.silver.mul(0.8).add(0.2).mul(lit).mul(twinkle);
+  m.colorNode = vec3(0.74, 0.86, 1.0).mul(core.mul(1.6).add(halo.mul(0.55))).mul(strength);
+  m.opacityNode = float(1);
+  const object = new THREE.Sprite(m);
+  object.count = n;
+  object.frustumCulled = false;
+  object.renderOrder = 4;
+  return { object, update(S) {
+    const pc = S?.pieceFor?.("place/tirion");
+    if (!pc) return;
+    const f = pc.f;
+    at.value.set(pc.x, pc.h0 + pc.lift, pc.z);
+    k.value = s * f;
+    tall.value = f > 1.01 && !pc.land ? 1 + ((S.tall ?? 1) - 1) * Math.min(1, (f - 1) / 0.5) : 1;
+    lit.value = f > 0.01 && !pc.gone ? 1 : 0;
+  } };
+}
+
+// The silver lamp of the Mindon Eldaliéva, which "shone far out into the mists of the sea" (Silm ch. 5): a glow about
+// the lamp at the tower's head and, from afar, a star with four fine rays that keeps its size on the screen. Where
+// the lamp stands comes from the piece's own measures (tirion's catalog `extra.lamp`, written by
+// tools/blender/tirion_city.py: model metres x, y, z and the lamp's radius); the piece's place, size and stretch from
+// settlements.js each frame (`S`). Brightest in Telperion's hours; it shines on while Laurelin blazes, fainter.
+function mindonLamp(lamp, s, bearing, low) {
+  const [lx, ly, lz, lr] = lamp;
+  const b = THREE.MathUtils.degToRad(bearing ?? 180);             // (model +X -> (-cos b, -sin b), +Z -> (sin b, -cos b))
+  const ox = -Math.cos(b) * lx + Math.sin(b) * lz, oz = -Math.sin(b) * lx - Math.cos(b) * lz;
+  const at = uniform(new THREE.Vector3()), size = uniform(1), lit = uniform(0);
+  const d = length(uv().sub(0.5)).mul(2);
+  const mat = () => {
+    const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    m.fog = false;
+    return m;
+  };
+  const k = effectUniforms.silver.mul(0.5).add(0.5).mul(lit);
+  const pulse = sin(time.mul(0.7)).mul(0.05).add(1);
+  const hm = mat();
+  hm.positionNode = at;
+  hm.scaleNode = size.mul(lr * 30).mul(pulse);
+  hm.colorNode = color(0xcfe0ff).mul(1.4);
+  hm.opacityNode = float(1).sub(smoothstep(0.0, 1.0, d)).pow(2.6).mul(0.6).mul(k);
+  const sm = mat();
+  sm.sizeAttenuation = false;
+  sm.positionNode = at;
+  const q = abs(uv().sub(0.5)).mul(2);
+  const rays = float(1).sub(smoothstep(0.0, 0.045, q.x.min(q.y))).mul(float(1).sub(smoothstep(0.08, 1.0, q.x.max(q.y))));
+  sm.scaleNode = float(low ? 0.045 : 0.055).mul(pulse);
+  sm.colorNode = color(0xe6eeff).mul(1.8);
+  sm.opacityNode = float(1).sub(smoothstep(0.0, 0.3, d)).pow(2).add(rays.mul(0.45)).mul(k);
+  const objects = [new THREE.Sprite(hm), new THREE.Sprite(sm)];
+  for (const o of objects) { o.frustumCulled = false; o.renderOrder = 4; }
+  return { objects, update(S) {
+    const pc = S?.pieceFor?.("place/tirion");
+    if (!pc) return;
+    const f = pc.f, tall = f > 1.01 && !pc.land ? 1 + ((S.tall ?? 1) - 1) * Math.min(1, (f - 1) / 0.5) : 1;
+    at.value.set(pc.x + ox * s * f, pc.h0 + pc.lift + ly * s * f * tall, pc.z + oz * s * f);
+    size.value = s * f;
+    lit.value = f > 0.01 && !pc.gone ? 1 : 0;
+  } };
+}
+
 /** One rising, drifting, fading plume of soft sprites. */
 function plume(p, base) {
   const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false });
@@ -457,6 +544,19 @@ export function buildEffects(atlas, ys, heroCatalog = null, low = false) {
       group.add(...trees.objects);
     }
   }
+  let mindon = null, cityLights = null;
+  {
+    const pl = byId["place/tirion"], lamp = heroCatalog?.byId["tirion"]?.extra?.lamp;
+    if (pl && lamp) {
+      mindon = mindonLamp(lamp, heroScale(pl.id), facingOf(pl.id), low);
+      group.add(...mindon.objects);
+    }
+    const lights = heroCatalog?.byId["tirion"]?.extra?.lights;
+    if (pl && lights?.length) {
+      cityLights = tirionLights(lights, heroScale(pl.id), facingOf(pl.id));
+      group.add(cityLights.object);
+    }
+  }
   for (const p of WISPS) {
     const pl = byId[p.place];
     if (!pl || !p.when(at(pl))) continue;
@@ -482,9 +582,11 @@ export function buildEffects(atlas, ys, heroCatalog = null, low = false) {
     group.add(fl.mesh);
   }
   const t0 = performance.now();
-  return { group, update: (landmark = 1) => {
+  return { group, update: (landmark = 1, settlements = null) => {
     effectUniforms.landmark.value = landmark;
     trees?.update(landmark);
+    mindon?.update(settlements);
+    cityLights?.update(settlements);
     const t = (performance.now() - t0) / 1000;
     for (const f of flocks) f.update(t, landmark);
   },

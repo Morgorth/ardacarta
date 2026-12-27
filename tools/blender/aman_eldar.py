@@ -892,10 +892,15 @@ ELD = "Silm: Of Eldamar and the Princes of the Eldalië"
 CATALOG = [
     ("tirion", None, "elf", "city", "place/tirion",
      f"{ELD}: Tirion upon Túna, the high green hill the Valar raised in the Calacirya: the city of white walls and "
-     "terraces crowning it, three walled terraces stepping up to the great square, the stairs of crystal climbing a "
-     "spur on the seaward side to the gate and up each terrace wall, the Mindon Eldaliéva (the Tower of Ingwë), "
-     "highest of its towers, with its silver lamp (glow); Galathilion the White Tree in the great square beneath the "
-     "Mindon, the house of Finwë beside the square. The whole hill is in the piece. Original design."),
+     "terraces crowning it, five walled terraces of white marble stepping up to the great square, the stairs of "
+     "crystal climbing a spur on the seaward side to the gate and up each terrace wall, the Mindon Eldaliéva (the "
+     "Tower of Ingwë), highest of its towers, whose silver lamp shone far out into the mists of the sea; Galathilion "
+     "the White Tree in the great square beneath the Mindon, the house of Finwë beside the square. Silm: Of the "
+     "Voyage of Eärendil: the dust of diamonds in its streets (the glints on the paving). LotR II 1, the song of "
+     "Eärendil: its lamplit towers mirrored on the Shadowmere (the mere at the hill's foot; its place is ours). Ours, "
+     "not the text's: the gardens hung on the hill's sides on white walls, the road going down the west side toward "
+     "Valmar, the lamps of silver light along the streets, the slate-blue roofs. The whole hill is in the piece "
+     "(tirion_city.py; its marble, crystal and meadow are materials of its own). Original design."),
     ("alqualonde", None, "elf", "haven", "place/alqualonde",
      f"{ELD}; Silm: Of the Flight of the Noldor: Alqualondë, the Haven of the Swans, city of the Teleri north of the "
      "Calacirya: the harbour entered under a great arch of living rock carved by the sea, a swan-ship passing "

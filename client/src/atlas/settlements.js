@@ -7,12 +7,12 @@ import { SCALE, heroScale } from "./heroes.js";
 import { placePriority, noModel } from "./heroes.js";
 import { positionGeometry, positionWorld, normalGeometry, texture, attribute, materialColor, materialRoughness, color,
   uniform, reference, vec2, vec3, vec4, abs, pow, smoothstep, step, mix, float, select, materialNormal, transformNormalToView, normalize,
-  mx_noise_float, time, textureLoad, ivec2, normalWorld } from "three/tsl";
+  mx_noise_float, time, textureLoad, ivec2, normalWorld, cameraPosition, positionView, hash, floor, sin } from "three/tsl";
 import { shine, shineOn, starLift, glowUniforms } from "./tree-shine.js";
-import { quality } from "./quality.js";
+import { quality, tier } from "./quality.js";
 import { flowWaves, waterColour, grazing } from "./water-look.js";
 import { lampUniforms } from "./night-lights.js";
-import { nightUniforms } from "./sky-cycle.js";
+import { nightUniforms, treesLight } from "./sky-cycle.js";
 import { snowAtWorld } from "./weather.js";
 
 // Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
@@ -177,6 +177,11 @@ function pieceValues(src, box, id) {
   // full white the lit faces clipped to one flat white, and Minas Tirith, Pelargir or Osgiliath read as white blobs).
   // (warm: a wall in shade is lit by the blue sky alone, and a neutral white turned teal there)
   if (/white_stone|ruin_stone/.test(name)) tint.set(0.7, 0.625, 0.52);
+  // Tirion's marble is drawn for the Trees' soft light; under the Sun (the map of all the Ages) a little under white, as above.
+  if (/marble/.test(name) && !treesLight.on) tint.set(0.74, 0.715, 0.675);
+  // Túna's slopes are painted in Valinor's meadow as the Years of the Trees draw it; the map of all the Ages draws its
+  // ground lighter and yellower, and the hill takes that green there, so its foot shows no seam.
+  if (/meadow/.test(name)) treesLight.on ? tint.set(1.2, 1.18, 1.0) : tint.set(1.5, 1.5, 1.15);
   // Slate takes the sky's blue twice, in its light and in its sheen: warmed, or every roof of Gondor reads as navy
   if (/slate/.test(name)) tint.set(1.3, 1.0, 0.74);
   // Thatch a straw gold, not a pale beige that whitened in the sun (Edoras, Bree, the Shire, Beorn's hall)
@@ -326,6 +331,39 @@ function edgeGraph(kind, atlas, M = null) {
     const warm = own.mul(vec3(nightUniforms.bounce)).mul(away.mul(away)).mul(float(1.15).sub(normalWorld.y.mul(0.45))).mul(float(1).sub(water0));
     G.emissiveNode = G.emissiveNode ? G.emissiveNode.add(warm) : warm;
   }
+  // Tirion's own stone and crystal (tools/blender/tirion_city.py; docs/MINIATURES.md, Tirion). Polished marble: light
+  // goes a little way into it, so the edge of its shade glows instead of ending; and "a dust of diamonds" (Silm ch. 24)
+  // lies on its streets, glinting where the light strikes back at the eye. Crystal holds light: it shines from within
+  // as Telperion flowers, bright along its edges against the sky, its facets flashing.
+  if (kind === "vc-marble" || kind === "vc-crystal") {
+    const cry = kind === "vc-crystal";
+    const own = G.colorNode.rgb.mul(attribute("color", "vec3"));
+    const L = nightUniforms.lightDir, light = vec3(nightUniforms.bounce);
+    const V = normalize(cameraPosition.sub(positionWorld));
+    let add = own.mul(light).mul(float(1).sub(abs(normalWorld.dot(L))).pow(3)).mul(cry ? 0.8 : 1.5);
+    // faces turned from the light take the sky's cool: white stone in gold light with blue shade, not one flat cream
+    if (!cry) add = add.add(own.mul(vec3(0.4, 0.56, 1.0)).mul(light.dot(vec3(0.46))).mul(smoothstep(0.3, -0.55, normalWorld.dot(L))));
+    if (tier !== "low") {
+      // glints: here and there a cell of the surface is a facet turned its own way, flashing as the view passes its mirror angle
+      const cell = floor(g.mul(cry ? 2.4 : 1.7));
+      const rnd = hash(cell.x.add(700).add(hash(cell.z.add(700).add(hash(cell.y.add(60)).mul(4096))).mul(4096)));
+      const tilt = vec3(hash(rnd.mul(8191)), hash(rnd.mul(4099).add(7)), hash(rnd.mul(2053).add(13))).sub(0.5);
+      const facing = normalize(normalWorld.add(tilt.mul(cry ? 1.3 : 0.9))).dot(normalize(V.add(L))).clamp(0, 1).pow(cry ? 14 : 40);
+      const near = float(1).sub(smoothstep(16.0, 42.0, positionView.z.negate()));     // (from afar the facets are finer than a pixel)
+      const spark = step(cry ? 0.86 : 0.955, rnd).mul(facing).mul(sin(time.mul(1.9).add(rnd.mul(61))).mul(0.35).add(0.65)).mul(near);
+      const where = cry ? float(1.5) : step(0.9, normalWorld.y);              // (the dust lies on streets and courts)
+      add = add.add(vec3(0.92, 0.96, 1.0).mul(spark).mul(where).mul(light.dot(vec3(1.2)).min(1)));
+    }
+    if (cry) {
+      const rim = float(1).sub(normalWorld.dot(V).clamp(0, 1)).pow(3);
+      const within = glowUniforms.cool.mul(0.5).add(0.1);
+      add = add.add(own.mul(vec3(0.7, 0.88, 1.0)).mul(within)).add(vec3(0.5, 0.72, 1.0).mul(rim).mul(within).mul(0.9));
+      // its lamps (crystal in a colour near white): never dark, soft while Laurelin blazes, bright in Telperion's hours
+      const lamp = smoothstep(0.88, 0.93, attribute("color", "vec3").x);
+      add = add.add(own.mul(lamp).mul(glowUniforms.cool.mul(1.7).add(0.45)));
+    }
+    G.emissiveNode = G.emissiveNode ? G.emissiveNode.add(add) : add;
+  }
   // The light of the Two Trees on the pieces about them (tree-shine.js): Valmar's gate, the Ring of Doom, the mound.
   if (shine.on) {
     // (a surface's own colour: its texture's times its vertex colour)
@@ -336,6 +374,7 @@ function edgeGraph(kind, atlas, M = null) {
   // Masonry, tile and thatch are dull: at full strength the sky's sheen lay over every shaded wall and roof as a blue
   // film. (Metal is not touched: its sheen is its own colour; paint's water keeps the values set above.)
   if (kind === "vc") G.specularIntensityNode = float(0.3);
+  if (kind === "vc-marble") G.specularIntensityNode = float(0.55);   // (polished: more of a sheen than common masonry, less than water)
   if (kind === "vc-paint") G.specularIntensityNode = mix(float(0.35), G.specularIntensityNode, water0);
   G.opacityNode = op;
   if (M) G.positionNode = M.position;
@@ -363,7 +402,7 @@ const plainOf = new WeakMap();             // piece material -> the file's own, 
 function edgeFaded(src, box, { atlas, id }) {
   const name = src.name || "";
   const kind = !src.vertexColors ? "plain" : /paint/.test(name) ? "vc-paint" : /water/.test(name) ? "vc-water"
-    : /glow/.test(name) ? "vc-glow" : "vc";
+    : /glow/.test(name) ? "vc-glow" : /marble/.test(name) ? "vc-marble" : /crystal/.test(name) ? "vc-crystal" : "vc";
   const key = [kind, name, src.map?.uuid, src.normalMap?.uuid, src.roughnessMap?.uuid, src.metalnessMap?.uuid, src.emissiveMap?.uuid,
     src.aoMap?.uuid, src.color?.getHex(), src.emissive?.getHex(), src.roughness, src.metalness, src.emissiveIntensity,
     src.normalScale?.x, src.normalScale?.y, src.side, src.alphaTest, src.envMapIntensity].join("|");

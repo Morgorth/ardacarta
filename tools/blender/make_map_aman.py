@@ -26,12 +26,15 @@ import aman_valar as V  # noqa: E402
 import aman_towns as AT  # noqa: E402  (the cities, on the city kit)
 import elder_days as D  # noqa: E402
 import almaren as AL  # noqa: E402  (the film's isle of the Lamps)
+import tirion_city as TC  # noqa: E402  (Tirion upon Túna: a piece to itself, with a marble of its own)
 
 # (their catalog lines, with the texts they rest on, stand in aman_eldar.py and aman_valar.py; the pieces are aman_towns.py's)
-TOWNS = {"tirion": AT.tirion, "alqualonde": AT.alqualonde, "valmar": AT.valmar, "formenos": AT.formenos, "house-of-ingwe": AT.house_of_ingwe,
+TOWNS = {"tirion": TC.tirion, "alqualonde": AT.alqualonde, "valmar": AT.valmar, "formenos": AT.formenos, "house-of-ingwe": AT.house_of_ingwe,
          "ilmarin": AT.ilmarin, "mansions-of-aule": AT.aule}
 CATALOG = [(c[0], TOWNS.get(c[0], c[1]), *c[2:]) for c in (*V.CATALOG, *E.CATALOG, *D.CATALOG, *AL.CATALOG)]
 
 if __name__ == "__main__":
     F.CATALOG = CATALOG
+    _materials = F.build_materials
+    F.build_materials = lambda s: {**_materials(s), **TC.materials(s)}
     F.main()
