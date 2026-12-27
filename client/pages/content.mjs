@@ -11,10 +11,10 @@ export const MAPS = [
     path: { en: "/maps/years-of-the-trees/", fr: "/fr/cartes/annees-des-arbres/" },
     en: {
       nav: "Years of the Trees",
-      title: "Valinor and the Years of the Trees: a 3D map",
+      title: "Map of Valinor in 3D: the Years of the Trees",
       h1: "Valinor in the Years of the Trees",
       tagline: "The Blessed Realm under the light of the Two Trees, and Middle-earth under the stars",
-      description: "An interactive 3D map of Valinor and Middle-earth in the Years of the Trees: Taniquetil, Tirion, Valmar, Cuiviénen and the Great Journey of the Elves, drawn from The Silmarillion.",
+      description: "An interactive 3D map of Valinor and Middle-earth in the Years of the Trees: Taniquetil, Tirion, Valmar, Cuiviénen and the Great Journey of the Elves.",
       intro: [
         "Before the Sun and the Moon, the far West was lit by the silver and gold light of the Two Trees of Valinor, while Middle-earth lay in starlight. This map shows the world in the year 1490 of the Trees, a few years before Melkor and Ungoliant came to darken them.",
         "In Aman you will find Taniquetil, the highest mountain in the world, the city of Valmar beside the green mound of the Trees, Tirion on its hill in the pass of the Calacirya, and Fëanor's fortress of Formenos in the north. Across the sea, Middle-earth stretches from the coasts of Beleriand to Cuiviénen, the lake where the Elves awoke, with the ruins of Utumno, Melkor's first fortress, in the frozen north.",
@@ -23,10 +23,10 @@ export const MAPS = [
     },
     fr: {
       nav: "Années des Arbres",
-      title: "Valinor et les Années des Arbres : une carte en 3D",
+      title: "Carte de Valinor en 3D : les Années des Arbres",
       h1: "Valinor aux Années des Arbres",
       tagline: "Le Royaume Bienheureux sous la lumière des Deux Arbres, et la Terre du Milieu sous les étoiles",
-      description: "Une carte interactive en 3D de Valinor et de la Terre du Milieu aux Années des Arbres : Taniquetil, Tirion, Valmar, Cuiviénen et le Grand Voyage des Elfes, d'après Le Silmarillion.",
+      description: "Une carte interactive en 3D de Valinor et de la Terre du Milieu aux Années des Arbres : Taniquetil, Tirion, Valmar, Cuiviénen et le Grand Voyage des Elfes.",
       intro: [
         "Avant le Soleil et la Lune, l'extrême Ouest était éclairé par la lumière d'argent et d'or des Deux Arbres de Valinor, tandis que la Terre du Milieu restait sous les étoiles. Cette carte montre le monde en l'an 1490 des Arbres, quelques années avant que Melkor et Ungoliant ne viennent les détruire.",
         "En Aman se dressent le Taniquetil, la plus haute montagne du monde, la cité de Valmar près de la colline verte des Arbres, Tirion sur sa colline dans le col de la Calacirya, et Formenos, la forteresse de Fëanor, au nord. De l'autre côté de la mer, la Terre du Milieu s'étend des côtes du Beleriand jusqu'à Cuiviénen, le lac où les Elfes s'éveillèrent, avec au nord, dans les glaces, les ruines d'Utumno, la première forteresse de Melkor.",
@@ -39,10 +39,10 @@ export const MAPS = [
     path: { en: "/maps/first-age/", fr: "/fr/cartes/premier-age/" },
     en: {
       nav: "First Age",
-      title: "Map of Beleriand in 3D: the First Age",
+      title: "First Age map of Middle-earth: Beleriand in 3D",
       h1: "Beleriand in the First Age",
       tagline: "The lands of the Elder Days, before they sank beneath the sea",
-      description: "An interactive 3D map of Beleriand in the First Age, during the Siege of Angband: Gondolin, Menegroth, Nargothrond, Doriath and Angband, drawn from The Silmarillion.",
+      description: "An interactive 3D map of Middle-earth in the First Age: Beleriand during the Siege of Angband, with Gondolin, Menegroth, Nargothrond, Doriath and Angband.",
       intro: [
         "Beleriand was the great land of the Elder Days in the north-west of Middle-earth, where most of the tales of The Silmarillion take place. At the end of the First Age it was broken and drowned beneath the sea. This map shows it in the year 450, during the long peace of the Siege of Angband, when the Noldor held Morgoth shut up in his fortress in the north.",
         "Find the hidden city of Gondolin in its ring of mountains, Menegroth, the Thousand Caves of King Thingol in the forest of Doriath, Finrod's Nargothrond above the river Narog, and Angband beneath the peaks of Thangorodrim. East of the Blue Mountains lie the lands that would later become Eriador, and the dwarf-realm of Khazad-dûm.",
@@ -51,10 +51,10 @@ export const MAPS = [
     },
     fr: {
       nav: "Premier Âge",
-      title: "Carte du Beleriand en 3D : le Premier Âge",
+      title: "Carte du Beleriand en 3D : la Terre du Milieu au Premier Âge",
       h1: "Le Beleriand au Premier Âge",
       tagline: "Les terres des Jours Anciens, avant qu'elles ne sombrent sous la mer",
-      description: "Une carte interactive en 3D du Beleriand au Premier Âge, pendant le Siège d'Angband : Gondolin, Menegroth, Nargothrond, Doriath et Angband, d'après Le Silmarillion.",
+      description: "Une carte interactive en 3D de la Terre du Milieu au Premier Âge : le Beleriand pendant le Siège d'Angband, avec Gondolin, Menegroth, Nargothrond et Angband.",
       intro: [
         "Le Beleriand était la grande terre des Jours Anciens, au nord-ouest de la Terre du Milieu, où se déroulent la plupart des récits du Silmarillion. À la fin du Premier Âge, il fut brisé et englouti par la mer. Cette carte le montre en l'an 450, pendant la longue paix du Siège d'Angband, quand les Noldor tenaient Morgoth enfermé dans sa forteresse du nord.",
         "On y trouve Gondolin, la cité cachée dans son cercle de montagnes, Menegroth, les Mille Cavernes du roi Thingol dans la forêt de Doriath, Nargothrond, la cité de Finrod au-dessus de la rivière Narog, et Angband sous les pics du Thangorodrim. À l'est des Montagnes Bleues s'étendent les terres qui deviendront plus tard l'Eriador, et le royaume nain de Khazad-dûm.",
@@ -70,7 +70,7 @@ export const MAPS = [
       title: "Map of Númenor and Middle-earth in 3D: the Second Age",
       h1: "Númenor in the Second Age",
       tagline: "The island kingdom of Men, and the West of Middle-earth across the sea",
-      description: "An interactive 3D map of Númenor and the West of Middle-earth in the Second Age: Armenelos, the Meneltarma, Andúnië and Rómenna, when the One Ring was forged and when Sauron came to Númenor.",
+      description: "An interactive 3D map of Númenor and the West of Middle-earth in the Second Age: Armenelos, the Meneltarma, Andúnië, Rómenna and the Grey Havens.",
       intro: [
         "Númenor was a great star-shaped island raised from the sea for the Men who had fought beside the Elves against Morgoth. Its people became the greatest mariners of the world, until their last king listened to Sauron and the island was swallowed by the waves.",
         "This map shows Númenor at two moments of the Second Age: in the year 1600, when Sauron forged the One Ring in Mount Doom, and in 3300, when Sauron, brought to the island as a prisoner, had become the king's counsellor. Visit Armenelos, the City of the Kings, the holy mountain of the Meneltarma, and the havens of Andúnië and Rómenna; across the sea lie the Grey Havens, Lothlórien, Khazad-dûm, and in 3300 Rivendell.",
@@ -83,10 +83,10 @@ export const MAPS = [
     },
     fr: {
       nav: "Deuxième Âge",
-      title: "Carte de Númenor et de la Terre du Milieu en 3D : le Deuxième Âge",
+      title: "Carte de Númenor en 3D : la Terre du Milieu au Deuxième Âge",
       h1: "Númenor au Deuxième Âge",
       tagline: "L'île royaume des Hommes, et l'Ouest de la Terre du Milieu de l'autre côté de la mer",
-      description: "Une carte interactive en 3D de Númenor et de l'Ouest de la Terre du Milieu au Deuxième Âge : Armenelos, le Meneltarma, Andúnië et Rómenna, au temps de la forge de l'Anneau Unique et de la venue de Sauron.",
+      description: "Une carte interactive en 3D de Númenor et de l'Ouest de la Terre du Milieu au Deuxième Âge : Armenelos, le Meneltarma, Andúnië, Rómenna et les Havres Gris.",
       intro: [
         "Númenor était une grande île en forme d'étoile, sortie de la mer pour les Hommes qui avaient combattu aux côtés des Elfes contre Morgoth. Ses habitants devinrent les plus grands marins du monde, jusqu'à ce que leur dernier roi écoute Sauron et que l'île soit engloutie par les flots.",
         "Cette carte montre Númenor à deux moments du Deuxième Âge : en l'an 1600, quand Sauron forgea l'Anneau Unique dans la Montagne du Destin, et en 3300, quand Sauron, amené sur l'île comme prisonnier, était devenu le conseiller du roi. On y visite Armenelos, la Ville des Rois, la montagne sacrée du Meneltarma et les ports d'Andúnië et de Rómenna ; de l'autre côté de la mer se trouvent les Havres Gris, la Lothlórien, Khazad-dûm et, en 3300, Fondcombe.",
@@ -105,8 +105,9 @@ export const MAPS = [
       nav: "Third Age",
       title: "The Lord of the Rings map in 3D: the Third Age",
       h1: "Middle-earth in the Third Age",
+      heading: "The Lord of the Rings map: Middle-earth in the Third Age",
       tagline: "The Westlands at the time of The Hobbit and The Lord of the Rings",
-      description: "The map of The Lord of the Rings and The Hobbit in 3D, from the Shire to Mordor: follow Bilbo, Frodo and the Fellowship of the Ring past Rivendell, Moria, Rohan and Minas Tirith.",
+      description: "The map of The Lord of the Rings and The Hobbit in 3D, from the Shire to Mordor: follow Bilbo, Frodo and the Fellowship past Rivendell, Moria and Rohan.",
       intro: [
         "The Westlands of Middle-earth are the lands of The Hobbit and The Lord of the Rings: from the Grey Havens and the Shire in the west, past Bree, Rivendell and the Misty Mountains, to Mirkwood, the Lonely Mountain, Rohan, Gondor and Mordor in the east and south.",
         "The map can be seen at two moments: in the year 2941, when Bilbo sets out with Thorin's company, Dale lies in ruins and the dragon Smaug sleeps in the Lonely Mountain; and in 3018, as Frodo leaves the Shire with the One Ring and the Dark Tower of Barad-dûr has risen again. The Lonely Mountain can also be explored up close, at its real size.",
@@ -117,8 +118,9 @@ export const MAPS = [
       nav: "Troisième Âge",
       title: "Carte du Seigneur des Anneaux en 3D : le Troisième Âge",
       h1: "La Terre du Milieu au Troisième Âge",
+      heading: "La carte du Seigneur des Anneaux : la Terre du Milieu au Troisième Âge",
       tagline: "Les Terres de l'Ouest au temps de Bilbo le Hobbit et du Seigneur des Anneaux",
-      description: "La carte du Seigneur des Anneaux et de Bilbo le Hobbit en 3D, de la Comté au Mordor : suivez Bilbo, Frodon et la Communauté de l'Anneau par Fondcombe, la Moria, le Rohan et Minas Tirith.",
+      description: "La carte du Seigneur des Anneaux et de Bilbo le Hobbit en 3D, de la Comté au Mordor : suivez Bilbo, Frodon et la Communauté par Fondcombe, la Moria et le Rohan.",
       intro: [
         "Les Terres de l'Ouest de la Terre du Milieu sont le pays de Bilbo le Hobbit et du Seigneur des Anneaux : des Havres Gris et de la Comté à l'ouest, par Bree, Fondcombe et les Monts Brumeux, jusqu'à la Forêt Noire, la Montagne Solitaire, le Rohan, le Gondor et le Mordor à l'est et au sud.",
         "La carte se voit à deux moments : en l'an 2941, quand Bilbo part avec la compagnie de Thorin, que Dale est en ruines et que le dragon Smaug dort dans la Montagne Solitaire ; et en 3018, quand Frodon quitte la Comté avec l'Anneau Unique et que la Tour Sombre de Barad-dûr s'est relevée. La Montagne Solitaire peut aussi être explorée de près, à sa vraie taille.",
@@ -134,7 +136,7 @@ export const MAPS = [
       title: "Map of Arda in 3D: all the Ages of Middle-earth",
       h1: "Arda through all the Ages",
       tagline: "The whole world on one map, each land at the moment it is best known",
-      description: "An interactive 3D map of the whole of Arda: Valinor, Beleriand, Númenor and Middle-earth on one sheet, each at the moment of its best-known story, with twelve journeys to follow.",
+      description: "An interactive 3D map of the whole of Arda: Valinor, Beleriand, Númenor and Middle-earth on one sheet, each at its best-known moment, with journeys to follow.",
       intro: [
         "This map gathers the whole world of Tolkien's stories on one sheet, from Aman in the far West to Cuiviénen in the East. No single year ever looked like this: each land is shown at the moment it is best known.",
         "Valinor shines under the Two Trees, Beleriand still stands above the sea, Númenor is at the height of its glory, and the Westlands of Middle-earth are those of the War of the Ring. All twelve journeys of Ardacarta can be followed on it, from the Great Journey of the Elves to Frodo's road to Mount Doom.",
@@ -146,7 +148,7 @@ export const MAPS = [
       title: "Carte d'Arda en 3D : tous les Âges de la Terre du Milieu",
       h1: "Arda à travers tous les Âges",
       tagline: "Le monde entier sur une seule carte, chaque terre au moment où on la connaît le mieux",
-      description: "Une carte interactive en 3D de tout Arda : Valinor, le Beleriand, Númenor et la Terre du Milieu sur une seule carte, chacun au moment de son histoire la plus connue, avec douze voyages à suivre.",
+      description: "Une carte interactive en 3D de tout Arda : Valinor, le Beleriand, Númenor et la Terre du Milieu sur une seule carte, chacun à son moment le plus connu.",
       intro: [
         "Cette carte rassemble tout le monde des récits de Tolkien, d'Aman dans l'extrême Ouest jusqu'à Cuiviénen à l'Est. Aucune année n'a jamais ressemblé à cela : chaque terre y est montrée au moment où on la connaît le mieux.",
         "Valinor brille sous les Deux Arbres, le Beleriand n'a pas encore sombré, Númenor est au sommet de sa gloire, et les Terres de l'Ouest de la Terre du Milieu sont celles de la Guerre de l'Anneau. Les douze voyages d'Ardacarta peuvent y être suivis, du Grand Voyage des Elfes jusqu'à la route de Frodon vers la Montagne du Destin.",
@@ -266,7 +268,7 @@ export const STORIES = {
     title: "Frodo's and Bilbo's journeys, battles: a 3D story map",
     h1: "The stories on the map",
     tagline: "The journeys, the battles and the kingdoms of Tolkien's world, told on a 3D map",
-    description: "Follow Frodo's road to Mount Doom, Bilbo's journey and the hunt for Gollum stop by stop on a free 3D map, and watch Helm's Deep, the Pelennor and the Five Armies.",
+    description: "Follow Frodo's road to Mount Doom, Bilbo's journey and the hunt for Gollum stop by stop on a free 3D map, and watch Helm's Deep and the Pelennor.",
     intro: [
       "Each story below opens the 3D map and tells itself from place to place, read aloud if you like. In the journeys, small figures of the travellers walk the road from stop to stop. In the battles, the armies move across the field, moment by moment. Choose any stop to start from there.",
     ],
@@ -327,7 +329,7 @@ export const WORDS = {
     lang: "en", locale: "en_GB", other: "fr", otherName: "Français",
     siteTagline: "An atlas of Tolkien's world in 3D",
     homeTitle: "Ardacarta: an interactive 3D map of Middle-earth and Tolkien's world",
-    homeDescription: "Ardacarta is a free, interactive 3D map of Tolkien's world through the Ages: Valinor, Beleriand, Númenor and Middle-earth, drawn from the books, with journeys to follow and every place explained.",
+    homeDescription: "Ardacarta is a free, interactive 3D map of Tolkien's world through the Ages: Valinor, Beleriand, Númenor and Middle-earth, with journeys to follow.",
     homeH1: "Ardacarta",
     homeLead: "An atlas of Tolkien's world in 3D, through all the Ages",
     homeIntro: [
@@ -389,7 +391,7 @@ export const WORDS = {
     lang: "fr", locale: "fr_FR", other: "en", otherName: "English",
     siteTagline: "Un atlas du monde de Tolkien en 3D",
     homeTitle: "Ardacarta : une carte interactive en 3D de la Terre du Milieu et de tout Arda",
-    homeDescription: "Ardacarta est une carte interactive et gratuite en 3D du monde de Tolkien à travers les Âges : Valinor, le Beleriand, Númenor et la Terre du Milieu, d'après les livres, avec des voyages à suivre et chaque lieu expliqué.",
+    homeDescription: "Ardacarta est une carte interactive et gratuite en 3D du monde de Tolkien à travers les Âges : Valinor, le Beleriand, Númenor et la Terre du Milieu.",
     homeH1: "Ardacarta",
     homeLead: "Un atlas du monde de Tolkien en 3D, à travers tous les Âges",
     homeIntro: [
@@ -576,11 +578,14 @@ export const PICTURES = {
   },
 };
 
-/** The "Arda and our Earth" film (earth.html), shown on the home page and the page about all the Ages. */
+/** The "Arda and our Earth" film (earth.html), shown on the home page and the page about all the Ages. `title` and
+ * `description`: its own page's, in each language (build-pages.mjs writes them into earth.html and its French twin). */
 export const FILM = {
-  path: "/earth",
+  path: { en: "/earth", fr: "/fr/terre" },        // (earth.html, and its French twin written by build-pages.mjs)
   file: "arda-and-our-earth-film",
   en: {
+    title: "Arda and our Earth: a 3D film of Tolkien's world",
+    description: "A short film of a fan theory: Tolkien's flat world of Arda, from the Two Lamps to the Downfall of Númenor, slowly becomes our own round Earth.",
     nav: "Arda and our Earth",
     heading: "Arda and our Earth",
     text: "A short film of a fan theory: Tolkien's flat world under the Two Lamps, the Years of the Trees, the drowning of Beleriand and the Downfall of Númenor, until the world is made round and slowly becomes our own Earth.",
@@ -588,6 +593,8 @@ export const FILM = {
     alt: "Tolkien's flat world of Arda under the Two Lamps, ringed by the Outer Sea, in the film Arda and our Earth",
   },
   fr: {
+    title: "Arda et notre Terre : un film en 3D du monde de Tolkien",
+    description: "Un court film d'une théorie de fans : le monde plat d'Arda, des Deux Lampes à la Chute de Númenor, devient peu à peu notre propre Terre ronde.",
     nav: "Arda et notre Terre",
     heading: "Arda et notre Terre",
     text: "Un court film d'une théorie de fans : le monde plat de Tolkien sous les Deux Lampes, les Années des Arbres, l'engloutissement du Beleriand et la Chute de Númenor, jusqu'à ce que le monde devienne rond et peu à peu notre propre Terre.",

@@ -7,6 +7,10 @@
   <!-- (for search engines and shared links: the site's own pages, /maps/..., say more; scripts/build-pages.mjs) -->
   <meta name="description" content="Ardacarta: an interactive 3D map of Middle-earth and all of Arda through the Ages, drawn from Tolkien's books. Free, unofficial fan project.">
   <link rel="canonical" href="https://ardacarta.com/atlas">
+  <!-- The site's own pages name what to open after "#" (/atlas#atlas=third-age&place=rivendell: search engines then
+       see one page, not two thousand); the map reads its address after "?", so the one becomes the other before any
+       of its scripts runs. A link with "?" (a shared one) works as before. -->
+  <script>if (/^#[\w-]+=/.test(location.hash)) history.replaceState(null, "", location.pathname + (location.search ? location.search + "&" : "?") + location.hash.slice(1));</script>
   <meta property="og:title" content="Ardacarta · an atlas of Tolkien's world in 3D">
   <meta property="og:image" content="https://ardacarta.com/pages/img/middle-earth-map-3d-third-age.jpg">
   <meta property="og:image:width" content="1600">

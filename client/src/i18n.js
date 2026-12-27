@@ -1,8 +1,8 @@
 // The languages of the map: English, and French for children who read no English (the names are those of the French
 // films and of Francis Ledoux's translation: Fondcombe, la Comté, Grands-Pas).
 //
-// The language is chosen once as the page opens: ?lang=fr|en, else the one last picked (localStorage), else the
-// browser's own. Changing it reloads the page (setLang).
+// The language is chosen once as the page opens: ?lang=fr|en, else the page's own if it is written in one (<html
+// data-lang>), else the one last picked (localStorage), else the browser's own. Changing it reloads the page (setLang).
 //
 // Every string is written in English in the code and looked up by its English text:
 //   t("Sunny")                          → "Ensoleillé"
@@ -22,6 +22,8 @@ const KEY = "ardacarta.lang";
 function pick() {
   const q = new URLSearchParams(location.search).get("lang");
   if (LANGS.includes(q)) return q;
+  const own = document.documentElement.dataset.lang;        // (a page written in one language: /fr/terre, <html data-lang="fr">)
+  if (LANGS.includes(own)) return own;
   try { const s = localStorage.getItem(KEY); if (LANGS.includes(s)) return s; } catch { /* (private browsing) */ }
   return /^fr\b/i.test(navigator.language || "") ? "fr" : "en";
 }
@@ -84,7 +86,11 @@ export function tSummary(title) {
 
 /** Switches the language: remembered, and the page opens again in it. */
 export function setLang(lang) {
-  try { localStorage.setItem(KEY, lang); } catch { /* (private browsing: ?lang carries it) */ }
+  let kept = true;
+  try { localStorage.setItem(KEY, lang); } catch { kept = false; /* (private browsing: ?lang carries it) */ }
+  // (a page written in one language names its twin in the other, <link rel="alternate" hreflang>: go there)
+  const twin = document.documentElement.dataset.lang && document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`);
+  if (twin) { location.replace(new URL(twin.href).pathname + (kept ? "" : `?lang=${lang}`)); return; }
   const u = new URL(location.href);
   u.searchParams.delete("lang");
   if (lang !== pick()) u.searchParams.set("lang", lang);    // (when nothing could be stored)

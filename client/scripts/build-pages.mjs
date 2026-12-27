@@ -5,7 +5,8 @@
 //   /middle-earth/            Middle-earth itself           /fr/terre-du-milieu/
 //   /stories/                 the stories, and a year of days   /fr/recits/
 //   /maps/<atlas>/            a page about each map         /fr/cartes/<slug>/
-//   /sitemap.xml, /robots.txt, and the pages' stylesheet, fonts and pictures in /pages/
+//   /earth                    the film (earth.html)         /fr/terre                  (its French twin, written here)
+//   /sitemap.xml, /robots.txt, /_redirects, and the pages' stylesheet, fonts and pictures in /pages/
 //
 // The words are in pages/content.mjs; the places, journeys and dates come from site/atlas/<atlas>/<date>/meta.json,
 // their French names from src/i18n/. The pictures (pages/img/, named in content.mjs's PICTURES and FILM) are taken
@@ -44,7 +45,9 @@ function when(w, lang) {
   return `${AGES[lang][age] ?? age} ${year}`;
 }
 /** The 3D map's address: an atlas, a date, a place or a story (`story`: ["journey" | "battle" | "realms", its short
- * name], as share.js writes them; `stop`: from 1), or any other thing the map can be asked for, in a language. */
+ * name], as share.js writes them; `stop`: from 1), or any other thing the map can be asked for, in a language.
+ * What to open goes after "#", not "?": a search engine drops what follows "#", so these two thousand links are all
+ * links to the one page /atlas, and none is fetched as a page of its own. atlas.html reads "#" as it reads "?". */
 function mapUrl(atlas, lang, { slug, place, story, stop, ask } = {}) {
   const q = new URLSearchParams({ atlas });
   if (slug) q.set("when", slug);
@@ -53,7 +56,7 @@ function mapUrl(atlas, lang, { slug, place, story, stop, ask } = {}) {
   if (stop) q.set("stop", stop);
   for (const [k, v] of Object.entries(ask || {})) q.set(k, v);
   q.set("lang", lang);
-  return esc(`/atlas?${q}`);   // (ready for an href: & as &amp;)
+  return esc(`/atlas#${q}`);   // (ready for an href: & as &amp;)
 }
 /** A picture's address: a map whole (in a language), or a close-up or the film's still (by its file name). */
 const pic = (file, small) => `/pages/img/${file}${small ? "-small" : ""}.jpg`;
@@ -126,7 +129,7 @@ function header(lang, alt, current) {
   const W = WORDS[lang];
   const home = lang === "en" ? "/" : "/fr/";
   const links = `<a href="${HUB.path[lang]}"${current === "hub" ? ' aria-current="page"' : ""}>${esc(HUB[lang].nav)}</a><a href="${STORIES.path[lang]}"${current === "stories" ? ' aria-current="page"' : ""}>${esc(STORIES[lang].nav)}</a>` + MAPS.map((m) => `<a href="${m.path[lang]}"${m.atlas === current ? ' aria-current="page"' : ""}>${esc(m[lang].nav)}</a>`).join("")
-    + `<a href="${FILM.path}${lang === "fr" ? "?lang=fr" : ""}">${esc(FILM[lang].nav)}</a>`;
+    + `<a href="${FILM.path[lang]}">${esc(FILM[lang].nav)}</a>`;
   return `<header class="top">
   <a class="brand" href="${home}">Ardacarta</a>
   <nav class="maps-nav" aria-label="${esc(W.mapsHeading)}">${links}</nav>
@@ -168,7 +171,7 @@ const canDo = (lang) => `<section class="can-do">
 function film(lang, path) {
   const F = FILM[lang];
   show(path, pic(FILM.file));
-  const href = FILM.path + (lang === "fr" ? "?lang=fr" : "");
+  const href = FILM.path[lang];
   return `<section class="film">
   <a href="${href}"><img src="${pic(FILM.file, true)}" width="640" height="360" loading="lazy" alt="${esc(F.alt)}"></a>
   <div>
@@ -232,7 +235,7 @@ function hubPage(lang, maps) {
     <a href="${mapUrl(HUB.atlas, lang, { slug: HUB.slug, place: c.place })}" rel="nofollow"><img src="${pic(c.file, true)}" width="640" height="360" loading="lazy" alt="${esc(c[lang].alt)}"></a>
     <figcaption>${esc(c[lang].caption)}</figcaption>
   </figure></li>`).join("\n  ");
-  const filmLink = `<a href="${FILM.path}${lang === "fr" ? "?lang=fr" : ""}">${esc(FILM[lang].heading)}</a>`;
+  const filmLink = `<a href="${FILM.path[lang]}">${esc(FILM[lang].heading)}</a>`;
   return head({ lang, title: `${M.title} · Ardacarta`, description: M.description, path, alt, image: pic(P.file), jsonld })
     + header(lang, alt, "hub")
     + `<main>
@@ -374,7 +377,7 @@ ${ages}
 // ------------------------------------------------------------------ the home page
 function homePage(lang, maps) {
   const W = WORDS[lang], path = lang === "en" ? "/" : "/fr/", alt = lang === "en" ? "/fr/" : "/";
-  const jsonld = { "@context": "https://schema.org", "@type": "WebSite", name: "Ardacarta", url: SITE + path, inLanguage: lang,
+  const jsonld = { "@context": "https://schema.org", "@type": "WebSite", name: "Ardacarta", alternateName: ["Arda Carta", "ardacarta.com"], url: SITE + path, inLanguage: lang,
     description: W.homeDescription, image: SITE + img("third-age", lang), author: { "@type": "Person", name: "Nathan Rudman" },
     sameAs: ["https://github.com/Morgorth/ardacarta"] };
   const cards = MAPS.map((m) => mapCard(lang, m, maps[m.atlas])).join("\n  ");
@@ -462,7 +465,7 @@ function mapPage(lang, m, data) {
     + header(lang, alt, m.atlas)
     + `<main>
 <div class="intro">
-  <h1>${title(M.h1)}</h1>
+  <h1>${title(M.heading ?? M.h1)}</h1>
   <p class="lead">${esc(M.tagline)}</p>
 </div>
 ${hero(lang, m.atlas, altOf(m.atlas, lang), open, W.openThis)}
@@ -503,6 +506,49 @@ ${m.atlas === "all-ages" ? film(lang, path) : ""}<section>
 ` + footer(lang);
 }
 
+// ------------------------------------------------------------------ the film's page, in each language
+/** earth.html as the client's build left it becomes the English page (/earth) and its French twin (/fr/terre): each
+ * with its own title, description and address, each naming the other, and the twin with its words in French already
+ * in the HTML (earth.html carries them in data-fr; the page's script sets them too, for a French reader of /earth). */
+function filmPages(site) {
+  const src = join(site, "earth.html");
+  if (!existsSync(src)) { console.log("pages: no earth.html in the site, the film's pages are not written"); return false; }
+  const built = readFileSync(src, "utf8");
+  const one = (html, re, to) => { if (!re.test(html)) throw new Error(`earth.html: nothing matches ${re}`); return html.replace(re, () => to); };
+  for (const lang of LANGS) {
+    const F = FILM[lang], url = SITE + FILM.path[lang], home = lang === "en" ? "/" : "/fr/", name = `${F.title} · Ardacarta`;
+    const jsonld = { "@context": "https://schema.org", "@graph": [
+      { "@type": "WebPage", "@id": url, url, name, description: F.description, inLanguage: lang,
+        isPartOf: { "@type": "WebSite", name: "Ardacarta", url: SITE + home },
+        primaryImageOfPage: { "@type": "ImageObject", url: SITE + pic(FILM.file), width: 1600, height: 900, caption: F.alt } },
+      { "@type": "BreadcrumbList", itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Ardacarta", item: SITE + home },
+        { "@type": "ListItem", position: 2, name: F.heading, item: url },
+      ] },
+    ] };
+    let html = built;
+    html = one(html, /<title>[^<]*<\/title>/, `<title>${esc(name)}</title>`);
+    html = one(html, /<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(F.description)}">`);
+    html = one(html, /<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${esc(name)}">`);
+    html = one(html, /<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${esc(F.description)}">`);
+    html = one(html, /<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url}">`);
+    html = one(html, /<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${url}">
+  <link rel="alternate" hreflang="en" href="${SITE + FILM.path.en}">
+  <link rel="alternate" hreflang="fr" href="${SITE + FILM.path.fr}">
+  <link rel="alternate" hreflang="x-default" href="${SITE + FILM.path.en}">
+  <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, "\\u003c")}</script>`);
+    html = html.replace(/href="\/atlas\.html"/g, 'href="/atlas"');                  // (its address on the site: no redirect on the way)
+    if (lang === "fr") {
+      html = one(html, /<html lang="en">/, '<html lang="fr" data-lang="fr">');     // (data-lang: i18n.js shows this page in French whatever the browser)
+      html = html.replace(/(<[^>]*\bdata-fr="([^"]*)"[^>]*>)[^<]*/g, "$1$2");        // (each element's own French, already escaped in its attribute)
+    }
+    const out = join(site, `${FILM.path[lang].slice(1)}.html`);
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, html);
+  }
+  return true;
+}
+
 // ------------------------------------------------------------------ write them out
 export function buildPages(site) {
   const maps = Object.fromEntries(MAPS.map((m) => [m.atlas, readMap(site, m.atlas)]));
@@ -525,11 +571,14 @@ export function buildPages(site) {
     }
   }
 
+  const film = filmPages(site);
+
   // the stylesheet, the fonts, the pictures
   const pages = join(site, "pages");
   mkdirSync(join(pages, "fonts"), { recursive: true });
   mkdirSync(join(pages, "img"), { recursive: true });
   for (const f of ["pages.css", "favicon.svg"]) copyFileSync(join(root, "pages", f), join(pages, f));
+  copyFileSync(join(root, "pages", "favicon.ico"), join(site, "favicon.ico"));       // (asked for by name by some crawlers and browsers)
   const fonts = { cinzel: ["cinzel-latin-600-normal.woff2"], "im-fell-english": ["im-fell-english-latin-400-italic.woff2"] };
   for (const [pkg, files] of Object.entries(fonts)) for (const f of files) copyFileSync(join(root, "node_modules/@fontsource", pkg, "files", f), join(pages, "fonts", f));
   const imgs = join(root, "pages", "img");
@@ -543,7 +592,7 @@ export function buildPages(site) {
 
   // what search engines read: every page, with its other language
   const today = new Date().toISOString().slice(0, 10);
-  show(FILM.path, pic(FILM.file));
+  for (const lang of LANGS) show(FILM.path[lang], pic(FILM.file));
   const pictures = (path) => (shown.get(path) || []).map((src) => `\n  <image:image><image:loc>${SITE}${src}</image:loc></image:image>`).join("");
   writeFileSync(join(site, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
@@ -552,7 +601,8 @@ ${urls.map(([p, a]) => {
   return `<url><loc>${SITE}${p}</loc><lastmod>${today}</lastmod>
   <xhtml:link rel="alternate" hreflang="en" href="${SITE}${en}"/><xhtml:link rel="alternate" hreflang="fr" href="${SITE}${fr}"/><xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${en}"/>${pictures(p)}</url>`;
 }).join("\n")}
-<url><loc>${SITE}${FILM.path}</loc><lastmod>${today}</lastmod>${pictures(FILM.path)}</url>
+${(film ? LANGS : []).map((lang) => `<url><loc>${SITE}${FILM.path[lang]}</loc><lastmod>${today}</lastmod>
+  <xhtml:link rel="alternate" hreflang="en" href="${SITE}${FILM.path.en}"/><xhtml:link rel="alternate" hreflang="fr" href="${SITE}${FILM.path.fr}"/><xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${FILM.path.en}"/>${pictures(FILM.path[lang])}</url>`).join("\n")}
 </urlset>
 `);
   // (the map's data files are not pages: no need to crawl them)
@@ -563,6 +613,10 @@ Disallow: /assets/models/
 
 Sitemap: ${SITE}/sitemap.xml
 `);
+  // The maps' pictures had other names until 20 December 2026 (<atlas>-<lang>.jpg): search engines and shared links
+  // still ask for those, so each old address leads to the picture's new one.
+  writeFileSync(join(site, "_redirects"), MAPS.flatMap((m) => LANGS.flatMap((lang) => [false, true].map((small) =>
+    `/pages/img/${m.atlas}-${lang}${small ? "-small" : ""}.jpg ${img(m.atlas, lang, small)} 301`))).join("\n") + "\n");
   // The same site answers at ardacarta.pages.dev: only ardacarta.com is to be listed. The pages' pictures and fonts
   // may be kept a day (their names do not change when they do).
   appendFileSync(join(site, "_headers"), [

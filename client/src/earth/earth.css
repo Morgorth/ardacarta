@@ -12,6 +12,13 @@ html, body.earth { background: radial-gradient(ellipse at 50% 40%, #16233a 0%, #
 .film-back { display: block; margin-top: 12px; font-family: Cinzel, serif; font-size: 12.5px; letter-spacing: 1px; color: var(--red);
   text-decoration: none; }
 .film-back:hover { text-decoration: underline; }
+/* "About this film": what the film is, in a few lines, folded away until asked for. The menu card is a column
+   that scrolls, so the block keeps its own height (flex: none) and the card scrolls it: a scroll box of its own
+   was squeezed to nothing by the column */
+.film-about { margin-top: 10px; flex: none; }
+.film-about summary { cursor: pointer; font-family: Cinzel, serif; font-size: 12.5px; letter-spacing: 1px; color: var(--ink-soft); }
+.film-about[open] summary { margin-bottom: 4px; }
+.film-about p { margin: 0 0 7px; font-size: 14.5px; line-height: 1.35; }
 /* (open, the menu goes over the story card: the card is z-index 5, and covered the lower chapters) */
 body.earth .cartouche.open { z-index: 7; }
 

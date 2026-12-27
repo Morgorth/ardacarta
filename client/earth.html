@@ -27,14 +27,24 @@
   <header class="cartouche" id="cartouche">
     <div class="cartouche-inner">
       <div class="cartouche-head">
-        <h1 id="title">Arda and our Earth</h1>
+        <h1 id="title" data-fr="Arda et notre Terre">Arda and our Earth</h1>
         <div class="lang-switch" role="group" aria-label="Language"><button type="button" data-lang="fr" lang="fr" title="Français" aria-pressed="false">FR</button><span aria-hidden="true">|</span><button type="button" data-lang="en" lang="en" title="English" aria-pressed="false">EN</button></div>
         <button id="menu-toggle" class="menu-toggle" aria-expanded="false" aria-label="Open the menu"><span></span><span></span><span></span></button>
       </div>
-      <p id="atlas-sub">A fan theory, not Tolkien's map</p>
-      <span class="jl" id="chapters-head">Chapters</span>
+      <p id="atlas-sub" data-fr="Une théorie de fans, pas la carte de Tolkien">A fan theory, not Tolkien's map</p>
+      <span class="jl" id="chapters-head" data-fr="Chapitres">Chapters</span>
       <nav id="chapters" class="seals film-chapters" aria-label="Chapters"></nav>
-      <a class="film-back" href="/atlas.html" id="back">‹ <span id="back-word">Back to the atlas</span></a>
+      <!-- What the film is, in words: for a visitor who wonders, and for search engines, which see no words in a canvas.
+           Each element's French is in data-fr (the script below shows it to a French reader; scripts/build-pages.mjs
+           writes it into the French page, /fr/terre). -->
+      <details class="film-about" id="about">
+        <summary data-fr="À propos de ce film">About this film</summary>
+        <p data-fr="« Arda et notre Terre » est un court film d'environ quatre minutes qui suit la forme du monde de Tolkien, de sa création à aujourd'hui. Il commence par Arda telle que la décrivent les plus anciens récits : un monde plat entouré par la Mer Extérieure, éclairé par les Deux Lampes, puis par les Deux Arbres de Valinor.">Arda and our Earth is a short film, about four minutes long, that follows the shape of Tolkien's world from its making to the present day. It begins with Arda as the oldest tales describe it: a flat world ringed by the Outer Sea, lit by the Two Lamps and then by the Two Trees of Valinor.</p>
+        <p data-fr="Il montre ensuite chaque grand bouleversement : la chute des Lampes, l'éveil des Elfes à Cuiviénen, la traversée de la Glace Broyante, l'engloutissement du Beleriand pendant la Guerre de la Colère, l'essor puis la Chute de Númenor, et le moment où le monde devient rond.">It then shows each great change in turn: the fall of the Lamps, the awakening of the Elves at Cuiviénen, the crossing of the Grinding Ice, the drowning of Beleriand in the War of Wrath, the rise and the Downfall of Númenor, and the moment the world is made round.</p>
+        <p data-fr="Tolkien a écrit que la Terre du Milieu est notre propre monde, dans un temps imaginaire très ancien. Les derniers chapitres suivent cette idée comme une théorie de fans : les côtes du Troisième Âge deviennent peu à peu celles de notre Terre, et le film se termine en montrant où se trouveraient aujourd'hui les pays des récits. Cette dernière partie est une supposition, pour le plaisir, et non la carte de Tolkien.">Tolkien wrote that Middle-earth is our own world, in an imaginary time long ago. The last chapters follow that idea as a fan theory: the coasts of the Third Age slowly become those of our Earth, and the film ends by showing where the lands of the stories would lie today. That last part is a guess, made for the pleasure of it, and not Tolkien's map.</p>
+        <p data-fr="Le film se joue dans votre navigateur, en 3D : vous pouvez l'arrêter à chaque chapitre et regarder autour de vous. Il est gratuit, en français et en anglais.">The film plays in your browser, in 3D: you can stop it at any chapter and look round. It is free, in English and in French.</p>
+      </details>
+      <a class="film-back" href="/atlas.html" id="back">‹ <span id="back-word" data-fr="Retour à l'atlas">Back to the atlas</span></a>
     </div>
   </header>
 
@@ -55,5 +65,10 @@
   <div class="pop parchment" id="pop" hidden></div>
 
   <script type="module" src="/src/earth/main.js"></script>
+  <script type="module">
+    // (the words above in French, for a French reader: each element's own, from its data-fr)
+    import { FR } from "/src/i18n.js";
+    if (FR) for (const el of document.querySelectorAll("#about [data-fr]")) el.textContent = el.dataset.fr;
+  </script>
 </body>
 </html>
