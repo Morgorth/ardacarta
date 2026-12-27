@@ -620,3 +620,49 @@ export function cliffBehind({ x: gx, z: gz, bearing, half = 9, rise = 650, depth
     },
   };
 }
+
+/**
+ * Harrowdale below Dunharrow (RotK V-3): the Firienfeld lies on the mountains' lap high above the deep-delved
+ * Snowbourn, and the zig-zag road climbs the cliff between. The map's land rose in front of the field and buried the
+ * cliff and its road; it is cut away (never raised) to the dale's floor at the cliff's foot, and the dale closes again
+ * on either side. (x, z): the field's centre; bearing: the way it looks; brink, foot: where the cliff begins and ends
+ * (km before the centre); floor: how far the dale's floor lies under the field (m); far: where the cut ends (km);
+ * back, side: how far the field runs behind the centre and to either side (km).
+ */
+export function harrowdale({ x: gx, z: gz, bearing, brink = 1.8, foot = 3.55, floor = 205, far = 9.5, back = 6.1, side = 5.8, sample }) {
+  const h0 = sample(gx, gz);
+  const b = (bearing * Math.PI) / 180, fx = Math.sin(b), fz = -Math.cos(b), R = far + 1;
+  return {
+    box: [gx - R, gz - R, gx + R, gz + R],
+    fn(x, z, h) {
+      const dx = x - gx, dz = z - gz, u = dx * fx + dz * fz, v = Math.abs(dx * fz - dz * fx);
+      if (u > far) return h;
+      if (u < brink) {                                              // the field itself, clear of the slopes about it as far as the black wall
+        const w = (1 - S(back - 0.25, back, -u)) * (1 - S(side, side + 1.8, v));
+        return Math.min(h, h * (1 - w) + (h0 + 4) * w);
+      }
+      const t = (u - brink) / (foot - brink);
+      const to = h0 - floor * Math.min(1, t) - 30 * Math.min(1, 5 * t) + 60 * S(6.0, far, u);
+      const w = (1 - S(3.4, 7.2, v + 0.5 * fbm(x * 0.5, z * 0.5, 83))) * (1 - S(6.4, far, u));
+      return Math.min(h, h * (1 - w) + to * w);
+    },
+  };
+}
+
+/**
+ * A little steep-walled bay cut into a mountain's flank (the Back Door, The Hobbit ch. 11): the land inside it brought
+ * down to the floor, never raised, with steep sides; the piece's own rocks stand against them. (x, z): the bay's
+ * middle; bearing: the way it opens; back, front, side: how far its floor runs (km); edge: how far its sides take to rise.
+ */
+export function steepBay({ x: gx, z: gz, bearing, back, front, side, edge = 0.3, sample }) {
+  const h0 = sample(gx, gz);
+  const b = (bearing * Math.PI) / 180, fx = Math.sin(b), fz = -Math.cos(b), R = Math.max(back, front, side) + 2 * edge;
+  return {
+    box: [gx - R, gz - R, gx + R, gz + R],
+    fn(x, z, h) {
+      const dx = x - gx, dz = z - gz, u = dx * fx + dz * fz, v = Math.abs(dx * fz - dz * fx);
+      const w = (1 - S(back, back + edge, -u)) * (1 - S(front, front + 2 * edge, u)) * (1 - S(side, side + edge, v));
+      return Math.min(h, h * (1 - w) + h0 * w);
+    },
+  };
+}

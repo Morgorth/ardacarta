@@ -173,7 +173,7 @@ def inn(b, x, y, z, yaw, rng, sign_col=(0.16, 0.42, 0.2), wings=True):
                 chimney=False)
     sx, sz = 18, d / 2 + 6
     p0 = f(sx, 0, sz)
-    beam(b, (p0.x, y - 1, p0.z), (p0.x, y + 9, p0.z), 0.45, TIMBER, WOOD)
+    beam(b, (p0.x, y - 1, p0.z), (p0.x, y + 9, p0.z), 0.45, PAINT, WOOD)
     sf = Frame(*f(sx, 6.0, sz + 0.0), yaw)
     obox(b, sf, -2.4, 2.4, 0, 3.0, -0.15, 0.15, PAINT, CREAM)
     obox(b, sf, -1.5, 1.5, 0.6, 2.4, -0.2, 0.2, PAINT, sign_col)
@@ -211,7 +211,7 @@ def _ground(b, raw, E=150.0, tint=(0.54, 0.62, 0.33)):   # (the farmland's olive
 
     def paint(x, z, y, n):
         v = 0.9 + 0.12 * fbm(x, z, 30, 3, 4.0)
-        return GRASSP, mul(tint, v * (0.86 + 0.14 * n.y))
+        return PAINT, mul((0.29, 0.325, 0.05), v * (0.86 + 0.14 * n.y))              # (the map's own meadow)
     field(b, -E, E, -E, E, 34, 34, ground, paint)
     return ground
 
@@ -397,12 +397,12 @@ def village_hobbit_water():
     for side in (-1.2, 1.2):
         rim = [wf(side, 3 + R * math.cos(a), R * math.sin(a)) for a in [math.tau * k / n for k in range(n)]]
         for i in range(n):
-            beam(b, tuple(rim[i]), tuple(rim[(i + 1) % n]), 0.5, TIMBER, WOOD)
+            beam(b, tuple(rim[i]), tuple(rim[(i + 1) % n]), 0.5, PAINT, WOOD)
     for k in range(n):
         a = math.tau * k / n
         beam(b, tuple(wf(-1.3, 3 + R * math.cos(a), R * math.sin(a))), tuple(wf(1.3, 3 + R * math.cos(a), R * math.sin(a))),
-             0.55, TIMBER, mul(WOOD, 0.9))
-        beam(b, tuple(wf(0, 3, 0)), tuple(wf(0, 3 + R * math.cos(a), R * math.sin(a))), 0.3, TIMBER, WOOD)
+             0.55, PAINT, mul(WOOD, 0.9))
+        beam(b, tuple(wf(0, 3, 0)), tuple(wf(0, 3 + R * math.cos(a), R * math.sin(a))), 0.3, PAINT, WOOD)
     # the little bridge over the leat on the lane
     lane = [(-150, -30), (-90, -24), (-40, -18), (10, -16), (82, -8), (88, 30), (92, 80), (96, 150)]
     ribbon(b, chaikin(lane, 2), 6, gy, PAINT, LANE, lift=0.6, step=5)

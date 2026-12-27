@@ -92,6 +92,9 @@ lap("hero catalog", true);
 const setsReady = loadTextureSets(download, Q.setSize);
 let pads = [];
 const atlas = await loadAtlas(ATLAS, slug, (meta) => {
+  // (a place in the margin, where the edge of the sheet has gone to parchment, is not on this map: Dunharrow on the Second Age's)
+  const inset = (p) => 0.5 - Math.max(Math.abs(p.x) / meta.size_km[0], Math.abs(p.z) / meta.size_km[1]);
+  meta.places = meta.places.filter((p) => inset(p) > 0.01);
   if (meta.when === "ALL") datedPlaces(heroCatalog, meta.places);     // (all the Ages: each place's piece at its own date)
   snapToRivers(meta, heroCatalog);
   extraRoutes(meta, heroCatalog);

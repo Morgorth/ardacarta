@@ -6,11 +6,11 @@
   "kind": "city",
   "hero_for": "place/minas-tirith",
   "size_m": [
-   1334,
-   1358
+   996,
+   1125
   ],
-  "height_m": 640.0,
-  "tris": 29377,
+  "height_m": 471.5,
+  "tris": 71319,
   "notes": "v2. RotK V-1: seven circles delved into the knee of Mindolluin, each wall with a gate set to and fro (staggered south and north), round towers on the walls, the first wall's face black; the rock pier like a ship's keel dividing every circle but the first, its top level with the Citadel and crowned with a battlement (drawn as pale stepped strata); houses in rows on every terrace; the Citadel with the Court of the Fountain, the withered White Tree, the Tower Hall and the white Tower of Ecthelion (fifty fathoms) with its silver pinnacle and the Stewards' banner; Mindolluin's layered shoulder behind, snow above. Rock texture from CC0 Poly Haven rock_face_03 (re-toned). Original layout."
  },
  {
@@ -21,10 +21,10 @@
   "hero_for": "place/edoras",
   "size_m": [
    524,
-   819
+   817
   ],
-  "height_m": 142.2,
-  "tris": 14442,
+  "height_m": 149.2,
+  "tris": 34317,
   "notes": "v2. TT III-6: a green hill girdled by a dike, a mighty green wall and a thorny fence, the gate between timber towers; a broad way paved with hewn stones winding up past many wooden houses in short flights of steps, a stream in a stone channel beside it; at the crown a green terrace under a high platform, the spring and basin at its foot, a high broad stair with stone seats at the top; Meduseld on the platform, its roof seeming thatched with gold, gilded door-posts, carved gables. Terraced hill with house rows on the ledges. Grass from CC0 ambientCG Grass004 (re-toned). Original design."
  },
  {
@@ -38,7 +38,7 @@
    700
   ],
   "height_m": 230.9,
-  "tris": 21173,
+  "tris": 24556,
   "notes": "TT III-7: the gorge cut back into the mountains under the Thrihyrne's three horns to the Glittering Caves, the Hornburg on its rock at the end of the east cliff (curtain, towers, the great tower, a hall, the gate and its walled causeway), the Deeping Wall from it across the mouth with the stream's culvert and stairs behind, the Deeping-coomb before it and Helm's Dike with its ditch. Its mountains run on into the map's walls at the sides and back. Original design."
  },
  {
@@ -62,11 +62,11 @@
   "kind": "city",
   "hero_for": "place/caras-galadhon",
   "size_m": [
-   597,
-   609
+   604,
+   616
   ],
-  "height_m": 301.3,
-  "tris": 11066,
+  "height_m": 319.3,
+  "tris": 42417,
   "notes": "v2. FR II-7 'The Mirror of Galadriel': beyond a fosse and a white bridge a green wall whose ends overlap at the gate, round a green hill thronged with mallorns standing like living towers: few and very great, silver-grey trunks, golden leaves in many tiers, white flets on several levels with white stairs; a white paved way up to the lawn and its fountain; on the lawn's south side the mightiest tree, a wide white ladder beside it, the high flet and the hall. Grass from CC0 ambientCG Grass004. Original design."
  },
  {
@@ -76,11 +76,11 @@
   "kind": "haven",
   "hero_for": "place/grey-havens",
   "size_m": [
-   588,
-   593
+   575,
+   594
   ],
-  "height_m": 125.1,
-  "tris": 21362,
+  "height_m": 150.7,
+  "tris": 40066,
   "notes": "v2. RotK VI-9, Appendices A and B: Mithlond, built from the elven kit: a haven held between a long curving mole and a shorter one, lighthouses at its mouth; a white quay with an arcade along the shore, arcaded piers, swan ships moored and one standing out to sea; the halls of the Havens on two terraces, C\u00edrdan's at their head, a round hall, tall towers, houses on the slopes, a tower on the headland. Laid on the atlas's own shore (sites/grey-havens.json). Original design."
  },
  {
@@ -90,11 +90,11 @@
   "kind": "village",
   "hero_for": "place/hobbiton",
   "size_m": [
-   452,
-   453
+   460,
+   450
   ],
-  "height_m": 97.6,
-  "tris": 11745,
+  "height_m": 103.4,
+  "tris": 35508,
   "notes": "v2. Hobbit ch. 1, FR I-1, Prologue, RotK VI-9: the Hill with Bag End under its brow, the perfectly round green door with a brass knob in the middle and deep-set round windows on the left-hand side over the garden; the holes of Bagshot Row along their lane, coloured round doors, flower beds and hedges; the Party Field and the Party Tree; long low thatched houses with round windows; the Water with the mill and its wheel and the bridge; fields beyond. Grass from CC0 ambientCG Grass004. Original design."
  },
  {
@@ -105,10 +105,10 @@
   "hero_for": "place/bree",
   "size_m": [
    452,
-   537
+   539
   ],
-  "height_m": 61.3,
-  "tris": 7130,
+  "height_m": 72.6,
+  "tris": 11297,
   "notes": "FR I-9: about a hundred stone houses on the hill's western side, a deep dike with a thick hedge round more than half a circle, gates on the Road, the three-storey Prancing Pony. Original design."
  },
  {
@@ -121,8 +121,8 @@
    310,
    593
   ],
-  "height_m": 31.5,
-  "tris": 6210,
+  "height_m": 61.0,
+  "tris": 9996,
   "notes": "v2. Hobbit ch. 10 'A Warm Welcome', ch. 14: Esgaroth out on the lake on great piles of forest trees, quarters of timber decking parted by canals and joined by walkways, piles along every edge; the market-pool in the middle, ringed by the greater houses on tall piles and by quays with steps down to the water; the Master's great house; the great wooden bridge to the shore with a gate at the town's end; boats. No water surface in the model: it stands in the map's lake. Original design."
  },
  {
@@ -132,11 +132,11 @@
   "kind": "fortress",
   "hero_for": "place/dol-amroth",
   "size_m": [
-   309,
-   558
+   328,
+   565
   ],
-  "height_m": 184.1,
-  "tris": 7129,
+  "height_m": 233.3,
+  "tris": 12946,
   "notes": "v2. RotK V-1, V-9: the Prince's castle on a promontory over the sea: white walls and towers, a stepped great keep with corner turrets and lit windows, the Prince's tall tower, blue swan banners; a gatehouse and a little town up the road to it; the haven with swan-prowed ships at the seaward tip (on the map the sea lies only there). Original design."
  },
  {
@@ -146,11 +146,11 @@
   "kind": "haven",
   "hero_for": "place/pelargir",
   "size_m": [
-   500,
-   434
+   560,
+   358
   ],
-  "height_m": 67.6,
-  "tris": 10418,
+  "height_m": 135.2,
+  "tris": 22897,
   "notes": "RotK V-9: the walled haven of Gondor on the Anduin with quays and ships. Original design."
  },
  {
@@ -161,11 +161,11 @@
   "hero_for": "place/elvenking-halls",
   "size_m": [
    480,
-   445
+   463
   ],
-  "height_m": 143.3,
-  "tris": 11677,
-  "notes": "Hobbit ch. 8-9: a great cave-gate in a wooded hill, a river at its foot and a bridge to the gates. Original design."
+  "height_m": 155.7,
+  "tris": 26410,
+  "notes": "v2. Hobbit ch. 8, 9: the halls of the king of the Wood-elves within a hill of the forest: the great gates across a bridge, 'huge doors of stone', in a carved front between pillars wrought as beeches, lit windows in the rock; the forest river running at the hill's foot, the water-gate with its portcullis where the barrels go out; beeches over the hill, turning; a feasting ring in a clearing across the stream. Original design."
  },
  {
   "id": "beorns-hall",
@@ -175,10 +175,10 @@
   "hero_for": "place/beorns-hall",
   "size_m": [
    428,
-   414
+   429
   ],
-  "height_m": 31.4,
-  "tris": 13094,
+  "height_m": 42.6,
+  "tris": 19776,
   "notes": "v2. Hobbit ch. 7 'Queer Lodgings': a belt of tall old oaks and a great thorn-hedge with a wide wooden gate; within, the long low wooden house of unshaped logs, its great hall with a smoke-louvre over the hearth and a porch on pillars of single tree-trunks, wings round three sides of the yard; thatched barns, stables and sheds, ricks, a paddock; rows and rows of straw bee-hives inside the hedge on the south side among flower-beds; meadows of clover and heather outside. Original design."
  },
  {
@@ -188,11 +188,11 @@
   "kind": "town",
   "hero_for": null,
   "size_m": [
-   309,
-   311
+   312,
+   321
   ],
-  "height_m": 41.7,
-  "tris": 3986,
+  "height_m": 76.0,
+  "tris": 8383,
   "notes": "Walled white town with round towers, keep and slate roofs."
  },
  {
@@ -202,11 +202,11 @@
   "kind": "village",
   "hero_for": null,
   "size_m": [
-   215,
-   205
+   216,
+   214
   ],
-  "height_m": 28.0,
-  "tris": 1676,
+  "height_m": 54.7,
+  "tris": 2227,
   "notes": "White houses, a watch-tower and fields."
  },
  {
@@ -216,11 +216,11 @@
   "kind": "fortress",
   "hero_for": null,
   "size_m": [
-   132,
-   132
+   206,
+   209
   ],
-  "height_m": 47.4,
-  "tris": 2342,
+  "height_m": 91.0,
+  "tris": 4922,
   "notes": "Square fort with corner towers, gatehouse and keep."
  },
  {
@@ -233,11 +233,11 @@
    "place/causeway-forts"
   ],
   "size_m": [
-   228,
-   244
+   237,
+   281
   ],
-  "height_m": 45.5,
-  "tris": 3288,
+  "height_m": 94.0,
+  "tris": 5433,
   "notes": "RotK V-1, V-4: a gate in the Rammas Echor, the out-wall of the Pelennor: the wall's battlements and square towers, the gate-house between two great round towers, the arch and its dark doors, the Stewards' white banner; within, the fort that guards it, a square keep under slate, barracks and stables, a walled yard. Forannest, the North Gate, and the Causeway Forts on the road from Osgiliath. The wall runs on as the map's own. Original design."
  },
  {
@@ -248,11 +248,25 @@
   "hero_for": null,
   "size_m": [
    607,
-   515
+   520
   ],
-  "height_m": 154.1,
-  "tris": 8954,
-  "notes": "LotR Appendix A I(ii)-(iii); UT 'The Palant\u00edri': Ann\u00faminas, the city of the Kings of Arnor at the foot of Lake Evendim, as it stood until the realm was divided (TA 861): quays and two moles on the lake, a beacon-tower; a ring of walls with many towers and the great south gate; on a raised court the King's House with its colonnade and the Tower of the chief palant\u00edr of the North; streets of houses under slate. The ruin's layout, whole. Original design."
+  "height_m": 166.0,
+  "tris": 25938,
+  "notes": "v2. LotR Appendix A I(ii)-(iii); UT 'The Palant\u00edri': Ann\u00faminas, the city of the Kings of Arnor at the foot of Lake Evendim, as it stood until the realm was divided (TA 861): quays, two moles and a beacon on the lake; walls with many towers and the great south gate; on a raised court the King's House and its throne-hall behind a colonnade and the Tower of the chief palant\u00edr of the North; streets of slate-roofed houses, courts, domed halls and gardens down to the shore. Original design."
+ },
+ {
+  "id": "annuminas",
+  "file": "annuminas.glb",
+  "culture": "numenorean",
+  "kind": "ruin",
+  "hero_for": "place/annuminas",
+  "size_m": [
+   620,
+   520
+  ],
+  "height_m": 107.6,
+  "tris": 24686,
+  "notes": "v3. LotR Appendix A I, UT 'The Palant\u00edri': Ann\u00faminas long deserted, the whole city's own streets (annuminas-whole) fallen in: broken quays and moles, breached walls, roofless houses gone to scrub, on its court the shell of the King's House and the Tower of the Stone, the tallest thing left standing. The lake is the map's own. Original design."
  },
  {
   "id": "fornost-whole",
@@ -264,9 +278,23 @@
    807,
    800
   ],
-  "height_m": 161.2,
-  "tris": 11464,
-  "notes": "LotR Appendix A I(iii)-(iv), Prologue: Fornost Erain, Norbury of the Kings, on the North Downs, the seat of the kings of Arthedain (TA 861-1974): the ring wall about the crown of the down, its gate to the south, towers under slate, the kings' hall, the keep and a tall tower with the kings' banner, the city's houses. The ruin's layout, whole. Original design."
+  "height_m": 189.6,
+  "tris": 21014,
+  "notes": "v2. LotR Appendix A I(iii)-(iv), Prologue: Fornost Erain, Norbury of the Kings, on the North Downs, the seat of the kings of Arthedain (TA 861-1974): the ring wall about the crown of the down, its towers and south gate; on a walled court at the summit the kings' hall, the keep and the tall tower with their banner; rings of steep-roofed houses about it. Original design."
+ },
+ {
+  "id": "fornost",
+  "file": "fornost.glb",
+  "culture": "numenorean",
+  "kind": "ruin",
+  "hero_for": "place/fornost",
+  "size_m": [
+   807,
+   800
+  ],
+  "height_m": 139.5,
+  "tris": 18619,
+  "notes": "v2. LotR Appendix A I, RotK VI-7: Deadmen's Dike, Fornost Erain in ruin on the North Downs, the whole city's own streets (fornost-whole) fallen in: the ring wall breached, the kings' hall roofless, its tower broken off. Original design."
  },
  {
   "id": "amon-sul",
@@ -275,11 +303,11 @@
   "kind": "fortress",
   "hero_for": null,
   "size_m": [
-   116,
-   115
+   117,
+   117
   ],
-  "height_m": 141.9,
-  "tris": 2132,
+  "height_m": 153.6,
+  "tris": 5672,
   "notes": "FR I-11, LotR Appendix A I(iii): the great watch-tower of Amon S\u00fbl on Weathertop, where the chief palant\u00edr of the North was kept, before it was burned and broken (TA 1409): the ring of walls about the hill's top with seven towers, a hall within, the great round tower with the stone's chamber under its crown. Original design."
  },
  {
@@ -290,11 +318,25 @@
   "hero_for": null,
   "size_m": [
    900,
-   764
+   776
   ],
-  "height_m": 46.7,
-  "tris": 19804,
-  "notes": "UT 'The History of Galadriel and Celeborn', LotR Appendix A: Tharbad, the fortified town and river-port at the crossing of the Greyflood, kept by Arnor and Gondor together, before the floods ruined it (TA 2912): the long bridge of many arches, the causeways over the fens, the bridge-towers, the walled towns on both banks with their quays and boats. The ruin's layout, whole. Original design."
+  "height_m": 91.0,
+  "tris": 48125,
+  "notes": "v2. UT 'The History of Galadriel and Celeborn', LotR Appendix A: Tharbad, the fortified town and river-port at the crossing of the Greyflood, kept by Arnor and Gondor together, before the floods ruined it (TA 2912): the long bridge of many arches between its gate-towers, the causeways over the fens, on both banks a walled town with its quays, market, hall and streets. Original design."
+ },
+ {
+  "id": "tharbad",
+  "file": "tharbad.glb",
+  "culture": "numenorean",
+  "kind": "ruin",
+  "hero_for": "place/tharbad",
+  "size_m": [
+   900,
+   805
+  ],
+  "height_m": 46.0,
+  "tris": 48251,
+  "notes": "v3. UT 'The History of Galadriel and Celeborn', LotR Appendix A/B: Tharbad ruined and deserted, the whole town's own streets (tharbad-whole) fallen in: three spans of the bridge washed away, the causeways breached, walls, quays and houses broken, scrub and alder grown up in them; the ford downstream (FR II-3). Original design."
  },
  {
   "id": "osgiliath-whole",
@@ -303,12 +345,71 @@
   "kind": "city",
   "hero_for": null,
   "size_m": [
-   1326,
+   1333,
+   831
+  ],
+  "height_m": 119.9,
+  "tris": 73917,
+  "notes": "LotR Appendix A I(iv), RotK V-4: Osgiliath, the Citadel of the Stars, chief city of Gondor, on both banks of the Anduin before the Kin-strife burned it (TA 1437): the great bridge with its towers and mid-stream gate, the quays, walled quarters of streets, towers and domed halls, colonnades from the bridge-heads, and the Dome of Stars where the palant\u00edr was kept. The ruin's layout, whole. Original design."
+ },
+ {
+  "id": "dale-town",
+  "file": "dale-town.glb",
+  "culture": "northmen",
+  "kind": "town",
+  "hero_for": "place/dale",
+  "size_m": [
+   423,
+   421
+  ],
+  "height_m": 69.1,
+  "tris": 16816,
+  "notes": "v3. FR II-1, The Hobbit ch. 1, 'The Return of the King' App. A III: Dale in the loop of the River Running under the Mountain, rebuilt by Bard: walls and steep-roofed towers, three gates, the ring-canal and its bridges ('the waterways of Dale'), the great pool and fountain in the market, 'stone-paved roads of many colours', the lord's hall, the bell-tower, the bridge over the river. Original design."
+ },
+ {
+  "id": "dale-ruins",
+  "file": "dale-ruins.glb",
+  "culture": "northmen",
+  "kind": "ruin",
+  "hero_for": "place/dale-ruins",
+  "size_m": [
+   423,
+   420
+  ],
+  "height_m": 34.6,
+  "tris": 12803,
+  "notes": "v3. The Hobbit ch. 11: Dale as the Dragon left it (TA 2770-2943), the whole town's own streets (dale-town) burnt and fallen in: sooty walls, the canal dry, the hall roofless, the bridge broken, charred snags. Original design."
+ },
+ {
+  "id": "umbar",
+  "file": "umbar.glb",
+  "culture": "corsair",
+  "kind": "city",
+  "hero_for": "place/umbar",
+  "size_m": [
+   1080,
+   843
+  ],
+  "height_m": 188.5,
+  "tris": 54305,
+  "notes": "v3. LotR Appendix A I(iv), RotK V-6, V-9, 'Akallab\u00eath': the great haven of Umbar: the N\u00famen\u00f3reans' citadel of pale stone on its hill with its domed tower, two moles with their lights closing the haven, the Corsairs' black-sailed ships and long sheds; a hot southern city of plastered houses and roof-terraces in curving streets, domed halls, squares, palms, a landward wall. Original design."
+ },
+ {
+  "id": "osgiliath",
+  "file": "osgiliath.glb",
+  "culture": "numenorean",
+  "kind": "ruin",
+  "hero_for": [
+   "place/osgiliath-ruins",
+   "place/osgiliath"
+  ],
+  "size_m": [
+   1336,
    832
   ],
-  "height_m": 108.0,
-  "tris": 27914,
-  "notes": "LotR Appendix A I(iv), RotK V-4: Osgiliath, the Citadel of the Stars, chief city of Gondor, on both banks of the Anduin before the Kin-strife burned it (TA 1437): the great bridge with its towers and mid-stream gate, the quays, walled quarters of streets, towers and domed halls, colonnades from the bridge-heads, and the Dome of Stars where the palant\u00edr was kept. The ruin's layout, whole. Original design."
+  "height_m": 84.4,
+  "tris": 74408,
+  "notes": "v2. RotK V-1, V-4 and Appendix A: the ruins of the Citadel of the Stars on both banks of the Anduin, the whole city's own streets (osgiliath-whole) fallen in: the great bridge broken at the middle, roofless houses, walls breached, the Dome of Stars open to the sky, towers snapped, scrub in the squares. Original design."
  },
  {
   "id": "town-rohan",
@@ -317,11 +418,11 @@
   "kind": "town",
   "hero_for": null,
   "size_m": [
-   302,
-   301
+   301,
+   307
   ],
-  "height_m": 29.8,
-  "tris": 1946,
+  "height_m": 45.2,
+  "tris": 15002,
   "notes": "Palisaded hill town of timber halls with thatch and a chief's hall."
  },
  {
@@ -331,11 +432,11 @@
   "kind": "village",
   "hero_for": null,
   "size_m": [
-   151,
-   151
+   180,
+   203
   ],
-  "height_m": 9.2,
-  "tris": 1036,
+  "height_m": 19.9,
+  "tris": 4038,
   "notes": "Timber and thatch steading with a fence and fields."
  },
  {
@@ -345,11 +446,11 @@
   "kind": "town",
   "hero_for": null,
   "size_m": [
-   295,
-   300
+   306,
+   308
   ],
-  "height_m": 30.0,
-  "tris": 2710,
+  "height_m": 59.4,
+  "tris": 8773,
   "notes": "Dale-like walled town of stone and timber with towers."
  },
  {
@@ -360,10 +461,10 @@
   "hero_for": null,
   "size_m": [
    302,
-   272
+   295
   ],
-  "height_m": 30.1,
-  "tris": 5697,
+  "height_m": 32.7,
+  "tris": 10177,
   "notes": "v2. FR I-9, I-11: a village of the Bree-land (Staddle, Combe, Archet; the Edain's in the First Age): grey stone houses under steep thatch along a winding lane, garden walls and hedges, the green with its great tree and well, a smithy, a barn and ricks, a few hobbit-holes in the bank above, hedged fields. Original design."
  },
  {
@@ -373,11 +474,11 @@
   "kind": "village",
   "hero_for": null,
   "size_m": [
-   306,
-   276
+   309,
+   286
   ],
-  "height_m": 39.2,
-  "tris": 7888,
+  "height_m": 41.4,
+  "tris": 12378,
   "notes": "v3. Prologue, FR I-1: the hill village: a long bank with two rows of hobbit-holes, chimneys through its turf; a lane of long low thatched houses with round doors and windows, gardens and hedges; a green with a great tree, an orchard, hedged fields. Original design."
  },
  {
@@ -388,10 +489,10 @@
   "hero_for": null,
   "size_m": [
    316,
-   279
+   274
   ],
-  "height_m": 32.1,
-  "tris": 10026,
+  "height_m": 29.0,
+  "tris": 12180,
   "notes": "Prologue, FR I-4, RotK VI-8: the lane village on a road: thatched houses both sides behind gardens and hedges, the inn on the green with its sign, the pond, a bank of holes, orchards, hedged fields. Original design."
  },
  {
@@ -402,10 +503,10 @@
   "hero_for": null,
   "size_m": [
    308,
-   292
+   287
   ],
-  "height_m": 32.7,
-  "tris": 10432,
+  "height_m": 32.6,
+  "tris": 12068,
   "notes": "Prologue, FR I-1: the mill-pond village: the pond with willows and reeds, the stone mill and its wheel on the leat, a little bridge, houses round the pond and along the lane, a bank of holes, hedged fields. Original design."
  },
  {
@@ -415,11 +516,11 @@
   "kind": "haven",
   "hero_for": null,
   "size_m": [
-   325,
-   331
+   340,
+   343
   ],
-  "height_m": 86.0,
-  "tris": 6535,
+  "height_m": 104.5,
+  "tris": 21122,
   "notes": "v2. From the elven kit: a quay and a curving mole with a lighthouse, an arcaded pier, swan ships, a hall and houses on a terrace, a tower and a pavilion."
  },
  {
@@ -429,11 +530,11 @@
   "kind": "town",
   "hero_for": null,
   "size_m": [
-   304,
-   286
+   326,
+   336
   ],
-  "height_m": 55.0,
-  "tris": 1834,
+  "height_m": 120.1,
+  "tris": 24458,
   "notes": "White halls and slender towers among tall trees."
  },
  {
@@ -444,10 +545,10 @@
   "hero_for": null,
   "size_m": [
    360,
-   298
+   307
   ],
-  "height_m": 49.0,
-  "tris": 1578,
+  "height_m": 68.3,
+  "tris": 4700,
   "notes": "Harbour of Gondor: quays, ships, tower and houses."
  },
  {
@@ -457,12 +558,12 @@
   "kind": "fortress",
   "hero_for": "place/dunharrow",
   "size_m": [
-   600,
-   510
+   630,
+   574
   ],
-  "height_m": 205.0,
-  "tris": 9684,
-  "notes": "RotK V-3 'The Muster of Rohan': at the head of Harrowdale the road climbs the cliff in seven zig-zag legs, now on the left hand, now on the right, with a low kerb; at every turn a squat carved P\u00fakel-man sitting cross-legged, stumpy arms folded on a fat belly, dark eye-holes. Above, the Firienfeld, a high green field with heather, divided by a double line of unshapen standing stones that dwindle into the dark pines of the Dimholt under the black wall of the Dwimorberg, with the Dark Door at its foot and the pillar of stone before it; the muster's tents and booths in rows on both halves of the field, the king's pavilion with a green banner; the Snowbourn on the valley floor. The field is at the origin, the valley floor ~96 m below. Rock and grass from CC0 Poly Haven rock_face_03 / ambientCG Grass004 (re-toned). Original design."
+  "height_m": 213.9,
+  "tris": 17610,
+  "notes": "v2. RotK V-3 'The Muster of Rohan': Dunharrow, the road climbing the cliff in zig-zags with a P\u00fakel-man at every turn, the Firienfeld with its double line of standing stones, the Dimholt's firs and the Dwimorberg's black wall with the Dark Door. Original design."
  },
  {
   "id": "erech",
@@ -471,12 +572,12 @@
   "kind": "landmark",
   "hero_for": "place/erech",
   "size_m": [
-   499,
-   512
+   529,
+   443
   ],
-  "height_m": 73.9,
-  "tris": 6214,
-  "notes": "RotK V-2 'The Passing of the Grey Company': the Hill of Erech, a rounded green hill in the vale at the mountains' foot, and on its top the black Stone, round as a great globe, the height of a man though half buried (drawn about four times life so it reads), with a ring of worn ground about it and a path winding up; the Morthond springing from a dark cleft in the rocky foot of the mountains behind and running down the vale past the hill; the empty houses of the folk who fled, and trees. Grass and rock from CC0 ambientCG Grass004 / Poly Haven rock_face_03 (re-toned). Original design."
+  "height_m": 91.0,
+  "tris": 9072,
+  "notes": "v2. RotK V-2 'The Passing of the Grey Company': the Hill of Erech, bare and round, worn turf and ribs of grey rock paling to dry grass; on its top the black Stone, round as a great globe, half sunk in a ring of bare earth (drawn about five times life), a winding path, thorns bent by the wind; at its foot the hamlets of the vale with their walled fields, their doors shut. Rock from CC0 Poly Haven rock_face_03 (re-toned). Original design."
  },
  {
   "id": "cair-andros",
@@ -488,8 +589,8 @@
    596,
    1400
   ],
-  "height_m": 169.3,
-  "tris": 8400,
+  "height_m": 179.8,
+  "tris": 19120,
   "notes": "RotK V-1, V-10 'The Black Gate Opens'; LotR Appendix A (refortified by T\u00farin II); the ship-shape from Unfinished Tales, 'Cirion and Eorl': the isle in the Anduin shaped like a great ship, its high rocky prow pointing north (-Z, upstream) and the white foam breaking on sharp rocks at its point and trailing long down both sides; white walls with merlons along the cliff-tops and towers under slate cones, a fort at the prow with an inner ward, a tall keep and a white flag, barracks along the deck, a water-gate and quay with boats at the stern. River water about the isle at 8.5 m, just above the map's own river ribbon. Rock from CC0 Poly Haven rock_face_03 (re-toned). Original design."
  },
  {
@@ -499,12 +600,12 @@
   "kind": "landmark",
   "hero_for": "place/rauros",
   "size_m": [
-   1600,
-   1600
+   1592,
+   765
   ],
-  "height_m": 330.0,
-  "tris": 10237,
-  "notes": "FR II-9 'The Great River', II-10 'The Breaking of the Fellowship': the southern end of Nen Hithoel and Tol Brandir, a tall sheer-sided island-rock with trees in its clefts and a stone spire on its crown; below it the falls of Rauros, a broad cascade with foam and spray, the river running on south in a gorge; on the west shore the bright lawn of Parth Galen with three grey boats drawn up, a path climbing the wooded Amon Hen (Hill of Sight) to the paved circle on its top and the high seat upon four pillars reached by a stair; Amon Lhaw (Hill of Hearing) opposite with a lesser seat; the North Stair down the west bank beside the falls. Origin at the foot of the falls; the lake lies 41 m higher, north (-Z). Rock and grass from CC0 Poly Haven rock_face_03 / ambientCG Grass004 (re-toned). Original design."
+  "height_m": 386.0,
+  "tris": 36554,
+  "notes": "v2. FR II-9, II-10: the southern end of Nen Hithoel: Tol Brandir springing sheer out of the water, trees climbing its steep slopes, grey faces and a great spire of stone above; Amon Hen with its summit paved with mighty flags within a crumbling battlement, the high seat upon four carved pillars and its stair, and Amon Lhaw across the water, both wooded; the falls of Rauros between shoulders of rock, the North Stair cut down the western one. Origin at the foot of the falls; the lake lies 41 m higher, north (-Z). Rock and stone from CC0 Poly Haven textures (re-toned). Original design."
  },
  {
   "id": "carrock",
@@ -513,12 +614,12 @@
   "kind": "landmark",
   "hero_for": "place/carrock",
   "size_m": [
-   501,
-   501
+   218,
+   210
   ],
-  "height_m": 86.1,
-  "tris": 6495,
-  "notes": "Hobbit ch. 7 'Queer Lodgings': a great rock, almost a hill of stone, standing out of the Great River like a last outpost of the mountains; steps cut in its eastern side climbing to a flat, turfed top; a ford of great flat stones from the foot of the steps to the eastern bank; alders and oaks on the banks. River along Z, upstream -Z, water at 8.5 m. Rock and grass from CC0 Poly Haven rock_face_03 / ambientCG Grass004 (re-toned). Original design."
+  "height_m": 109.1,
+  "tris": 5415,
+  "notes": "v2. The Hobbit ch. 7 'Queer Lodgings': a great rock, almost a hill of stone, standing in the River; a flat space on its top, a worn path with many steps winding down its side, a little cave at their foot, and a ford of huge flat stones to the grass-land beyond; the river breaking on its northern side. River along Z, water at 8.5 m. Rock and stone from CC0 Poly Haven textures (re-toned). Original design."
  },
  {
   "id": "stone-trolls",
@@ -527,12 +628,12 @@
   "kind": "landmark",
   "hero_for": "place/stone-trolls",
   "size_m": [
-   370,
-   382
+   342,
+   336
   ],
-  "height_m": 86.3,
-  "tris": 7100,
-  "notes": "Hobbit ch. 2 'Roast Mutton'; FR I-12 'Flight to the Ford': the three trolls turned to stone round their fire of beech logs - one reaching for the spit, one with fists raised in the quarrel, one crouched by the fire with an old bird's nest behind his ear - in a clearing on a wooded hill-side, their cave with its stone door ajar in the hill behind. Drawn about three times life so they read. Original design."
+  "height_m": 89.2,
+  "tris": 14377,
+  "notes": "v2. The Hobbit ch. 2 'Roast Mutton', FR I-12: Bert, Tom and William about their fire of beech-logs, turned to stone at dawn in the midst of their quarrel: one stooping over the spit, one with his fists up, one sitting on a log with an old bird's nest behind his ear; moss upon them, the black ring of the fire, the spit and its mutton, their barrel, the cave with its stone door ajar, beeches about the clearing. Drawn about ten times life. Original design."
  },
  {
   "id": "front-porch",
@@ -555,12 +656,12 @@
   "kind": "landmark",
   "hero_for": "place/cross-roads",
   "size_m": [
-   328,
-   329
+   260,
+   266
   ],
-  "height_m": 67.2,
-  "tris": 8932,
-  "notes": "TT IV-7 'Journey to the Cross-roads': the ring of great trees about the crossing of the roads in Ithilien; the seated king of old, defaced by Orcs - a rough stone with a daubed face and one red eye set in place of his head - and the king's head by the roadside crowned with small white and yellow flowers. Roads along X and Z. Drawn several times life. Original design."
+  "height_m": 89.6,
+  "tris": 5308,
+  "notes": "v2. TT IV-7 'Journey to the Cross-roads': the great ring of old trees, some with gaunt broken tops, about the meeting of the four ways; the huge seated king gnawed by years, a rough-hewn stone with a grinning face and one red eye set in mockery in place of his head, and the old king's head by the roadside, crowned with white and yellow flowers. The roads are the map's. Drawn several times life. Original design."
  },
  {
   "id": "henneth-annun",
@@ -583,11 +684,11 @@
   "kind": "landmark",
   "hero_for": "place/white-towers",
   "size_m": [
-   368,
-   367
+   371,
+   361
   ],
-  "height_m": 198.0,
-  "tris": 13042,
+  "height_m": 222.1,
+  "tris": 17245,
   "notes": "v2. FR Prologue, 'The Grey Havens': the three white Elf-towers on three green knolls of the Tower Hills, Elostirion the westernmost and tallest: flared feet, a corbelled gallery, a high chamber of lit windows, a spire; a path climbing between them. Original design."
  },
  {
@@ -597,12 +698,12 @@
   "kind": "landmark",
   "hero_for": "place/fords-of-isen",
   "size_m": [
-   344,
-   344
+   202,
+   277
   ],
-  "height_m": 49.1,
-  "tris": 5172,
-  "notes": "TT III-8, UT 'The Battles of the Fords of Isen': the wide stony shallows of the Isen with an eyot in the midst; on it the mound ringed with stones and set about with many spears; the roads down to the fords from both banks. River along +Z. Original design."
+  "height_m": 26.3,
+  "tris": 3106,
+  "notes": "v2. UT 'The Battles of the Fords of Isen', TT III-8: the river spread in stony shoals about a long eyot, worn stones over both arms, waymarks, willows and alders. River along Z, the eyot in a second arm of it. Drawn some three times life. Original design."
  },
  {
   "id": "last-bridge",
@@ -611,12 +712,12 @@
   "kind": "landmark",
   "hero_for": "place/last-bridge",
   "size_m": [
-   331,
-   329
+   309,
+   311
   ],
-  "height_m": 46.3,
-  "tris": 11700,
-  "notes": "FR I-12 'Flight to the Ford': the Last Bridge, three stone arches carrying the East Road over the Hoarwell in a rocky channel between wooded banks; voussoir rings, cutwaters and refuges, coped parapets. River along +Z. Original design."
+  "height_m": 33.2,
+  "tris": 3422,
+  "notes": "v2. FR I-12 'Flight to the Ford': the Last Bridge, three great arches of old grey stone over the Hoarwell, ramps down to the East Road, the elf-stone lying green in its midst, rocks and pines at the water's edge. River along +Z; land, road and water are the map's. Original design."
  },
  {
   "id": "brandywine-bridge",
@@ -643,7 +744,7 @@
    527
   ],
   "height_m": 254.6,
-  "tris": 13732,
+  "tris": 14584,
   "notes": "FR II-6 'Lothlorien': the Great Gates of Moria opening east on the Dimrill Dale; the Dimrill Stair beside a falling stream; the long oval Mirrormere with Durin's Stone, a broken column, at its head; the Silverlode running on east. Gate faces +Z. Original design."
  },
  {
@@ -653,12 +754,12 @@
   "kind": "landmark",
   "hero_for": "place/ford-of-bruinen",
   "size_m": [
-   328,
-   328
+   283,
+   310
   ],
-  "height_m": 49.8,
-  "tris": 9386,
-  "notes": "FR I-12 'Flight to the Ford': the Road down a steep bank to the stony Ford, the far bank steep; the flood Elrond loosed, its plumed waves white horses with frothing manes charging downstream. River along +Z. Original design."
+  "height_m": 58.2,
+  "tris": 8608,
+  "notes": "v2. FR I-12 'Flight to the Ford': the Ford of Bruinen, worn stones and shingle, the steep brown bank threaded by its path beyond, pines about the cutting on the hither side. River along +Z. Drawn some four times life. Original design."
  },
  {
   "id": "shelobs-lair",
@@ -681,12 +782,12 @@
   "kind": "landmark",
   "hero_for": "place/field-of-cormallen",
   "size_m": [
-   334,
+   319,
    328
   ],
-  "height_m": 56.5,
-  "tris": 7648,
-  "notes": "RotK VI-4: the green field among the woods of North Ithilien, pavilions in rows, the banners of Gondor, Rohan and Dol Amroth, the high seats on a green mound; yellow-flowered culumalda among the trees. Original design."
+  "height_m": 39.3,
+  "tris": 41872,
+  "notes": "v2. RotK VI-4 'The Field of Cormallen': the wide green land bordered by stately dark-leaved trees laden with scarlet blossom, some golden (culumalda), an aisle of lofty trees for the way in. Original design."
  },
  {
   "id": "rhosgobel",
@@ -695,12 +796,12 @@
   "kind": "dwelling",
   "hero_for": "place/rhosgobel",
   "size_m": [
-   251,
-   255
+   256,
+   257
   ],
-  "height_m": 31.9,
-  "tris": 8800,
-  "notes": "FR II-2, II-3; Hobbit ch. 7: Radagast's dwelling near the western eaves of Mirkwood - a low round house of timber and thatch, a store, a garden ringed by a thorn hedge, birds on the roofs. Little is told: a modest, original design."
+  "height_m": 70.8,
+  "tris": 13988,
+  "notes": "v2. FR II-2; Hobbit ch. 7; UT 'The Istari': Radagast's dwelling near the western eaves of Mirkwood, 'the brown hay': a russet thorn hedge about a clearing, a low round house of timber and deep thatch built about a living oak, herb-beds, bee-skeps, a well, a byre, houses for birds, deer. Little is told: the design is ours. Original design."
  },
  {
   "id": "bucklebury-ferry",
@@ -726,8 +827,8 @@
    304,
    304
   ],
-  "height_m": 31.3,
-  "tris": 5552,
+  "height_m": 37.1,
+  "tris": 5544,
   "notes": "The Hobbit ch. 7; UT 'The Disaster of the Gladden Fields': the ford of the Old Forest Road over the Anduin, its line of stones beside the broken piers of the fallen bridge. River along +Z. Original design."
  },
  {
@@ -737,11 +838,11 @@
   "kind": "dwelling",
   "hero_for": "place/forsaken-inn",
   "size_m": [
-   225,
-   225
+   229,
+   224
   ],
-  "height_m": 33.0,
-  "tris": 2994,
+  "height_m": 25.6,
+  "tris": 6689,
   "notes": "v2. FR I-11: the last inn on the East Road, lonely in the Lone-lands: an old two-storey stone house under a long slate roof, a chimney at each gable, its windows lit at dusk, a porch over the door; a stable on the walled yard, a well, the sign by the Road, a few wind-bent trees. Original design."
  },
  {
@@ -779,12 +880,12 @@
   "kind": "landmark",
   "hero_for": "place/back-door",
   "size_m": [
-   287,
-   287
+   188,
+   124
   ],
-  "height_m": 28.8,
-  "tris": 6052,
-  "notes": "The Hobbit ch. 11 'On the Doorstep': the narrow ledge to the little grassy bay on the Mountain's west side, the smooth grey wall of the hidden door with its keyhole lit by the last light, the grey stone and the thrush. Bay faces +Z. Drawn large. Original design."
+  "height_m": 88.0,
+  "tris": 4418,
+  "notes": "v2. The Hobbit ch. 11 'On the Doorstep': high on the Mountain's west side the narrow ledge to the little steep-walled bay, grassy-floored and quiet, its back smooth and upright, the grey stone and the old thrush. Bay faces +Z. Drawn large. Original design."
  },
  {
   "id": "greenfields",
@@ -793,12 +894,12 @@
   "kind": "landmark",
   "hero_for": "place/greenfields",
   "size_m": [
-   285,
-   285
+   327,
+   273
   ],
-  "height_m": 34.9,
-  "tris": 9616,
-  "notes": "The Hobbit ch. 1: the Battle of Greenfields - the Bullroarer on his horse, club swung up, and the goblin-king Golfimbul's head by the rabbit-hole it went down; hedged Northfarthing fields. Original design."
+  "height_m": 73.0,
+  "tris": 13322,
+  "notes": "v2. The Hobbit ch. 1: the Battle of Green Fields - the Bullroarer on his horse, club swung through, King Golfimbul's crowned head sailing through the air toward the rabbit-hole it went down, the goblins of Mount Gram breaking, the Shire's folk running up behind; hedged fields about. Several times life. Original design."
  },
  {
   "id": "isenmouthe",
@@ -807,11 +908,11 @@
   "kind": "landmark",
   "hero_for": "place/isenmouthe",
   "size_m": [
-   330,
-   326
+   344,
+   345
   ],
-  "height_m": 80.2,
-  "tris": 5884,
+  "height_m": 174.2,
+  "tris": 20304,
   "notes": "RotK VI-2: Carach Angren, the pass from Udun into Gorgoroth - the works across its saddle (the map's ranges make the pass): a rampart of earth with its gate-tower and towers, the deep ditch and its single bridge, forts on rock knolls at the spur-ends, orc-huts behind. Rampart faces +Z. Original design."
  },
  {
@@ -821,11 +922,11 @@
   "kind": "dwelling",
   "hero_for": "place/brandy-hall",
   "size_m": [
-   232,
-   233
+   230,
+   237
   ],
-  "height_m": 57.3,
-  "tris": 12516,
+  "height_m": 68.5,
+  "tris": 33689,
   "notes": "FR I-5 and the Prologue: the Brandybucks' great mansion delved into Buck Hill - three large front-doors, many side-doors and about a hundred round windows on terraces up the hill's west face - with Bucklebury's smials and houses about it and lawns falling toward the River. Front faces +Z. Original design."
  },
  {
@@ -835,11 +936,11 @@
   "kind": "dwelling",
   "hero_for": "place/crickhollow",
   "size_m": [
-   150,
-   150
+   149,
+   149
   ],
-  "height_m": 17.4,
-  "tris": 4982,
+  "height_m": 20.4,
+  "tris": 5924,
   "notes": "FR I-5: the house at Crickhollow - long and low with no upper storey, a roof of turf, round windows and a large round door - behind a hedge with a narrow gate on a lane. Drawn several times life. Original design."
  },
  {
@@ -852,8 +953,8 @@
    297,
    288
   ],
-  "height_m": 30.7,
-  "tris": 9615,
+  "height_m": 38.4,
+  "tris": 19810,
   "notes": "FR I-1, I-2; RotK VI-8: Bywater on the Water - the Pool, the Green Dragon inn by the road with its painted sign, hobbit houses with round doors along the lane, holes in the bank behind, hedges and gardens. The Pool lies on the map's own river (+Z). Original design."
  },
  {
@@ -885,12 +986,12 @@
   "kind": "landmark",
   "hero_for": "relief/barrow-downs",
   "size_m": [
-   522,
-   522
+   475,
+   490
   ],
-  "height_m": 72.5,
-  "tris": 16970,
-  "notes": "FR I-7, I-8 'Fog on the Barrow-downs': green barrows on the crown of the downs, the greater ringed with standing stones; the great barrow's dark door of stone; a lone stone like a finger; two great stones like the pillars of a headless door. Original design."
+  "height_m": 75.6,
+  "tris": 12002,
+  "notes": "v2. FR I-7, I-8 'Fog on the Barrow-downs': fourteen green barrows on the crown of the downs, the greater ringed with standing stones like jagged teeth; the great barrow's low door between its slabs, a pale gleam within; a lone stone like a finger; two great stones like the pillars of a headless door. Original design."
  },
  {
   "id": "old-man-willow",
@@ -899,12 +1000,12 @@
   "kind": "landmark",
   "hero_for": "place/old-forest",
   "size_m": [
-   248,
-   271
+   261,
+   291
   ],
-  "height_m": 193.2,
-  "tris": 8181,
-  "notes": "FR I-6 'The Old Forest': the huge, hoary willow by the slow brown Withywindle, its limbs like reaching arms with long-fingered hands, its trunk split by wide fissures, its roots in the water; lesser willows along the banks. Drawn many times life to stand above the Forest's trees. Original design."
+  "height_m": 139.6,
+  "tris": 42603,
+  "notes": "v2. FR I-6 'The Old Forest': Old Man Willow by the slow brown Withywindle, a bole of twisted strands gaping in wide fissures, limbs like reaching arms with long-fingered hands of leaves, roots in the water; lesser willows along the banks. Drawn many times life to stand above the Forest's trees. Original design."
  },
  {
   "id": "treebeard-hill",
@@ -916,8 +1017,8 @@
    270,
    270
   ],
-  "height_m": 396.6,
-  "tris": 10244,
+  "height_m": 396.1,
+  "tris": 13774,
   "notes": "TT III-4 'Treebeard': a steep hill of rock in Fangorn with a great stair of broken shelves, and on its ledge Treebeard - tall as a tree, hardly any neck, grey-green bark, seven-toed feet, seven-fingered hands, a sweeping grey beard mossy at the ends, deep eyes with a green light. Drawn many times life. Original design."
  },
  {
@@ -955,11 +1056,11 @@
   "kind": "dwelling",
   "hero_for": "place/tuckborough",
   "size_m": [
-   248,
-   249
+   250,
+   257
   ],
-  "height_m": 65.8,
-  "tris": 12396,
+  "height_m": 72.6,
+  "tris": 28753,
   "notes": "Prologue, Hobbit ch. 1: the Great Smials of Tuckborough, the Tooks' many-tunnelled smial in a long green ridge - tiers of round windows, many round doors, a great round door at the head of terraced steps, gardens, a lawn and hedges before it. Faces south. Original design."
  },
  {
@@ -969,11 +1070,347 @@
   "kind": "town",
   "hero_for": "place/michel-delving",
   "size_m": [
-   391,
-   390
+   390,
+   389
   ],
-  "height_m": 56.3,
-  "tris": 18130,
+  "height_m": 66.6,
+  "tris": 28136,
   "notes": "FR Prologue, RotK Appendix B: Michel Delving on the White Downs, the Shire's chief township - holes delved into the white chalk of the downs, the Town Hole with the Mayor's flag, the Mathom-house, houses and a market along the East Road, the Free Fair's pole and booths below. Faces south. Original design."
+ },
+ {
+  "id": "minas-morgul",
+  "file": "minas-morgul.glb",
+  "culture": "dark",
+  "kind": "city",
+  "hero_for": "place/minas-morgul",
+  "size_m": [
+   491,
+   469
+  ],
+  "height_m": 326.0,
+  "tris": 31485,
+  "notes": "v3. TT IV-8 'The Stairs of Cirith Ungol': the city at the head of the Morgul Vale on its rocky seat (the atlas's landform): walls and towers and three rings of dead streets lit from within with a corpse-light, windows like black holes looking inward into emptiness, the topmost course of the tower turning, the gate shaped as an open mouth with gleaming teeth; the long white bridge on its arches, carven figures along it, the silent stream and the meads of pale luminous flowers. Original design."
+ },
+ {
+  "id": "minas-ithil",
+  "file": "minas-ithil.glb",
+  "culture": "gondor",
+  "kind": "city",
+  "hero_for": null,
+  "size_m": [
+   491,
+   469
+  ],
+  "height_m": 348.5,
+  "tris": 31714,
+  "notes": "v2. LotR Appendix A I(iv), TT IV-8, FR II-2: Minas Ithil, the Tower of the Rising Moon, Isildur's city before the Nazgul took it (TA 2002): the walls, terraces, tower and bridge of Minas Morgul, living: white marble, slate roofs, gardens, windows silver as the moon. Shown by the political map of the Third Age. Original design."
+ },
+ {
+  "id": "fortress-numenorean",
+  "file": "fortress-numenorean.glb",
+  "culture": "numenorean",
+  "kind": "fortress",
+  "hero_for": null,
+  "size_m": [
+   227,
+   208
+  ],
+  "height_m": 74.8,
+  "tris": 4760,
+  "notes": "A Numenorean fortress on the shores of Middle-earth: great smooth walls, round towers, a tall keep, half forsaken (kit)."
+ },
+ {
+  "id": "camp-orc",
+  "file": "camp-orc.glb",
+  "culture": "dark",
+  "kind": "fortress",
+  "hero_for": null,
+  "size_m": [
+   194,
+   192
+  ],
+  "height_m": 37.0,
+  "tris": 3549,
+  "notes": "An orc-camp: palisade, hide tents about their fires, watch-towers, the captain's pavilion (kit)."
+ },
+ {
+  "id": "dol-guldur",
+  "file": "dol-guldur.glb",
+  "culture": "dark",
+  "kind": "fortress",
+  "hero_for": "place/dol-guldur",
+  "size_m": [
+   413,
+   425
+  ],
+  "height_m": 333.0,
+  "tris": 12727,
+  "notes": "v2. The Hobbit ch. 7, LotR Appendix A and B, UT: the Necromancer's fortress on the summit of Amon Lanc, the Naked Hill of southern Mirkwood (the hill is the atlas's landform): two rings of walls and clawed towers, dens and fires between them, the great keep propped by black fins, its crowned tower over the forest. Original design."
+ },
+ {
+  "id": "carn-dum",
+  "file": "carn-dum.glb",
+  "culture": "dark",
+  "kind": "fortress",
+  "hero_for": "place/carn-dum",
+  "size_m": [
+   978,
+   948
+  ],
+  "height_m": 403.0,
+  "tris": 20616,
+  "notes": "v2. LotR Appendix A I(iv), App. B: Carn Dum, the Witch-king's chief fortress at the north end of the Misty Mountains: three wards climbing a shelf of the mountain to a clawed keep under snowy crags; cast down in TA 1975, its outworks breached. Original design."
+ },
+ {
+  "id": "cirith-ungol",
+  "file": "cirith-ungol.glb",
+  "culture": "dark",
+  "kind": "tower",
+  "hero_for": "place/cirith-ungol",
+  "size_m": [
+   215,
+   195
+  ],
+  "height_m": 253.7,
+  "tris": 5711,
+  "notes": "v3. RotK VI-1 'The Tower of Cirith Ungol': built by Gondor against the cliff below the cleft; three pointed bastions jutting east one above the other, diminishing as they rise, red-lit slits in their north-east and south-east faces; the turret on top with its horns; the battlemented court on its rock spur, the gate on the south-east with the Two Watchers (three bodies, three heads each). Original design."
+ },
+ {
+  "id": "durthang",
+  "file": "durthang.glb",
+  "culture": "dark",
+  "kind": "fortress",
+  "hero_for": "place/durthang",
+  "size_m": [
+   320,
+   381
+  ],
+  "height_m": 203.5,
+  "tris": 8179,
+  "notes": "v2. RotK VI-2 'The Land of Shadow': the old castle of Durthang high in the hills above Udun, held by orcs: a dark crag thrust out from the mountainside, Gondor's old curtain wall with round towers and a tall square keep on its top, the gate-house looking down into Udun, watch-fires on the battlements, a crude black tower and dens, the road winding down. Original design."
+ },
+ {
+  "id": "fortress-dark",
+  "file": "fortress-dark.glb",
+  "culture": "dark",
+  "kind": "fortress",
+  "hero_for": null,
+  "size_m": [
+   446,
+   452
+  ],
+  "height_m": 207.2,
+  "tris": 7214,
+  "notes": "An orc-hold of the Shadow: black walls, clawed towers, a finned keep, dens and fires (kit)."
+ },
+ {
+  "id": "tower-dark",
+  "file": "tower-dark.glb",
+  "culture": "dark",
+  "kind": "tower",
+  "hero_for": null,
+  "size_m": [
+   202,
+   213
+  ],
+  "height_m": 173.9,
+  "tris": 2706,
+  "notes": "A lone watch-tower of the Shadow on its crag (kit)."
+ },
+ {
+  "id": "morannon",
+  "file": "morannon.glb",
+  "culture": "dark",
+  "kind": "fortress",
+  "hero_for": "place/morannon",
+  "size_m": [
+   818,
+   454
+  ],
+  "height_m": 381.0,
+  "tris": 10944,
+  "notes": "v2. TT IV-3 'The Black Gate is Closed', TT IV-2, RotK V-10: the rampart across the mouth of Cirith Gorgor from cliff to cliff (the cliffs are the atlas's landform), its single gate of iron in two leaves; two sheer black-boned hills thrust forward from the mouth, bored with caves, the Towers of the Teeth upon them, full of sleepless eyes; slag-heaps and ash pools of the Desolation before it. +Z faces out of the pass. Original design."
+ },
+ {
+  "id": "barad-dur",
+  "file": "barad-dur.glb",
+  "culture": "dark",
+  "kind": "fortress",
+  "hero_for": "place/barad-dur",
+  "size_m": [
+   1603,
+   1394
+  ],
+  "height_m": 1452.0,
+  "tris": 27078,
+  "notes": "v3. RotK VI-2 'The Land of Shadow', VI-3 'Mount Doom', FR II-10: the Dark Tower on a spur of the Ash Mountains, a mountain-throne above pits; wall upon wall, battlement upon battlement: two curtains with clawed towers about a great court, the gate of steel at the end of the vast bridge over the pit, five finned tiers full of red-lit slits, rings of lesser towers with bridges to the keep, and the topmost tower with flying ribs under the iron crown of cruel pinnacles, the Window of the Eye below it. Original design."
+ },
+ {
+  "id": "ruin-tower",
+  "file": "ruin-tower.glb",
+  "culture": "numenorean",
+  "kind": "ruin",
+  "hero_for": null,
+  "size_m": [
+   73,
+   66
+  ],
+  "height_m": 36.8,
+  "tris": 1421,
+  "notes": "A ruined watch-tower of the Dunedain (kit)."
+ },
+ {
+  "id": "ruin-town",
+  "file": "ruin-town.glb",
+  "culture": "numenorean",
+  "kind": "ruin",
+  "hero_for": null,
+  "size_m": [
+   326,
+   317
+  ],
+  "height_m": 23.9,
+  "tris": 6700,
+  "notes": "A town long forsaken: roofless houses, a broken wall, the shell of a hall (kit)."
+ },
+ {
+  "id": "barad-dur-ruins",
+  "file": "barad-dur-ruins.glb",
+  "culture": "dark",
+  "kind": "ruin",
+  "hero_for": "place/barad-dur-ruins",
+  "size_m": [
+   1603,
+   1394
+  ],
+  "height_m": 377.7,
+  "tris": 13292,
+  "notes": "v2. The Hobbit's time (TA 2941): the ruin of the Dark Tower between its overthrow (SA 3441) and Sauron's rebuilding (TA 2951, LotR Appendix B); 'the Dark Tower was levelled, but its foundations remained' (Silm, Of the Rings of Power): the spur and its cold pits, the bridge broken mid-span, the curtains thrown down, the great base torn open about a mountain of fallen stone and iron. No keep, no crown, no Eye. Original design."
+ },
+ {
+  "id": "orthanc-isengard",
+  "file": "orthanc-isengard.glb",
+  "culture": "isengard",
+  "kind": "fortress",
+  "hero_for": "place/isengard",
+  "size_m": [
+   1820,
+   1820
+  ],
+  "height_m": 459.0,
+  "tris": 52702,
+  "notes": "v3. TT III-8, III-10: a ring-wall like towering cliffs about a mile across, one arch in its southern side with iron doors at either end of the tunnel; halls cut into its inner face between piers and ledges, countless windows and dark doors; eight roads to the centre between chained pillars of marble, copper and iron; furnace-halls with great stacks, barracks, felled timber, shafts under low domes lit from beneath red, blue and green, iron wheels; at the centre Orthanc, black and gleaming, four many-sided piers opening into horns, a stair of 27 steps, the door, the railed balcony. Tower drawn ~2x the text's 500 ft and broad, so it reads on the map. Arch faces +Z. Original design."
+ },
+ {
+  "id": "delving-dwarf",
+  "file": "delving-dwarf.glb",
+  "culture": "dwarf",
+  "kind": "delving",
+  "hero_for": null,
+  "size_m": [
+   289,
+   287
+  ],
+  "height_m": 107.2,
+  "tris": 17114,
+  "notes": "A delving of the Dwarves (kit): the mountain's foot cut to a carved front in three stages, the gate within nested jambs, tiers of lit windows, a paved terrace with towers, forges and stone houses, a broad stair to the road. Original design."
+ },
+ {
+  "id": "moria-gate",
+  "file": "moria-gate.glb",
+  "culture": "dwarf",
+  "kind": "delving",
+  "hero_for": "place/moria",
+  "size_m": [
+   475,
+   367
+  ],
+  "height_m": 221.7,
+  "tris": 12899,
+  "notes": "v3. FR II-4 'A Journey in the Dark': the Walls of Moria, great grim cliffs over the dark lake of the dammed Sirannon; two huge holly trees, and between them the Doors of Durin in ithildin: the arch of letters, the pillars and the trees with their crescent moons, hammer, anvil and crown with seven stars, the star of the House of F\u00ebanor; paving, broken steps, the old road under the water, drowned hollies, the Watcher's arms. Original design."
+ },
+ {
+  "id": "weathertop",
+  "file": "weathertop.glb",
+  "culture": "numenorean",
+  "kind": "ruin",
+  "hero_for": "place/weathertop",
+  "size_m": [
+   141,
+   136
+  ],
+  "height_m": 27.0,
+  "tris": 3934,
+  "notes": "v2. FR I-11 'A Knife in the Dark': the wide ring of ancient stonework on the flattened top, crumbling or covered with age-long grass, the stumps of its towers, flagstones in the turf; in the middle the cairn of broken stones blackened as if with fire, Gandalf's marks on the topmost (the hill itself is the atlas's landform). Original design."
+ },
+ {
+  "id": "ford-of-bruinen-flood",
+  "file": "ford-of-bruinen-flood.glb",
+  "culture": "elf",
+  "kind": "landmark",
+  "hero_for": null,
+  "size_m": [
+   283,
+   310
+  ],
+  "height_m": 58.2,
+  "tris": 15020,
+  "notes": "FR I-12 'Flight to the Ford', II-1: the Ford on the day of the flood, 20 October TA 3018: the plumed cavalry of waves, white riders on white horses with frothing manes, great boulders rolling with them, upon the Black Riders in the stream. From TA 3018 (heroes.js, DATED). Original design."
+ },
+ {
+  "id": "dunharrow-muster",
+  "file": "dunharrow-muster.glb",
+  "culture": "rohan",
+  "kind": "fortress",
+  "hero_for": null,
+  "size_m": [
+   630,
+   574
+  ],
+  "height_m": 213.9,
+  "tris": 26126,
+  "notes": "RotK V-3: Dunharrow at the Muster of Rohan, March TA 3019: the tents of the companies, the horses' lines and the king's pavilion upon the Firienfeld. From TA 3018 (heroes.js, DATED). Original design."
+ },
+ {
+  "id": "fords-of-isen-mound",
+  "file": "fords-of-isen-mound.glb",
+  "culture": "rohan",
+  "kind": "landmark",
+  "hero_for": null,
+  "size_m": [
+   205,
+   277
+  ],
+  "height_m": 32.9,
+  "tris": 4448,
+  "notes": "TT III-8 'The Road to Isengard': the Fords after the battles of TA 3019: on the eyot the mound of the fallen Riders, ringed with stones and set about with spears. From TA 3018 (heroes.js, DATED). Original design."
+ },
+ {
+  "id": "field-of-cormallen-host",
+  "file": "field-of-cormallen-host.glb",
+  "culture": "gondor",
+  "kind": "landmark",
+  "hero_for": null,
+  "size_m": [
+   320,
+   330
+  ],
+  "height_m": 67.4,
+  "tris": 45094,
+  "notes": "RotK VI-4: the Field on the day of praise, 8 April TA 3019: the high-seats of green turves under the three banners, the host in ranks and companies, the captains' pavilions. From TA 3018 (heroes.js, DATED). Original design."
+ },
+ {
+  "id": "back-door-dwarves",
+  "file": "back-door-dwarves.glb",
+  "culture": "dwarf",
+  "kind": "landmark",
+  "hero_for": null,
+  "size_m": [
+   188,
+   124
+  ],
+  "height_m": 88.0,
+  "tris": 4970,
+  "notes": "The Hobbit ch. 11: the hidden bay in TA 2941: Bilbo sitting on the doorstep, dwarves about their fire, the last light at the keyhole. In TA 2941 only (heroes.js, DATED). Original design."
  }
 ]

@@ -23,10 +23,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_map_free as F  # noqa: E402
 import aman_eldar as E  # noqa: E402
 import aman_valar as V  # noqa: E402
+import aman_towns as AT  # noqa: E402  (the cities, on the city kit)
 import elder_days as D  # noqa: E402
 import almaren as AL  # noqa: E402  (the film's isle of the Lamps)
 
-CATALOG = [*V.CATALOG, *E.CATALOG, *D.CATALOG, *AL.CATALOG]
+# (their catalog lines, with the texts they rest on, stand in aman_eldar.py and aman_valar.py; the pieces are aman_towns.py's)
+TOWNS = {"tirion": AT.tirion, "alqualonde": AT.alqualonde, "valmar": AT.valmar, "formenos": AT.formenos, "house-of-ingwe": AT.house_of_ingwe,
+         "ilmarin": AT.ilmarin, "mansions-of-aule": AT.aule}
+CATALOG = [(c[0], TOWNS.get(c[0], c[1]), *c[2:]) for c in (*V.CATALOG, *E.CATALOG, *D.CATALOG, *AL.CATALOG)]
 
 if __name__ == "__main__":
     F.CATALOG = CATALOG

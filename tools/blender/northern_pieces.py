@@ -12,7 +12,7 @@ from shire_villages import bank, hedge, loaf_roof
 
 LOG = (0.5, 0.36, 0.24)
 LOG_DARK = (0.38, 0.27, 0.18)
-STRAW = (0.9, 0.76, 0.5)
+STRAW = (0.62, 0.47, 0.22)
 OAK = [(0.3, 0.46, 0.2), (0.27, 0.42, 0.19), (0.34, 0.5, 0.22)]
 THORN = (0.36, 0.5, 0.28)
 LAMP = (0.98, 0.84, 0.48)
@@ -33,10 +33,22 @@ def log_hall(b, f, w, d, h, pitch, roof_col, wall_col=LOG, louvre=False, ends=Tr
     over = 1.6
     ry = h + (w / 2 + over) * t - over * t
     ey = h - over * t
+    n, L = max(3, int(d / 7)), d + 2 * over                               # the thatch: laid in courses, thick at the eaves, no two bundles alike
     for s in (-1, 1):
-        b.face([f(s * (w / 2 + over), ey, -d / 2 - over), f(s * (w / 2 + over), ey, d / 2 + over),
-                f(0, ry, d / 2 + over), f(0, ry, -d / 2 - over)], THATCH, mul(roof_col, 0.86 if s < 0 else 1.0),
-               away=f(0, h - 2, 0))
+        for r in range(4):
+            for k in range(n):
+                q = []
+                for t, z in ((r, k), (r, k + 1), (r + 1, k + 1), (r + 1, k)):
+                    low = t == r and r                                    # (each course's foot lies over the one below)
+                    u = 1 - t / 4 + (0.035 if low else 0)
+                    q.append(f(s * (w / 2 + over) * u, ey + (ry - ey) * (1 - u) + (0.45 if low else 0), -L / 2 + L * z / n))
+                b.face(q, THATCH, mul(roof_col, (0.84 if s < 0 else 1.0) * (0.88 + 0.045 * r) * b.rng.uniform(0.86, 1.12)), away=f(0, h - 2, 0))
+        e = [f(s * (w / 2 + over), ey, -L / 2), f(s * (w / 2 + over), ey, L / 2), f(s * (w / 2 + over - 0.5), ey - 1.0, L / 2), f(s * (w / 2 + over - 0.5), ey - 1.0, -L / 2)]
+        b.face(e, THATCH, mul(roof_col, 0.6), away=f(0, h - 2, 0))
+        for q in (-1, 1):                                                 # gable-boards crossing at the peak, horned
+            z = q * (L / 2 + 0.1)
+            beam(b, tuple(f(s * (w / 2 + over), ey - 0.5, z)), tuple(f(-s * w * 0.09, ry + w * 0.09 * t + 0.3, z)), 0.55 + w * 0.012, TIMBER, LOG_DARK)
+    beam(b, tuple(f(0, ry + 0.2, -L / 2)), tuple(f(0, ry + 0.2, L / 2)), 0.9, TIMBER, LOG_DARK)
     if ends:
         for s in (-1, 1):                                                 # the gable ends, of planks
             b.face([f(-w / 2, h, s * d / 2), f(w / 2, h, s * d / 2), f(0, ry - over * t, s * d / 2)], TIMBER,
@@ -129,24 +141,57 @@ def beorns_hall():
     # the long low house: the great hall along X at the yard's back, wings either side making three sides of a court
     HY = gy(0, -10)
     hall = Frame(0, HY, -10, math.pi / 2)                                  # (its ridge along world X)
-    log_hall(b, hall, 26, 92, 7.5, 44, (0.86, 0.7, 0.45), louvre=True)
+    log_hall(b, hall, 34, 104, 12, 46, (0.5, 0.38, 0.19), wall_col=(0.3, 0.2, 0.12), louvre=True)
     for s in (-1, 1):
         wing = Frame(s * 58, gy(s * 58, 30), 30, 0)
-        log_hall(b, wing, 18, 62, 6, 46, (0.82, 0.66, 0.42))
+        log_hall(b, wing, 22, 66, 9, 47, (0.46, 0.35, 0.18), wall_col=(0.3, 0.2, 0.12))
     # the porch along the hall's front on pillars of single tree-trunks, under a lean-to of thatch
-    for k in range(9):
-        u = -40 + k * 10
-        p0 = (u, HY - 1, 6.5)
-        beam(b, p0, (u, HY + 6.2, 6.5), 0.85, TIMBER, (0.46, 0.34, 0.22))
-    b.face([(-45, HY + 6.4, 7.8), (45, HY + 6.4, 7.8), (45, HY + 8.6, 3.0), (-45, HY + 8.6, 3.0)], THATCH,
-           (0.84, 0.7, 0.46), d=(0, 1, 0.3))
-    for u in (-30, -14, 14, 30):                                          # windows lit, the door between
-        obox(b, Frame(u, HY, 3.05, 0), -1.4, 1.4, 2.6, 4.4, -0.05, 0.05, PAINT, LAMP)
-    obox(b, Frame(0, HY, 3.05, 0), -3, 3, 0, 5.2, -0.05, 0.05, PAINT, (0.2, 0.14, 0.1))
+    for m in range(11):
+        u = -45 + m * 9
+        if abs(u) > 4:
+            beam(b, (u, HY - 1, 16.5), (u, HY + 7.6, 16.5), 1.5, TIMBER, (0.24, 0.16, 0.095))
+    b.face([(-49, HY + 7.4, 18.4), (49, HY + 7.4, 18.4), (49, HY + 11.6, 6.5), (-49, HY + 11.6, 6.5)], THATCH, (0.44, 0.335, 0.17), d=(0, 1, 0.3))
+    b.face([(-49, HY + 7.4, 18.4), (49, HY + 7.4, 18.4), (49, HY + 6.5, 18.2), (-49, HY + 6.5, 18.2)], THATCH, (0.28, 0.21, 0.11), d=(0, 0, 1))
+    for u in (-34, -20, 20, 34):                                         # windows lit, the door between
+        obox(b, Frame(u, HY, 7.05, 0), -2.2, 2.2, 3.0, 6.2, -0.05, 0.3, PAINT, LAMP)
+    obox(b, Frame(0, HY, 7.05, 0), -4, 4, 0, 7.4, -0.05, 0.4, PAINT, (0.06, 0.04, 0.03))
+    # Beorn himself by the woodpile with his great axe, black-bearded; a huge black bear on the way beyond the gate; his horses
+    # and ponies, his long-bodied grey dogs, his snow-white sheep
+    from vales import horse
+    def bear(x, z, yaw, s_):
+        f = Frame(x, gy(x, z), z, yaw)
+        FUR = (0.045, 0.035, 0.03)
+        for q in (-1, 1):
+            for w_ in (-3.2, 3.0):
+                beam(b, f(q * 1.7 * s_, -0.5, w_ * s_), f(q * 1.5 * s_, 4 * s_, w_ * s_), 2.0 * s_, PAINT, FUR)
+        ico(b, f(0, 5.6 * s_, -0.4 * s_), 3.3 * s_, PAINT, FUR, squash=(0.95, 0.95, 1.6), jitter=0.12)
+        ico(b, f(0, 7.0 * s_, 3.2 * s_), 2.7 * s_, PAINT, mul(FUR, 1.2), squash=(1, 0.95, 1.1), jitter=0.12)
+        ico(b, f(0, 6.8 * s_, 6.4 * s_), 1.8 * s_, PAINT, FUR, jitter=0.08)
+        ico(b, f(0, 6.3 * s_, 8.0 * s_), 0.95 * s_, PAINT, (0.16, 0.1, 0.06), squash=(0.9, 0.8, 1.2), jitter=0.05)
+        for q in (-1, 1):
+            ico(b, f(q * 1.3 * s_, 8.3 * s_, 6.0 * s_), 0.6 * s_, PAINT, FUR, jitter=0)
+    bear(26, 205, 0.7, 1.9)
+    bear(-16, 214, 2.4, 1.4)
+    by = gy(-24, 36)
+    cone(b, -24, 36, 3.6, by, by + 8.5, 8, PAINT, (0.27, 0.17, 0.09))
+    ico(b, (-24, by + 8.2, 36), 2.9, PAINT, (0.27, 0.17, 0.09), squash=(1.25, 0.8, 0.8), jitter=0.05)
+    ico(b, (-24, by + 11.6, 36), 1.8, PAINT, (0.55, 0.36, 0.24), jitter=0.04)
+    ico(b, (-24, by + 12.3, 35.6), 2.1, PAINT, (0.04, 0.03, 0.025), squash=(1, 0.8, 1), jitter=0.1)
+    ico(b, (-24, by + 9.9, 37.3), 1.6, PAINT, (0.04, 0.03, 0.025), squash=(1, 1.4, 0.6), jitter=0.1)
+    beam(b, (-19.4, by, 38), (-19.4, by + 10, 38), 0.6, PAINT, (0.2, 0.13, 0.07))
+    obox(b, Frame(-18, by + 8, 38, 0), -1.6, 1.8, 0, 3, -0.3, 0.3, PAINT, (0.4, 0.41, 0.43))
+    for m in range(14):                                                   # the great oak-log he is lopping, and the wood stacked
+        beam(b, (-40 + (m % 5) * 2.4 + (m // 5) * 1.2, by + 1.1 + (m // 5) * 2.0, 30), (-40 + (m % 5) * 2.4 + (m // 5) * 1.2, by + 1.1 + (m // 5) * 2.0, 44), 2.1, TIMBER, mul((0.32, 0.22, 0.13), rng.uniform(0.8, 1.2)))
+    for x, z, yaw, c in ((-120, -100, 0.6, (0.7, 0.68, 0.62)), (-106, -112, 2.2, (0.2, 0.12, 0.06)), (-92, -98, 1.2, (0.3, 0.17, 0.07)), (-74, -126, 4.0, (0.08, 0.07, 0.065)), (14, 48, 1.9, (0.34, 0.2, 0.09)), (92, 0, 2.6, (0.16, 0.1, 0.055))):
+        horse(b, x, gy(x, z), z, yaw, 4.6, c)
+    for m in range(16):
+        x, z = 74 + 34 * rng.random(), -52 + 46 * rng.random()
+        ico(b, (x, gy(x, z) + 2.4, z), 1.9, PAINT, (0.75, 0.73, 0.68), squash=(0.9, 0.85, 1.35), jitter=0.15)
+        ico(b, (x + 0.4, gy(x, z) + 3.0, z + 2.6), 0.8, PAINT, (0.12, 0.1, 0.09), jitter=0.05)
     # barns, stables and sheds of unshaped logs beyond, thatched
     for x, z, yaw, w, d, h in ((-108, -72, 0.25, 16, 40, 6.0), (102, -80, -0.3, 16, 44, 6.0), (-120, 30, 1.45, 14, 32, 5.0),
                                (118, 24, -1.5, 14, 30, 5.0), (-62, -110, 1.6, 12, 24, 4.5), (40, -118, 1.5, 12, 22, 4.5)):
-        log_hall(b, Frame(x, gy(x, z), z, yaw), w, d, h, 46, mul((0.84, 0.68, 0.44), rng.uniform(0.92, 1.05)))
+        log_hall(b, Frame(x, gy(x, z), z, yaw), w * 1.15, d * 1.1, h * 1.25, 46, mul((0.46, 0.35, 0.18), rng.uniform(0.85, 1.1)), wall_col=(0.28, 0.19, 0.115))
     for x, z in ((-140, -30), (-146, -8), (138, -40), (-84, -136)):       # haystacks
         cone(b, x, z, 4.5, gy(x, z) - 0.5, gy(x, z) + 9, 9, THATCH, (0.9, 0.74, 0.42))
     # rows and rows of bee-hives inside the hedge on the south (+Z) side, either side of the way
@@ -159,26 +204,24 @@ def beorns_hall():
                     continue
                 skep(b, x, gy(x, z), z, s=1.15)
     # the garden: beds of flowers for the bees about the hives, and herbs by the wings
-    FLOWERS = [(0.86, 0.5, 0.62), (0.7, 0.46, 0.72), (0.96, 0.92, 0.86), (0.98, 0.84, 0.32), (0.62, 0.4, 0.66)]
+    from shire_halls import beds
     for s in (-1, 1):
         for k in range(6):
-            x0 = s * (30 + k * 14)
-            for j in range(2):
-                z0 = 66 + j * 14
+            x0 = s * (36 + k * 14)
+            for j in range(3):
+                z0 = 64 + j * 9
                 if math.hypot(x0, z0) > RH - 20:
                     continue
-                col = rng.choice(FLOWERS)
-                b.face([(x0, gy(x0, z0) + 0.5, z0), (x0 + s * 11, gy(x0, z0) + 0.5, z0), (x0 + s * 11, gy(x0, z0) + 0.5, z0 + 10),
-                        (x0, gy(x0, z0) + 0.5, z0 + 10)], PAINT, col, d=(0, 1, 0))
-    # the meadows of clover and heather outside the hedge, for the bees
+                beds(b, Frame(x0, gy(x0, z0), z0, 0), -5.5, 5.5, 0, 5.5, step=3.6)
+    # the meadows of clover and heather outside the hedge, for the bees: low clumps in drifts
     for k in range(14):
         a = rng.uniform(-1.2, 1.2) + (0 if k % 2 else math.pi)
-        r0 = rng.uniform(176, 205)
-        cx, cz = P(a, r0)
-        col = rng.choice([(0.74, 0.46, 0.62), (0.62, 0.42, 0.6), (0.9, 0.86, 0.8)])
-        pts = [(cx + rng.uniform(10, 16) * math.cos(t), cz + rng.uniform(7, 12) * math.sin(t))
-               for t in [math.tau * i / 9 for i in range(9)]]
-        b.face([(x, gy(x, z) + 0.6, z) for x, z in pts], PAINT, col, d=(0, 1, 0))
+        cx, cz = P(a, rng.uniform(176, 205))
+        col = rng.choice([(0.42, 0.17, 0.32), (0.34, 0.16, 0.36), (0.62, 0.56, 0.46)])
+        for _ in range(16):
+            t, r = rng.uniform(0, math.tau), 13 * math.sqrt(rng.random())
+            x, z = cx + r * math.cos(t), cz + 0.7 * r * math.sin(t)
+            cone(b, x, z, rng.uniform(0.9, 1.6), gy(x, z) - 0.2, gy(x, z) + rng.uniform(0.9, 1.5), 5, PAINT, mul(col, rng.uniform(0.8, 1.15)))
     # a few trees in the garth, and a paddock fence with the horses' shelter
     for x, z in ((-86, 66), (86, 70), (-30, -80), (60, -60)):
         tree(b, x, gy(x, z), z, rng.uniform(14, 18), rng.uniform(6, 8), rng.choice(GREENS))
@@ -192,108 +235,3 @@ def beorns_hall():
 
 
 # ============================================================ the Men of the North
-def stone_house(b, x, y, z, yaw, rng, w=None, d=None, h=None, roof=None):
-    """A house of the Bree-folk (FR I-9): grey stone walls, a steep thatch, a chimney at the gable, lit windows."""
-    w = w or rng.uniform(8, 10)
-    d = d or rng.uniform(13, 18)
-    h = h or rng.uniform(4.5, 6.5)
-    f = Frame(x, y, z, yaw)
-    wall = mul((0.78, 0.74, 0.68), rng.uniform(0.9, 1.05))
-    roof = roof or mul(rng.choice([(0.86, 0.72, 0.46), (0.78, 0.64, 0.42), (0.7, 0.58, 0.4)]), rng.uniform(0.92, 1.04))
-    gable(b, f, w, d, h, rng.uniform(48, 54), STONE, THATCH, wall, roof, over=1.0)
-    s = rng.choice((-1, 1))
-    t = math.tan(math.radians(50))
-    obox(b, f, -1.0, 1.0, h, h + w / 2 * t + 1.6, s * d / 2 - 1.8, s * d / 2, STONE, mul(wall, 0.9))
-    for k in range(max(1, int(d / 6))):                                    # windows along the eaves' side (+X)
-        wz = -d / 2 + (k + 0.5) * d / max(1, int(d / 6))
-        obox(b, f, w / 2, w / 2 + 0.06, 1.6, 3.0, wz - 0.7, wz + 0.7, PAINT, LAMP if rng.random() < 0.4 else (0.12, 0.1, 0.09))
-    return f, w, d
-
-
-def village_northmen():
-    """A village of Men of the North (FR I-9, I-11: the Bree-land's Staddle, Combe and Archet; and the Edain's
-    villages of the First Age): grey stone houses under steep thatch along a winding lane, their gardens behind dry
-    stone walls and hedges, the green with its great tree and well, a smithy, barns and ricks, a few hobbit-holes in the
-    bank above (Staddle's hobbits), fields and paddocks beyond hedges. Original design."""
-    b = B(857)
-    rng = b.rng
-    E = 150.0
-
-    def raw(x, z):
-        return 1.0 * fbm(x, z, 50, 3, 2.0) + bank(x, z, -62, -40, 90, H=12, back=40)
-    ground = faded(raw, -E, E, -E, E, 30)
-
-    def paint(x, z, y, n):
-        v = 0.9 + 0.12 * fbm(x, z, 30, 3, 4.0)
-        return GRASSP, mul((0.56, 0.64, 0.36), v * (0.86 + 0.14 * n.y))
-    field(b, -E, E, -E, E, 32, 32, ground, paint)
-
-    def gy(x, z):
-        return ground(x, z) + LIFT
-    lane = chaikin([(-150, 34), (-96, 22), (-44, 26), (0, 10), (50, -6), (100, -2), (150, -16)], 2)
-    ribbon(b, lane, 7, ground, PAINT, (0.4, 0.33, 0.24), lift=0.6, step=5)
-    up = chaikin([(4, 10), (12, -30), (2, -70)], 2)
-    ribbon(b, up, 4.5, ground, PAINT, (0.4, 0.33, 0.24), lift=0.55, step=5)
-    # the green, its great tree and the well
-    tree(b, -20, gy(-20, 54), 54, 22, 10, (0.3, 0.46, 0.2))
-    cyl(b, 6, 46, 2.2, gy(6, 46) - 1, gy(6, 46) + 1.2, 10, STONE, (0.7, 0.66, 0.6))
-    for s in (-1, 1):
-        beam(b, (6 + s * 2, gy(6, 46), 46), (6 + s * 2, gy(6, 46) + 4.2, 46), 0.25, PAINT, (0.36, 0.26, 0.18))
-    b.face([(-2, gy(6, 46) + 4.6, 46), (14, gy(6, 46) + 4.6, 46), (6, gy(6, 46) + 6.4, 43), (6, gy(6, 46) + 6.4, 49)][:3],
-           THATCH, (0.8, 0.66, 0.42), d=(0, 1, 0))
-    placed = [(-20, 54, 14), (6, 46, 6)]
-    # houses along the lane, gable or eaves to it, gardens behind walls
-    for poly, sides in ((lane, (-1, 1)), (up, (-1, 1))):
-        carry = rng.uniform(0, 8)
-        for (ax, az), (cx_, cz_) in zip(poly[:-1], poly[1:]):
-            L = math.hypot(cx_ - ax, cz_ - az)
-            if L < 1e-6:
-                continue
-            tx, tz = (cx_ - ax) / L, (cz_ - az) / L
-            s = carry
-            while s < L:
-                for side in sides:
-                    if rng.random() < 0.2:
-                        continue
-                    o = rng.uniform(13, 17)
-                    x, z = ax + tx * s + tz * side * o, az + tz * s - tx * side * o
-                    if abs(x) > 128 or abs(z) > 128 or any(math.hypot(x - px, z - pz) < pr + 9 for px, pz, pr in placed):
-                        continue
-                    yaw = math.atan2(-tz * side, tx * side) + (math.pi / 2 if rng.random() < 0.5 else 0)
-                    f, w, d = stone_house(b, x, gy(x, z), z, yaw + rng.uniform(-0.06, 0.06), rng)
-                    placed.append((x, z, max(w, d) / 2 + 1))
-                    bx_, bz_ = x + tz * side * 14, z - tx * side * 14            # the garden wall behind
-                    hedge(b, [(bx_ - tx * 9, bz_ - tz * 9), (bx_ + tx * 9, bz_ + tz * 9)], ground, h=2.2, wd=2.0)
-                s += rng.uniform(16, 24)
-            carry = s - L
-    # the smithy by the green, a barn and ricks
-    sf, _, _ = stone_house(b, -58, gy(-58, 66), 66, 0.3, rng, w=10, d=14, h=4.5, roof=(0.42, 0.4, 0.4))
-    cyl(b, -52, 66, 1.2, gy(-52, 66) + 4, gy(-52, 66) + 12, 6, STONE, (0.5, 0.48, 0.46))
-    gable(b, Frame(80, gy(80, 52), 52, 0.2), 12, 26, 5, 48, PAINT, THATCH, (0.46, 0.34, 0.24), (0.84, 0.7, 0.44))
-    for x, z in ((100, 70), (108, 58), (-96, 78)):
-        cone(b, x, z, 3.6, gy(x, z) - 0.5, gy(x, z) + 7.5, 8, THATCH, (0.88, 0.74, 0.44))
-    placed += [(-58, 66, 12), (80, 52, 16), (100, 66, 12)]
-    # Staddle's hobbit-holes in the bank above: round doors in faces of stone, gardens before them
-    for x in (-70, -46, -22, 2):
-        zf = -63 - 3 * math.sin(x * 0.045)
-        yb = gy(x, zf) - 0.6
-        f = Frame(x, yb, zf, 0)
-        outline = [(-6, -3), (6, -3)] + [(6 * math.cos(a), 3.5 + 3.5 * math.sin(a)) for a in [math.pi * k / 8 for k in range(9)]]
-        b.face([f(u, v, 0.4) for u, v in outline], PAINT, (0.68, 0.62, 0.5), d=f(0, 0, 1) - f(0, 0, 0))
-        _fdisc(b, f, 0, 2.2, 0.5, 2.0, rng.choice([(0.16, 0.38, 0.18), (0.6, 0.18, 0.13), (0.2, 0.3, 0.56)]))
-        for u in (-3.9, 3.9):
-            _fdisc(b, f, u, 2.8, 0.5, 0.8, LAMP, n=8)
-    # trees about the village and fields beyond hedges
-    for k in range(7):
-        a = rng.uniform(0, math.tau)
-        r0 = rng.uniform(100, 118)
-        hedge(b, [P(a, r0), P(a + rng.uniform(0.25, 0.45), r0 + rng.uniform(-8, 8))], ground, rng=rng)
-    for _ in range(46):
-        x, z = rng.uniform(-140, 140), rng.uniform(-140, 140)
-        if any(math.hypot(x - px, z - pz) < pr + 6 for px, pz, pr in placed) or rng.random() < 0.3:
-            continue
-        if min(math.hypot(x - lx, z - lz) for lx, lz in lane) < 10:
-            continue
-        tree(b, x, gy(x, z), z, rng.uniform(10, 16), rng.uniform(4.2, 6.2), rng.choice(GREENS),
-             kind=rng.choice(["round", "round", "tall"]))
-    return b, (300, 300), 22

@@ -76,11 +76,11 @@
   "kind": "city",
   "hero_for": "place/valmar",
   "size_m": [
-   811,
-   821
+   800,
+   820
   ],
-  "height_m": 187.1,
-  "tris": 17614,
+  "height_m": 199.2,
+  "tris": 47480,
   "notes": "Silm 'Of the Beginning of Days'; Silm 'Of the Darkening of Valinor'; Silm 'Valaquenta': Valmar (Valimar) of many bells, the city of the Valar in the midst of the plain of Valinor: golden gates, silver domes seen shining from afar, many bell-towers, the lawns of never-fading green where Nessa dances; the great western gate (front) whence the road goes to Ezellohar. The fourteen domed halls are our count (as many as the Valar): the text names no hall. Original design."
  },
  {
@@ -104,11 +104,11 @@
   "kind": "dwelling",
   "hero_for": "place/ilmarin",
   "size_m": [
-   173,
-   149
+   203,
+   202
   ],
-  "height_m": 114.6,
-  "tris": 3630,
+  "height_m": 148.5,
+  "tris": 8803,
   "notes": "Silm 'Valaquenta'; Silm 'Of the Beginning of Days': Ilmarin, the mansions of Manw\u00eb and Varda upon the pinnacle of Taniquetil (Oioloss\u00eb), highest of mountains, above the everlasting snow: domed halls of blue and gold, the great eagles that fly to and from his halls. A summit piece: its rock base reaches 90 m down to cap the peak. Original design."
  },
  {
@@ -122,7 +122,7 @@
    403
   ],
   "height_m": 125.4,
-  "tris": 5100,
+  "tris": 9472,
   "notes": "Silm 'Of the Beginning of Days'; Silm 'Valaquenta'; Silm 'Of Eldamar': the mansions of Aul\u00eb the Smith in the midst of Valinor, master of all crafts, whose guests the Noldor often were: the great forge with its copper roof, glowing forge-mouths and tall chimneys, workshops, his domed hall; in the court the anvil and hammer, wrought rings of gold, ingots and gems. Original design."
  },
  {
@@ -160,11 +160,11 @@
   "kind": "city",
   "hero_for": "place/tirion",
   "size_m": [
-   700,
-   708
+   701,
+   707
   ],
-  "height_m": 413.8,
-  "tris": 28587,
+  "height_m": 416.3,
+  "tris": 50252,
   "notes": "Silm: Of Eldamar and the Princes of the Eldali\u00eb: Tirion upon T\u00fana, the high green hill the Valar raised in the Calacirya: the city of white walls and terraces crowning it, three walled terraces stepping up to the great square, the stairs of crystal climbing a spur on the seaward side to the gate and up each terrace wall, the Mindon Eldali\u00e9va (the Tower of Ingw\u00eb), highest of its towers, with its silver lamp (glow); Galathilion the White Tree in the great square beneath the Mindon, the house of Finw\u00eb beside the square. The whole hill is in the piece. Original design."
  },
  {
@@ -177,8 +177,8 @@
    760,
    748
   ],
-  "height_m": 87.5,
-  "tris": 22705,
+  "height_m": 104.6,
+  "tris": 38640,
   "notes": "Silm: Of Eldamar and the Princes of the Eldali\u00eb; Silm: Of the Flight of the Noldor: Alqualond\u00eb, the Haven of the Swans, city of the Teleri north of the Calacirya: the harbour entered under a great arch of living rock carved by the sea, a swan-ship passing through; lamplit quays and piers, the white swan-ships with beaks of gold; mansions of pearl with shell-fluted domes rising in tiers within a white wall, Olw\u00eb's hall at their head; gems and pearls strewn on the beaches. The sea is in front (+Z). Original design."
  },
  {
@@ -188,11 +188,11 @@
   "kind": "fortress",
   "hero_for": "place/formenos",
   "size_m": [
-   405,
-   405
+   408,
+   410
   ],
-  "height_m": 134.3,
-  "tris": 8754,
+  "height_m": 151.8,
+  "tris": 21909,
   "notes": "Silm: Of the Silmarils and the Unrest of the Noldor; Of the Darkening of Valinor: Formenos, the stronghold and treasury F\u00ebanor and his sons built in the hills in the north of Valinor in his banishment, where Finw\u00eb the King came also: a severe fortress of grey stone on a rocky hill, thick walls and square towers, the great keep of the treasury with its door of iron (the Silmarils lay in a chamber of iron), the forges, red and gold banners (the colours are ours). Original design."
  },
  {
@@ -205,8 +205,8 @@
    300,
    226
   ],
-  "height_m": 113.1,
-  "tris": 7915,
+  "height_m": 134.5,
+  "tris": 14478,
   "notes": "Silm: Of Eldamar and the Princes of the Eldali\u00eb: the Vanyar left Tirion to dwell in Valinor, and Ingw\u00eb, High King of all the Elves, abode thereafter at the feet of Manw\u00eb upon Taniquetil: a fair white hall roofed with gold on a shoulder of the mountain, three terraces stepping down the steep rock, two slender towers, a stair down the mountainside. Its rock base reaches 50 m below the origin. Original design."
  },
  {
@@ -476,8 +476,8 @@
    454,
    452
   ],
-  "height_m": 94.8,
-  "tris": 7442,
+  "height_m": 99.8,
+  "tris": 11607,
   "notes": "Silm 'Of the Beginning of Days': the isle of Almaren in the Great Lake in the midst of the Earth, where the lights of the Lamps met, first dwelling of the Valar in the Spring of Arda; Tulkas's wedding feast; destroyed when the Lamps fell. The halls, their number and their shapes are ours. Original design."
  }
 ]

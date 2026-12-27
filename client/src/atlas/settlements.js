@@ -12,6 +12,7 @@ import { shine, shineOn, starLift, glowUniforms } from "./tree-shine.js";
 import { quality } from "./quality.js";
 import { flowWaves, waterColour, grazing } from "./water-look.js";
 import { lampUniforms } from "./night-lights.js";
+import { nightUniforms } from "./sky-cycle.js";
 import { snowAtWorld } from "./weather.js";
 
 // Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
@@ -43,7 +44,7 @@ const LANDFORM = new Set(["relief/barrow-downs", "relief/amon-din", "relief/eile
 // Fornost's down is raised in the terrain (landforms.js): the piece's own 70 m hill is dropped, and the ruins
 // are lowered by it, onto the terrain's crown.
 // (Bree: the terrain's hill, heroes.js OVER_PAD, stands 0.13 km at the piece's centre; the piece sits on the pad below it)
-const Y_OFFSET = { "place/bree": -0.11, "place/fornost": -1.24, "place/isengard": 0.05, "place/west-gate": 0.06, "place/old-ford": 0.12, "place/argonath": 0.14, "place/front-porch": 0.08 };   // rocks and piers stand out of the map's river ribbon
+const Y_OFFSET = { "place/romenna": -0.04, "place/bree": -0.11, "place/fornost": -1.24, "place/isengard": 0.05, "place/west-gate": 0.06, "place/old-ford": 0.12, "place/argonath": 0.14, "place/front-porch": 0.08 };   // rocks and piers stand out of the map's river ribbon
 // Pieces whose low parts (below LAKE_CUT_Y model metres) give way to the map's own lake, and whose
 // gorge below the falls (past LAKE_CUT_BELOW_Z) gives way to the map's river.
 const LAKE_CUT = new Set(["place/rauros"]);
@@ -53,27 +54,28 @@ const LAKE_CUT_BELOW_Z = 70.0;
 const LAWN_Y = { "place/cuivienen": 3, "place/weathertop": 1.0, "place/pelargir": 2.5, "place/three-farthing-stone": 1.2, "place/fornost": 80, "place/bree": 80, "place/brandy-hall": 4, "place/crickhollow": 4, "place/bywater": 4, "place/fords-of-isen": 3.2, "place/ford-of-bruinen": 3.6, "place/caras-galadhon": 54, "place/rauros": 95, "place/gondolin": 3, "place/menegroth": 8, "place/nargothrond": 8, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8 };
 // Grass and heath tinted toward the land around a piece (Fornost stands on the green North Downs).
 const TINT = { "place/fornost": [0.92, 0.98, 0.62], "place/weathertop": [0.74, 0.84, 0.62], "place/east-gate": [0.66, 0.74, 0.6],
-  "place/umbar": [1.45, 1.08, 0.55],
+  "place/umbar": [2.4, 0.95, 2.2],   // (its ground the sand of the desert about the firth)
   // the Shire's pieces toward the green of its farmland (their lawns read lime against the fields)
-  ...Object.fromEntries(["hobbiton", "michel-delving", "bywater", "great-smials", "tuckborough", "brandy-hall",
-    "crickhollow", "bucklebury-ferry", "three-farthing-stone", "greenfields"].map((k) => [`place/${k}`, [0.9, 0.94, 0.72]])) };   // (Umbar's heath as dry as the semi-desert about the firth: green, it lay as a lawn on the sand)   // (the Dimrill Dale's turf as dark as the map's mountain grass)
+  ...Object.fromEntries(["hobbiton", "bywater", "great-smials", "tuckborough", "brandy-hall",
+    "crickhollow", "bucklebury-ferry", "three-farthing-stone", "greenfields"].map((k) => [`place/${k}`, [0.9, 0.94, 0.72]])) };   // (the Dimrill Dale's turf as dark as the map's mountain grass)
 // Pieces whose flat low ground of every material gives way (a shelf or plinth the map's land should
 // carry instead): Minas Morgul's dark rock disc.
 const GROUND_ALL = new Set(["place/isenmouthe", "place/fornost", "place/bree", "place/pelargir"]);   // (Fornost, Bree: their grass down, the terrain carries the hill)
+const PAINT_STAYS = new Set(["place/bree", "place/pelargir"]);
 // Pieces whose own water always gives way: the map's river runs through them instead.
 const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-halls",
   "place/eglarest", "place/brithombar", "place/barad-nimras", "place/vinyamar",   // (the Falas: the map's own sea)
   "place/eithel-ivrin", "place/sarn-athrad", "place/brithiach",   // (Ivrin's pool: the map's lake; the fords: its rivers)
   "place/romenna", "place/andunie", "place/eldalonde", "place/calmindon", "place/nindamos", "place/vinyalonde",   // (Númenor's havens: the map's sea)
   "place/alqualonde", "place/doom-of-mandos", "place/halls-of-nienna",   // (Aman's shores: the map's sea)
-  "place/hobbiton", "place/front-gate", "place/dale", "place/dale-ruins", "place/last-bridge", "place/brandywine-bridge", "place/fords-of-isen", "place/ford-of-bruinen", "place/bucklebury-ferry", "place/iant-iaur", "place/tharbad"]);   // bridges and fords: the map's river
+  "place/hobbiton", "place/front-gate", "place/last-bridge", "place/brandywine-bridge", "place/ford-of-bruinen", "place/bucklebury-ferry", "place/iant-iaur", "place/tharbad"]);   // bridges and fords: the map's river
 // Pieces whose pale blue-white sheets are falling water (and near-white flats below them churning foam):
 // Rauros's broad cascade (FR II-9), the curtain before Henneth Annun (TT IV-5), Rivendell's falls (FR II-1).
 const FALLS = new Set(["place/rauros", "place/henneth-annun", "place/rivendell", "place/cuivienen",
   "place/eithel-ivrin", "place/falls-of-sirion", "place/gates-of-sirion"]);   // (Cuiviénen: water falling over stone, Silm ch. 3)
 // Pieces kept only within this radius (model metres) of their centre: the rest (a pool and its banks
 // drawn as a square) is the map's to draw. The Carrock stands alone in the map's Anduin.
-const CORE_ONLY = { "place/carrock": 110, "place/ravenhill": 104 };
+const CORE_ONLY = { "place/carrock": 215, "place/ravenhill": 104 };
 // Which way a hero's front (+Z) faces, as a compass bearing (180 = south).
 const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flowing west-south-west (FR II-1)
   "place/thangorodrim": 180,   // Angband's gates look south over Ard-galen toward the leaguer of the Noldor (Silm ch. 13)
@@ -87,7 +89,7 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/mount-doom": 158,   // the Sammath Naur's door (the model's +X) in the eastern side, toward Barad-dur (RotK VI-3)
   "place/barad-dur": 248, "place/barad-dur-ruins": 248,   // its gates and causeway toward Mount Doom, where Sauron's Road leaves (RotK VI-3)
   "place/minas-tirith": 90, "place/helms-deep": 0, "place/edoras": 15,   // (the gate and the barrow-lined way toward the plain, the mountains behind: TT III-6)
-  "place/isengard": 180,
+  "place/isengard": 175.5,   // (its arch on the road that comes up the vale)
   "place/linhir": 270, "place/grey-havens": 270, "place/dol-amroth": 200, "place/lake-town": 180, "place/moria": 270, "place/west-gate": 270, "place/argonath": 350, "place/front-gate": 180,
   "place/dale": 162, "place/dale-ruins": 162, "place/ravenhill": 180,
   "place/osgiliath-ruins": 174, "place/osgiliath": 174,   // the river along the model's Z: the Anduin flows south-by-east here
@@ -100,10 +102,10 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   // the new pieces: the Cross-roads' roads along the map's axes; Henneth Annun's window and the towers look west;
   // bridges and fords span their rivers (the river along the model's Z, flowing as the map's does there)
   "place/cross-roads": 180, "place/henneth-annun": 270, "place/white-towers": 270, "place/east-gate": 90,
-  "place/fords-of-isen": 193, "place/last-bridge": 198, "place/brandywine-bridge": 182,
+  "place/fords-of-isen": 193, "place/last-bridge": 182, "place/brandywine-bridge": 182,
   "place/ford-of-bruinen": 230, "place/shelobs-lair": 270, "place/field-of-cormallen": 200, "place/rhosgobel": 270,
   "place/bucklebury-ferry": 184, "place/old-ford": 183, "place/forsaken-inn": 180, "place/three-farthing-stone": 181,
-  "place/back-door": 270, "place/greenfields": 180, "place/isenmouthe": 0,
+  "place/back-door": 212, "place/beorns-hall": 180, "place/greenfields": 180, "place/isenmouthe": 0,
   "place/harlond": 190,   // the quays on the Anduin's bend, the water to the south
   // the Rammas Echor's gates: their wall along the map's own (walls.js), the front outward from the city (RotK V-1)
   "place/forannest": 333, "place/causeway-forts": 75,
@@ -125,12 +127,12 @@ const FACING = { "place/rivendell": 239,   // its valley along the Bruinen, flow
   "place/sarn-athrad": 189, "place/brithiach": 167, "place/falls-of-sirion": 157, "place/gates-of-sirion": 176,
   "place/eithel-ivrin": 180, "place/amon-ethir": 270, "place/haudh-en-arwen": 180,
   "area/leaguer-angband": 4, "area/leaguer-fingolfin": 48, "area/leaguer-dorthonion": 320,   // (toward Thangorodrim)
-  "place/nargothrond": 90,   // the doors look east over the Narog (Silm ch. 13)
+  "place/nargothrond": 77.5,   // the doors look east over the Narog (Silm ch. 13)
   // the Second Age: the Meneltarma's road climbs from the south; Armenelos's gates east and west on its high street;
   // the havens open to their water (Rómenna's firth east, Andúnië's bay and Eldalondë's bight west, Nindamos's shore
   // south); Vinyalondë's quays along the Gwathló, flowing south-west to the sea (UT)
   "place/meneltarma": 180, "place/armenelos": 180, "place/romenna": 9, "place/andunie": 300, "place/eldalonde": 270,
-  "place/calmindon": 90, "place/nindamos": 150, "place/ondosto": 205, "place/oromet": 270, "place/tower-of-meneldur": 180,
+  "place/calmindon": 90, "place/nindamos": 150, "place/ondosto": 216, "place/oromet": 270, "place/tower-of-meneldur": 180,
   "place/emerie": 180, "place/hyarastorni": 180, "place/vinyalonde": 209,
   "place/ost-in-edhil": 90,
   // the elven havens' quays toward their water (measured on the coast where TO_SHORE sets them)
@@ -166,13 +168,17 @@ function pieceValues(src, box, id) {
   const name = src.name || "";
   const isPaint = /paint/.test(name) ? 1 : 0, isWater = /water/.test(name) ? 1 : 0;
   const brg = THREE.MathUtils.degToRad(FACING[id] ?? 180);
-  const hard = /stone|white|slate|timber|thatch|roof|sail/.test(name);
+  // (Bree and Pelargir have no ground in paint: theirs is windows, doors and timbering, which stay)
+  const hard = /stone|white|slate|timber|thatch|roof|sail/.test(name) || (PAINT_STAYS.has(id) && isPaint);
   const tint = new THREE.Vector3(1, 1, 1);
   // Pale rock reads as ice under the haze: a darker, warmer stone (the map's own rock is darker still).
-  if (/rock_pale/.test(name)) tint.set(0.6, 0.58, 0.54);
+  if (/rock_pale/.test(name)) tint.set(0.62, 0.565, 0.49);
   // White stone and the ruins' grey: well under white and a little warm, so their faces still read in full sun (at
   // full white the lit faces clipped to one flat white, and Minas Tirith, Pelargir or Osgiliath read as white blobs).
-  if (/white_stone|ruin_stone/.test(name)) tint.set(0.64, 0.615, 0.565);
+  // (warm: a wall in shade is lit by the blue sky alone, and a neutral white turned teal there)
+  if (/white_stone|ruin_stone/.test(name)) tint.set(0.7, 0.625, 0.52);
+  // Slate takes the sky's blue twice, in its light and in its sheen: warmed, or every roof of Gondor reads as navy
+  if (/slate/.test(name)) tint.set(1.3, 1.0, 0.74);
   // Thatch a straw gold, not a pale beige that whitened in the sun (Edoras, Bree, the Shire, Beorn's hall)
   if (/thatch/.test(name)) tint.set(0.8, 0.68, 0.5);
   if (/grass|heath|turf/.test(name) && TINT[id]) tint.multiply(new THREE.Vector3(...TINT[id]));
@@ -209,7 +215,7 @@ function edgeGraph(kind, atlas, M = null) {
   const e = pow(pow(abs(g.x).div(hx), 4).add(pow(abs(g.z).div(hz), 4)), 0.25);   // 1 at a square or round rim
   const nearGround = float(1).sub(step(30.0, g.y));   // raised banks and plates too; tall walls stand above
   let op = mix(float(1), smoothstep(1.0, 0.9, e), nearGround);
-  let noSnow = ref("noSnow");
+  let noSnow = ref("noSnow"), water0 = float(0);
   if (vcol) {
     const uv = positionWorld.xz.div(vec2(atlas.sizeX, atlas.sizeZ)).add(0.5);
     const coast = texture(atlas.sdfTex, uv).r.mul(255).sub(128).div(4);
@@ -219,6 +225,7 @@ function edgeGraph(kind, atlas, M = null) {
     // Water: a material of its own (the Shadow's pieces), or paint in a blue vertex colour, lying flat.
     const blue = step(0.15, vc.z.sub(vc.x)).mul(step(vc.y.sub(0.02), vc.z)).mul(step(0.9, ny));
     const water = ref("water").max(blue.mul(ref("paint")));
+    water0 = water;
     // The water moves as the map's rivers do: the current runs along the piece's +Z (most pieces lay their river
     // so), streaked and rippled, in the rivers' colour.
     const D = ref("D", "vec2"), P = ref("P", "vec2");
@@ -310,6 +317,15 @@ function edgeGraph(kind, atlas, M = null) {
     G.emissiveNode = mix(vc.mul(vc), vc.mul(vc).mul(vc), low).mul(k).mul(glitter).mul(mix(float(2.1), float(1.15), low));
     G.colorNode = G.colorNode.mul(vec4(vec3(k.mul(0.6).add(0.4)).mul(mix(float(1), float(0.45), low)), 1));   // (asleep, a flower is pale, not lit)
   }
+  // Light thrown back by the sunlit ground onto what the sun does not reach. The sky alone lights a shaded wall in the
+  // map's light, and white stone there went teal and slate navy; a real wall in shade takes the warmth of the earth
+  // before it, the more the less it looks up.
+  if (vcol && kind !== "vc-glow") {
+    const own = G.colorNode.rgb.mul(attribute("color", "vec3"));
+    const away = float(1).sub(normalWorld.dot(nightUniforms.lightDir).clamp(0, 1));
+    const warm = own.mul(vec3(nightUniforms.bounce)).mul(away.mul(away)).mul(float(1.15).sub(normalWorld.y.mul(0.45))).mul(float(1).sub(water0));
+    G.emissiveNode = G.emissiveNode ? G.emissiveNode.add(warm) : warm;
+  }
   // The light of the Two Trees on the pieces about them (tree-shine.js): Valmar's gate, the Ring of Doom, the mound.
   if (shine.on) {
     // (a surface's own colour: its texture's times its vertex colour)
@@ -317,6 +333,10 @@ function edgeGraph(kind, atlas, M = null) {
     const lit = shineOn(own, positionWorld, normalWorld).mul(kind === "vc-glow" ? 0.3 : 1.0).add(starLift(own, normalWorld));
     G.emissiveNode = G.emissiveNode ? G.emissiveNode.add(lit) : lit;
   }
+  // Masonry, tile and thatch are dull: at full strength the sky's sheen lay over every shaded wall and roof as a blue
+  // film. (Metal is not touched: its sheen is its own colour; paint's water keeps the values set above.)
+  if (kind === "vc") G.specularIntensityNode = float(0.3);
+  if (kind === "vc-paint") G.specularIntensityNode = mix(float(0.35), G.specularIntensityNode, water0);
   G.opacityNode = op;
   if (M) G.positionNode = M.position;
   graphs.set(gkey, G);
@@ -707,7 +727,7 @@ export async function buildSettlements(atlas, catalog) {
     try { gltf = await loader.parseAsync(await fetchBuffer(modelUrl(e), null, LOW), ""); forgetBuffer(modelUrl(e)); }
     catch (err) { console.warn("[Ardacarta] could not load", id, err); return; }
     gltf.scene.traverse((o) => { if (o.isMesh) compactGeometry(o.geometry); });      // (normals and colours packed)
-    const hero = opt.hero ?? !!e.hero_for;
+    const hero = opt.hero ?? (!!e.hero_for || catalog.heroFor[list[0].id] === id);   // (or its place's piece at this date: heroes.js, DATED)
     // The plate's real extent (plates need not be centred on the origin): the union of the meshes' bounds.
     const bb = new THREE.Box3();
     gltf.scene.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox); } });

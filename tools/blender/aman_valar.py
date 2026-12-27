@@ -89,22 +89,6 @@ def valar_rotunda(b, x, z, y0, r, h, dome_mat=PAINT, dome_col=SILVER, n=14, wall
     return top + 4 + r * 0.3
 
 
-def valar_hall(b, f, w, d, h, roof_mat=GOLD, roof_col=GC, dome_col=SILVER):
-    """A long hall of the Valar: white walls, a hipped roof of gold, a portico of columns on its front (+Z), a silver
-    dome on a drum over its midst."""
-    obox(b, f, -w / 2, w / 2, -6, h, -d / 2, d / 2, WHITE, W, top=False)
-    ry = F.hip(b, f, w, d, h, 30, roof_mat, roof_col, over=1.2)
-    for k in range(6):                                                    # the portico
-        p = f(-w * 0.36 + k * w * 0.144, 0, d / 2 + 5)
-        cyl(b, p.x, p.z, 1.0, p.y, p.y + h * 0.82, 5, WHITE, W, top=False)
-    obox(b, f, -w * 0.42, w * 0.42, h * 0.82, h * 0.82 + 2.2, d / 2, d / 2 + 6.4, WHITE, mul(W, 1.03))
-    c = f(0, 0, 0)
-    rd = w * 0.3
-    cyl(b, c.x, c.z, rd, c.y + h, ry + 4, 10, WHITE, W, top=False)
-    dome(b, c.x, ry + 4, c.z, rd * 1.04, PAINT, dome_col, n=10, rise=1.0)
-    cone(b, c.x, c.z, 1.2, ry + 3.4 + rd * 1.04, ry + 9 + rd * 1.04, 5, GOLD, GC)
-
-
 VALMAR_RW = 380.0                  # the ring wall
 VALMAR_R = 420.0
 
@@ -112,120 +96,6 @@ VALMAR_R = 420.0
 def _valmar_ground(x, z):
     r = math.hypot(x, z)
     return 16 * (1 - smooth(50, 372, r)) + 0.8 * fbm(x, z, 60, 2, 2.0) * smooth(386, 402, r) - 0.3
-
-
-def valmar():
-    """Silm 'Of the Beginning of Days', 'Of the Darkening of Valinor', Valaquenta: Valmar (Valimar) of many bells, the
-    city of the Valar in the midst of the plain of Valinor: its golden gates, its silver domes seen shining from afar,
-    its many bells; Nessa dancing there on lawns of never-fading green. Before its western gate (the front, +Z) the road
-    goes out to the green mound Ezellohar. A round white city within a ring wall coped with gold; the great golden gate
-    in the west between two bell-towers, a lesser gate in the east; a broad way through the midst to the highest
-    bell-tower; a ring of lawns about it; fourteen domed halls, as many as the Valar, each with its bell-tower (the
-    text names no hall: the count and the forms are ours); houses with roofs of gold and silver. Original design."""
-    b = B(4120)
-    rng = b.rng
-    RW, R = VALMAR_RW, VALMAR_R
-    gy = _valmar_ground
-
-    def paint(x, z, y, n):
-        r = math.hypot(x, z)
-        v = 0.92 + 0.1 * fbm(x, z, 30, 3, 4.0)
-        if r > RW + 2:
-            return GRASSP, mul((0.74, 0.86, 0.56), v)
-        return WHITE, mul((0.94, 0.9, 0.8) if r < 152 else (0.9, 0.88, 0.82), v)
-    rings = [0, 26, 50, 76, 108, 140, 152, 184, 216, 248, 276, 304, 332, 358, 376, 384, 400, R]
-    radial(b, 0, 0, R, 0, 56, gy, paint, rings=rings)
-
-    def top(x, z):
-        return gy(x, z) + LIFT
-    # --- the ring wall, coped with gold; the gates west (front) and east
-    gaps = [(0.0, 20.0), (math.pi, 13.0)]
-    ring_wall(b, 0, 0, RW, 0, math.tau, -6, 15, 7, WHITE, W, seg=22, gaps=gaps)
-    ring_wall(b, 0, 0, RW, 0, math.tau, 15, 16.4, 8.6, GOLD, GC, seg=22, gaps=gaps)
-    # the great western gate: golden doors under a gold-roofed gatehouse, a bell-tower on either hand
-    for zc, gw, gh, tr_, th in ((RW, 20.0, 31.0, 10.5, 52.0), (-RW, 13.0, 23.0, 8.0, 36.0)):
-        f = Frame(0, 0, zc, 0)
-        obox(b, f, -gw - 4, gw + 4, -6, gh, -8, 8, WHITE, W, top=False)
-        F.hip(b, f, 2 * gw + 8, 16, gh, 34, GOLD, GC, over=1.5)
-        door = [(-gw * 0.6, 0.8), (gw * 0.6, 0.8)] + F.arch_pts(-gw * 0.6, gw * 0.6, gh * 0.5, 0.72, 4)
-        for s in (-1, 1):
-            b.face([f(u, v, s * 8.2) for u, v in door], GOLD, GC, d=(0, 0, s))
-            b.face([f(u * 0.06, 0.8 + (v - 0.8) * 0.98, s * 8.4) for u, v in door], PAINT, (0.3, 0.2, 0.06), d=(0, 0, s))
-            bell_tower(b, s * (gw + 4 + tr_ * 0.9), zc, 0, tr_ * 0.9, th, cap="gold")
-    # the road to Ezellohar from the western gate, and the way through the midst of the city
-    way = (0.99, 0.94, 0.8)
-    ribbon(b, [(0, 44), (0, RW - 8)], 22, gy, WHITE, way, step=24)
-    ribbon(b, [(0, RW + 8), (0, R - 2)], 22, gy, WHITE, mul(way, 0.96), step=14)
-    ribbon(b, [(0, -44), (0, -RW + 8)], 16, gy, WHITE, way, step=24)
-    ribbon(b, [(0, -RW - 8), (0, -R + 2)], 16, gy, WHITE, mul(way, 0.96), step=14)
-    for rr, wd in ((152, 12), (268, 10)):                                 # ring streets
-        pts = [F.P(math.tau * k / 56, rr) for k in range(57)]
-        ribbon(b, pts, wd, gy, WHITE, way)
-    # --- the midst: the highest bell-tower on a stepped round, the bell of the Valar
-    y0 = top(0, 0)
-    revolve(b, 0, y0 - 4, 0, [(44, 0), (44, 5.5), (36, 5.5), (36, 7.5), (28, 7.5), (28, 9.5), (0, 9.5)], 20, WHITE, PG)
-    bell_tower(b, 0, 0, y0 + 5.5, 13.5, 72, cap="silver", tiers=2)
-    for k in range(4):
-        a = math.tau * (k + 0.5) / 4
-        bell_tower(b, 31 * math.cos(a), 31 * math.sin(a), y0 + 3.5, 4.8, 30, cap="gold")
-    # --- the lawns of never-fading green (Valaquenta: Nessa dances in Valimar), a ring of them, with trees
-    blossom = [(0.98, 0.96, 0.9), (0.98, 0.85, 0.4), (0.95, 0.74, 0.8)]
-    for s in range(6):
-        ac = math.tau * (s + 0.5) / 6
-        na = 7
-        for i in range(na):
-            for (ra, rb) in ((80, 110), (110, 140)):
-                q = []
-                for th, rr in ((ac - 0.42 + 0.84 * i / na, ra), (ac - 0.42 + 0.84 * (i + 1) / na, ra),
-                               (ac - 0.42 + 0.84 * (i + 1) / na, rb), (ac - 0.42 + 0.84 * i / na, rb)):
-                    px, pz = F.P(th, rr)
-                    q.append((px, top(px, pz) + 0.7, pz))
-                b.face(q, GRASSP, mul((0.86, 1.0, 0.62), 0.94 + 0.06 * ((i + s) % 2)), d=(0, 1, 0))
-        for _ in range(5):
-            px, pz = F.P(ac + rng.uniform(-0.36, 0.36), rng.uniform(88, 132))
-            tree(b, px, top(px, pz), pz, rng.uniform(16, 22), rng.uniform(6.5, 8.5),
-                 rng.choice(OAKS + OAKS + blossom))
-    # --- the fourteen halls in a ring, seven on either hand of the way: round halls and long halls by turns, silver
-    # domes on all; a bell-tower beside each
-    for k in range(14):
-        a = math.tau * (k + 0.5) / 14
-        x, z = F.P(a, 216)
-        yh = top(x, z)
-        if k % 2 == 0:
-            valar_rotunda(b, x, z, yh, 26 + 2 * (k % 4 == 0), 21, n=14)
-        else:
-            valar_hall(b, Frame(x, yh, z, a + math.pi), 38, 58, 17)
-        tx, tz = F.P(a + math.tau / 28, 232)
-        bell_tower(b, tx, tz, top(tx, tz), 6.0, 44 + 14 * ((k * 3) % 4) / 3, cap="silver" if k % 2 else "gold",
-                   yaw=a + math.tau / 28)
-    # --- the outer quarter: houses with roofs of gold and of silver, more bell-towers; bell-towers on the wall
-    roofs = [SILVER, mul(SILVER, 0.92), mul(SILVER, 1.06)]
-    for rr, cnt in ((302, 58), (343, 66)):
-        for k in range(cnt):
-            a = math.tau * (k + 0.5) / cnt
-            if min(abs(math.sin(a)) * rr, 1e9) < 26 or rng.random() < 0.1:
-                continue                                                  # the way through the city
-            x, z = F.P(a, rr + rng.uniform(-4, 4))
-            gold = rng.random() < 0.3
-            house2(b, Frame(x, top(x, z) - 0.4, z, a + math.pi + rng.uniform(-0.08, 0.08)), rng.uniform(15, 21),
-                   rng.uniform(13, 17), rng.uniform(9, 14), 36, WHITE, GOLD if gold else PAINT, W,
-                   GC if gold else rng.choice(roofs), hipped=True)
-    for k in range(12):
-        a = math.tau * (k + 0.5) / 12 + 0.09
-        x, z = F.P(a, 322)
-        bell_tower(b, x, z, top(x, z), 5.2, 34 + 8 * (k % 3), cap="gold" if k % 2 else "silver", yaw=a)
-    for k in range(10):
-        a = math.tau * (k + 0.5) / 10
-        x, z = F.P(a, RW)
-        bell_tower(b, x, z, 0, 6.6, 27, cap="silver", yaw=a)
-    # trees outside the wall, by the road
-    for _ in range(26):
-        a, rr = rng.uniform(0, math.tau), rng.uniform(RW + 12, R - 10)
-        x, z = F.P(a, rr)
-        if abs(x) < 26:
-            continue
-        tree(b, x, gy(x, z), z, rng.uniform(15, 21), rng.uniform(6, 8), rng.choice(OAKS))
-    return b, (2 * R, 2 * R), 150
 
 
 # ============================================================ the Máhanaxar
@@ -345,82 +215,6 @@ def eagle_perched(b, x, y, z, yaw, K=2.0, col=(0.16, 0.1, 0.05)):
 
 
 BLUE = (0.3, 0.46, 1.0)            # Manwë's blue (Valaquenta), on slate: never flat paint, which the map takes for water
-
-
-def ilmarin():
-    """Silm 'Valaquenta', 'Of the Beginning of Days': Ilmarin, the mansions of Manwë and Varda upon the pinnacle of
-    Taniquetil (Oiolossë), highest of the mountains of the earth, above the everlasting snow; domed halls, whence they
-    look out across the earth; spirits in the shape of hawks and eagles fly ever to and from his halls; his raiment is
-    blue. The summit itself: a snowy crown of rock (its base reaching far down, to cap a peak), and on it halls of pale
-    gold stone under domes of blue and of gold, great eagles coming and going. Original design."""
-    b = B(4140)
-    rng = b.rng
-    R, TOP = 130.0, 36.0
-
-    def crag(x, z):
-        r = math.hypot(x, z)
-        a = math.atan2(z, x)
-        d = r / (1 + 0.09 * math.sin(5 * a + 0.6) + 0.05 * math.sin(9 * a + 2.1))
-        y = TOP - (TOP + 90) * smooth(50, 127, d) ** 0.85
-        y += 8 * smooth(31, 25, d)                                         # the upper court
-        y += 11 * fbm(x, z, 26, 3, 5.0) * smooth(52, 80, d) * smooth(129, 112, d)
-        return y + (-90 - y) * smooth(R - 14, R - 2, r)                    # the base: 90 m down, all round
-
-    def paint(x, z, y, n):
-        if n.y > 0.58 + 0.14 * fbm(x, z, 18, 2, 9.0):
-            return PAINT, mul((0.97, 0.98, 1.0), 0.94 + 0.06 * fbm(x, z, 12, 2, 3.0))     # the everlasting snow
-        return ROCK, mul((0.9, 0.92, 0.98), 0.62 + 0.4 * n.y)
-    rings = [0, 12, 24, 31, 40, 50, 58, 67, 76, 86, 96, 106, 118, R]
-    radial(b, 0, 0, R, 0, 44, crag, paint, skirt=-92.0, rings=rings)
-    yc = TOP + 8 + LIFT
-    wall = (0.98, 0.9, 0.7)
-    prism(b, circle(0, 0, 26.5, 20), yc - 5, yc + 0.5, PAINT, (0.93, 0.9, 0.82))            # the court's paving
-    # the great hall of Manwë and Varda: a drum of pale gold stone, a colonnade, a great blue dome, a golden lantern
-    valar_rotunda(b, 0, -2, yc + 0.5, 17.5, 25, dome_mat=SLATE, dome_col=BLUE, n=16, wall_mat=PAINT, wall_col=wall,
-                        rise=1.05)
-    yd, rd = yc + 0.5 + 25 + 2.2, 17.5 * 0.98
-    revolve(b, 0, yd, -2, [(17.6, 0), (17.9, 1.6), (17.0, 2.6)], 16, GOLD, GC)                 # a band of gold under the dome
-    for k in range(8):                                                     # ribs of gold over it
-        a = math.tau * k / 8
-        pts = [(rd * 1.02 * math.cos(t) * math.cos(a), yd + rd * 1.05 * 1.02 * math.sin(t), -2 + rd * 1.02 * math.cos(t) * math.sin(a))
-               for t in (math.pi / 2 * j / 4 for j in range(5))]
-        for p0, p1 in zip(pts[:-1], pts[1:]):
-            beam(b, p0, p1, 0.55, GOLD, GC)
-    yl = yd + rd * 1.05
-    cyl(b, 0, -2, 3.4, yl - 1.5, yl + 6.5, 8, PAINT, wall, top=False)                           # the lantern
-    dome(b, 0, yl + 6.5, -2, 3.9, GOLD, GC, n=8, rise=1.2)
-    cone(b, 0, -2, 0.9, yl + 10.5, yl + 24, 5, GOLD, GC)
-    # lesser domed halls on the shelf about it, blue and gold by turns
-    for k in range(5):
-        a = math.tau * (k + 0.5) / 5
-        x, z = F.P(a, 39.5)
-        yb = min(crag(x, z), TOP) + LIFT
-        blue = k % 2 == 0
-        cyl(b, x, z, 8.6, yb - 8, yb + 13, 10, PAINT, wall, top=False)
-        revolve(b, x, yb + 13, z, [(8.6, 0), (9.4, 0.8), (9.4, 1.8), (8.4, 1.8)], 10, PAINT, mul(wall, 1.03))
-        dome(b, x, yb + 14.8, z, 8.4, SLATE if blue else GOLD, BLUE if blue else GC, n=10, rise=1.05)
-        cone(b, x, z, 0.9, yb + 14.8 + 8.2, yb + 14.8 + 14.5, 5, GOLD, GC)
-    # the stair from the court to the shelf, at the front
-    for k in range(7):
-        obox(b, Frame(0, 0, 25 + 2.1 * k, 0), -9, 9, yc - 12, yc + 0.4 - 1.2 * k, -1.2, 1.2, PAINT, (0.93, 0.9, 0.82))
-    # horns of rock about the summit's rim, snow on their heads
-    for k in range(7):
-        a = math.tau * (k + 0.5) / 7 + rng.uniform(-0.2, 0.2)
-        if abs(math.atan2(math.sin(a), math.cos(a))) < 0.5:
-            continue                                                       # (the front, before the stair, is open)
-        x, z = F.P(a, rng.uniform(56, 66))
-        yb, hh, rr = crag(x, z), rng.uniform(16, 30), rng.uniform(8, 11)
-        mass(b, (x, yb + hh * 0.3, z), rr, lambda n, p: (PAINT, (0.97, 0.98, 1.0)) if n.y > 0.5 else
-             (ROCK, mul((0.9, 0.92, 0.98), 0.66 + 0.34 * abs(n.x + n.y))), squash=(1, hh / rr * 0.8, 1), sub=0, jitter=0.25)
-    # the great eagles of Manwë: one alighted on a horn of rock by the stair, two on the wing about the summit
-    ex, ez = F.P(0.62, 53.0)
-    ey = crag(ex, ez)
-    mass(b, (ex, ey + 3, ez), 9.5, lambda n, p: (PAINT, (0.97, 0.98, 1.0)) if n.y > 0.75 else
-         (ROCK, mul((0.9, 0.92, 0.98), 0.66 + 0.34 * abs(n.x + n.y))), squash=(1, 1.1, 1), sub=0, jitter=0.2)
-    eagle_perched(b, ex, ey + 12.5, ez, 0.5, K=0.82)
-    eagle(b, 70, 100, 22, 2.5, 48, bank=0.3)
-    eagle(b, -68, 70, 44, -0.9, 38, bank=-0.25)
-    return b, (2 * R, 2 * R), 135
 
 
 # ============================================================ the mansions of Aulë
@@ -827,7 +621,7 @@ SDV = "Silm 'Of the Darkening of Valinor'"
 VAL = "Silm 'Valaquenta'"
 CATALOG = [
     *aman_trees.CATALOG,
-    ("valmar", valmar, "valar", "city", "place/valmar",
+    ("valmar", None, "valar", "city", "place/valmar",
      f"{SBD}; {SDV}; {VAL}: Valmar (Valimar) of many bells, the city of the Valar in the midst of the plain of Valinor: "
      "golden gates, silver domes seen shining from afar, many bell-towers, the lawns of never-fading green where Nessa "
      "dances; the great western gate (front) whence the road goes to Ezellohar. The fourteen domed halls are our count "
@@ -838,11 +632,11 @@ CATALOG = [
      "round; Manwë's and Varda's the highest. The panels' colours follow the Valaquenta where it gives one (Manwë's "
      "blue, Yavanna's green, the grey of Estë and Nienna, Tulkas's gold); the rest, and the order, are ours. Original "
      "design."),
-    ("ilmarin", ilmarin, "valar", "dwelling", "place/ilmarin",
+    ("ilmarin", None, "valar", "dwelling", "place/ilmarin",
      f"{VAL}; {SBD}: Ilmarin, the mansions of Manwë and Varda upon the pinnacle of Taniquetil (Oiolossë), highest of "
      "mountains, above the everlasting snow: domed halls of blue and gold, the great eagles that fly to "
      "and from his halls. A summit piece: its rock base reaches 90 m down to cap the peak. Original design."),
-    ("mansions-of-aule", aule, "valar", "dwelling", "place/mansions-of-aule",
+    ("mansions-of-aule", None, "valar", "dwelling", "place/mansions-of-aule",
      f"{SBD}; {VAL}; Silm 'Of Eldamar': the mansions of Aulë the Smith in the midst of Valinor, master of all crafts, "
      "whose guests the Noldor often were: the great forge with its copper roof, glowing forge-mouths and tall chimneys, "
      "workshops, his domed hall; in the court the anvil and hammer, wrought rings of gold, ingots and gems. Original "

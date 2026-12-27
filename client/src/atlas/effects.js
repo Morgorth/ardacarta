@@ -28,7 +28,9 @@ const PLUMES = [
     glow: 0x7a3418, h: 14, w: 2.2, rate: 0.035, n: 50, dy: 2.6 },
   { place: "place/mount-doom", when: (y) => y >= 6986, col: 0x2a2220, glow: 0xff5a1a, h: 26, w: 5, rate: 0.03, n: 70, dy: 6, dir: [-1, 0.25] },
   { place: "place/front-gate", when: (y) => y < 6974, col: 0x6b6460, glow: 0xff8a3a, h: 9, w: 1.6, rate: 0.05, n: 40, dy: 0.6 },
-  { place: "place/isengard", when: (y) => y >= 7040, col: 0x3a3634, glow: 0xff7a2a, h: 10, w: 2.2, rate: 0.04, n: 50, dy: 0.5 },
+  // Isengard's furnaces (TT III-8), from the stacks of its four great forge-halls: one column over the midst hid Orthanc
+  ...[[2.5, 4.9], [4.9, -2.5], [-2.5, -4.9], [-4.9, 2.5]].map((offset) => (
+    { place: "place/isengard", offset, when: (y) => y >= 7040, col: 0x3a3634, glow: 0xff7a2a, h: 6.5, w: 0.75, rate: 0.045, n: 20, dy: 0.62 })),
   { place: "place/hobbiton", when: () => true, col: 0xd9d6cf, h: 3, w: 0.35, rate: 0.06, n: 14, dy: 0.6, spread: 2.2 },
   { place: "place/lake-town", when: () => true, col: 0xcfcbc4, h: 3.4, w: 0.4, rate: 0.06, n: 16, dy: 0.5, spread: 2.0 },
   { place: "place/dale", when: () => true, col: 0xd2cec6, h: 3, w: 0.35, rate: 0.06, n: 14, dy: 0.5, spread: 2.0 },

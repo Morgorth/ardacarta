@@ -1,6 +1,6 @@
 // The map-scale model catalogues (free peoples, shadow) shared by the terrain, which
 // levels a pad under heroes that bring their own landform, and by the settlements.
-import { cliffBehind, breeHill, ereborArms, cirithGorgor, imladMorgul, amonLanc, amonSul, fornostDown, hennethHill, ironHall, nanCurunir, imladris, spiderCleft, redhorn, beaconHill, argonathGates,
+import { cliffBehind, harrowdale, steepBay, breeHill, ereborArms, cirithGorgor, imladMorgul, amonLanc, amonSul, fornostDown, hennethHill, ironHall, nanCurunir, imladris, spiderCleft, redhorn, beaconHill, argonathGates,
   barrowDowns, doomPlain, slagPlain, isleChannel } from "./landforms.js";
 
 export const SCALE = 0.012;        // scene units (km) per metre: town kits, ~12x life size
@@ -50,6 +50,7 @@ export const PADDED = new Set([
   "place/durthang", "place/michel-delving",
   "place/osgiliath-ruins", "place/osgiliath",   // (its two banks at the river's level, the Pelennor falling to it)
   "place/three-farthing-stone",
+  "place/pelargir",   // (its walled town levelled back from the quays: the land rose through its streets)
   "place/iant-iaur", "place/hirilorn", "place/gondolin", "place/menegroth", "place/nargothrond",
   // the First Age's realms (tools/blender/beleriand_realms.py)
   "place/himring", "place/barad-eithel", "place/barad-nimras", "place/vinyamar", "place/eglarest", "place/brithombar",
@@ -108,7 +109,12 @@ export async function loadHeroCatalog() {
 // hill in the midst of the city (Akallabêth). [from year (years since FA 1), model id]
 // The Two Trees after the Darkening of Valinor (YT 1495: Silm, Of the Darkening of Valinor): dead and dark on Ezellohar.
 const DATED = { "place/armenelos": [[591 + 3262 - 1, "armenelos-temple"]],
-  "place/two-trees": [[-1499 + 1495 - 1, "two-trees-dead"]] };
+  "place/two-trees": [[-1499 + 1495 - 1, "two-trees-dead"]],
+  // The scenes of a tale stand on the map only in their own days; at every other date the place is as it always was. The
+  // map of TA 3018 stands for the War of the Ring, to the spring of 3019 (Appendix B).
+  "place/ford-of-bruinen": [[4032 + 3018 - 1, "ford-of-bruinen-flood"]], "place/dunharrow": [[4032 + 3018 - 1, "dunharrow-muster"]],
+  "place/fords-of-isen": [[4032 + 3018 - 1, "fords-of-isen-mound"]], "place/field-of-cormallen": [[4032 + 3018 - 1, "field-of-cormallen-host"]],
+  "place/back-door": [[4032 + 2941 - 1, "back-door-dwarves"], [4032 + 2942 - 1, "back-door"]] };
 // Pieces that belong to a later day than their place does: the spiders came to Greenwood with the Shadow (TA 1050,
 // Appendix B). Before it the forest has no piece. [from year (years since FA 1)]
 const SINCE = { "place/mirkwood": 4032 + 1050 - 1 };
@@ -147,7 +153,11 @@ export function datedPlaces(catalog, places) {
 // Negative: raised, where a piece stands on a terrace or headland of its own, so the land rises to
 // meet it instead of the piece sitting on a block (the Grey Havens' terrace, Umbar's terraced hill,
 // the mound of Caras Galadhon).
-const SINK = { "place/minas-tirith": 5.3, "place/grey-havens": -0.38, "place/caras-galadhon": -0.92,
+const SINK = {
+  // (the havens' ground levelled at the sea's own height, or their quays, moles and ships hang over the water on the
+  // plateau's level; the least level is 1 m)
+  "place/romenna": 0.36, "place/andunie": 9, "place/eldalonde": 9, "place/nindamos": 9,
+  "place/minas-tirith": 5.3, "place/grey-havens": -0.38, "place/caras-galadhon": -0.92,
   "place/front-gate": 3.2, "place/iron-hills": 2.5, "place/east-gate": 6.0, "place/west-gate": 1.5, "place/back-door": 0.3, "place/front-porch": 0.1, "place/helms-deep": 20.5,
   "place/ravenhill": 0.6,
   "place/dunharrow": 1.35 };   // (the Firienfeld sunk to meet Harrowdale's floor at the foot of its cliff)
@@ -156,7 +166,7 @@ const SINK = { "place/minas-tirith": 5.3, "place/grey-havens": -0.38, "place/car
 // Helm's Deep opens north onto the Deeping-coomb (TT III-7); Minas Morgul looks west down its vale (TT IV-8).
 // How far behind the model's centre the levelled floor reaches (fraction of its radius): just
 // past its cliff face. The Front Porch's face is at its centre line; the Front Gate's lies deeper.
-const BEHIND = { "place/front-porch": 0.08, "place/back-door": 0.12, "place/cirith-ungol": 0.1, "place/shelobs-lair": 0.1 };   // the Back Door's bay is cut into the flank
+const BEHIND = { "place/front-porch": 0.08, "place/back-door": 0.42, "place/cirith-ungol": 0.1, "place/shelobs-lair": 0.1 };   // the Back Door's bay is cut into the flank
 // Pads of another shape (fractions of the piece's radius).
 const PAD_SHAPE = {
   "place/minas-tirith": [0.9, 2.0],       // flat to the first wall, then the Pelennor falls gently to the Anduin's flats
@@ -169,7 +179,7 @@ const PAD_SHAPE = {
   "place/iron-hills": [0.9, 2.2, 0.45],     // the hall set into the hills' southern face
   "place/east-gate": [0.9, 2.6, 0.42],     // the Dimrill Dale, cut east into the mountains' flank (FR II-6)
   "place/west-gate": [0.8, 2.2, 0.5],      // a level shelf before the Doors for the dammed Sirannon's pool (FR II-4)
-  "place/back-door": [0.35, 0.7, 0.6],     // a little bay on the Mountain's west side, a ledge before it (Hobbit ch. 11)
+  "place/back-door": [0.45, 0.85, 0.75],   // a little bay on the Mountain's west side, a ledge before it (Hobbit ch. 11)
   "place/isenmouthe": [0.9, 2.4, 0.4],      // the way through the pass, levelled between the map's ranges
   // Ravenhill, the steep end of the Mountain's southern spur (Hobbit ch. 11): a small summit levelled for the
   // look-out, the peak falling away steeply round it (a full pad swelled it into a dome)
@@ -184,15 +194,15 @@ const PAD_SHAPE = {
   "place/osgiliath-ruins": [0.95, 1.7], "place/osgiliath": [0.95, 1.7] };
 // Minas Tirith: its lowest circle and the Great Gate stand at the level of the Pelennor, facing east (RotK V-1);
 // Mindolluin behind it is left as it rises.
-const FRONT_ONLY = { "place/minas-tirith": 90, "place/front-gate": 180, "place/iron-hills": 180, "place/henneth-annun": 270,
-  "place/east-gate": 90, "place/west-gate": 270, "place/back-door": 270, "place/front-porch": 180, "place/helms-deep": 0,
+const FRONT_ONLY = { "place/pelargir": 272, "place/minas-tirith": 90, "place/front-gate": 180, "place/iron-hills": 180, "place/henneth-annun": 270,
+  "place/east-gate": 90, "place/west-gate": 270, "place/back-door": 212, "place/front-porch": 180, "place/helms-deep": 0,
   // Cirith Ungol's tower looks east into Mordor from its shoulder below the cleft; Shelob's tunnel opens west, at
   // the head of the Stairs (TT IV-9, IV-10): each on a ledge levelled in front of it on the mountainside
   "place/cirith-ungol": 90, "place/shelobs-lair": 270,
   // Durthang's crag thrust out from the Ered Lithui's slope, its gate looking down into Udun (RotK VI-2)
   "place/durthang": 225,
   // Nargothrond's doors in the east face of Taur-en-Faroth (Silm ch. 13): the hills behind are left as they rise
-  "place/nargothrond": 90,
+  "place/nargothrond": 77.5,
   // set against their mountains, the ground levelled only before them: the Tower of the Well on Ered Wethrin's
   // eastern side, the Dwarves' gates on the Ered Luin's, Vinyamar on Mount Taras's slope above the sea
   "place/barad-eithel": 105, "place/belegost": 120, "place/nogrod": 90, "place/vinyamar": 290,
@@ -277,6 +287,29 @@ const ON_RIVER = { "place/last-bridge": "hydro/mitheithel-gwathlo", "place/brand
   "place/sarn-athrad": "hydro/gelion", "place/brithiach": "hydro/sirion", "place/falls-of-sirion": "hydro/sirion",
   "place/gates-of-sirion": "hydro/sirion" };
 
+// The bridge a road goes over: set where that road crosses the river, not only at the river's nearest point, and the
+// road led straight over it: `axis` the bridge's bearing (its FACING in settlements.js less a quarter turn), `half`
+// the km from its middle to its ramps' feet.
+const BEARS_ROAD = { "place/last-bridge": { road: "route/east-road", axis: 92, half: 2.3 },
+  "place/brandywine-bridge": { road: "route/east-road", axis: 92, half: 2.6 } };
+
+/** Where polylines a and b cross nearest to (x, z), or null: {x, z, d, j}, j the piece of b. */
+function crossing(a, b, x, z) {
+  let best = null;
+  for (let i = 0; i < a.length - 1; i++) {
+    const [ax, az] = a[i], ux = a[i + 1][0] - ax, uz = a[i + 1][1] - az;
+    for (let j = 0; j < b.length - 1; j++) {
+      const [bx, bz] = b[j], vx = b[j + 1][0] - bx, vz = b[j + 1][1] - bz, D = ux * vz - uz * vx;
+      if (Math.abs(D) < 1e-9) continue;
+      const t = ((bx - ax) * vz - (bz - az) * vx) / D, s = ((bx - ax) * uz - (bz - az) * ux) / D;
+      if (t < 0 || t > 1 || s < 0 || s > 1) continue;
+      const cx = ax + ux * t, cz = az + uz * t, d = Math.hypot(cx - x, cz - z);
+      if (!best || d < best.d) best = { x: cx, z: cz, d, j };
+    }
+  }
+  return best;
+}
+
 // Landmarks that stand by a road: set on the road itself (the piece leaves its own road out and stands beside the
 // map's). The data's sketched point may lie a few km off: the Three-Farthing Stone was "by the East Road" (RotK VI-8).
 const ON_ROAD = { "place/three-farthing-stone": "route/east-road" };
@@ -289,7 +322,7 @@ const ON_ROAD = { "place/three-farthing-stone": "route/east-road" };
 const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [206, 4.53], "place/umbar": [205, 8.3],
   // the Falas: Brithombar at the Brithon's mouth on the shore (the sketch's point lay 11 km inland); Barad Nimras on
   // its cape; Vinyamar under Mount Taras "by the sea" (UT), its terrace looking over the shore
-  "place/brithombar": [275, 11.2], "place/eglarest": [355, 0.55],
+  "place/brithombar": [275, 9.8], "place/eglarest": [355, 0.55],
   // Eithel Ivrin on the northern shore of the pool, under Ered Wethrin (the falls drop south into the map's lake)
   "place/eithel-ivrin": [0, 5.3], "place/barad-nimras": [205, 4.0], "place/vinyamar": [290, 14.5],
   // the Harlond: its quays on the Anduin's northern bank where the river bends west below the Pelennor (RotK V-1);
@@ -301,7 +334,7 @@ const TO_SHORE = { "place/grey-havens": [270, 2.4], "place/pelargir": [206, 4.53
   // Númenor's havens onto the map's shores (measured on the coast field): Rómenna on the south side of its firth (UT
   // map), Andúnië under the cliffs at the head of its bay, Eldalondë at the Nunduinë's mouth, Nindamos at the Siril's;
   // Vinyalondë onto the Gwathló's bank at its mouth (UT)
-  "place/romenna": [9, 7.0], "place/andunie": [315, 9.9], "place/eldalonde": [90, 2.9], "place/nindamos": [135, 4.7],
+  "place/romenna": [9, 7.0], "place/andunie": [333, 9.7], "place/eldalonde": [75, 3.4], "place/nindamos": [117, 4.4],
   "place/vinyalonde": [108, 6.3],
   // the Eldar's lesser havens (the haven kit, its quay on its +Z edge): Forlond and Harlond on the Gulf of Lhûn's
   // northern and southern shores, the Havens of Sirion at the river's mouths, Avallónë on Tol Eressëa's eastern shore
@@ -378,8 +411,13 @@ export const MORGUL_FACING = 287;      // down its vale toward the Cross-roads (
 const OVER_PAD = { "place/bree": (pl, sample) => breeHill({ x: pl.x, z: pl.z, bearing: 270, k: heroScale(pl.id), sample }),
   // the Dwimorberg (RotK V-3): the piece's black wall at the Dimholt's back, 290 m behind the field's centre, with the
   // mountain itself rising on behind it; the pad had levelled the land there, and the wall stood as a dark block
-  "place/dunharrow": (pl, sample) => cliffBehind({ x: pl.x - 300 * heroScale(pl.id), z: pl.z, bearing: 90, half: 9,
-    rise: 520, depth: 2.4, seed: 71, sample }) };
+  "place/dunharrow": (pl, sample) => {
+    const k = heroScale(pl.id), wall = cliffBehind({ x: pl.x - 345 * k, z: pl.z, bearing: 90, half: 9, rise: 700, depth: 1.8, seed: 71, sample });
+    const dale = harrowdale({ x: pl.x, z: pl.z, bearing: 90, sample });      // the cliff its road climbs, and Harrowdale below
+    return { box: [Math.min(wall.box[0], dale.box[0]), Math.min(wall.box[1], dale.box[1]), Math.max(wall.box[2], dale.box[2]), Math.max(wall.box[3], dale.box[3])],
+      fn: (x, z, h) => dale.fn(x, z, wall.fn(x, z, h)) };
+  },
+  "place/back-door": (pl, sample) => steepBay({ x: pl.x, z: pl.z, bearing: 212, back: 0.95, front: 1.1, side: 0.85, edge: 0.45, sample }) };
 const LANDFORM = { "place/morannon": (pl, sample) => cirithGorgor({ x: pl.x, z: pl.z, bearing: MORANNON_FACING, sample }),
   "place/minas-morgul": (pl, sample, meta) => imladMorgul({ x: pl.x, z: pl.z, bearing: MORGUL_FACING, sample,
     pass: ((p) => p && [p.x, p.z])(meta.places.find((q) => q.id === "place/morgul-pass")) }),
@@ -452,6 +490,21 @@ export function snapToRivers(meta, catalog) {
         const x = ax + dx * t, z = az + dz * t, d = Math.hypot(x - pl.x, z - pl.z);
         if (!best || d < best.d) best = { x, z, d };
       }
+    }
+    const br = BEARS_ROAD[pl.id], over = br && (meta.roads || []).find((r) => r.id === br.road);
+    let at = null;
+    for (const r of over ? meta.rivers || [] : []) {
+      const c = r.id === rid && crossing(r.points, over.points, pl.x, pl.z);
+      if (c && c.d < 6 && (!at || c.d < at.d)) at = c;
+    }
+    if (at) {
+      best = at;
+      const P = over.points, a = P[at.j], b = P[at.j + 1], rad = br.axis * Math.PI / 180;
+      let ux = Math.sin(rad) * br.half, uz = -Math.cos(rad) * br.half;
+      if (ux * (b[0] - a[0]) + uz * (b[1] - a[1]) < 0) { ux = -ux; uz = -uz; }
+      const clear = ([x, z]) => Math.hypot(x - at.x, z - at.z) > br.half * 1.35;
+      over.points = [...P.slice(0, at.j + 1).filter(clear), [at.x - ux, at.z - uz], [at.x, at.z], [at.x + ux, at.z + uz],
+        ...P.slice(at.j + 1).filter(clear)];
     }
     if (best && best.d < 6) { pl.x = best.x; pl.z = best.z; }
   }

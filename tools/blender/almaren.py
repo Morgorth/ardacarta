@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_map_free as F  # noqa: E402
 from make_map_free import (B, Frame, GLOW, GOLD, LIFT, PAINT, WHITE, cone, cyl, fbm, obox, prism, circle, radial,  # noqa: E402
                            revolve, smooth, tree)
-from aman_valar import GC, LAKE, W, valar_hall, valar_rotunda  # noqa: E402
+from aman_valar import GC, LAKE, W, valar_rotunda  # noqa: F401
 from numenor_pieces import dome  # noqa: E402
 
 # the Spring of Arda: young green, and the first flowers
@@ -70,21 +70,40 @@ def almaren():
              (shore(a1) * 0.9 * math.cos(a1), 0.25, shore(a1) * 0.9 * math.sin(a1)),
              (R * math.cos(a1), 0.25, R * math.sin(a1)), (R * math.cos(a0), 0.25, R * math.sin(a0))]
         b.face(q, PAINT, F.mul(LAKE, 0.96 + 0.06 * (k % 2)), d=(0, 1, 0))
-    # the great round hall in the midst, where the lights met
+    # the great round hall in the midst, where the lights met: a stepped round, a colonnade under gold, a ribbed silver dome
+    import aman_towns as AT
+    import city_kit as K
     y0 = isle(0, 0) + LIFT
-    revolve(b, 0, y0 - 6, 0, [(44, 0), (44, 6), (38, 6), (38, 9), (0, 9)], 24, WHITE, W)   # its stepped round
-    tip = valar_rotunda(b, 0, 0, y0 + 3, 26, 30, n=16, rise=0.9)
-    # (a crown of light on its finial: the Lamps' two lights blended)
-    revolve(b, 0, tip - 2, 0, [(0, 0), (5.5, 2.5), (6.5, 6), (4.5, 9.5), (0, 11)], 8, GLOW, LAMPLIGHT)
-    # the mansions round it, facing out over the lake (seven: the text names none)
+    for q, (r, h) in enumerate(((52, 1.6), (46, 3.4), (41, 5.2))):
+        prism(b, circle(0, 0, r, 24), y0 - 6, y0 + h, WHITE, F.mul(W, 0.92 + 0.03 * q), top_col=F.mul(W, 0.86))
+    AT.rotunda(b, 0, 0, y0 + 5.2, 27, 30)
+    tip = y0 + 5.2 + 30 + 27 * 1.05
+    for q in range(8):                                                       # eight slender towers about it, gold-capped
+        x, z = F.P(math.tau * (q + 0.5) / 8, 45)
+        cyl(b, x, z, 2.6, y0, y0 + 30, 8, WHITE, W, top=False)
+        revolve(b, x, y0 + 30, z, [(2.6, -2), (3.8, 0), (3.8, 1.2), (2.4, 1.6), (2.4, 5), (3.0, 5.4), (1.4, 9), (0, 15)], 8, GOLD, GC)
+    # (a crown of light over its lantern: the Lamps' two lights blended)
+    revolve(b, 0, tip + 5, 0, [(0, 0), (4.5, 2.5), (5.5, 6), (3.8, 9.5), (0, 13)], 8, GLOW, LAMPLIGHT)
+    pave = F.mul(W, 0.84)
+    y_ = lambda x, z: isle(x, z) + LIFT                                       # noqa: E731
+    K.pave(b, K.arc(0, 0, 84, 0.0, math.tau, 12), 9, y_, pave, WHITE, lift=0.5)
+    K.pave(b, [(0, 48), (0, 84)], 14, y_, pave, WHITE, lift=0.55)
+    # the mansions round it, facing out over the lake (seven: the text names none), long and round by turns
     for k in range(7):
         a = math.pi / 2 + math.tau * (k + 0.5) / 7
         if abs(math.atan2(math.sin(a - math.pi / 2), math.cos(a - math.pi / 2))) < 0.5:
             a += 0.55                                                       # (the feast lawn, at the front)
-        r = 118 + 10 * (k % 2)
+        r = 128 + 8 * (k % 2)
         x, z = r * math.cos(a), r * math.sin(a)
         yaw = math.atan2(x, z)                                              # its front, out toward the lake
-        valar_hall(b, Frame(x, isle(x, z) + LIFT, z, yaw), rng.uniform(34, 42), rng.uniform(22, 26), rng.uniform(14, 17))
+        K.pave(b, [F.P(yaw, 86), F.P(yaw, r - 12)], 7, y_, pave, WHITE, lift=0.5)
+        if k % 3 == 2:
+            AT.rotunda(b, x, z, y_(x, z) + 1, 14, 17)
+        else:
+            AT.great_hall(b, Frame(x, y_(x, z), z, yaw), rng.uniform(38, 46), rng.uniform(20, 23), rng.uniform(14, 17))
+        for s in (-1, 1):
+            fx, fz = F.P(yaw + s * 0.24, 104)
+            K.fountain_(b, fx, y_(fx, fz), fz, 5, AT.VSIL, mat=WHITE)
     # the feast lawn before the great hall: long white tables, gold cups
     for side in (-1, 1):
         for j in range(2):

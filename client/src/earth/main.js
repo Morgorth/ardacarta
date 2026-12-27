@@ -840,7 +840,9 @@ function ungoliantAt(t) {
   const u = sm(k(71.0, 73.4));
   return [x + 0.8 * u, y + 9 * u];
 }
-const FLOORLESS = new Set(["carrock", "isenmouthe", "erech", "cair-andros", "rhosgobel", "dale-town"]);
+const FLOORLESS = new Set(["carrock", "isenmouthe", "erech", "cair-andros", "rhosgobel", "dale-town", "elvenking-halls", "dol-guldur", "minas-morgul",
+  "morannon", "carn-dum", "cirith-ungol", "durthang"]);
+const DARK = new Set(["dol-guldur", "minas-morgul", "morannon", "carn-dum", "cirith-ungol", "durthang", "isenmouthe"]);
 const PIECES = [
   // (Almaren, the Valar's first dwelling in the Great Lake under the Lamps, made for the film in Blender
   // (tools/blender/almaren.py); destroyed when the Lamps fell)
@@ -882,24 +884,24 @@ const PIECES = [
   { dir: "beleriand", file: "nargothrond.glb", name: "nargothrond", size: 0.025, from: 83, to: 103, sink: "bel", recolor: { free_turf: [0.22, 0.38, 0.13] }, gto: ["ruin", 8.4] },
   // (Armenelos stands beside the Meneltarma, a little east of its true place: the pieces are drawn far larger than life,
   // and at its own place, 50 km from the mountain, the mountain's slopes buried it)
-  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.06, cut: 1, bury: 0.075, recolor: { free_rock: [0.5, 0.49, 0.46] }, from: 107, to: 122, sink: "num", late: 0.5, grass: [0.27, 0.37, 0.1] },
+  { dir: "numenor", file: "meneltarma.glb", ll: () => WORLD.numenor, size: 0.06, cut: 1, bury: 0.075, recolor: { free_rock: [0.5, 0.49, 0.46] }, from: 107, to: 122, sink: "num", late: 0.5, grass: [0.66, 0.77, 0.23] },
   { dir: "numenor", file: "armenelos.glb", name: "armenelos", off: [1.0, -1.0], size: 0.027, from: 108, to: 122, sink: "num", lawn: 45 },
   // (its hillside paint laid in the island's grass: the slope the town climbs stood as a pale plate on the film's land)
   { dir: "numenor", file: "andunie.glb", name: "andunie", size: 0.022, from: 108.5, to: 122, sink: "num", grass: NUM_GRASS, ground: 20,
     recolor: { free_paint: NUM_GRASS } },
   // (the Third Age's pieces drawn larger than the older ones: Middle-earth is seen from farther, the globe whole, and
   // at the old sizes Minas Tirith hid under its own dot)
-  { dir: "free", file: "hobbiton.glb", ta: "the-shire", size: 0.029, from: 139, to: 157 },
+  { dir: "free", file: "hobbiton.glb", ta: "the-shire", size: 0.029, meadow: 0.08, from: 139, to: 157 },
   { dir: "free", file: "rivendell.glb", ta: "rivendell", size: 0.029, from: 139.3, to: 157 },
   // (without its Mount Mindolluin: the ground has the White Mountains now, and at this scale the model's own mountain
   // was a great brown cake over Osgiliath and the Anduin)
-  { dir: "free", file: "minas-tirith.glb", ta: "minas-tirith", size: 0.034, drop: [2, 3], from: 139.6, to: 157 },
+  { dir: "free", file: "minas-tirith.glb", ta: "minas-tirith", size: 0.034, from: 139.6, to: 157 },
   // (Orodruin without its plain of ash, `cut`, and a little taller: from the film's height it read as a dark disc.
   // Barad-dûr without its round plate of ash)
   { dir: "shadow", file: "orodruin.glb", ta: "mount-doom", size: 0.024, cut: 560, tall: 2.6, from: 139.9, to: 157 },
     // (Barad-dûr smaller than the mountain: at 0.032 the tower dwarfed Orodruin, which stood beside it as a low dome)
-  { dir: "shadow", file: "barad-dur.glb", ta: "mount-doom", off: [1.3, 0.35], size: 0.024, dropMat: ["ash_rock"], from: 140.1, to: 157 },
-  { dir: "shadow", file: "orthanc-isengard.glb", ta: "isengard", size: 0.026, from: 140.3, to: 157 },
+  { dir: "free", file: "barad-dur.glb", ta: "mount-doom", off: [1.3, 0.35], size: 0.024, lift: 2.6, ground: 6, from: 140.1, to: 157 },
+  { dir: "free", file: "orthanc-isengard.glb", ta: "isengard", size: 0.026, from: 140.3, to: 157 },
   // (`bury`: how far a piece goes into the ground, of its size: Dol Amroth's headland, made to sit in the atlas's
   // carved coast, stood on the film's as a green block)
   // (Edoras a little north of its point, out on the plain at the mountains' foot: at its point, drawn this large, it
@@ -910,7 +912,7 @@ const PIECES = [
   // (its diorama reaches far out over its own sea: centred on that, the castle stood off the shore in the film's water)
   { dir: "free", file: "dol-amroth.glb", ta: "dol-amroth", off: [0, 0.3], size: 0.026, bury: 0.08, from: 141.1, to: 157 },
   // (without its heath: a dark box of hills behind the town, read from afar as a slab under the piece)
-  { dir: "shadow", file: "umbar.glb", ta: "umbar", size: 0.026, from: 141.3, to: 157, dropMat: ["grass_heath"] },
+  { dir: "free", file: "umbar.glb", ta: "umbar", size: 0.026, from: 141.3, to: 157, dropMat: ["free_grass"] },
   // (the Argonath at the head of Nen Hithoel, placed by the atlas's own point carried by the West's laying, from Minas
   // Tirith; without the gorge its model carries, which stood as a black block on the film's ground)
   { dir: "shadow", file: "argonath.glb", ta: "minas-tirith", off: [-2.84, 2.09], size: 0.016, dropMat: ["mountain_rock", "water"], from: 142.1, to: 157 },
@@ -940,23 +942,23 @@ const PIECES = [
   // (not Helm's Deep, Moria's gate or Dunharrow: the atlas's models carry the cliffs and dales they stand
   // in, which the atlas's own terrain hides and the film's does not: here they stood as black blocks and square tiles)
   ...[["free", "grey-havens", "grey-havens", 0.022], ["free", "bree", "bree", 0.016],
-    ["shadow", "osgiliath", "osgiliath-ruins", 0.018], ["free", "pelargir", "pelargir", 0.019], ["free", "lake-town", "lake-town", 0.017],
-    ["free", "elvenking-halls", "elvenking-halls", 0.019], ["shadow", "dol-guldur", "dol-guldur", 0.021],
-    ["shadow", "minas-morgul", "minas-morgul", 0.018],
-    ["shadow", "morannon", "morannon", 0.02], ["shadow", "weathertop", "weathertop", 0.015],
-    ["shadow", "fornost", "fornost", 0.017], ["free", "beorns-hall", "beorns-hall", 0.015], ["shadow", "iron-hills-hall", "iron-hills", 0.018],
+    ["free", "osgiliath", "osgiliath-ruins", 0.018], ["free", "pelargir", "pelargir", 0.019], ["free", "lake-town", "lake-town", 0.017],
+    ["free", "elvenking-halls", "elvenking-halls", 0.019], ["free", "dol-guldur", "dol-guldur", 0.021],
+    ["free", "minas-morgul", "minas-morgul", 0.018],
+    ["free", "morannon", "morannon", 0.02], ["free", "weathertop", "weathertop", 0.015],
+    ["free", "fornost", "fornost", 0.017], ["free", "beorns-hall", "beorns-hall", 0.015], ["shadow", "iron-hills-hall", "iron-hills", 0.018],
     ["free", "white-towers", "white-towers", 0.014],
     // (and more of the atlas's Third Age: Carn Dûm of Angmar, Dale under Erebor, Cirith Ungol's tower, Radagast's
     // Rhosgobel, Cair Andros in the Anduin, the Carrock, Durthang and the Isenmouthe in Mordor, the Stone of Erech,
     // Annúminas by Lake Evendim; not the Last Bridge or the Ford of Bruinen: their models carry their own raised banks
     // and river, which stood as squares on the film's ground)
-    ["shadow", "carn-dum", "carn-dum", 0.017], ["shadow", "dale-town", "dale", 0.015], ["shadow", "cirith-ungol", "cirith-ungol", 0.013],
+    ["free", "carn-dum", "carn-dum", 0.017], ["free", "dale-town", "dale", 0.015], ["free", "cirith-ungol", "cirith-ungol", 0.013],
     ["free", "rhosgobel", "rhosgobel", 0.012], ["free", "cair-andros", "cair-andros", 0.013], ["free", "carrock", "carrock", 0.011],
-    ["shadow", "durthang", "durthang", 0.014], ["free", "isenmouthe", "isenmouthe", 0.013], ["free", "erech", "erech", 0.011],
-    ["shadow", "annuminas", "annuminas", 0.017]]
+    ["free", "durthang", "durthang", 0.014], ["free", "isenmouthe", "isenmouthe", 0.013], ["free", "erech", "erech", 0.011],
+    ["free", "annuminas", "annuminas", 0.017]]
     .map(([dir, f, at, size], i) => ({ dir, file: `${f}.glb`, at, size, from: f === "grey-havens" ? 104.5 : 141.6 + i * 0.15, to: 157,
       // (the Elvenking's hill without its square of painted forest floor, which showed as a tile in Mirkwood)
-      dropMat: f === "elvenking-halls" ? ["free_paint"] : undefined,
+      lift: DARK.has(f) ? 2.6 : undefined,
       // (the lesser ones without their floor: the bridges and fords stood on squares of grass with a block of river)
       ground: FLOORLESS.has(f) ? 6 : undefined })),
   // (not Nogrod or Belegost: the atlas's are blocks of mountain with a door, which the atlas's own range hides; the
@@ -1071,6 +1073,16 @@ function dropLawn(mesh, yMax, water = false) {
   }
   mesh.geometry = out;
 }
+/** The atlas's meadow green in a piece's paint (docs/MINIATURES.md: about 0.29, 0.325, 0.05) made the film's own grass. */
+function meadowPaint(mesh, lift, from = 0.19) {
+  const c = mesh.geometry.attributes.color;
+  if (!c) return;
+  for (let i = 0; i < c.count; i++) {
+    const r = c.getX(i), g = c.getY(i), b = c.getZ(i);
+    if (g > from && g > r * 1.02 && r > g * 0.55 && b < g * 0.45) c.setXYZ(i, ...NUM_GRASS.map((v) => (v * 1.7) / lift));   // (the paint's own texture takes a good third of the light)
+  }
+  c.needsUpdate = true;
+}
 async function loadPieces() {
   const loader = sharedLoader();
   for (const e of PIECES) {
@@ -1088,6 +1100,15 @@ async function loadPieces() {
           o.material.color.multiplyScalar(2.6);
           o.material.emissive?.setHex(0x1c140e);
         }
+      });
+      // (the atlas throws sunlight back off the ground onto its pieces' walls (settlements.js, sky-cycle.js) and the film
+      // does not: their painted colours, mixed for the atlas, are lifted here, the Shadow's black stone the most)
+      if (e.dir !== "creatures") obj.traverse((o) => {
+        if (!o.isMesh || !/^free_/.test(o.material?.name || "") || o.material.name === "free_glow" || o.userData.lifted) return;
+        o.material = o.material.clone(); o.userData.lifted = true;
+        const k = e.lift ?? (o.material.name === "free_white_stone" ? 2.5 : 1.9);
+        o.material.color.multiplyScalar(k);
+        if (o.material.name === "free_paint" && !e.recolor?.free_paint) meadowPaint(o, k, e.meadow);
       });
       // (`tint`: every colour of the model times this, Ancalagon black where the atlas's Smaug is red-gold)
       if (e.tint) obj.traverse((o) => { if (o.isMesh && o.material?.color) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(...e.tint)); } });
