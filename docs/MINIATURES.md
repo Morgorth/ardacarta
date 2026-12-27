@@ -169,10 +169,10 @@ built in a hard one (thatch, tinted green).
 - **A plate above the sea casts a band.** A piece's ground standing high over the water along a straight edge throws
   a dark straight shadow along the whole shore. Bring the waterfront down to quay height and let the land rise inland
   (Umbar).
-- **Towns are streets** (`_street_town` in make_map_free.py). Houses stand in rows along streets and lanes, facing
+- **Towns are streets** (`street` in city_kit.py). Houses stand in rows along streets and lanes, facing
   them, their ridges along the way, with roofs of several colours and the streets paved. A `(polyline, sides)` entry
-  builds on one side only: a haven's quay street has houses on the land side alone. The Gondor town, village and
-  haven kits and the Bree-land village use it. A scatter of boxes read as nothing from afar.
+  builds on one side only: a haven's quay street has houses on the land side alone. Every town
+  and city uses it. A scatter of boxes read as nothing from afar.
 - **A gate in a mountain wall** (`rock_shell(..., wall=True)` in make_map_shadow.py): a broad sheer wall the whole
   width of the piece, rising behind toward the map's own cliff, not a cluster of peaks. A lone peak stood out as a
   pyramid in front of the cliff at the West-gate.
@@ -203,6 +203,60 @@ built in a hard one (thatch, tinted green).
 - **A piece's trees at the map's scale.** Trees on a woodland piece are drawn as big as the map's own trees around it
   (the Elvenking's beeches, Henneth Annûn's woods), and the greatest trees of a place taller than the wood (Caras
   Galadhon's mallorns). At life size they read as shrubs beside the map's woods.
+
+## Cities: the city kit
+
+Since 27 December 2026 the cities, towns and forts of every age are built with one set of tools, `tools/blender/city_kit.py`.
+A city made of plain boxes read as a pile of blocks however many boxes it had; what makes it read as a city is houses standing
+shoulder to shoulder along streets, windows, roofs of several colours, and walls and towers with a foot, a crown and battlements.
+
+- **`Style`** is one people's way of building: wall and roof materials and colours, window shape, roof pitch, share of hipped
+  roofs, dormers and chimneys. Each people has its own (Gondor's in `gondor_cities.py`, Arnor's in `arnor_cities.py`, Rohan's, Bree's and
+  the Northmen's in `western_towns.py`, Númenor's in `numenor_towns.py`, the Noldor, Falathrim and Khazâd in `beleriand_towns.py`, Tirion,
+  the Teleri and Valmar in `aman_towns.py`, the Shire's in `strongholds.py` and `shire_halls.py`).
+- **Building blocks**: `house`, `court_house`, `hall`, `dome`, `round_tower`, `square_tower`, `gatehouse`, `wall_run` and `wall_loop`,
+  `colonnade`, `statue`, `fountain_`, `tall_ship`, `crane`, `terraces`, `deep_gate` (a gate in nested jambs, for cliffs and mountains).
+  `street` lays houses along a way; `Plots` keeps them off each other, so book the squares and halls first (`plots.add`).
+- **Walls are walked with their outer face on the left.** A ring is `[P(tau * (i + .5) / n, r) for i in range(n)][::-1]`.
+- **Ruins** (`ruins_kit.py`) has the same functions with the roofs gone and the walls broken, so a city's ruin is the same
+  function called with the other kit (`fornost`, `annuminas`, `tharbad`, `osgiliath`) and stands on the same plan.
+- **Other modules**: `gondor_forts.py`, `shadow_forts.py` (the Enemy's), `strongholds.py` (the Hornburg, the Isenmouthe, Michel Delving),
+  `isengard.py`, `dwarf_halls.py`, `elven_towns.py`, `eastern_cities.py` (Umbar, Dale), `shire_halls.py`, `woodland_halls.py` (the
+  Elvenking), `tall_towers.py` (every lone white tower, from one builder `great_tower`), `wayside.py` (inns, villages, manors).
+  Landmarks without a city: `landmarks.py` (the stone trolls, the Last Bridge, the Barrow-downs, Old Man Willow, the Greenfields, the
+  Back Door...), `vales.py` (Dunharrow, Erech, the Fords of Isen, Cormallen), `waters.py` (Rauros, the Carrock, the Ford of Bruinen, the Cross-roads)
+  and `meneltarma.py`.
+- **A place's story is a second piece.** The muster at Dunharrow, the flood at the Ford of Bruinen, the host at Cormallen, the mound at the
+  Fords of Isen and the Dwarves at the Back Door are pieces of their own (`<place>-muster` and so on, `hero_for` null), and `DATED` in
+  `heroes.js` swaps them in for their dates only; the same function draws both (`scene=True`).
+  `dwarf_halls.Onto` lets the kit build on the older shadow set's builder.
+- **Budget**: the greatest city up to some 80,000 triangles, most under 50,000, a kit under 25,000. At most four materials (asserted).
+
+What the round taught:
+
+- **Vertex colours are linear, and the map's daylight is strong.** A colour that looks right in Blender is much paler on the map.
+  Whitewash wants 0.7–0.8, not 0.95; dark stone 0.04–0.06; stone held by Orcs 0.11–0.14; iron and dark roofs 0.014–0.03. Yellow leaves,
+  corn and flowers bleach to cream unless their blue is under 0.1.
+- **Corners are darkened at build time** (`ao_bake.py`): each piece casts rays about its faces and writes the shade into its vertex
+  colours, so streets and eaves have depth on phones too, which draw no shadows. Set the reach with `b.ao = {"reach": metres}`.
+- **Windows light at dusk by their colour**: upright PAINT faces of exactly `GLASS` (0.13, 0.16, 0.21) or `PANE` (0.98, 0.86, 0.5). A dead
+  city's windows take another colour. `GLOW` glows by day too: its colour is the light's.
+- **The map's meadow, in paint, is (0.29, 0.325, 0.05)** (`GRASS`, `MEAD`). Use it where a piece's ground must match the map's. The
+  grass material tinted green looks emerald beside it.
+- **Flat blue paint is water** (blue over red by 0.15 and at least green): a fountain wants it, a blue roof must not be flat. A piece in
+  `HIDE_WATER` loses it all: the Elvenking's stream is a dark teal that the rule does not catch.
+- **Very large pieces scale their textures** (`b.uv_k`; Isengard 4.5), or the stone tiles into a fine noise.
+- **Turn the piece to the map's road** (`FACING`), and end the piece's own road just outside its gate: two roads at an angle
+  look like a mistake.
+- **A quarry, a pool or a ditch needs raised ground**, uneven at the rim: a square rim looks like a table.
+- **Flower beds are a low bank of leaves with small, muted blooms** (`shire_halls.beds`). Coloured squares look like toy bricks.
+- **Leave the ground out.** A landmark's own square of turf shows as a slab with cut edges on the map. Model only what stands up from
+  the ground, with its feet some metres under it, and let the map's own land run between.
+- **Turf in paint keeps its red near its green** (green at most 1.15 times red): `leaf()` takes anything greener for foliage and
+  turns it nearly black.
+- **Where the map's land buries a piece, cut the land** (`OVER_PAD` in heroes.js with `harrowdale` or `steepBay` of landforms.js), and look
+  at it on the all-ages sheet too: its terrain is another one.
+- **A bridge bears its road** (`BEARS_ROAD` in heroes.js): it stands where the road crosses the river, and the road is led straight over it.
 
 ## Checking the pieces
 
@@ -244,8 +298,8 @@ The Northmen's village (`village-northmen`), Beorn's hall, the Rammas gate (Fora
 the ruins of Annúminas were made in the same round (`northern_pieces.py`, `gondor_pieces.py`, `make_map_shadow.py`).
 
 The political map of the Third Age shows some places whole before their ruin (docs/REALMS.md): `annuminas-whole`,
-`fornost-whole`, `amon-sul`, `tharbad-whole` and `osgiliath-whole` (`arnor_pieces.py`, each on its ruin's layout so it
-stands on the same pad), and `minas-ithil` (Minas Morgul's builder in white stone). They have no place of their own
+`fornost-whole`, `amon-sul`, `tharbad-whole` (`arnor_cities.py`) and `osgiliath-whole` (`gondor_cities.py`), each on its ruin's
+layout so it stands on the same pad, and `minas-ithil` (Minas Morgul's builder in white stone). They have no place of their own
 (`hero_for` null) and are drawn at the landmarks' scale by `period.js`.
 
 ## The First Age's realms
