@@ -530,8 +530,8 @@ export function isleChannel({ x: cx, z: cz, bearing, len, wide, sample }) {
 export function ereborArms({ x: gx, z: gz, sample }) {
   const h0 = sample(gx, gz);
   const ARMS = [
-    { a: [-4.9, -5.0], b: [-6.6, 17.5], top: 560, end: 200, w: 2.7, seed: 41 },   // west, to Ravenhill
-    { a: [4.9, -5.0], b: [8.4, 10.5], top: 540, end: 150, w: 2.5, seed: 47 },      // east, ending above Dale
+    { a: [-7.0, -5.0], b: [-6.6, 17.5], top: 560, end: 200, w: 2.7, seed: 41 },   // west, to Ravenhill
+    { a: [7.0, -5.0], b: [8.4, 10.5], top: 540, end: 150, w: 2.5, seed: 47 },      // east, ending above Dale
   ];
   return {
     box: [gx - 14, gz - 10, gx + 14, gz + 22],

@@ -9,7 +9,7 @@ export async function buildStructures(region) {
   const group = new THREE.Group();
   if (!items.length) return { group };
   // Dale's architecture kit plus the real-scale map pieces (Lake-town, gates, towers…).
-  const kits = await Promise.all(["arch", "map/free", "map/shadow"].map(async (dir) => {
+  const kits = await Promise.all(["arch", "map/free"].map(async (dir) => {
     try {
       const url = assetUrl(`models/${dir}/catalog.json`);
       const r = url && await fetch(url);

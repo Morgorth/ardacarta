@@ -90,7 +90,7 @@ The political map also sets the map's miniatures to each moment's date (`pieces`
   Dome of Stars (until the Kin-strife, TA 1437), Minas Ithil before Minas Morgul (TA 2002), Barad-dûr's ruin before it
   was rebuilt (TA 2951) and after its fall, Dale whole or ruined by Smaug's years. The whole pieces are made in
   `tools/blender/arnor_pieces.py` (listed in `make_map_free.py`) on their ruins' own layouts, and Minas Ithil is
-  `minas_morgul(ithil=True)` in `make_map_shadow.py`;
+  `minas_morgul(ithil=True)` in `gondor_forts.py`;
 - **only while their realm stood**: Carn Dûm (TA 1300-1975), Argeleb I's forts on the Weather Hills (TA 1349-1409),
   the castles of Rhudaur on the hills of the Trollshaws (The Hobbit ch. 2), the King's farms in the Shire before the
   Hobbits came (Prologue), and a few towns of Arthedain and Cardolan, which Tolkien does not name (their places are

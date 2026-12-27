@@ -10,7 +10,7 @@ import make_map_free as F
 from arnor_pieces import GREENS, WATER, lawn
 from city_kit import DARK, Plots, Style
 from make_map_free import B, Frame, GRASSP, LIFT, PAINT, SLATE, WHITE, circle, cyl, fbm, field, mul, obox, prism, radial, smooth, tree  # noqa: F401
-from make_map_shadow import nz
+from landkit import nz
 
 # The Dúnedain of the North built as their kin in the South, a little greyer in the stone, their slate bluer, with here and there a roof of dark red tile.
 STONE_N = [(0.93, 0.9, 0.83), (0.88, 0.85, 0.78), (0.96, 0.93, 0.87), (0.85, 0.8, 0.72)]

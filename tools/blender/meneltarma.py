@@ -3,9 +3,7 @@ mountain's own (3,000 ft above the plain, NoME XIII); its breadth is drawn about
 Listed in make_map_numenor.py. Drawn from the text only: UT 'A Description of Númenor', NoME XIII, the Akallabêth."""
 import math
 
-from mathutils import Vector
-from mathutils.bvhtree import BVHTree
-
+from landkit import Land
 from make_map_free import B, GRASSP, PAINT, ROCK, WHITE, Frame, circle, fbm, ico, mul, obox, prism, smooth, tree
 
 H, RIM = 914.0, 1750.0
@@ -58,61 +56,17 @@ def meneltarma():
     rng = b.rng
     # ---- the mountain, on rings that close up where the rock is
     rings = [0, 45, 85, 108, 122, 138] + list(range(156, 440, 17)) + [441, 449, 456, 468, 490, 515, 545, 580, 620, 665, 715, 775, 845, 925, 1015, 1115, 1225, 1345, 1480, RIM]
-    na, V = 168, []
-    for j, r in enumerate(rings):
-        row = []
-        for i in range(na):
-            a = math.tau * (i + (0.5 if j % 2 else 0)) / na
-            rj = r * (1 + (0.0 if 440 < r < 457 else 0.012) * math.sin(i * 7.1 + j * 3.3))
-            x, z = rj * math.cos(a), rj * math.sin(a)
-            row.append(Vector((x, shape(x, z), z)))
-        V.append(row)
-    tris = []
-    for j in range(len(rings) - 1):
-        for i in range(na):
-            e = (i + 1) % na
-            p, q, s, u = V[j][i], V[j][e], V[j + 1][i], V[j + 1][e]
-            for t in (((p, s, q), (q, s, u)) if j % 2 == 0 else ((p, s, u), (p, u, q))):
-                n = (t[1] - t[0]).cross(t[2] - t[0])
-                if n.length < 1e-4:
-                    continue
-                n = n.normalized() if n.y >= 0 else -n.normalized()
-                m = (t[0] + t[1] + t[2]) / 3
-                tris.append([tuple(c) for c in t])
-                v = 0.92 + 0.13 * n.x + 0.06 * n.z + 0.22 * fbm(m.x + m.y, m.z - m.y, 70, 2, 4.0)
-                if n.y < 0.62 + 0.2 * fbm(m.x, m.z, 60, 2, 8.0) - 0.5 * smooth(520, 680, math.hypot(m.x, m.z)):
-                    b.face(t, ROCK, mul(GREY, (0.78 + 0.4 * n.y) * v + 0.07 * math.sin(m.y / 11)), d=tuple(n))
-                else:                                                         # the turf: the plain's green at the foot, short and pale on high
-                    k = smooth(150, 850, m.y)
-                    dry = 0.5 + 0.9 * fbm(m.x, m.z, 210, 3, 6.0)
-                    g = [(1 - k) * lo + k * hi for lo, hi in zip((0.68, 0.63, 0.15), (0.9, 0.84, 0.36))]
-                    b.face(t, GRASSP, mul((g[0] * (0.99 + 0.16 * max(0, dry)), g[1], g[2]), v * (0.9 + 0.2 * dry)), d=tuple(n))
-    tree_ = BVHTree.FromPolygons([c for t in tris for c in t], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(tris))])
 
-    def at(x, z):
-        hit = tree_.ray_cast(Vector((x, 2000, z)), Vector((0, -1, 0)))
-        return hit[0].y if hit[0] else shape(x, z)
-
-    def lay(line, w, mat, col, lift, step=16, across=3):
-        """A road or a water laid on the mountain's own faces, cut small enough to follow them."""
-        pts = []
-        for (x0, z0), (x1, z1) in zip(line, line[1:]):
-            m = max(1, int(math.hypot(x1 - x0, z1 - z0) / step))
-            pts += [(x0 + (x1 - x0) * i / m, z0 + (z1 - z0) * i / m) for i in range(m)]
-        for _ in range(3):
-            pts = [pts[0]] + [tuple((p[c] + 2 * q[c] + s[c]) / 4 for c in (0, 1)) for p, q, s in zip(pts, pts[1:], pts[2:])] + [pts[-1]]
-        rows = []
-        for i, (x, z) in enumerate(pts):
-            (xa, za), (xb, zb) = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
-            L = math.hypot(xb - xa, zb - za) or 1
-            nx, nz = -(zb - za) / L, (xb - xa) / L
-            row = [(x + nx * w * (k / across - 0.5), z + nz * w * (k / across - 0.5)) for k in range(across + 1)]
-            top = max(at(*p) for p in row)
-            rows.append([(p[0], max(at(*p), top - 3) + lift, p[1]) for p in row])
-        for r0, r1 in zip(rows, rows[1:]):
-            for k in range(across):
-                b.face([r0[k], r0[k + 1], r1[k + 1], r1[k]], mat, mul(col, rng.uniform(0.93, 1.07)), d=(0, 1, 0))
-        return pts
+    def paint(m, n):
+        v = 0.92 + 0.13 * n.x + 0.06 * n.z + 0.22 * fbm(m.x + m.y, m.z - m.y, 70, 2, 4.0)
+        if n.y < 0.62 + 0.2 * fbm(m.x, m.z, 60, 2, 8.0) - 0.5 * smooth(520, 680, math.hypot(m.x, m.z)):
+            return ROCK, mul(GREY, (0.78 + 0.4 * n.y) * v + 0.07 * math.sin(m.y / 11))
+        k = smooth(150, 850, m.y)                                             # the turf: the plain's green at the foot, short and pale on high
+        dry = 0.5 + 0.9 * fbm(m.x, m.z, 210, 3, 6.0)
+        g = [(1 - k) * lo + k * hi for lo, hi in zip((0.68, 0.63, 0.15), (0.9, 0.84, 0.36))]
+        return GRASSP, mul((g[0] * (0.99 + 0.16 * max(0, dry)), g[1], g[2]), v * (0.9 + 0.2 * dry))
+    land = Land(b, shape, rings, 168, paint, still=lambda r: 440 < r < 457)
+    at, lay = land.at, land.lay
 
     # ---- Noirinan: nine tombs in the rock, the oldest in the middle and the greatest; before them a paved court and its steps
     for k in range(9):
@@ -145,43 +99,11 @@ def meneltarma():
     lay([(sx + 6, sz + 34)] + [(sx + 14 + 22 * math.sin(k * 0.9), sz + 40 + 75 * k) for k in range(1, 14)], 17, PAINT, (0.05, 0.17, 0.24), 2.2)
 
     # ---- the kings' road: up the vale to the court, and from its west side in a spiral about the pillar to the north lip
-    th0, th1, n = math.pi / 2 + 0.66, 1.5 * math.pi + math.tau, 220
+    th0 = math.pi / 2 + 0.66
     y0 = shape(584 * math.cos(th0), 584 * math.sin(th0)) + 2
-    Y = [y0 + (H + 3 - y0) * (k / n) ** 0.78 for k in range(n + 1)]
-    Rr = []
-    for k in range(n + 1):                                                    # where the mountain stands at the road's height
-        th = th0 + (th1 - th0) * k / n
-        r = 112.0
-        while r < 1100 and at(r * math.cos(th), r * math.sin(th)) > Y[k]:
-            r += 5
-        Rr.append(r)
-    for _ in range(14):
-        Rr = [max(Rr[k] - 1.5, (Rr[max(0, k - 1)] + Rr[k] + Rr[min(n, k + 1)]) / 3) for k in range(n + 1)]
-    Rr = [min(q, 575 + 0.6 * k) for k, q in enumerate(Rr)]
-    for k in range(60):                                                       # and over the south-west root, not through it
-        th = th0 + (th1 - th0) * k / n
-        Y[k] = max(Y[k], max(at((Rr[k] + q) * math.cos(th), (Rr[k] + q) * math.sin(th)) for q in (-6, 6, 18)) + 2)
-    for _ in range(3):
-        Y[1:60] = [(Y[k - 1] + 2 * Y[k] + Y[k + 1]) / 4 for k in range(1, 60)]
-    at_ = lambda th, r, y: (r * math.cos(th), y, r * math.sin(th))            # noqa: E731
-    W = 21.0
-    for k in range(n):
-        ta, tb = (th0 + (th1 - th0) * q / n for q in (k, k + 1))
-        ra, rb, ya, yb = Rr[k], Rr[k + 1], Y[k], Y[k + 1]
-        b.face([at_(ta, ra - 14, ya), at_(ta, ra + W, ya), at_(tb, rb + W, yb), at_(tb, rb - 14, yb)], WHITE, mul(PALE, rng.uniform(0.92, 1.0)), d=(0, 1, 0))
-        out = (math.cos((ta + tb) / 2), 0, math.sin((ta + tb) / 2))
-        o0, o1 = at_(ta, ra + W, ya), at_(tb, rb + W, yb)
-        g0, g1 = min(at(o0[0], o0[2]), ya) - 8, min(at(o1[0], o1[2]), yb) - 8
-        b.face([o0, o1, (o1[0], g1, o1[2]), (o0[0], g0, o0[2])], ROCK, mul((0.62, 0.59, 0.52), rng.uniform(0.9, 1.1)), d=out)      # the wall that bears it
-        i0, i1 = at_(ta, ra + W - 3, ya + 6), at_(tb, rb + W - 3, yb + 6)      # its parapet
-        u0, u1 = (o0[0], ya + 6, o0[2]), (o1[0], yb + 6, o1[2])
-        b.face([i0, u0, u1, i1], WHITE, mul(PALE, 1.12), d=(0, 1, 0))
-        b.face([u0, u1, o1, o0], WHITE, mul(PALE, 0.98), d=out)
-        b.face([i0, i1, at_(tb, rb + W - 3, yb), at_(ta, ra + W - 3, ya)], WHITE, mul(PALE, 0.9), d=tuple(-c for c in out))
-    r0 = Rr[0] + W / 2 - 4
-    foot = (r0 * math.cos(th0), r0 * math.sin(th0))
+    way = land.spiral(th0, 1.5 * math.pi + math.tau, y0, H + 3, 220, 21.0, PALE, (0.62, 0.59, 0.52), 112.0, 1100.0, over=60, parapet=PALE, clamp=lambda k: 575 + 0.6 * k)
     lay([(-40, 1640), (-34, 1450), (-58, 1250), (-40, 1060), (-62, 880), (-44, 740), (-20, 640), (0, 560)], 24, WHITE, mul(PALE, 0.92), 2.6)
-    lay([(-44, 740), (-110, 690), (-200, 640), foot, ((r0 - 4) * math.cos(th0 + 0.1), (r0 - 4) * math.sin(th0 + 0.1))], 21, WHITE, mul(PALE, 0.92), 2.8)
+    lay([(-44, 740), (-110, 690), (-200, 640), (way[0][0], way[0][2]), (way[3][0], way[3][2])], 21, WHITE, mul(PALE, 0.92), 2.8)
     # stones standing two by two along the road up the vale
     for z in range(800, 1420, 88):
         for s in (-1, 1):

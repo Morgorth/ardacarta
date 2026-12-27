@@ -876,7 +876,7 @@ const PIECES = [
   // dark sky of the battle, no one saw him; `anc`: he comes down on Thangorodrim as ancF goes to 1)
   { dir: "creatures", file: "smaug.glb", name: "angband", off: [0.25, -0.3], fly: 0.024, size: 0.06, rot: 2.2, tint: [0.22, 0.18, 0.18],
     circle: [0.9, 8, 0], anc: true, from: 96.2, to: 99.6 },
-  { dir: "first-age", file: "thangorodrim.glb", name: "angband", size: 0.063, from: 74, to: 103, sink: "bel", low: true },
+  { dir: "beleriand", file: "thangorodrim.glb", name: "angband", size: 0.063, from: 74, to: 103, sink: "bel", low: true },
   // (their wooded hills, Doriath's and Taur-en-Faroth's, in a plain green: the atlas's turf, near black from the film's
   // height, stood as two dark helmets on Beleriand)
   { dir: "beleriand", file: "menegroth.glb", name: "menegroth", size: 0.029, from: 82, to: 103, sink: "bel", recolor: { free_turf: [0.22, 0.38, 0.13] }, gto: ["ruin", 10.3] },
@@ -896,9 +896,8 @@ const PIECES = [
   // (without its Mount Mindolluin: the ground has the White Mountains now, and at this scale the model's own mountain
   // was a great brown cake over Osgiliath and the Anduin)
   { dir: "free", file: "minas-tirith.glb", ta: "minas-tirith", size: 0.034, from: 139.6, to: 157 },
-  // (Orodruin without its plain of ash, `cut`, and a little taller: from the film's height it read as a dark disc.
-  // Barad-dûr without its round plate of ash)
-  { dir: "shadow", file: "orodruin.glb", ta: "mount-doom", size: 0.024, cut: 560, tall: 2.6, from: 139.9, to: 157 },
+  // (Barad-dûr without its round plate of ash)
+  { dir: "free", file: "orodruin.glb", ta: "mount-doom", size: 0.026, lift: 1.7, from: 139.9, to: 157 },
     // (Barad-dûr smaller than the mountain: at 0.032 the tower dwarfed Orodruin, which stood beside it as a low dome)
   { dir: "free", file: "barad-dur.glb", ta: "mount-doom", off: [1.3, 0.35], size: 0.024, lift: 2.6, ground: 6, from: 140.1, to: 157 },
   { dir: "free", file: "orthanc-isengard.glb", ta: "isengard", size: 0.026, from: 140.3, to: 157 },
@@ -907,7 +906,7 @@ const PIECES = [
   // (Edoras a little north of its point, out on the plain at the mountains' foot: at its point, drawn this large, it
   // climbed the White Mountains' crest)
   { dir: "free", file: "edoras.glb", ta: "edoras", off: [0.1, 0.3], size: 0.026, from: 140.5, to: 157 },
-  { dir: "shadow", file: "erebor-gate.glb", ta: "erebor", size: 0.032, from: 140.7, to: 157 },
+  { dir: "free", file: "erebor-gate.glb", ta: "erebor", size: 0.032, from: 140.7, to: 157 },
   { dir: "free", file: "caras-galadhon.glb", ta: "lothlorien", size: 0.026, from: 140.9, to: 157 },
   // (its diorama reaches far out over its own sea: centred on that, the castle stood off the shore in the film's water)
   { dir: "free", file: "dol-amroth.glb", ta: "dol-amroth", off: [0, 0.3], size: 0.026, bury: 0.08, from: 141.1, to: 157 },
@@ -915,7 +914,7 @@ const PIECES = [
   { dir: "free", file: "umbar.glb", ta: "umbar", size: 0.026, from: 141.3, to: 157, dropMat: ["free_grass"] },
   // (the Argonath at the head of Nen Hithoel, placed by the atlas's own point carried by the West's laying, from Minas
   // Tirith; without the gorge its model carries, which stood as a black block on the film's ground)
-  { dir: "shadow", file: "argonath.glb", ta: "minas-tirith", off: [-2.84, 2.09], size: 0.016, dropMat: ["mountain_rock", "water"], from: 142.1, to: 157 },
+  { dir: "free", file: "argonath.glb", ta: "minas-tirith", off: [-2.84, 2.09], size: 0.016, from: 142.1, to: 157 },
   // the atlas's beasts and ships (models/creatures, as its herds draw them), larger than life like its pieces: the
   // horses of the Mark at grass in Rohan, mûmakil in the far South, the Corsairs' ships off Umbar, eagles over the Misty
   // Mountains. (Standing, not walking: the atlas walks them in its own shader)
@@ -946,7 +945,7 @@ const PIECES = [
     ["free", "elvenking-halls", "elvenking-halls", 0.019], ["free", "dol-guldur", "dol-guldur", 0.021],
     ["free", "minas-morgul", "minas-morgul", 0.018],
     ["free", "morannon", "morannon", 0.02], ["free", "weathertop", "weathertop", 0.015],
-    ["free", "fornost", "fornost", 0.017], ["free", "beorns-hall", "beorns-hall", 0.015], ["shadow", "iron-hills-hall", "iron-hills", 0.018],
+    ["free", "fornost", "fornost", 0.017], ["free", "beorns-hall", "beorns-hall", 0.015], ["free", "iron-hills-hall", "iron-hills", 0.018],
     ["free", "white-towers", "white-towers", 0.014],
     // (and more of the atlas's Third Age: Carn Dûm of Angmar, Dale under Erebor, Cirith Ungol's tower, Radagast's
     // Rhosgobel, Cair Andros in the Anduin, the Carrock, Durthang and the Isenmouthe in Mordor, the Stone of Erech,

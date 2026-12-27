@@ -16,8 +16,8 @@ import { nightUniforms, treesLight } from "./sky-cycle.js";
 import { snowAtWorld } from "./weather.js";
 
 // Landforms are scaled like the terrain (about 1.6x across, 7.5x up) rather than as miniatures.
-// Mount Doom at the text's height: some 4,500 ft above the plain (RotK VI-3), at the land's 9x relief; its base broad.
-const SCALE_OVERRIDE = { "place/mount-doom": [0.0019, 0.009, 0.0019],
+// Mount Doom at the text's height: some 4,500 ft above the plain (RotK VI-3), at the land's 9x relief (modelled so); its base broad.
+const SCALE_OVERRIDE = { "place/mount-doom": [0.0019, 0.0019, 0.0019],
   // Thangorodrim, the highest towers of the world (Silm ch. 13), at the map's 5,000 m and 9x relief; drawn 4.5x as
   // broad as life so the three towers and Angband's gates at their foot read from afar.
   "place/thangorodrim": [0.0045, 0.009, 0.0045],
@@ -44,14 +44,14 @@ const LANDFORM = new Set(["relief/barrow-downs", "relief/amon-din", "relief/eile
 // Fornost's down is raised in the terrain (landforms.js): the piece's own 70 m hill is dropped, and the ruins
 // are lowered by it, onto the terrain's crown.
 // (Bree: the terrain's hill, heroes.js OVER_PAD, stands 0.13 km at the piece's centre; the piece sits on the pad below it)
-const Y_OFFSET = { "place/romenna": -0.04, "place/bree": -0.11, "place/fornost": -1.24, "place/isengard": 0.05, "place/west-gate": 0.06, "place/old-ford": 0.12, "place/argonath": 0.14, "place/front-porch": 0.08 };   // rocks and piers stand out of the map's river ribbon
+const Y_OFFSET = { "place/romenna": -0.04, "place/bree": -0.11, "place/fornost": -1.24, "place/isengard": 0.05, "place/west-gate": 0.06, "place/old-ford": 0.12, "place/argonath": 0.14, "place/front-porch": 0.08, "place/front-gate": 0.13, "place/iron-hills": 0.05 };   // rocks and piers stand out of the map's river ribbon
 // Pieces whose low parts (below LAKE_CUT_Y model metres) give way to the map's own lake, and whose
 // gorge below the falls (past LAKE_CUT_BELOW_Z) gives way to the map's river.
 const LAKE_CUT = new Set(["place/rauros"]);
 const LAKE_CUT_Y = 52.0;
 const LAKE_CUT_BELOW_Z = 70.0;
 // Lawn height (model metres) below which a piece's flat grass gives way to the map (default 12).
-const LAWN_Y = { "place/cuivienen": 3, "place/weathertop": 1.0, "place/pelargir": 2.5, "place/three-farthing-stone": 1.2, "place/fornost": 80, "place/bree": 80, "place/brandy-hall": 4, "place/crickhollow": 4, "place/bywater": 4, "place/fords-of-isen": 3.2, "place/ford-of-bruinen": 3.6, "place/caras-galadhon": 54, "place/rauros": 95, "place/gondolin": 3, "place/menegroth": 8, "place/nargothrond": 8, "place/carrock": 20, "place/dunharrow": 16, "place/elvenking-halls": 8 };
+const LAWN_Y = { "place/cuivienen": 3, "place/weathertop": 1.0, "place/pelargir": 2.5, "place/three-farthing-stone": 1.2, "place/fornost": 80, "place/bree": 80, "place/brandy-hall": 4, "place/crickhollow": 4, "place/bywater": 4, "place/fords-of-isen": 3.2, "place/ford-of-bruinen": 3.6, "place/caras-galadhon": 54, "place/rauros": 95, "place/gondolin": 3, "place/menegroth": 8, "place/nargothrond": 8, "place/carrock": 20, "place/front-gate": 3, "place/dunharrow": 16, "place/elvenking-halls": 8 };
 // Grass and heath tinted toward the land around a piece (Fornost stands on the green North Downs).
 const TINT = { "place/fornost": [0.92, 0.98, 0.62], "place/weathertop": [0.74, 0.84, 0.62], "place/east-gate": [0.66, 0.74, 0.6],
   "place/umbar": [2.4, 0.95, 2.2],   // (its ground the sand of the desert about the firth)
@@ -68,7 +68,7 @@ const HIDE_WATER = new Set(["place/umbar", "place/carrock", "place/elvenking-hal
   "place/eithel-ivrin", "place/sarn-athrad", "place/brithiach",   // (Ivrin's pool: the map's lake; the fords: its rivers)
   "place/romenna", "place/andunie", "place/eldalonde", "place/calmindon", "place/nindamos", "place/vinyalonde",   // (Númenor's havens: the map's sea)
   "place/alqualonde", "place/doom-of-mandos", "place/halls-of-nienna",   // (Aman's shores: the map's sea)
-  "place/hobbiton", "place/front-gate", "place/last-bridge", "place/brandywine-bridge", "place/ford-of-bruinen", "place/bucklebury-ferry", "place/iant-iaur", "place/tharbad"]);   // bridges and fords: the map's river
+  "place/hobbiton", "place/last-bridge", "place/brandywine-bridge", "place/ford-of-bruinen", "place/bucklebury-ferry", "place/iant-iaur", "place/tharbad"]);   // bridges and fords: the map's river
 // Pieces whose pale blue-white sheets are falling water (and near-white flats below them churning foam):
 // Rauros's broad cascade (FR II-9), the curtain before Henneth Annun (TT IV-5), Rivendell's falls (FR II-1).
 const FALLS = new Set(["place/rauros", "place/henneth-annun", "place/rivendell", "place/cuivienen",

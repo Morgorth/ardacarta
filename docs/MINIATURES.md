@@ -1,10 +1,10 @@
 # How the atlas's miniatures are sized and placed
 
 The atlas shows its places as board-game miniatures: hand-built pieces from Blender (`tools/blender/make_map_free.py`,
-`make_map_shadow.py` and, for the First Age, `make_map_first_age.py` (Thangorodrim) and `make_map_beleriand.py` (the
-Elves' cities, towers and landmarks, with the large pieces in `beleriand_*.py`)), one per place where a piece exists and
+`make_map_numenor.py`, `make_map_aman.py` and, for the First Age, `make_map_beleriand.py`; the large pieces in modules of
+their own, listed in those)), one per place where a piece exists and
 the culture's town kit otherwise. Each script writes its own catalog under
-`client/src/assets/models/map/<free|shadow|first-age|beleriand>/`. A place of another age can share a piece already made
+`client/src/assets/models/map/<free|numenor|beleriand|aman>/`. A place of another age can share a piece already made
 (`HERO_ALSO` in `heroes.js`: Iant Iaur is the Last Bridge, and the Pass of Aglon and Barad Nimras use the fortress and tower kits). The Edain of
 the First Age use the Northmen's village kit. This note says
 how big they are drawn, how they are set into the land, and how to check them. The code is in
@@ -173,7 +173,15 @@ built in a hard one (thatch, tinted green).
   them, their ridges along the way, with roofs of several colours and the streets paved. A `(polyline, sides)` entry
   builds on one side only: a haven's quay street has houses on the land side alone. Every town
   and city uses it. A scatter of boxes read as nothing from afar.
-- **A gate in a mountain wall** (`rock_shell(..., wall=True)` in make_map_shadow.py): a broad sheer wall the whole
+- **Pieces that are mostly land** (`landkit.py`): `Land` meshes a height function on close-set rings and answers `at(x, z)` with
+  the height of its own facets, so roads, waters and fires are laid on it (`lay`), run downhill (`fall`) or wind round it
+  (`spiral`). `cliff` builds a rock face as jutting blocks (`blocks`), `rockface` paints its strata, `cave` opens it, `scree`
+  strews its foot. Used by the Meneltarma, Mount Doom and the Argonath (`wonders.py`), the gates of Erebor, the Iron Hills and
+  Ravenhill (`delvings.py`), the eagles' eyrie, the Front Porch, Shelob's lair and Mirkwood (`wilds.py`), Thangorodrim
+  (`thangorodrim.py`). Rock seen from far needs a wide texture (`b.uv_k` 2 or more), or it turns to fine stripes.
+- **The same place at another date** is a second piece (`DATED` in heroes.js): the Front Gate under the Dragon and restored, the
+  stone-giants on the Front Porch and the spiders' Dwarves only in TA 2941.
+- **A gate in a mountain wall** (`cliff` in landkit.py): a broad sheer wall the whole
   width of the piece, rising behind toward the map's own cliff, not a cluster of peaks. A lone peak stood out as a
   pyramid in front of the cliff at the West-gate.
 - **Long slopes as crags** (`polar_field(..., jitter=, tris=True)`). Rings of long quads radiating from a centre read
@@ -295,7 +303,7 @@ inn, the mill, the holes in the banks), never from a picture.
   another kit. Before that, Budgeford's mill-pond hid under Whitfurrows.
 
 The Northmen's village (`village-northmen`), Beorn's hall, the Rammas gate (Forannest and the causeway forts) and
-the ruins of Annúminas were made in the same round (`northern_pieces.py`, `gondor_pieces.py`, `make_map_shadow.py`).
+the ruins of Annúminas were made in the same round (`northern_pieces.py`, `gondor_pieces.py`).
 
 The political map of the Third Age shows some places whole before their ruin (docs/REALMS.md): `annuminas-whole`,
 `fornost-whole`, `amon-sul`, `tharbad-whole` (`arnor_cities.py`) and `osgiliath-whole` (`gondor_cities.py`), each on its ruin's

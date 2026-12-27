@@ -328,7 +328,7 @@ function isengard(c, already = false) {
   const pl = c.byId["place/isengard"];
   if (!pl) return null;
   const H = c.atlas.heightAt, base = H(pl.x, pl.z);
-  const R = 760 * heroScale(pl.id) * 0.985;                // (the ring wall's inner face, tools/blender make_map_shadow.py)
+  const R = 760 * heroScale(pl.id) * 0.985;                // (the ring wall's inner face, tools/blender/isengard.py)
   const water = new THREE.Mesh(new THREE.CircleGeometry(R, 72).rotateX(-Math.PI / 2),
     new THREE.MeshStandardNodeMaterial({ color: 0x4e6e7c, roughness: 0.2, metalness: 0.05, transparent: true, opacity: 0.88, flatShading: true }));
   water.position.set(pl.x, base - 0.05, pl.z);

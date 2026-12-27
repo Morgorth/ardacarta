@@ -380,5 +380,19 @@
   "height_m": 365.8,
   "tris": 49530,
   "notes": "Silm ch. 15 'Of the Noldor in Beleriand', ch. 23 'Of Tuor and the Fall of Gondolin'; UT 'Of Tuor and his Coming to Gondolin': Gondolin, the hidden city on the hill of Amon Gwareth in the plain of Tumladen. Original design."
+ },
+ {
+  "id": "thangorodrim",
+  "file": "thangorodrim.glb",
+  "culture": "dark",
+  "kind": "volcano",
+  "hero_for": "place/thangorodrim",
+  "size_m": [
+   13647,
+   11888
+  ],
+  "height_m": 4951.9,
+  "tris": 56064,
+  "notes": "Silm ch. 13 'Of the Return of the Noldor', ch. 14, 18, 20: Thangorodrim, the three thunderous towers of ash and slag that Morgoth piled above the gates of Angband, smoke going up from their tops, rivers of flame down their sides; at the middle one's foot the great gates, before them slag-hills, forges, a wall and the road over Ard-galen. A landform piece. Original design."
  }
 ]

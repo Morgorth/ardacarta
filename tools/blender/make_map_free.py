@@ -1883,83 +1883,6 @@ def cair_andros():
     return b, (600, 1400), 110
 
 
-def front_porch():
-    """Hobbit ch. 4 'Over Hill and Under Hill': near the top of the High Pass, beside the narrow path, a dry
-    cave in the cliff where the company sheltered from the thunder-battle of the stone-giants - the goblins'
-    'Front Porch' - with a crack at its back through which the goblins came. A compact cliff face set into
-    the mountainside (it faces +Z), the path running along the ledge before it."""
-    b = B(733)
-    rng = b.rng
-    E = 150.0
-
-    def raw(x, z):
-        y = 2.0 + 1.2 * fbm(x, z, 30, 3, 1.0)
-        # A sheer cliff face just behind the cave (one grid cell: near vertical), its crest falling
-        # back towards the edge so the mountain behind it can swallow the rest.
-        crest = (54 + 10 * fbm(x, z, 22, 3, 2.0)) * (1 - smooth(-60, -140, z)) * (1 - smooth(60, 130, abs(x)))
-        return max(y, crest * smooth(-10, -18, z))
-    ground = faded(raw, -E, E, -E, E, 24)
-
-    def paint(x, z, y, n):
-        v = 0.88 + 0.16 * fbm(x, z, 30, 3, 4.0)
-        # (no path painted of its own: it floated as a pale strip; the High Pass is the map's road, the cairns mark it)
-        if n.y < 0.8 or y > 12:
-            return ROCKP, mul((0.6, 0.59, 0.58), (0.58 + 0.42 * n.y) * v)
-        return GRASSP, mul((0.66, 0.72, 0.56), v)                         # thin mountain turf
-    field(b, -E, E, -E, E, 36, 36, ground, paint, jitter=0.15)
-    # the cave mouth: a rough arch in a buttress of rock standing out from the cliff, deep reveals, a dim
-    # floor, and the crack at its back
-    gy = ground(0, 0) + LIFT - 0.4                                          # (its floor on the ledge, not below it)
-    ZF, ZB, XW, TOP = -1.6, -8.1, 30.0, gy + 38.0           # (ZB before the field's first cliff row, z = -8.33)
-    HH, NS = 25.0, 10
-    ys = [gy + HH * k / NS for k in range(NS + 1)]
-    ws = [(17.5 + rng.uniform(-1.2, 1.2) * (k > 0 and k < NS)) * math.sqrt(max(0.0, 1 - (k / NS) ** 2.3))
-          for k in range(NS + 1)]
-    ws[-1] = 0.0
-    RC = (0.43, 0.42, 0.41)
-    for k in range(NS):                                                     # the buttress's front, around the arch
-        y0_, y1_, w0, w1 = ys[k], ys[k + 1], ws[k], ws[k + 1]
-        c = mul(RC, 0.9 + 0.08 * math.sin(k * 1.7))
-        b.face([(-XW, y0_, ZF), (-w0, y0_, ZF), (-w1, y1_, ZF), (-XW, y1_, ZF)], ROCKP, c, d=(0, 0, 1))
-        b.face([(w0, y0_, ZF), (XW, y0_, ZF), (XW, y1_, ZF), (w1, y1_, ZF)], ROCKP, c, d=(0, 0, 1))
-        for s in (-1, 1):                                                   # the reveals, shadowed
-            b.face([(s * w0, y0_, ZF), (s * w1, y1_, ZF), (s * w1 * 0.86, y1_, ZB), (s * w0 * 0.86, y0_, ZB)],
-                   ROCKP, mul(RC, 0.42), to=(0, (y0_ + y1_) / 2, (ZF + ZB) / 2))
-    crest = [(-XW, ys[-1]), (-16, TOP - 2), (-6, TOP + 1.5), (4, TOP - 1), (13, TOP + 2), (XW, TOP - 3)]
-    pts = [(-XW, ys[-1], ZF)] + [(x, y, ZF) for x, y in crest[1:-1]] + [(XW, crest[-1][1], ZF), (XW, ys[-1], ZF)]
-    b.face(pts, ROCKP, mul(RC, 0.96), d=(0, 0, 1))
-    for (xa, ya), (xb, yb) in zip(crest[:-1], crest[1:]):                   # its broken top, stepping back
-        b.face([(xa, ya, ZF), (xb, yb, ZF), (xb, yb + 2, ZB - 2), (xa, ya + 2, ZB - 2)], ROCKP, mul(RC, 1.06),
-               away=(0, gy, ZF - 10))
-    for s in (-1, 1):
-        yt = crest[0][1] if s < 0 else crest[-1][1]
-        b.face([(s * XW, gy - 1, ZF), (s * XW, yt, ZF), (s * XW, yt + 2, ZB - 2), (s * XW, gy - 1, ZB - 2)], ROCKP,
-               mul(RC, 0.82), d=(s, 0, 0))
-    b.face([(-ws[k] * 0.86, ys[k], ZB) for k in range(NS + 1)] + [(ws[k] * 0.86, ys[k], ZB) for k in range(NS, -1, -1)][1:],
-           PAINT, (0.09, 0.08, 0.075), d=(0, 0, 1))                         # the dark within
-    b.face([(-17.5, gy + 0.15, ZF), (17.5, gy + 0.15, ZF), (15.0, gy + 0.15, ZB), (-15.0, gy + 0.15, ZB)], PAINT,
-           (0.2, 0.18, 0.16), d=(0, 1, 0))                                  # the dry sandy floor
-    b.face([(4.2, gy + 0.2, ZB + 0.1), (5.6, gy + 0.2, ZB + 0.1), (5.2, gy + 11, ZB + 0.1), (4.8, gy + 12, ZB + 0.1)],
-           PAINT, (0.0, 0.0, 0.0), d=(0, 0, 1))                             # the crack at its back
-    for k, x_ in enumerate((-17, -6, 5, 16)):                               # an overhanging brow of broken strata
-        ico(b, (x_ * 1.2, gy + HH + 4.5 + 1.2 * (k % 2), ZF - 0.8), 6.0, ROCKP, mul(RC, 1.1 + 0.06 * (k % 2)),
-            squash=(1.3, 0.42, 0.8), jitter=0.16)
-    for x_, s_ in ((-21, 1.0), (20, 0.9), (-9, 0.8)):                       # fallen blocks by the mouth
-        ico(b, (x_, gy + 2.5 * s_, ZF + 4 + rng.uniform(0, 3)), 3.4 * s_, ROCKP, mul(RC, rng.uniform(0.85, 1.0)),
-            squash=(1.2, 0.75, 1.0))
-    # the path: cairns along it, boulders and scree below
-    for x in (-110, -40, 60, 120):
-        cone(b, x, 22, 2.4, ground(x, 22) + LIFT, ground(x, 22) + LIFT + 5, 5, ROCKP, (0.7, 0.68, 0.64))
-    for k in range(18):
-        x, z = rng.uniform(-E + 10, E - 10), rng.uniform(30, E - 10)
-        ico(b, (x, ground(x, z) + 1, z), rng.uniform(3, 7), ROCKP, mul((0.62, 0.61, 0.6), rng.uniform(0.85, 1.0)),
-            squash=(1, 0.7, 1))
-    for k in range(8):
-        x, z = rng.uniform(-130, 130), rng.uniform(60, 140)
-        pine(b, x, ground(x, z) + LIFT, z, rng.uniform(10, 14), rng.uniform(3.5, 5), rng.choice(CONIFER))
-    return b, (300, 300), 80
-
-
 # ============================================================ new pieces (C3): crossings, towers and gates
 def henneth_annun():
     """TT IV-5 'The Window on the West': in the wooded hills of North Ithilien a stream falls over a rocky
@@ -2280,81 +2203,6 @@ def dimrill_gate():
         tree(b, x, ground(x, z) + LIFT, z, rng.uniform(12, 18), rng.uniform(4, 6), rng.choice(CONIFER + GREENS[:2]),
              kind=rng.choice(["cone", "cone", "round"]))
     return b, (440, 540), 210
-
-
-def shelobs_lair():
-    """TT IV-9 'Shelob's Lair': at the head of the long Stairs of Cirith Ungol a great dark hole opens in a
-    grey-black cliff - Torech Ungol - breathing a reek of decay; within hang the great webs, grey and thick. Bones lie
-    on the ledge before it. The face looks +Z. Original design."""
-    b = B(749)
-    rng = b.rng
-    E = 100.0
-    MW, MH = 21.0, 34.0                                   # the mouth's half-width and height
-
-    def raw(x, z):
-        # a sheer face rising straight behind the ledge, ribbed and fissured, then the mountain going on up, falling
-        # away toward the plate's sides into the map's own slopes
-        z = z + 26 * (1 - smooth(MW * 0.75, MW * 1.35, abs(x)))   # (set back behind the mouth: the tunnel runs into a notch)
-        face = 78 * smooth(-1, -9, z) + 34 * smooth(-12, -70, z)
-        ribs = 10 * abs(math.sin(x / 7.0 + fbm(x, z, 30, 2, 5.0) * 2.5)) * smooth(-2, -10, z) * (1 - smooth(-30, -70, z))
-        crag = (face + ribs + 18 * fbm(x, z, 40, 3, 2.0) * smooth(-10, -60, z)) * (1 - smooth(50, 92, abs(x)))
-        spurs = 26 * smooth(60, 95, abs(x)) * (1 - smooth(0, 80, z))
-        return 5 + crag + spurs + 2.5 * fbm(x, z, 25, 3, 3.0)
-    ground = faded(raw, -E, E, -E, E, 22)
-
-    def paint(x, z, y, n):
-        # grey-black rock, as dark as the map's own Ephel Duath about it (a pale loaf stood out of the mountainside)
-        v = 0.78 + 0.34 * fbm(x, z, 18, 3, 4.0) - 0.22 * max(0.0, fbm(x * 3, z * 0.4, 12, 2, 7.0))   # (mottled, streaked)
-        if n.y < 0.74:
-            return ROCKP, mul((0.15, 0.145, 0.15), (0.55 + 0.45 * n.y) * v)
-        return ROCKP, mul((0.21, 0.2, 0.195), v)
-    field(b, -E, E, -E, E, 44, 44, ground, paint, jitter=0.25)
-    gy = ground(0, 8) + LIFT
-    # the mouth: a ragged arch, the cliff's own stone round it, a deep black throat
-    arch_pts = []
-    for k in range(15):
-        t = math.pi * k / 14
-        rr = 1 + 0.1 * math.sin(k * 2.7)
-        arch_pts.append((-MW * math.cos(t) * rr, gy + MH * 0.42 + MH * 0.58 * math.sin(t) * rr if 0 < k < 14 else gy - 1))
-    ring = [(-MW, gy - 1)] + arch_pts[1:-1] + [(MW, gy - 1)]
-    for (x0, y0), (x1, y1) in zip(ring, ring[1:]):        # the jamb and lintel of rock, a deep reveal
-        b.face([(x0, y0, -2), (x1, y1, -2), (x1 * 0.86, y1 - (y1 - gy) * 0.08, -26), (x0 * 0.86, y0 - (y0 - gy) * 0.08, -26)],
-               ROCKP, (0.12, 0.115, 0.12), away=(0, gy + MH * 0.4, -14))
-    b.face([(x * 0.86, y - (y - gy) * 0.08, -26) for x, y in ring], PAINT, (0.004, 0.004, 0.005), d=(0, 0, 1))   # the throat
-    b.face([(-MW, gy - 0.6, -2), (MW, gy - 0.6, -2), (MW * 0.86, gy - 0.6, -26), (-MW * 0.86, gy - 0.6, -26)],
-           ROCKP, (0.1, 0.095, 0.095), d=(0, 1, 0))
-    # the cliff over and about the mouth: a brow of rock jutting out, buttresses either side
-    for s_ in (-1, 1):
-        for k in range(3):
-            x = s_ * (MW + 6 + k * 11)
-            h = 60 - k * 12 + rng.uniform(-6, 6)
-            ico(b, (x, gy + h * 0.45, -6 - k * 4), 9 + k * 1.5, ROCKP, (0.16, 0.155, 0.16), squash=(0.55, h / 18, 0.7), sub=0, jitter=0.25)
-    ico(b, (0, gy + MH + 7, -13), 24, ROCKP, (0.18, 0.175, 0.18), squash=(1.45, 0.5, 0.85), sub=1, jitter=0.2)
-    # the webs: thick grey strands from the jambs and the lintel, in fans across the dark
-    WEB = (0.62, 0.62, 0.6)
-    anchors = [ring[k] for k in range(1, len(ring) - 1, 2)]
-    for (ax, ay) in anchors:
-        for _ in range(3):
-            tx, ty = rng.uniform(-MW * 0.6, MW * 0.6), gy + rng.uniform(4, MH * 0.75)
-            beam(b, (ax * 0.95, ay - 1, -3), (tx, ty, -6 - rng.uniform(0, 10)), 0.32, PAINT, mul(WEB, rng.uniform(0.85, 1.1)))
-    for k in range(4):                                     # a sagging sheet in the throat
-        y = gy + 8 + k * 6
-        pts = [(-MW * 0.8 + j * MW * 0.4, y - 3 * math.sin(math.pi * j / 4), -12 - k * 2) for j in range(5)]
-        for p0, p1 in zip(pts, pts[1:]):
-            beam(b, p0, p1, 0.28, PAINT, WEB)
-    for k in range(14):                                    # bones on the ledge
-        x, z = rng.uniform(-28, 28), rng.uniform(2, 30)
-        y = ground(x, z) + LIFT + 0.3
-        a = rng.uniform(0, math.pi)
-        beam(b, (x, y, z), (x + 3.4 * math.cos(a), y, z + 3.4 * math.sin(a)), 0.45, PAINT, (0.86, 0.84, 0.76))
-    for k in range(3):                                     # and a skull or two
-        x, z = rng.uniform(-20, 20), rng.uniform(6, 24)
-        ico(b, (x, ground(x, z) + LIFT + 1.2, z), 1.5, PAINT, (0.86, 0.84, 0.76), squash=(1, 0.85, 1.1))
-    for k in range(11):                                    # the last of the Stairs
-        z, x = 86 - k * 6.5, -40 + k * 2.2
-        y = ground(x, z) + LIFT
-        obox(b, Frame(x, y - 1.0, z, 0.35), -5, 5, 0, 1.3, -2.5, 2.5, ROCKP, (0.22, 0.21, 0.2))
-    return b, (200, 200), 110
 
 
 def bucklebury_ferry():
@@ -2894,146 +2742,6 @@ def treebeard_hill():
     return b, (2 * E, 2 * E), 290
 
 
-def eagles_eyrie():
-    """The Hobbit ch. 6, 7: the eyrie of the Lord of the Eagles high on a mountain-side east of the Misty
-    Mountains: a wide shelf of rock jutting from the slope, a sheer drop below it, the great eagles' nests of
-    stick and branch upon it and the eagles at rest there; the morning view far over the lands below. Drawn
-    many times life. Original design."""
-    b = B(811)
-    rng = b.rng
-    E = 120.0
-
-    def raw(x, z):
-        # a crag thrust out from the mountain-side (behind, -Z), its top a broad flat shelf, its front a sheer face
-        a = math.atan2(z + 10, x)
-        lobes = 1 + 0.16 * math.sin(5 * a + 0.7) + 0.08 * math.sin(11 * a + 2.0)
-        d = math.hypot(x / 1.25, (z + 10)) / lobes
-        crag = 150 * (1 - smooth(40, 96, d)) ** 0.7                           # tapering, buttressed sides
-        back = 150 * smooth(20, -100, z) * (1 - smooth(60, 118, abs(x)))      # running back into the mountain-side
-        rough = 12 * fbm(x, z, 22, 3, 2.0) * smooth(36, 80, d)
-        return max(crag, back) + rough + 2
-    ground = faded(raw, -E, E, -E, E, 28)
-
-    def paint(x, z, y, n):
-        if n.y < 0.8:
-            return ROCKP, mul((0.34, 0.32, 0.3), 0.7 + 0.3 * n.y)
-        return ROCKP, mul((0.44, 0.42, 0.38), 0.95 + 0.08 * fbm(x, z, 15, 3, 3.0))
-    field(b, -E, E, -E, E, 56, 56, ground, paint)
-    STICK = (0.16, 0.11, 0.065)
-    # the nests: great rings of woven branches on the shelf
-    for (nx, nz, nr) in ((-24, 6, 15), (20, -4, 13), (0, 32, 11)):
-        ny = ground(nx, nz)
-        for k in range(26):
-            a = math.tau * k / 26
-            a2 = a + rng.uniform(0.35, 0.6)
-            r1, r2 = nr * rng.uniform(0.85, 1.05), nr * rng.uniform(0.85, 1.05)
-            beam(b, (nx + r1 * math.cos(a), ny + rng.uniform(0.5, 3.5), nz + r1 * math.sin(a)),
-                 (nx + r2 * math.cos(a2), ny + rng.uniform(0.5, 3.5), nz + r2 * math.sin(a2)), 1.1, TIMBER, mul(STICK, rng.uniform(0.8, 1.2)))
-        cyl(b, nx, nz, nr * 0.82, ny - 1, ny + 1.6, 12, PAINT, mul(STICK, 0.6))
-    # the eagles at rest on the shelf's edge, looking out over the lands below
-    for (ex, ez, yaw) in ((-12, 26, 0.2), (26, 18, -0.3)):
-        ey = ground(ex, ez)
-        f0 = Frame(ex, ey, ez, yaw)
-        K2 = 2.0
-
-        def f(u, v, w, f0=f0):
-            return f0(u * K2, v * K2, w * K2)
-        ico(b, f(0, 9, 0), 7 * K2, PAINT, (0.13, 0.085, 0.045), squash=(0.85, 1.25, 1.1))               # body
-        ico(b, f(0, 18.5, 3), 3.6 * K2, PAINT, (0.42, 0.33, 0.18), squash=(1, 1, 1.15))                   # head, gold-brown
-        ico(b, f(0, 18, 7), 1.5 * K2, PAINT, (0.55, 0.45, 0.1), squash=(0.6, 0.6, 1.6))                  # beak
-        for sx in (-1, 1):                                                                               # folded wings
-            ico(b, f(sx * 5.5, 9, -2), 5 * K2, PAINT, (0.1, 0.065, 0.035), squash=(0.35, 1.3, 1.4))
-        ico(b, f(0, 2.5, -9), 3.5 * K2, PAINT, (0.1, 0.065, 0.035), squash=(0.8, 0.3, 1.6))              # tail
-    return b, (2 * E, 2 * E), 170
-
-
-def mirkwood_spiders():
-    """The Hobbit ch. 8 'Flies and Spiders': deep in Mirkwood off the elf-path, a glade among great dark trees
-    whose boughs are strung with the spiders' grey webs; the dwarves hang bound in silk from a high branch; the
-    great spiders crouch on the webs and in the boughs. Drawn many times life to stand above the Forest's own
-    trees. Original design."""
-    b = B(821)
-    rng = b.rng
-    E = 120.0
-
-    def raw(x, z):
-        return 2 + 2 * fbm(x, z, 30, 3, 2.0)
-    ground = faded(raw, -E, E, -E, E, 26)
-
-    def paint(x, z, y, n):
-        return GRASSP, mul((0.3, 0.36, 0.22), 0.85 + 0.15 * fbm(x, z, 20, 3, 4.0))
-    field(b, -E, E, -E, E, 30, 30, ground, paint)
-    BARK = (0.045, 0.04, 0.035)
-    LEAF = (0.03, 0.06, 0.03)
-    SILK = (0.6, 0.62, 0.64)
-    # the great dark trees about the glade
-    trees = []
-    for k in range(9):
-        a = math.tau * k / 9 + rng.uniform(-0.15, 0.15)
-        r = rng.uniform(62, 86)
-        x, z = r * math.cos(a), r * math.sin(a)
-        h = rng.uniform(150, 190)
-        y = ground(x, z) - 3
-        cyl(b, x, z, rng.uniform(7, 9), y, y + h * 0.75, 9, PAINT, mul(BARK, rng.uniform(0.9, 1.15)))
-        for q in range(4):                                                  # boughs
-            qa = rng.uniform(0, math.tau)
-            beam(b, (x, y + h * rng.uniform(0.45, 0.7), z), (x + 34 * math.cos(qa), y + h * rng.uniform(0.6, 0.78), z + 34 * math.sin(qa)),
-                 2.6, PAINT, BARK)
-        ox, oz = x / r, z / r                                               # crowns lean outward: the glade stays open
-        for q in range(3):
-            qa, qr = rng.uniform(-0.9, 0.9), rng.uniform(10, 26)
-            cxo, czo = ox * math.cos(qa) - oz * math.sin(qa), oz * math.cos(qa) + ox * math.sin(qa)
-            ico(b, (x + qr * cxo, y + h * rng.uniform(0.78, 0.95), z + qr * czo), rng.uniform(16, 21), PAINT,
-                mul(LEAF, rng.uniform(0.85, 1.2)), squash=(1.2, 0.7, 1.2))
-        trees.append((x, y, z, h))
-
-    # webs: radial threads and a spiral, slung between neighbouring trees
-    def web(p0, p1, sag, rings=6, spokes=12):
-        cx, cy, cz = (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 - sag, (p0[2] + p1[2]) / 2
-        span = math.dist(p0, p1) / 2
-        ux, uz = (p1[0] - p0[0]) / (2 * span), (p1[2] - p0[2]) / (2 * span)
-
-        def pt(r, t):
-            return (cx + ux * r * math.cos(t), cy + r * 0.8 * math.sin(t), cz + uz * r * math.cos(t))
-        for q in range(spokes):
-            t = math.tau * q / spokes
-            beam(b, (cx, cy, cz), pt(span, t), 0.35, PAINT, SILK)
-        for k in range(1, rings + 1):
-            r = span * k / rings
-            for q in range(spokes):
-                t0, t1 = math.tau * q / spokes, math.tau * (q + 1) / spokes
-                beam(b, pt(r, t0), pt(r, t1), 0.25, PAINT, mul(SILK, 0.9))
-    for k in range(len(trees)):
-        if k % 3 == 2:
-            continue
-        (x0, y0, z0, h0), (x1, y1, z1, h1) = trees[k], trees[(k + 1) % len(trees)]
-        hh = min(h0, h1) * 0.55
-        web((x0, y0 + hh, z0), (x1, y1 + hh, z1), 6)
-    # the dwarves hanging bound in silk from a high bough across the glade
-    (xa, ya, za, ha), (xb, yb, zb, hb) = trees[1], trees[5]
-    by = min(ya + ha * 0.68, yb + hb * 0.68)
-    beam(b, (xa, by, za), (xb, by, zb), 3.0, PAINT, BARK)
-    for k in range(6):
-        t = (k + 1) / 7
-        x, z = xa + (xb - xa) * t, za + (zb - za) * t
-        drop = rng.uniform(22, 34)
-        beam(b, (x, by, z), (x, by - drop, z), 0.35, PAINT, SILK)
-        ico(b, (x, by - drop - 7, z), 5.5, PAINT, mul(SILK, rng.uniform(0.85, 1.0)), squash=(0.7, 1.6, 0.7))
-    # the spiders: black bodies, long bent legs, on the webs and the glade floor
-    for (sx, sz, onweb) in ((10, -14, False), (-26, 18, False), (34, 30, False)):
-        sy = ground(sx, sz)
-        ico(b, (sx, sy + 9, sz), 8, PAINT, (0.02, 0.018, 0.016), squash=(1.0, 0.75, 1.3))              # body
-        ico(b, (sx, sy + 9, sz + 10), 4.5, PAINT, (0.025, 0.02, 0.018))                                # head
-        for q in range(8):
-            side = 1 if q < 4 else -1
-            fz = (q % 4 - 1.5) * 5
-            knee = (sx + side * 14, sy + 16, sz + fz * 1.4)
-            foot = (sx + side * 24, sy + 0.5, sz + fz * 2.2)
-            beam(b, (sx + side * 4, sy + 9, sz + fz * 0.5), knee, 1.0, PAINT, (0.025, 0.022, 0.02))
-            beam(b, knee, foot, 0.9, PAINT, (0.025, 0.022, 0.02))
-    return b, (2 * E, 2 * E), 200
-
-
 def _late(mod, name):
     """A piece built in a module of its own (which imports this one's helpers): looked up when it is built."""
     def fn():
@@ -3265,11 +2973,11 @@ CATALOG = [
      "v2. The Hobbit ch. 7 'Queer Lodgings': a great rock, almost a hill of stone, standing in the River; a flat space on its top, a worn path with many steps winding down its side, a little cave at their foot, and a ford of huge flat stones to the grass-land beyond; the river breaking on its northern side. River along Z, water at 8.5 m. Rock and stone from CC0 Poly Haven textures (re-toned). Original design."),
     ("stone-trolls", _late("landmarks", "stone_trolls"), None, "landmark", "place/stone-trolls",
      "v2. The Hobbit ch. 2 'Roast Mutton', FR I-12: Bert, Tom and William about their fire of beech-logs, turned to stone at dawn in the midst of their quarrel: one stooping over the spit, one with his fists up, one sitting on a log with an old bird's nest behind his ear; moss upon them, the black ring of the fire, the spit and its mutton, their barrel, the cave with its stone door ajar, beeches about the clearing. Drawn about ten times life. Original design."),
-    ("front-porch", front_porch, None, "landmark", "place/front-porch",
-     "Hobbit ch. 4 'Over Hill and Under Hill': the narrow path up the High Pass between a cliff and a fall, and the "
-     "dry cave beside it - the goblins' Front Porch - its rough arch in a buttress of rock with deep reveals, a dry "
-     "floor, the crack at its back and a brow of broken strata; grey crags, scree and cairns, a few wind-bent pines "
-     "below. Original design."),
+    ("front-porch", _late("wilds", "front_porch"), None, "landmark", "place/front-porch",
+     "Hobbit ch. 4 'Over Hill and Under Hill': the narrow path up the High Pass between a cliff and a fall, cairns beside it, and the dry cave, the goblins' Front Porch, a crack "
+     "at its back. Original design."),
+    ("front-porch-giants", _late("wilds", "front_porch_giants"), None, "landmark", None,
+     "Hobbit ch. 4: the same in the thunder-battle of TA 2941, the stone-giants on the crags hurling rocks at one another for a game. Original design."),
     ("cross-roads", _late("waters", "cross_roads"), "gondor", "landmark", "place/cross-roads",
      "v2. TT IV-7 'Journey to the Cross-roads': the great ring of old trees, some with gaunt broken tops, about the meeting of the four ways; the huge seated king gnawed by years, a rough-hewn stone with a grinning face and one red eye set in mockery in place of his head, and the old king's head by the roadside, crowned with white and yellow flowers. The roads are the map's. Drawn several times life. Original design."),
     ("henneth-annun", henneth_annun, "gondor", "landmark", "place/henneth-annun",
@@ -3283,6 +2991,24 @@ CATALOG = [
      "v2. UT 'The Battles of the Fords of Isen', TT III-8: the river spread in stony shoals about a long eyot, worn stones over both arms, waymarks, willows and alders. River along Z, the eyot in a second arm of it. Drawn some three times life. Original design."),
     ("fords-of-isen-mound", _late("vales", "fords_of_isen_mound"), "rohan", "landmark", None,
      "TT III-8 'The Road to Isengard': the Fords after the battles of TA 3019: on the eyot the mound of the fallen Riders, ringed with stones and set about with spears. From TA 3018 (heroes.js, DATED). Original design."),
+    ("front-gate", _late("delvings", "front_gate"), "dwarf", "delving", "place/front-gate",
+     "Hobbit ch. 11, 13 and Thror's map: a dark cavernous opening in a great cliff-wall between the Mountain's southern arms, the River Running issuing from it; the carved front "
+     "blackened by the Dragon's smoke, its court broken, the bridge down, the land burnt. Original design."),
+    ("front-gate-king", _late("delvings", "front_gate_king"), "dwarf", "delving", None,
+     "FR II-1 (Gloin at Rivendell): the Front Gate restored by Dain's folk: the terraces and the towers upon the Mountain's sides, the pools and fountains, the paving of many "
+     "colours; its windows lit. Shown from TA 1999 to the Dragon's coming, and again after the Battle of Five Armies. Original design."),
+    ("ravenhill", _late("delvings", "ravenhill"), "dwarf", "landmark", "place/ravenhill",
+     "Hobbit ch. 11, 15, 17: the height at the end of the Mountain's southern spur, the Dwarves' ancient watch-post upon it: chambers cut in the crag's south face, a ledge and a stair, "
+     "the look-out on its flat head, open to the north. Original design."),
+    ("erebor-gate", _late("delvings", "lonely_mountain"), "dwarf", "delving", None,
+     "The Lonely Mountain entire, for the film of the round world: six spurs, snow on its head, the Front Gate and the River Running to the south. Original design."),
+    ("iron-hills-hall", _late("delvings", "iron_hills_hall"), "dwarf", "delving", "place/iron-hills",
+     "Hobbit ch. 17, Appendix A III: Dain's halls in the Iron Hills: the carved front banded with iron, forges and smiths' houses in a walled yard, mines and rust-red spoil in the "
+     "hillsides. Original design."),
+    ("orodruin", _late("wonders", "orodruin"), "dark", "volcano", "place/mount-doom",
+     "v2. RotK VI-3 'Mount Doom': the tumbled shoulders of its great base some 3,000 ft above the plain, the tall central cone half as high again, capped with a jagged crater; ash and clinker, rivers of fire; Sauron's Road by its causeway up the eastern side and round from south to north, to the Sammath Naur, its dark door gazing back east. Modelled in the map's own relief (settlements.js). Original design."),
+    ("argonath", _late("wonders", "argonath"), "numenorean", "landmark", "place/argonath",
+     "v2. FR II-9 'The Great River': the Pillars of the Kings, Isildur and Anárion on great pedestals founded in the deep waters, frowning upon the North with blurred eyes and crannied brows, the left hand raised palm outwards in warning, an axe in the right, a crumbling helm and crown. Beardless, as Elros' line was (UT). Original design."),
     ("last-bridge", _late("landmarks", "last_bridge"), None, "landmark", "place/last-bridge",
      "v2. FR I-12 'Flight to the Ford': the Last Bridge, three great arches of old grey stone over the Hoarwell, ramps down to the East Road, the elf-stone lying green in its midst, rocks and pines at the water's edge. River along +Z; land, road and water are the map's. Original design."),
     ("brandywine-bridge", brandywine_bridge, "hobbit", "landmark", "place/brandywine-bridge",
@@ -3297,9 +3023,9 @@ CATALOG = [
      "v2. FR I-12 'Flight to the Ford': the Ford of Bruinen, worn stones and shingle, the steep brown bank threaded by its path beyond, pines about the cutting on the hither side. River along +Z. Drawn some four times life. Original design."),
     ("ford-of-bruinen-flood", _late("waters", "ford_of_bruinen_flood"), "elf", "landmark", None,
      "FR I-12 'Flight to the Ford', II-1: the Ford on the day of the flood, 20 October TA 3018: the plumed cavalry of waves, white riders on white horses with frothing manes, great boulders rolling with them, upon the Black Riders in the stream. From TA 3018 (heroes.js, DATED). Original design."),
-    ("shelobs-lair", shelobs_lair, None, "landmark", "place/shelobs-lair",
-     "TT IV-9 'Shelob's Lair': the dark tunnel mouth of Torech Ungol in a grey-black cliff at the head of the Stairs, "
-     "webs across it, bones on the ledge. Face +Z. Original design."),
+    ("shelobs-lair", _late("wilds", "shelobs_lair"), None, "landmark", "place/shelobs-lair",
+     "TT IV-9 'Shelob's Lair': the last of the Winding Stair, the great dark opening of Torech Ungol in the grey wall, her webs across it, bones on the ledge; far in, two clusters "
+     "of eyes. Face +Z. Original design."),
     ("field-of-cormallen", _late("vales", "field_of_cormallen"), "gondor", "landmark", "place/field-of-cormallen",
      "v2. RotK VI-4 'The Field of Cormallen': the wide green land bordered by stately dark-leaved trees laden with scarlet blossom, some golden (culumalda), an aisle of lofty trees for the way in. Original design."),
     ("field-of-cormallen-host", _late("vales", "field_of_cormallen_host"), "gondor", "landmark", None,
@@ -3369,13 +3095,14 @@ CATALOG = [
      "TT III-4 'Treebeard': a steep hill of rock in Fangorn with a great stair of broken shelves, and on its ledge "
      "Treebeard - tall as a tree, hardly any neck, grey-green bark, seven-toed feet, seven-fingered hands, a sweeping "
      "grey beard mossy at the ends, deep eyes with a green light. Drawn many times life. Original design."),
-    ("eagles-eyrie", eagles_eyrie, "wild", "landmark", "relief/eagles-eyrie",
-     "The Hobbit ch. 6, 7: the Eagles' eyrie, a wide shelf of rock jutting from a mountain-side east of the Misty "
-     "Mountains, a sheer drop below, the great nests of woven branches and the eagles at rest. Original design."),
-    ("mirkwood-spiders", mirkwood_spiders, "wild", "landmark", "place/mirkwood",
-     "The Hobbit ch. 8 'Flies and Spiders': a glade among great dark trees of Mirkwood strung with grey webs, the "
-     "dwarves hanging bound in silk from a bough, the great spiders on the glade floor. Drawn many times life. "
+    ("eagles-eyrie", _late("wilds", "eagles_eyrie"), "wild", "landmark", "relief/eagles-eyrie",
+     "Hobbit ch. 6, 7: the Eagles' eyrie, shelves of rock on the mountain-side with no path but by flying; great nests of branches, the Eagles at rest or lifting their wings. "
      "Original design."),
+    ("mirkwood-spiders", _late("wilds", "mirkwood_spiders"), "wild", "landmark", "place/mirkwood",
+     "Hobbit ch. 8 'Flies and Spiders': the spiders' glade among huge and gnarled trees of Mirkwood, web behind web, bundles hanging from a high branch. Drawn many times life. "
+     "Original design."),
+    ("mirkwood-spiders-dwarves", _late("wilds", "mirkwood_spiders_dwarves"), "wild", "landmark", None,
+     "Hobbit ch. 8: the same in the autumn of TA 2941, a dozen bundles in a row, noses and beards sticking out of them. Original design."),
     ("great-smials", _late("shire_halls", "great_smials"), "hobbit", "dwelling", "place/tuckborough",
      "Prologue, Hobbit ch. 1: the Great Smials of Tuckborough, the Tooks' many-tunnelled smial in a long green ridge - "
      "tiers of round windows, many round doors, a great round door at the head of terraced steps, gardens, a lawn "

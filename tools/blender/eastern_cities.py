@@ -7,7 +7,7 @@ import city_kit as KIT
 import make_map_free as F
 from city_kit import DARK, GLASS, Plots, Style, pane, side
 from make_map_free import B, Frame, GRASSP, LIFT, PAINT, SLATE, WHITE, beam, circle, cyl, fbm, field, mul, obox, prism, revolve, smooth, tree  # noqa: F401
-from make_map_shadow import nz
+from landkit import nz
 
 WATER = (0.16, 0.36, 0.5)
 GREENS = [(0.36, 0.52, 0.24), (0.30, 0.46, 0.22), (0.42, 0.56, 0.26)]

@@ -3,7 +3,7 @@ of Arnor and Osgiliath standing whole, before the ruin the atlas's own pieces sh
 conventions: real metres, +Y up, the front toward +Z, a base below y=0, at most 4 materials (WHITE, SLATE, PAINT,
 GRASSP).
 
-Each keeps the layout of its ruin in make_map_shadow.py (the same walls, towers, courts and streets, where the ruin
+Each keeps the layout of its ruin in arnor_cities.py (the same walls, towers, courts and streets, where the ruin
 has them), so the whole city stands on the ground the map levelled for the ruin, and the one becomes the other.
 
 Every design is original and drawn from the text only (cited in the docstrings and the catalog notes); nothing is
@@ -14,7 +14,6 @@ import random
 
 from make_map_free import (B, Frame, GRASSP, LIFT, PAINT, SLATE, WHITE, cone, cyl, faded, fbm, field, gable, house2,
                            mul, obox, path_wall, prism, radial, ribbon, smooth, tree)
-from make_map_shadow import nz
 from numenor_pieces import dome  # noqa: F401
 
 TAU = math.tau

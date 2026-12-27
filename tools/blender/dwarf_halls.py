@@ -25,18 +25,20 @@ class Onto:
         self.b.face(q, self.mats[mat], self.tone(cen, mat, c), d=d, away=None if away is None else self._p(away), to=None if to is None else self._p(to))
 
 
-def erebor_front(b, zp, y0, RGB, scale):
-    """The Front Gate of Erebor as Thror's folk cut it, before and after the Dragon: the front in three stages between piers, the gate within nested
-    jambs, galleries and windows dark, its stone smirched about the mouth (The Hobbit ch. 11: 'a dark cavernous opening in a great cliff-wall')."""
+def erebor_front(b, zp, y0, scale, lit):
+    """The Front Gate of Erebor: the front in three stages between piers, the gate within nested jambs. `lit`: as Dáin's folk restored it, clean and bright-windowed; otherwise under the
+    Dragon, galleries and windows dark, its stone smirched about the mouth (The Hobbit ch. 11: 'a dark cavernous opening in a great cliff-wall')."""
     def tone(p, m, c):
+        if lit:
+            return c if m == PAINT else mul(c, 1.22)
         d = math.hypot(p[0] * 0.8, (p[1] - y0 - 70 * scale) * 0.7)              # the Dragon's smoke, over and about the opening
-        k = 0.5 + 0.5 * smooth(14, 62, d)
+        k = 0.34 + 0.66 * smooth(14, 66, d)
         if m == PAINT:
             if c[0] > 0.9 and c[1] > 0.5:                                      # no light in the windows
-                return RGB(0.1, 0.11, 0.13)
-            return RGB(*c) * (0.55 + 0.45 * k)
-        return RGB(min(1.0, c[0] * 1.72), min(1.0, c[1] * 1.8), min(1.0, c[2] * 1.88)) * k
-    BT._dwarf_front(Onto(b, {STONE: "dwarf_stone", PAINT: "map_paint"}, scale, (0.0, y0, zp), tone), 0.0, 116.0, 0.0)
+                return (0.05, 0.05, 0.06)
+            return mul(c, 0.55 * (0.4 + 0.6 * k))
+        return mul(c, 0.98 * k)
+    BT._dwarf_front(Onto(b, {STONE: STONE, PAINT: PAINT}, scale, (0.0, y0, zp), tone), 0.0, 116.0, 0.0)
 
 
 def delving_dwarf():
@@ -75,30 +77,25 @@ def delving_dwarf():
     return b, (300, 300), 140
 
 
-def iron_front(b, zp, y0, RGB):
+def iron_front(b, zp, y0, scale=0.66):
     """Dáin's front in the Iron Hills: the Dwarves' carved front at two thirds the size, its bands of dark iron in place of gold, windows lit."""
     def tone(p, m, c):
         if m == PAINT:
-            if c[0] > 0.9 and c[1] > 0.5:
-                return RGB(0.98, 0.86, 0.5)
-            if c[0] > 0.4 and c[2] < 0.3:                                      # the gold bands, here of iron
-                return RGB(0.2, 0.19, 0.2)
-            return RGB(*c)
-        return RGB(min(1.0, c[0] * 0.98), min(1.0, c[1] * 1.05), min(1.0, c[2] * 1.13))
-    BT._dwarf_front(Onto(b, {STONE: "dwarf_stone", PAINT: "map_paint"}, 0.66, (0.0, y0, zp), tone), 0.0, 116.0, 0.0)
+            if c[0] > 0.4 and c[2] < 0.3 and c[1] < 0.75 and c[1] > 0.3:        # the gold bands, here of iron
+                return (0.13, 0.12, 0.125)
+            return c
+        return (c[0] * 0.86, c[1] * 0.93, c[2] * 1.03)
+    BT._dwarf_front(Onto(b, {STONE: STONE, PAINT: PAINT}, scale, (0.0, y0, zp), tone), 0.0, 116.0, 0.0)
 
 
-def iron_yard(b, zp, y0, RGB):
+def iron_yard(b, zp, y0):
     """The terrace before it: forges and smiths' houses either side, two watch-towers at its corners, chimneys."""
-    def tone(p, m, c):
-        if m == PAINT:
-            return RGB(*c)
-        return RGB(min(1.0, c[0] * 0.98), min(1.0, c[1] * 1.05), min(1.0, c[2] * 1.12))
-    o = Onto(b, {STONE: "dwarf_stone", PAINT: "map_paint"}, 1.0, (0.0, y0, zp), tone)
+    o = Onto(b, {STONE: STONE, PAINT: PAINT}, 1.0, (0.0, y0, zp), lambda p, m, c: c if m == PAINT else (c[0] * 0.86, c[1] * 0.93, c[2] * 1.03))
     for s in (-1, 1):
-        BT.dwarf_tower(o, s * 99, 86, 0, 8, 34)
+        BT.dwarf_tower(o, s * 99, 86, 0, 8, 36)
         BT.dwarf_house(o, Frame(s * 56, 0, 50, 0), 24, 17, 12, BT.KHAZ)
         BT.dwarf_house(o, Frame(s * 86, 0, 48, 0), 20, 15, 10, BT.KHAZ)
+        BT.dwarf_house(o, Frame(s * 88, 0, 24, 0), 22, 14, 11, BT.KHAZ)
         for u, h in ((s * 64, 30), (s * 46, 26)):                               # the forges' chimneys
             F.prism(o, F.circle(u, 38, 2.6, 6), 6, h, STONE, mul(BT.KHAZ.trim, 0.8))
             F.prism(o, F.circle(u, 38, 3.3, 6), h, h + 2, STONE, BT.KHAZ.trim)

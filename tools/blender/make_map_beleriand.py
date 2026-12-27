@@ -145,6 +145,11 @@ for _mid, _mod, _fn, _kind, _hero, _note in [
     _f = _opt(_mod, _fn)
     if _f:
         CATALOG.append((_mid, _f, "elf", _kind, _hero, _note))
+CATALOG.append(("thangorodrim", F._late("thangorodrim", "thangorodrim"), "dark", "volcano", "place/thangorodrim",
+                "Silm ch. 13 'Of the Return of the Noldor', ch. 14, 18, 20: Thangorodrim, the three thunderous towers of ash and slag that "
+                "Morgoth piled above the gates of Angband, smoke going up from their tops, rivers of flame down their sides; at the "
+                "middle one's foot the great gates, before them slag-hills, forges, a wall and the road over Ard-galen. A landform piece. "
+                "Original design."))
 
 
 if __name__ == "__main__":

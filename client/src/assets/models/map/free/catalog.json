@@ -642,12 +642,12 @@
   "kind": "landmark",
   "hero_for": "place/front-porch",
   "size_m": [
-   286,
-   286
+   332,
+   191
   ],
-  "height_m": 58.2,
-  "tris": 3694,
-  "notes": "Hobbit ch. 4 'Over Hill and Under Hill': the narrow path up the High Pass between a cliff and a fall, and the dry cave beside it - the goblins' Front Porch - its rough arch in a buttress of rock with deep reveals, a dry floor, the crack at its back and a brow of broken strata; grey crags, scree and cairns, a few wind-bent pines below. Original design."
+  "height_m": 132.6,
+  "tris": 7513,
+  "notes": "Hobbit ch. 4 'Over Hill and Under Hill': the narrow path up the High Pass between a cliff and a fall, cairns beside it, and the dry cave, the goblins' Front Porch, a crack at its back. Original design."
  },
  {
   "id": "cross-roads",
@@ -768,12 +768,12 @@
   "kind": "landmark",
   "hero_for": "place/shelobs-lair",
   "size_m": [
-   193,
-   193
+   226,
+   165
   ],
-  "height_m": 118.4,
-  "tris": 5147,
-  "notes": "TT IV-9 'Shelob's Lair': the dark tunnel mouth of Torech Ungol in a grey-black cliff at the head of the Stairs, webs across it, bones on the ledge. Face +Z. Original design."
+  "height_m": 162.4,
+  "tris": 9645,
+  "notes": "TT IV-9 'Shelob's Lair': the last of the Winding Stair, the great dark opening of Torech Ungol in the grey wall, her webs across it, bones on the ledge; far in, two clusters of eyes. Face +Z. Original design."
  },
  {
   "id": "field-of-cormallen",
@@ -1028,12 +1028,12 @@
   "kind": "landmark",
   "hero_for": "relief/eagles-eyrie",
   "size_m": [
-   231,
-   231
+   219,
+   227
   ],
-  "height_m": 193.4,
-  "tris": 7842,
-  "notes": "The Hobbit ch. 6, 7: the Eagles' eyrie, a wide shelf of rock jutting from a mountain-side east of the Misty Mountains, a sheer drop below, the great nests of woven branches and the eagles at rest. Original design."
+  "height_m": 242.5,
+  "tris": 12716,
+  "notes": "Hobbit ch. 6, 7: the Eagles' eyrie, shelves of rock on the mountain-side with no path but by flying; great nests of branches, the Eagles at rest or lifting their wings. Original design."
  },
  {
   "id": "mirkwood-spiders",
@@ -1042,12 +1042,12 @@
   "kind": "landmark",
   "hero_for": "place/mirkwood",
   "size_m": [
-   242,
-   229
+   322,
+   303
   ],
-  "height_m": 184.2,
-  "tris": 8995,
-  "notes": "The Hobbit ch. 8 'Flies and Spiders': a glade among great dark trees of Mirkwood strung with grey webs, the dwarves hanging bound in silk from a bough, the great spiders on the glade floor. Drawn many times life. Original design."
+  "height_m": 206.1,
+  "tris": 29850,
+  "notes": "Hobbit ch. 8 'Flies and Spiders': the spiders' glade among huge and gnarled trees of Mirkwood, web behind web, bundles hanging from a high branch. Drawn many times life. Original design."
  },
  {
   "id": "great-smials",
@@ -1412,5 +1412,131 @@
   "height_m": 88.0,
   "tris": 4970,
   "notes": "The Hobbit ch. 11: the hidden bay in TA 2941: Bilbo sitting on the doorstep, dwarves about their fire, the last light at the keyhole. In TA 2941 only (heroes.js, DATED). Original design."
+ },
+ {
+  "id": "orodruin",
+  "file": "orodruin.glb",
+  "culture": "dark",
+  "kind": "volcano",
+  "hero_for": "place/mount-doom",
+  "size_m": [
+   10699,
+   9911
+  ],
+  "height_m": 6797.5,
+  "tris": 17848,
+  "notes": "v2. RotK VI-3 'Mount Doom': the tumbled shoulders of its great base some 3,000 ft above the plain, the tall central cone half as high again, capped with a jagged crater; ash and clinker, rivers of fire; Sauron's Road by its causeway up the eastern side and round from south to north, to the Sammath Naur, its dark door gazing back east. Modelled in the map's own relief (settlements.js). Original design."
+ },
+ {
+  "id": "argonath",
+  "file": "argonath.glb",
+  "culture": "numenorean",
+  "kind": "landmark",
+  "hero_for": "place/argonath",
+  "size_m": [
+   270,
+   105
+  ],
+  "height_m": 171.1,
+  "tris": 7778,
+  "notes": "v2. FR II-9 'The Great River': the Pillars of the Kings, Isildur and An\u00e1rion on great pedestals founded in the deep waters, frowning upon the North with blurred eyes and crannied brows, the left hand raised palm outwards in warning, an axe in the right, a crumbling helm and crown. Beardless, as Elros' line was (UT). Original design."
+ },
+ {
+  "id": "front-gate",
+  "file": "front-gate.glb",
+  "culture": "dwarf",
+  "kind": "delving",
+  "hero_for": "place/front-gate",
+  "size_m": [
+   503,
+   271
+  ],
+  "height_m": 270.7,
+  "tris": 11020,
+  "notes": "Hobbit ch. 11, 13 and Thror's map: a dark cavernous opening in a great cliff-wall between the Mountain's southern arms, the River Running issuing from it; the carved front blackened by the Dragon's smoke, its court broken, the bridge down, the land burnt. Original design."
+ },
+ {
+  "id": "front-gate-king",
+  "file": "front-gate-king.glb",
+  "culture": "dwarf",
+  "kind": "delving",
+  "hero_for": null,
+  "size_m": [
+   503,
+   281
+  ],
+  "height_m": 270.7,
+  "tris": 20180,
+  "notes": "FR II-1 (Gloin at Rivendell): the Front Gate restored by Dain's folk: the terraces and the towers upon the Mountain's sides, the pools and fountains, the paving of many colours; its windows lit. Shown from TA 1999 to the Dragon's coming, and again after the Battle of Five Armies. Original design."
+ },
+ {
+  "id": "erebor-gate",
+  "file": "erebor-gate.glb",
+  "culture": "dwarf",
+  "kind": "delving",
+  "hero_for": null,
+  "size_m": [
+   1781,
+   1747
+  ],
+  "height_m": 891.8,
+  "tris": 12132,
+  "notes": "The Lonely Mountain entire, for the film of the round world: six spurs, snow on its head, the Front Gate and the River Running to the south. Original design."
+ },
+ {
+  "id": "iron-hills-hall",
+  "file": "iron-hills-hall.glb",
+  "culture": "dwarf",
+  "kind": "delving",
+  "hero_for": "place/iron-hills",
+  "size_m": [
+   664,
+   405
+  ],
+  "height_m": 228.3,
+  "tris": 14232,
+  "notes": "Hobbit ch. 17, Appendix A III: Dain's halls in the Iron Hills: the carved front banded with iron, forges and smiths' houses in a walled yard, mines and rust-red spoil in the hillsides. Original design."
+ },
+ {
+  "id": "ravenhill",
+  "file": "ravenhill.glb",
+  "culture": "dwarf",
+  "kind": "landmark",
+  "hero_for": "place/ravenhill",
+  "size_m": [
+   191,
+   193
+  ],
+  "height_m": 140.2,
+  "tris": 5144,
+  "notes": "Hobbit ch. 11, 15, 17: the height at the end of the Mountain's southern spur, the Dwarves' ancient watch-post upon it: chambers cut in the crag's south face, a ledge and a stair, the look-out on its flat head, open to the north. Original design."
+ },
+ {
+  "id": "mirkwood-spiders-dwarves",
+  "file": "mirkwood-spiders-dwarves.glb",
+  "culture": "wild",
+  "kind": "landmark",
+  "hero_for": null,
+  "size_m": [
+   322,
+   304
+  ],
+  "height_m": 206.1,
+  "tris": 31188,
+  "notes": "Hobbit ch. 8: the same in the autumn of TA 2941, a dozen bundles in a row, noses and beards sticking out of them. Original design."
+ },
+ {
+  "id": "front-porch-giants",
+  "file": "front-porch-giants.glb",
+  "culture": null,
+  "kind": "landmark",
+  "hero_for": null,
+  "size_m": [
+   332,
+   191
+  ],
+  "height_m": 171.9,
+  "tris": 8541,
+  "notes": "Hobbit ch. 4: the same in the thunder-battle of TA 2941, the stone-giants on the crags hurling rocks at one another for a game. Original design."
  }
 ]

@@ -131,7 +131,7 @@ def main() -> int:
             # the pieces set to each moment's date (client/src/atlas/period.js): models in the catalogues, places in
             # the sources, dates that parse, a spot for a piece the map has no place for, sources and notes
             models = set()
-            for d in ("free", "shadow", "first-age", "beleriand", "numenor", "aman"):
+            for d in ("free", "beleriand", "numenor", "aman"):
                 cat = ROOT / "client" / "src" / "assets" / "models" / "map" / d / "catalog.json"
                 if cat.exists():
                     models |= {e["id"] for e in json.loads(cat.read_text(encoding="utf-8"))}

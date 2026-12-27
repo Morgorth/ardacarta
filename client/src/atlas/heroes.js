@@ -87,7 +87,7 @@ const HERO_ALSO = { "place/iant-iaur": "last-bridge", "place/pass-of-aglon": "fo
   "place/barad-nimras": "tower-elven" };
 
 export async function loadHeroCatalog() {
-  const lists = await Promise.all(["free", "shadow", "first-age", "beleriand", "numenor", "aman"].map(async (k) => {
+  const lists = await Promise.all(["free", "beleriand", "numenor", "aman"].map(async (k) => {
     try {
       const r = await fetch(new URL(`../assets/models/map/${k}/catalog.json`, import.meta.url));
       return r.ok ? (await r.json()).map((e) => ({ ...e, dir: k })) : [];
@@ -114,6 +114,10 @@ const DATED = { "place/armenelos": [[591 + 3262 - 1, "armenelos-temple"]],
   // map of TA 3018 stands for the War of the Ring, to the spring of 3019 (Appendix B).
   "place/ford-of-bruinen": [[4032 + 3018 - 1, "ford-of-bruinen-flood"]], "place/dunharrow": [[4032 + 3018 - 1, "dunharrow-muster"]],
   "place/fords-of-isen": [[4032 + 3018 - 1, "fords-of-isen-mound"]], "place/field-of-cormallen": [[4032 + 3018 - 1, "field-of-cormallen-host"]],
+  // Erebor's gate: the Kings under the Mountain (Thráin I, TA 1999), the Dragon (2770), the King come again (Appendix A III, B)
+  "place/front-gate": [[4032 + 1999 - 1, "front-gate-king"], [4032 + 2770 - 1, "front-gate"], [4032 + 2942 - 1, "front-gate-king"]],
+  "place/front-porch": [[4032 + 2941 - 1, "front-porch-giants"], [4032 + 2942 - 1, "front-porch"]],
+  "place/mirkwood": [[4032 + 2941 - 1, "mirkwood-spiders-dwarves"], [4032 + 2942 - 1, "mirkwood-spiders"]],
   "place/back-door": [[4032 + 2941 - 1, "back-door-dwarves"], [4032 + 2942 - 1, "back-door"]] };
 // Pieces that belong to a later day than their place does: the spiders came to Greenwood with the Shadow (TA 1050,
 // Appendix B). Before it the forest has no piece. [from year (years since FA 1)]
@@ -175,8 +179,8 @@ const PAD_SHAPE = {
   "place/edoras": [1.05, 1.6],             // (a shorter shoulder: on the long slope a wide one built a shelf over the river)
   // valley pads [kIn, kOut, across]: long toward the front, narrow across, the land closing at the sides
   "place/helms-deep": [0.8, 2.2, 0.38],     // the Deeping-coomb (TT III-7)
-  "place/front-gate": [0.9, 2.4, 0.34],     // between the Mountain's southern arms, the river running south (Hobbit ch. 11)
-  "place/iron-hills": [0.9, 2.2, 0.45],     // the hall set into the hills' southern face
+  "place/front-gate": [0.9, 2.2, 0.96],     // between the Mountain's southern arms, the river running south (Hobbit ch. 11)
+  "place/iron-hills": [0.9, 2.0, 0.9],      // the hall set into the hills' southern face
   "place/east-gate": [0.9, 2.6, 0.42],     // the Dimrill Dale, cut east into the mountains' flank (FR II-6)
   "place/west-gate": [0.8, 2.2, 0.5],      // a level shelf before the Doors for the dammed Sirannon's pool (FR II-4)
   "place/back-door": [0.45, 0.85, 0.75],   // a little bay on the Mountain's west side, a ledge before it (Hobbit ch. 11)
@@ -588,7 +592,7 @@ export function placeLandforms(places, areas = []) {
   const tol = places.find((p) => p.id === "place/tol-sirion");
   if (tol) out.push({ id: tol.id, x: tol.x, z: tol.z, R: 7, rIn: 0, rOut: 0, level: false, ground: null,
     shape: (sample) => isleChannel({ x: tol.x, z: tol.z, bearing: 180, len: 3.0, wide: 1.2, sample }) });
-  const doom = places.find((p) => p.id === "place/mount-doom");     // (its piece's base radius: 4,200 m at 0.0019 km/m)
+  const doom = places.find((p) => p.id === "place/mount-doom");     // (its piece's base radius: some 5,300 m at 0.0019 km/m)
   if (doom) out.push({ id: doom.id, x: doom.x, z: doom.z, R: 8, rIn: 0, rOut: 0, level: false, ground: null,
     shape: (sample) => doomPlain({ x: doom.x, z: doom.z, r: 8.0, sample }) });
   // Ard-galen levelled under Thangorodrim's piece (its apron's radius: 7,600 m at 0.0045 km/m), so the piece's three
@@ -620,9 +624,9 @@ const ROUTES = [
   { id: "route/sauron-road", name: "Sauron's Road", needs: "place/mount-doom",
     points: [[662.5, 385.6], [655, 389.4], [647, 392.9], [639.5, 396], [633.6, 398.4], [631.1, 399.4]] },
 ];
-// Named points the text gives that the data lacks, where a piece stands: the Eagles' eyrie, high on the Misty
-// Mountains' eastern side above the Anduin vale (The Hobbit ch. 6, 7).
-const EXTRA_POINTS = [{ id: "relief/eagles-eyrie", label: "The Eagles' Eyrie", kind: "peak", x: 8.0, z: -552.0, size_km: 6,
+// Named points the text gives that the data lacks, where a piece stands: the Eagles' eyrie, "at the top of a
+// lonely pinnacle of rock at the eastern edge of the mountains" (The Hobbit ch. 6; ch. 7), below the lasting snow.
+const EXTRA_POINTS = [{ id: "relief/eagles-eyrie", label: "The Eagles' Eyrie", kind: "peak", x: 19.0, z: -552.0, size_km: 6,
   sources: ["Hobbit ch. 6", "Hobbit ch. 7"] },
   // the Siege of Angband (FA 60-455): the camps of the Noldor's leaguer on Ard-galen, facing Thangorodrim (Silm ch. 13);
   // only in the First Age's atlas (the Third Age's map has no Ard-galen)
