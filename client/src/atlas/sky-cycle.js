@@ -47,6 +47,8 @@ const KEYS = [
   [0.4, C(0xffe4c4), 3.5, C(0xc8daf0), C(0x6b5e45), 0.35, C(0xbfcbd6), 0.45, 0.82],
   [1.0, C(0xfff0de), 3.7, C(0xc8daf0), C(0x6b5e45), 0.35, C(0xbfcbd6), 0.45, 0.82],
 ];
+const EARTH = new THREE.Color(1.0, 0.74, 0.46);
+const EARTH_AMAN = new THREE.Color(1.0, 1.14, 1.55);   // (in Aman the light thrown back leans white against the Trees' gold: the shaded walls of Tirion stay white, not brown)
 const MAP_LOOK = { sunDir: new THREE.Vector3(-0.42, 0.62, -0.66).normalize(), sunCol: C(0xffeed8), sunI: 3.6,
   hemiSky: C(0xc8daf0), hemiGround: C(0x6b5e45), hemiI: 0.35, fog: C(0xbfcbd6), env: 0.45, exposure: 0.82 };
 
@@ -110,6 +112,8 @@ function lookAt(y, out) {
 export const nightUniforms = {
   sun: uniform(new THREE.Vector3(0, 1, 0)),
   moon: uniform(new THREE.Vector3(0, -1, 0)),
+  lightDir: uniform(new THREE.Vector3(-0.42, 0.62, -0.66)),   // toward what lights the land (sun or moon)
+  bounce: uniform(new THREE.Color(0.2, 0.15, 0.1)),           // sunlight thrown back by the ground (settlements.js: walls in shade)
   night: uniform(0),             // 0 by day .. 1 in full night (the stars' strength)
   veil: uniform(0),              // cloud cover hiding the stars
   flash: uniform(0),             // lightning lighting the clouds
@@ -361,6 +365,9 @@ export function buildSkyCycle({ renderer, scene, sky, envScene, envSky, pmrem, s
     renderer.toneMappingExposure = S.exposure;
     nightUniforms.sun.value.copy(S.sunDir);
     nightUniforms.moon.value.copy(S.moonDir);
+    nightUniforms.lightDir.value.copy(S.lightDir).normalize();
+    // (the light's own colour off warm earth and paving; the moon throws next to nothing back)
+    nightUniforms.bounce.value.copy(S.lightCol).multiply(treesLight.on ? EARTH_AMAN : EARTH).multiplyScalar((treesLight.on ? 0.19 : 0.058) * S.lightI * (1 - 0.85 * S.night));
     nightUniforms.night.value = treesLight.on ? Math.max(S.night, 0.55) * S.live : S.night;   // (the stars stand over Valinor too)
     if (treeDome) {
       treeDome.position.copy(camera.position);

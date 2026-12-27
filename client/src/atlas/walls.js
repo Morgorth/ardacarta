@@ -24,8 +24,8 @@ const H = 0.2, W = 0.11;                  // the wall's height and thickness, sc
 export function buildWalls(atlas, ys) {
   const group = new THREE.Group();
   const byId = Object.fromEntries(atlas.meta.places.map((p) => [p.id, p]));
-  const mat = new THREE.MeshStandardNodeMaterial({ color: 0xcbc3b0, roughness: 0.92 });
-  const towerMat = new THREE.MeshStandardNodeMaterial({ color: 0xc2baa6, roughness: 0.9 });
+  const mat = new THREE.MeshStandardNodeMaterial({ color: 0x9c9484, roughness: 0.92 });
+  const towerMat = new THREE.MeshStandardNodeMaterial({ color: 0x918977, roughness: 0.9 });
   const towers = [], whens = [];
   const T = onSheet(atlas.meta);                          // (the runs were drawn on the Third Age's sheet)
   for (const wall0 of WALLS) {
